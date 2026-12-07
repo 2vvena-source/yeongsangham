@@ -86,6 +86,9 @@ with sync_playwright() as pw:
     page2.screenshot(path=os.path.join(os.path.dirname(__file__), '..', '..', '..', 'vbox', 'shots', 'v14_phone.png'))
     bad = [e for e in errs if 'favicon' not in e and 'fonts.googleapis' not in e and 'PLnope' not in e]
     check('콘솔 오류 없음', not bad, bad)
+    # v2.3 판 도장 — index.html의 css · js 주소 ?v= 가 app.js의 VERSION과 같아야(dev/stamp.py)
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); import stamp
+    sv, sn, sbad = stamp.check(); check('판 도장 ?v= 전부 같음(dev/stamp.py)', sn >= 10 and not sbad, (sv, sn, sbad))
     b.close()
 print('ALL OK' if ok else 'SOME FAILED')
 sys.exit(0 if ok else 1)

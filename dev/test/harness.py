@@ -27,7 +27,7 @@ def _serve():
 
 def install_routes(context, api_log=None):
     mock = open(os.path.join(ROOT, 'dev', 'test', 'mockfb.js'), encoding='utf-8').read()
-    context.route(re.compile(r'.*/js/fb\.js$'), lambda route: route.fulfill(status=200, content_type='application/javascript; charset=utf-8', body=mock))
+    context.route(re.compile(r'.*/js/fb\.js(\?.*)?$'), lambda route: route.fulfill(status=200, content_type='application/javascript; charset=utf-8', body=mock))
     def yt(route):
         u = route.request.url; q = dict(p.split('=', 1) for p in u.split('?', 1)[1].split('&')) if '?' in u else {}
         from urllib.parse import unquote
