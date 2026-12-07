@@ -20,23 +20,22 @@ with sync_playwright() as pw:
         const t0 = M.tabsOf(M.pages()[0].id)[0].id; put('zones', uid('z'), { tab: t0, name: '둘째 구역', order: 2048, createdAt: Date.now() });
       }, { quiet: true }); App.render(); }""")
     page.wait_for_timeout(400)
-    # ① 새 소분류 창 — 대분류는 내림 목록
+    # ① 새 소분류 창(v2.4 미니 차례 — 대분류 고르기 = 놓일 자리 누르기)
+    from harness import RAIL
     page.click('#toc [data-add]'); page.wait_for_timeout(350)
-    sel = page.evaluate("const s = document.querySelector('.dlg.vb-addpage select#f-cat'); s && [s.tagName, [...s.options].map(o => o.textContent), s.selectedOptions[0].textContent]")
-    check('대분류 칸은 내림 목록: 주제 · 둘째 · ＋ 새 대분류… — 지금 보는 소분류의 대분류(주제)가 골라짐', sel and sel[1] == ['주제', '둘째', '＋ 새 대분류…'] and sel[2] == '주제', sel)
-    check('새 대분류 이름 칸은 숨어 있음', page.evaluate("document.querySelector('.dlg.vb-addpage #f-catname').closest('.field').classList.contains('ft-hidden')"))
-    page.select_option('.dlg.vb-addpage select#f-cat', '__new'); page.wait_for_timeout(200)
-    check('‘새 대분류…’를 고르면 이름 칸이 열리고 초점이 감', page.evaluate("!document.querySelector('.dlg.vb-addpage #f-catname').closest('.field').classList.contains('ft-hidden') && document.activeElement.id === 'f-catname'"))
-    page.select_option('.dlg.vb-addpage select#f-cat', page.evaluate("M.cats()[1].id")); page.wait_for_timeout(200)
-    check('둘째를 고르면 이름 칸이 다시 숨음', page.evaluate("document.querySelector('.dlg.vb-addpage #f-catname').closest('.field').classList.contains('ft-hidden')"))
+    check('미니 차례: 주제 › 지금 볼 것 · ★ / 둘째 › 나 — 새 타일은 지금 대분류(주제) 맨 아래 · 내림 목록 없음', page.evaluate(RAIL) == ['주제', '지금 볼 것', '★', '둘째', '나'] and page.evaluate("!document.querySelector('.dlg.vb-addpage select')"), page.evaluate(RAIL))
+    page.click('.dlg.vb-addpage .vb-npadd'); page.wait_for_timeout(250)
+    check('‘＋ 새 대분류’ → 이름 칸이 열리고 초점이 감', page.evaluate("document.activeElement === document.querySelector('.vb-npcat input')") and page.evaluate(RAIL)[-2:] == ['[]', '★'])
+    page.locator('.vb-npr > .tsep[data-cat]').nth(1).click(); page.wait_for_timeout(350)
+    check('둘째 구분선을 누르면 새 대분류 칸은 접히고 새 타일은 둘째 맨 위', page.evaluate(RAIL) == ['주제', '지금 볼 것', '둘째', '★', '나'] and page.evaluate("!document.querySelector('.vb-npadd').hidden"), page.evaluate(RAIL))
     page.fill('.dlg.vb-addpage #f-name', '다'); page.keyboard.press('Enter'); page.wait_for_timeout(500)
-    check('만들기 → 둘째 › 나 · 다', page.evaluate(TOC) == ['주제', '지금 볼 것', '둘째', '나', '다'] and page.evaluate("S.pages[UI.page].name") == '다', page.evaluate(TOC))
+    check('만들기 → 둘째 › 다 · 나', page.evaluate(TOC) == ['주제', '지금 볼 것', '둘째', '다', '나'] and page.evaluate("S.pages[UI.page].name") == '다', page.evaluate(TOC))
     page.screenshot(path=os.path.join(SHOTS, 'v23_a.png'))
-    # 구분선 우클릭 → 여기에 소분류 더하기 → 그 대분류가 골라져 있음
+    # 구분선 우클릭 → 여기에 소분류 더하기 → 그 대분류 맨 아래에서 시작
     page.click('#toc .tsep[data-cat]', button='right'); page.wait_for_timeout(300)
     check('구분선 메뉴 첫 줄 ‘여기에 소분류 더하기’', page.evaluate("[...document.querySelectorAll('.menu button')].map(b => b.textContent.trim())")[0] == '여기에 소분류 더하기')
     page.click('.menu button:has-text("여기에 소분류 더하기")'); page.wait_for_timeout(350)
-    check('주제 구분선에서 열면 대분류 = 주제', page.evaluate("document.querySelector('.dlg.vb-addpage select#f-cat').selectedOptions[0].textContent") == '주제')
+    check('주제 구분선에서 열면 새 타일이 주제 맨 아래', page.evaluate(RAIL)[:3] == ['주제', '지금 볼 것', '★'], page.evaluate(RAIL))
     page.screenshot(path=os.path.join(SHOTS, 'v23_addpage.png'))
     page.keyboard.press('Escape'); page.wait_for_timeout(200)
     # ② Ctrl+V → 캔버스에 바로. 지금 볼 것(구역 둘)으로 가서

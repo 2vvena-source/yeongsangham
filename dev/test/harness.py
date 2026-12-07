@@ -66,3 +66,6 @@ def paste(page, text):
 # v2.3: 문서 붙여넣기(paste)는 캔버스에 바로 — 상자 길을 보려면 상자 칸에 붙여넣는다
 def paste_box(page, text):
     page.evaluate("""(t) => { Box.build(); const ta = document.querySelector('#vbx textarea'); const dt = new DataTransfer(); dt.setData('text/plain', t); const ev = new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }); ta.dispatchEvent(ev); }""", text)
+
+# v2.4 새 소분류 창의 미니 차례 — 구분선 · 타일 이름, 새 타일은 ★, 새 대분류 칸은 [이름]
+RAIL = "[...document.querySelectorAll('.vb-npr > .tsep, .vb-npr > .tb')].map(e => e.classList.contains('vb-new') ? '★' : (e.querySelector('input') ? '[' + e.querySelector('input').value + ']' : e.textContent.trim()))"

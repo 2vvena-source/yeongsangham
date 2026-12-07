@@ -229,15 +229,100 @@ body.vb-dragging,body.vb-dragging *{cursor:grabbing!important;user-select:none;-
 .toc.sorting .tb:not(.drag):hover,.toc.sorting .tsep:not(.drag):hover{background:transparent;color:var(--ink-2)}
 @media (prefers-reduced-motion:reduce){.wbn-a.sorting button,.toc.sorting .tb,.toc.sorting .tsep{transition:none}}
 
-/* v2.2 새 소분류 창 — 위에 미리보기 타일(차례의 타일 그대로) · 그림은 타일과 같은 네모 칸 · 새 대분류 이름 칸은 고를 때만(.ft-hidden) · 빈 칸은 흔들림 */
-.dlg.vb-addpage .vb-pv{display:flex;align-items:center;gap:14px;padding:4px 12px 4px 6px;border:1px dashed var(--line-2);border-radius:12px;background:var(--paper-2)}
-.dlg.vb-addpage .vb-pv .tb{pointer-events:none;cursor:default;flex:none}
-.dlg.vb-addpage .vb-pv .tb .tile{border-color:var(--ink);background:var(--paper)}
-.dlg.vb-addpage .vb-pv .tb .nm{max-width:84px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.dlg.vb-addpage .vb-pv-h{font-size:12px;color:var(--ink-3)}
+/* v2.4 새 소분류 창(js/newpage.js — 작가 건의 ‘드롭다운 말고 직관적으로’): 왼쪽 = 미니 차례(왼쪽 차례 .toc 그대로 — 구분선 · 타일), 새 타일이 놓일 자리에 떠 있음.
+   손을 올리면 그 대분류 묶음이 옅게 밝아지고(.vb-npband) 놓일 자리에 줄(.vb-npline) → 누르면 그 자리로 미끄러짐 · 새 타일은 끌어도(VSort) · 맨 아래 ‘＋ 새 대분류’ = 그 자리에 이름 칸 */
+.dlg.vb-addpage{width:min(624px,100%)}
+.dlg.vb-addpage .dlg-b{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 24px;align-items:start}
+.dlg.vb-addpage .dlg-body{grid-column:1;grid-row:1}
+.dlg.vb-addpage .dlg-f{grid-column:2;grid-row:1;grid-template-columns:1fr}
+.vb-np{display:flex;flex-direction:column;gap:5px}
+.vb-np-l{font-size:var(--fs-xs);color:var(--ink-3);letter-spacing:.01em}
+.vb-npw{position:relative}
+.vb-npr.toc{position:relative;z-index:0;width:144px;max-height:min(420px,calc(100vh - 250px));box-sizing:border-box;border:1px solid var(--line);border-radius:14px;padding:8px 6px 12px;background:var(--paper);box-shadow:0 1px 0 color-mix(in srgb,var(--ink) 4%,transparent)}
+.vb-npr .tsep{cursor:pointer;transition:color .14s}
+.vb-npr .tsep:hover{background:transparent;color:var(--ink)}
+.vb-npr .tsep span{max-width:88px}
+.vb-npr .tb.vb-npo{cursor:pointer;color:var(--ink-2)}
+.vb-npr .tb.vb-npo:hover{background:transparent;color:var(--ink-2)}
+.vb-npr .tb.vb-new{cursor:grab;color:var(--ink);z-index:2;outline:none;touch-action:none}
+.vb-npr .tb.vb-new:hover{background:transparent}
+.vb-npr .tb.vb-new:focus-visible{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.vb-npr .tb.vb-new .tile{border:1.5px solid var(--accent);background:var(--paper);color:var(--ink);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 13%,transparent),0 8px 16px -10px color-mix(in srgb,var(--ink) 55%,transparent)}
+.vb-npr .tb.vb-new .nm{font-weight:500;max-width:84px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.vb-npr .tb.vb-new .nm.ph{color:var(--ink-3);font-weight:300}
+.vb-npr .tb.vb-new.lead{background:var(--paper)}
+.vb-new-b{position:absolute;top:2px;right:13px;height:16px;padding:0 6px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:10px;font-weight:600;line-height:16px;letter-spacing:.02em;pointer-events:none}
+.vb-npadd{align-self:stretch;display:flex;align-items:center;gap:5px;margin:12px 2px 0;padding:5px 2px;border:0;background:transparent;color:var(--ink-3);font:inherit;font-size:11px;line-height:1.2;white-space:nowrap;cursor:pointer;border-radius:7px}
+.vb-npadd::before,.vb-npadd::after{content:"";flex:1;border-top:1px dashed var(--line-2)}
+.vb-npadd .ic{width:12px;height:12px;flex:none}
+.vb-npadd:hover,.vb-npadd:focus-visible{color:var(--accent);outline:none}
+.vb-npadd:hover::before,.vb-npadd:hover::after,.vb-npadd:focus-visible::before,.vb-npadd:focus-visible::after{border-top-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+.vb-npadd[hidden]{display:none}
+.vb-npr .tsep.vb-npcat{cursor:default;color:var(--accent);margin-top:12px}
+.vb-npr .tsep.vb-npcat::before,.vb-npr .tsep.vb-npcat::after{background:color-mix(in srgb,var(--accent) 45%,transparent)}
+.vb-npcat input{flex:none;width:86px;min-width:0;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);border-radius:7px;background:var(--paper);padding:3px 6px;font:inherit;font-size:11.5px;color:var(--ink);text-align:center;outline:0}
+.vb-npcat input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
+.vb-npcat input::placeholder{color:var(--ink-3)}
+.vb-npband{position:absolute;left:5px;right:5px;top:0;height:0;border-radius:12px;background:color-mix(in srgb,var(--accent) 6%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 22%,transparent);opacity:0;pointer-events:none;z-index:-1;transition:top .14s ease,height .14s ease,opacity .14s ease}
+.vb-npband.on{opacity:1}
+.vb-npline{position:absolute;left:18px;right:18px;top:0;height:2px;border-radius:2px;background:var(--accent);opacity:0;pointer-events:none;z-index:3;transition:top .1s ease,opacity .12s ease}
+.vb-npline::before,.vb-npline::after{content:"";position:absolute;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--paper);border:2px solid var(--accent);box-sizing:border-box}
+.vb-npline::before{left:-6px}
+.vb-npline::after{right:-6px}
+.vb-npline.on{opacity:1}
+@media (max-width:760px){.vb-npr.toc{position:relative;left:auto;top:auto;bottom:auto;z-index:0;transform:none;transition:none;box-shadow:none}}   /* 폰의 왼쪽 차례 서랍 규칙(.toc 밖으로 밀어 둠)이 미니 차례에 닿지 않게 */
+@media (max-width:600px){.dlg.vb-addpage .dlg-b{grid-template-columns:minmax(0,1fr)}.dlg.vb-addpage .dlg-body{grid-row:2}.dlg.vb-addpage .dlg-f{grid-column:1}.vb-npr.toc{width:auto;max-height:240px}}
+@media (prefers-reduced-motion:reduce){.vb-npband,.vb-npline{transition:none}}
 .dlg.vb-addpage .field:has(#f-icon) .chips-f button{width:40px;height:40px;padding:0;justify-content:center;border-radius:11px;background:var(--paper-3);border-color:var(--line);color:var(--ink)}
 .dlg.vb-addpage .field:has(#f-icon) .chips-f button .ic{width:20px;height:20px}
 .dlg.vb-addpage .field:has(#f-icon) .chips-f button:hover{background:var(--paper-2);border-color:var(--line-2)}
 .dlg.vb-addpage .field:has(#f-icon) .chips-f button.on{background:var(--paper);border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 @keyframes vb-shake{0%,100%{transform:none}20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
 .vb-shake{animation:vb-shake .32s ease;border-color:var(--danger)!important}
+
+/* v2.4 보기 셋 — 주소 줄 [탭 | 이어보기 | 전체]. 탭 줄은 굴려도 머리 바로 아래에 붙어 있다(--vb-headh = 머리 높이) */
+.carpage.wbdesk > .wbnav.wbn-a{top:var(--vb-headh,0px)}
+.carpage.wbdesk.vb-allv > .carhead [data-addtab],.carpage.wbdesk.vb-allv > .carhead [data-addsec],.carpage.wbdesk.vb-stream > .carhead [data-addsec]{display:none}
+/* 이어보기 — 탭마다 머리 줄(이름 · 구역 · 위젯 수 · ＋ 구역) 아래에 그 탭의 구역 띠들. 지금 탭(화면 맨 위)의 머리 줄 왼쪽에 포인트 줄 */
+.vb-tsec{position:relative}
+.vb-tsh{display:flex;align-items:center;gap:10px;padding:18px 16px 12px 24px;border-top:2px solid var(--line-2);background:var(--paper);position:relative}
+.vb-tsec.first > .vb-tsh{border-top:0;padding-top:14px}
+.vb-tsec.cur > .vb-tsh::before{content:"";position:absolute;left:10px;top:18px;bottom:12px;width:3px;border-radius:3px;background:var(--accent)}
+.vb-tsec.first.cur > .vb-tsh::before{top:14px}
+.vb-tsn{border:0;background:transparent;padding:2px 8px;margin-left:-8px;border-radius:8px;font:inherit;font-family:var(--font-title);font-weight:var(--w-title);font-size:18px;line-height:1.3;color:var(--ink);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
+@media (hover:hover){.vb-tsn:hover{background:var(--paper-2)}}
+.vb-tsc{font-size:12px;color:var(--ink-3);white-space:nowrap}
+.vb-tsh .sp{flex:1}
+.vb-tsh .vb-tsadd{color:var(--ink-3)}
+@media (hover:hover){.vb-tsh .vb-tsadd:hover{color:var(--ink)}}
+.vb-tsempty{display:flex;align-items:center;gap:8px;margin:2px 24px 28px;padding:14px 16px;border:1px dashed var(--line-2);border-radius:10px;color:var(--ink-3);font-size:12.5px}
+.vb-tsempty .ic{width:14px;height:14px;flex:none}
+/* 전체 — 이 소분류의 영상 전부, 띠 없이 썸네일 격자. 썸네일 = 유튜브에서 보기 · 아래 = 작업대의 그 자리로(꼬리표 탭 › 구역) */
+.vb-all{display:grid;grid-template-columns:repeat(auto-fill,minmax(216px,1fr));gap:18px 16px;padding:22px 24px 48px;align-items:start}
+.vb-card{position:relative;display:flex;flex-direction:column;min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 1px 0 color-mix(in srgb,var(--ink) 4%,transparent);transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+@media (hover:hover){.vb-card:hover{transform:translateY(-2px);border-color:var(--line-2);box-shadow:0 12px 26px -16px color-mix(in srgb,var(--ink) 50%,transparent)}}
+.vb-card .vb-th{display:block;color:var(--ink-3);text-decoration:none;cursor:pointer}
+.vb-card .vb-th.none{display:flex}
+.vb-card .vb-play{position:absolute;inset:0;display:grid;place-items:center;background:color-mix(in srgb,#000 20%,transparent);opacity:0;transition:opacity .15s ease}
+.vb-card .vb-play .ic{width:44px;height:44px;padding:12px 11px 12px 13px;box-sizing:border-box;border-radius:50%;background:rgba(20,18,14,.74);color:#F7F6F2}
+.vb-card .vb-play .ic path{fill:currentColor}
+.vb-card .vb-th:hover .vb-play,.vb-card .vb-th:focus-visible .vb-play{opacity:1}
+.vb-card .vb-th:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.vb-cbody{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:9px 12px 12px;border:0;background:transparent;text-align:left;font:inherit;color:var(--ink);cursor:pointer;min-width:0}
+.vb-cbody:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:0 0 12px 12px}
+.vb-ct{font-size:13px;line-height:1.42;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.84em;overflow-wrap:anywhere}
+.vb-cm{font-size:12px;line-height:1.45;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vb-cm.ch{color:var(--ink-3);font-size:11.5px}
+.vb-cm[hidden]{display:none}
+.vb-cw{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;max-width:100%;margin-top:4px;padding:2px 9px 2px 7px;box-sizing:border-box;border:1px solid var(--line-2);border-radius:999px;background:var(--paper-2);font-size:11px;line-height:1.5;color:var(--ink-2);white-space:nowrap;overflow:hidden;transition:border-color .14s,color .14s}
+.vb-cw .ic{width:12px;height:12px;flex:none}
+.vb-cw span{overflow:hidden;text-overflow:ellipsis}
+@media (hover:hover){.vb-cbody:hover .vb-cw{border-color:var(--ink-3);color:var(--ink)}}
+.vb-allempty{display:flex;flex-direction:column;align-items:center;gap:12px;padding:72px 20px;color:var(--ink-3);text-align:center}
+.vb-allempty > .ic{width:34px;height:34px}
+.vb-allempty p{margin:0;font-size:13.5px;line-height:1.7;color:var(--ink-2)}
+/* 전체에서 카드를 누르면 작업대의 그 위젯이 한 번 반짝 */
+.wbw.vb-flash{outline:3px solid transparent;outline-offset:4px;animation:vb-flash 1.6s ease-out}
+@keyframes vb-flash{0%,35%{outline-color:var(--accent)}100%{outline-color:transparent}}
+@media (prefers-reduced-motion:reduce){.vb-card{transition:none}.wbw.vb-flash{animation:none;outline-color:var(--accent)}}
+@media (max-width:760px){.vb-all{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:14px 12px 40px}.vb-tsh{padding-left:16px}}

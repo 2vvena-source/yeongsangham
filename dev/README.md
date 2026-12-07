@@ -1,4 +1,20 @@
-# 영상함 — 개발 README (v2.3 — 웹판 v1.4 + v2.1 뒤로 · 앞으로 + v2.2 끌어 차례 · 새 소분류 창 + v2.3 대분류 내림 목록 · Ctrl+V는 캔버스에 바로)
+# 영상함 — 개발 README (v2.4 — 웹판 v1.4 + v2.1 뒤로 · 앞으로 + v2.2 끌어 차례 + v2.3 Ctrl+V는 캔버스에 바로 + v2.4 새 소분류 창(미니 차례) · 이어보기 · 전체)
+
+## v2.4 (12/7 밤 — v2.3 검수 통과(‘검수 1~4 다 잘됨’) 뒤 작가 건의 ‘대분류 고르기는 흔한 드롭다운 말고 직관적으로’ + ‘다음 작업도 함께’ = 물음 7 답대로 이어보기 · 전체)
+- 새 소분류 창(js/newpage.js 새 파일 — NewPage.open({ preset, icons }) → { name, icon, cat, catName, index }): 대분류 칩 · 내림 목록을 없애고 왼쪽에 **미니 차례**(왼쪽 차례 .toc 그대로 — 구분선 · 타일). 새 타일(.vb-new — 적는 이름 · 고른 그림 · ‘새’ 표)이 놓일 자리에 떠 있다.
+  - 손을 올리면 그 대분류 묶음이 옅게 밝아지고(.vb-npband) 놓일 자리에 줄(.vb-npline — 끝에 동그라미) → 누르면 FLIP(Web Animations)으로 그 자리로 미끄러짐. 구분선을 가리키면 그 대분류 맨 위, 타일은 위 · 아래 절반으로 위 · 아래. 첫 구분선 위로는 없음.
+  - 새 타일 끌기(VSort — 차례 끌기와 같은 결) · 글쇠 ↑ ↓(구분선을 넘으면 옆 대분류). 맨 아래 ‘＋ 새 대분류’(.vb-npadd) = 그 자리에 이름 칸 구분선(.vb-npcat) + 새 타일이 그 아래. 다른 묶음으로 가면 접힘(적던 이름 기억).
+  - 처음 자리 = 지금 보는 소분류의 대분류 맨 아래(구분선 메뉴 ‘여기에 소분류 더하기’면 그 대분류) · 그 대분류 이름부터 보이게 굴림 · 대분류가 없으면 새 대분류 칸(‘주제’).
+  - 비면 닫지 않고 흔들림: 만들기 단추(capture) + Enter는 document capture keydown 지킴이(어느 칸 · 새 타일에서든, IME 조합 중은 건드리지 않음).
+  - app.js addPage: 한 tx로 대분류(새것이면) · 소분류 · 탭 · 구역 + 가운데 자리면 그 대분류 소분류들 order를 (i+1)*1024로 — 되돌리기 한 번에 전부.
+  - 폰(≤760px): 앱의 .toc 서랍 규칙(position absolute · translateX(-100%))이 미니 차례에 닿지 않게 되돌림 · ≤600px 한 줄(이름 · 그림 · 미니 차례).
+- 보기 셋(canvas.js — UI.view 'tab' | 'stream' | 'all', 이 기기만 · 주소 줄 #viewseg → Canvas.setView):
+  - 띠는 syncBands(cb, slots)로 구역 id째 다시 씀(보기를 바꿔도 위젯 그대로). 탭 줄은 굴려도 머리 바로 아래(.carpage.wbdesk > .wbnav.wbn-a top = --vb-headh).
+  - 이어보기: 탭마다 section.vb-tsec(머리 줄 .vb-tsh — 이름(누르면 지금 탭 · 두 번 = 이름 · 우클릭 = 탭 메뉴) · 구역 · 위젯 수 · ＋ 구역) 아래 그 탭의 구역 띠들. 지금 탭 = 화면 맨 위(탭 줄 아래 24px)에 닿은 탭(scroll spy · 맨 아래까지 굴리면 마지막 탭) → 탭 줄 · 주소 줄 · 레이어 창 · 머리 줄 왼쪽 포인트 줄이 따라감(adoptTab — 다시 그리지 않음). 탭 누르기 = jump(그 머리 줄이 탭 줄 바로 아래로 · 굴러가는 동안 따라가기 멈춤 V.hold). 다른 탭의 위젯 · 띠를 누르거나 거기에 붙여넣으면 그 탭이 지금 탭(setZone). ＋ 탭 = 새 탭 자리로. 머리의 ＋ 구역은 숨김(탭마다 있음).
+  - 전체: .vb-all 격자(auto-fill minmax 216px) — 이 소분류의 영상(닫은 것 · 꺼 둔 구역 · 글 위젯 빼고), 차례 = 탭 › 구역 › 판 위 자리(같은 줄 = y 80px 안은 왼쪽부터). 카드 .vb-card = 썸네일(유튜브 새 탭 · 손 올리면 재생 표시) · 제목 2줄 · 메모 첫 줄(없으면 채널) · 꼬리표 ‘탭 › 구역’. 아래를 누르면 goTo: 전체 전에 보던 보기(UI.view0 — 탭 · 이어보기)의 그 자리 · 그 위젯 고름 · 반짝(.vb-flash) · 위쪽이면 구역 이름표(이어보기 첫 구역이면 탭 머리 줄)부터 보이게. 우클릭 = 작업대의 이 자리로 · 유튜브 · 제목 바꾸기 · 닫기. 탭 줄 · 탭 줄 단추 · ＋탭 · ＋구역 숨김. ＋ 위젯 › 글 위젯은 전 보기로 돌아가서.
+  - 고르기 · 구역 더하기의 굴림은 revealEl(머리 · 탭 줄에 가리지 않게). 위젯 끌기 · 크기는 누른 자리부터 셈(처음 7px 늦게 따라오던 것).
+- 안내 ‘보기 셋’ · ‘새 소분류’ 줄. 시험: dev/test/v24.py(창 · 이어보기 · 전체 — 61가지). v22.py ⑥ · v23.py ①은 새 창으로(harness.RAIL).
+- 남은 v2: v2.5 미리보기 칸(#pvbtn). 끄기 · 켜기(물음 7-3)는 보류 — 레이어 창으로(작가 12/7 22:18). 폰의 보기 셋 단추(지금 좁은 화면에서는 #viewseg 숨김)는 v7 모바일.
 
 ## v2.3 (12/7 — v2.2 검수 통과 뒤 작가 건의 둘: ‘대분류 고르는 게 비직관적’ · ‘구역(캔버스)에 대고 붙여넣으면 캔버스에 바로 — 상자는 모바일용’)
 - 새 소분류 창(app.js addPage(preset)): 대분류 칩 → 내림 목록(U.dialog type select — 주제 · 둘째 · ‘＋ 새 대분류…’). ‘＋ 새 대분류…’를 고르면 이름 칸(.ft-hidden 토글, 초점). 대분류 구분선 우클릭 메뉴 첫 줄 ‘여기에 소분류 더하기’ → 그 대분류가 골라진 채 열림(preset).
@@ -41,6 +57,7 @@
 - css/vbox.css — 영상함만의 모양(vb- · vbx 이름만). 색 · 글꼴은 토큰만.
 - js/util.js · js/icons.js — 작가 앱의 것 그대로(U.drag · U.menu · U.dialog · U.toast · U.wtSort · U.longPress · Icons.ui · Icons.svg).
 - js/sort.js — v2.2 끌어 차례(VSort.attach — 탭 줄 · 차례 타일 · 대분류 묶음이 함께 씀).
+- js/newpage.js — v2.4 새 소분류 창(미니 차례에서 놓일 자리 짚기 · NewPage.open).
 - js/yt.js — 유튜브 링크 읽기 · 꾸러미(YTBOX1) · 재생목록 펼치기(expand) · 담기 단추(북마클릿) 코드.
 - js/ytapi.js — YouTube Data API(videos · playlist · fillSoon).
 - js/fb.js — Firebase Firestore 감싸기(resolve · open · link · switchTo).
@@ -71,8 +88,9 @@
 - 담기 단추(북마클릿) 코드에는 % · # 를 쓰지 않는다 — 즐겨찾기 주소는 %XX를 글자로 풀어 버려(s%3600 → s600) 문법이 깨진다(v1.2에서 작가가 붙여 준 코드로 확인). dev/test/bm.py가 검사하고, 진짜 javascript: 주소(앵커 클릭)로도 돌려 본다.
 - PC · 폰 앱 설치: PWA(beforeinstallprompt). 주소창의 설치 아이콘으로도 된다.
 
-## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py`)
+## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py`)
 - dev/test/harness.py — 저장소 폴더를 127.0.0.1:8765로 내고, js/fb.js를 mockfb.js(메모리 + localStorage '__mockfb')로, googleapis.com/youtube/v3를 가짜 응답(VIDEOS · PLAYLISTS)으로, i.ytimg.com을 작은 PNG로 바꾼다. 진짜 Firestore · 유튜브는 이 환경에서 닿지 않으므로 발행 뒤 작가 크롬에서 확인한다.
+- dev/test/v24.py — v2.4: 새 소분류 창(미니 차례 · 손 올림 줄 · 누르기 · 끌기 · ↑↓ · 새 대분류 · 가운데 자리 저장 · 되돌리기 한 번 · 구분선 메뉴) · 이어보기(탭마다 · sticky 탭 줄 · 탭 누르면 굴러감 · 맨 위 탭 따라감 · 다른 탭 위젯 · 끌기 · 붙여넣기 · ＋구역 · ＋탭 · 탭 보기로) · 전체(차례 · 빠지는 것 · 카드 · 메뉴 · 붙여넣기 · 그 자리로(탭 · 이어보기) · 글 위젯 · 새로고침 기억 · 다른 소분류).
 - dev/test/v23.py — v2.3: 대분류 내림 목록(새 대분류… → 이름 칸) · 구분선 메뉴 ‘여기에 소분류 더하기’ · Ctrl+V → 마우스 아래 구역 · 지금 구역 · 이미 있는 영상 · 재생목록 · 되돌리기 · 상자 칸은 상자 · 글 칸은 글 · 안내 탭에서는 상자.
 - dev/test/v22.py — v2.2: 끄는 동안 transform · DOM 그대로 · 놓으면 저장 · 제자리 · 타일 끌어 차례(같은 대분류 · 다른 대분류 · 첫 구분선 위 금지) · 묶음 · 새 소분류 창(미리보기 · 새 대분류 칸 · 빈 이름 · Enter · Esc).
 - dev/test/v21.py — v2.1: 뒤로 · 앞으로 · Alt+← → · 안내도 줄에 · 앞 · 다음 소분류 · 탭 끌어 차례(저장 · 되돌리기 · 클릭 삼킴) · 대분류 끌어 차례(저장 · 앞 · 다음도 새 차례) · 새로고침 뒤 뒤로 줄.

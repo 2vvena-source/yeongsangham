@@ -2,13 +2,19 @@
    canvas.js · 작업대 — 소분류 페이지(탭 줄 · 구역 띠) 위에 위젯(영상 · 글)을 놓고 끌고 겹친다.
      모양은 작업실 견본 그대로(.carband.carpage.wbdesk › .carhead · .wbnav.wbn-a · .secband + .lab · .wbw) — 영상함만의 것은 vbox.css.
      규칙: 머리줄을 끌면 옮겨지고 놓을 때 8px 눈금 · 모서리를 끌면 크기 · 누른 것이 맨 위 · X는 닫기만(레이어 창에서 다시 켬) · 지우기는 레이어 창에서.
+     v2.4 보기 셋(주소 줄 [탭 | 이어보기 | 전체] — UI.view, 이 기기만): 탭 = 지금 탭의 구역 띠들 · 이어보기 = 이 소분류의 탭을 위아래로 이어서(탭 머리 줄 › 그 탭의 구역 띠들,
+       탭 줄은 화면 맨 위 탭을 따라감 · 탭을 누르면 그 자리로 굴러감) · 전체 = 이 소분류의 영상 전부를 띠 없이 썸네일 격자로(카드 = 썸네일 · 제목 · 탭 › 구역 꼬리표, 누르면 작업대의 그 자리로).
    ============================================================ */
 const Canvas = (() => {
   const { $, $$, el, esc } = U;
   const ic = (k, c = 'ic') => Icons.ui(k, c);
   const PLAY = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg>';
   const MIN = { w: 184, h: 96 }, GRID = 8, BAND_MIN = 248;
-  const V = { sel: null, drag: null, editing: null, lastZone: {} };
+  const V = { sel: null, drag: null, editing: null, lastZone: {}, lastPage: null, streamTab: null, hold: false, holdT: 0, spyRaf: 0, spy: false, jumpSmooth: false };
+  const VIEWS = ['tab', 'stream', 'all'];
+  const view = () => (VIEWS.includes(UI.view) ? UI.view : 'tab');
+  const canvasEl = () => $('#st-canvas');
+  const reduceMo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const KIND = { video: { n: '영상', icon: null }, text: { n: '글', icon: 'type' } };
   const snap = v => Math.max(0, Math.round(v / GRID) * GRID);
   const innerEl = () => $('#st-inner');
@@ -18,16 +24,19 @@ const Canvas = (() => {
   function curPage() { let p = S.pages[UI.page]; if (!p) { p = M.pages()[0] || null; UI.page = p ? p.id : null; } return p; }
   function curTab(page) { if (!page) return null; const tabs = M.tabsOf(page.id); let t = S.tabs[UI.tab]; if (!t || t.page !== page.id) { t = tabs[0] || null; UI.tab = t ? t.id : null; } return t; }
   function curZone() { const p = curPage(), t = curTab(p); if (!t) return null; const zs = M.zonesOf(t.id).filter(z => !z.off); let z = S.zones[UI.zone[t.id]]; if (!z || z.tab !== t.id || z.off) z = zs[0] || null; return z; }
-  function setZone(zoneId) { const z = S.zones[zoneId]; if (!z) return; UI.zone[z.tab] = z.id; saveUI(); paintLabs(); if (typeof Layers !== 'undefined') Layers.render(); }
+  function setZone(zoneId) { const z = S.zones[zoneId]; if (!z) return; if (view() === 'stream' && z.tab !== UI.tab) adoptTab(z.tab); UI.zone[z.tab] = z.id; saveUI(); paintLabs(); if (typeof Layers !== 'undefined') Layers.render(); }
 
   /* ---------- 그리기 ---------- */
   function render() {
     const inner = innerEl(); if (!inner) return;
-    const page = curPage();
+    const page = curPage(); const mode = view();
+    paintSeg(mode);
+    if (!V.spy) { const cv = canvasEl(); if (cv) { V.spy = true; cv.addEventListener('scroll', onScroll, { passive: true }); } }
     let cb = $(':scope > .carband.carpage.wbdesk', inner);
-    if (!page) { inner.innerHTML = ''; inner.appendChild(emptyPage()); return; }
+    if (!page) { inner.innerHTML = ''; inner.appendChild(emptyPage()); V.lastPage = null; return; }
     $$(':scope > .vb-nopage', inner).forEach(x => x.remove());
     if (!cb) { cb = el('<div class="carband carpage wbdesk"></div>'); inner.appendChild(cb); }
+    cb.classList.toggle('vb-stream', mode === 'stream'); cb.classList.toggle('vb-allv', mode === 'all');
     const tab = curTab(page);
     const tabs = M.tabsOf(page.id), zones = tab ? M.zonesOf(tab.id).filter(z => !z.off) : [];
     const nW = tab ? M.countTab(tab.id) : 0;
@@ -44,13 +53,16 @@ const Canvas = (() => {
     }
     $('.cnm', head).textContent = page.name;
     { const list = M.pagesInToc(), i = list.findIndex(p => p.id === page.id); const nb = $$('.carnav', head); nb[0].disabled = i <= 0; nb[1].disabled = i < 0 || i >= list.length - 1; nb[0].title = i > 0 ? `앞 소분류 — ${list[i - 1].name}` : '앞 소분류 없음'; nb[1].title = i >= 0 && i < list.length - 1 ? `다음 소분류 — ${list[i + 1].name}` : '다음 소분류 없음'; }
-    $('.cstat', head).textContent = `작업대 · 탭 ${tabs.length} · 구역 ${zones.length} · 위젯 ${nW}`;
+    if (mode === 'stream') { const zs = tabs.reduce((n, t) => n + M.zonesOf(t.id).filter(z => !z.off).length, 0), ws = tabs.reduce((n, t) => n + M.countTab(t.id), 0); $('.cstat', head).textContent = `이어보기 · 탭 ${tabs.length} · 구역 ${zs} · 위젯 ${ws}`; }
+    else if (mode === 'all') $('.cstat', head).textContent = `전체 · 탭 ${tabs.length} · 영상 ${allVideos(page).length}`;
+    else $('.cstat', head).textContent = `작업대 · 탭 ${tabs.length} · 구역 ${zones.length} · 위젯 ${nW}`;
+    cb.style.setProperty('--vb-headh', head.offsetHeight + 'px');   // 탭 줄은 머리 바로 아래에 붙는다(굴려도)
     // 탭 줄
     let nav = $(':scope > .wbnav.wbn-a', cb);
-    if (!nav) { nav = el('<div class="wbnav wbn-a" role="tablist" aria-label="탭"></div>'); cb.appendChild(nav); }
-    nav.hidden = !UI.tabrow;
+    if (!nav) { nav = el('<div class="wbnav wbn-a" role="tablist" aria-label="탭"></div>'); head.after(nav); }
+    nav.hidden = !UI.tabrow || mode === 'all';
     if (!nav.classList.contains('sorting')) {   // 탭 끌어 차례 중에는 다시 그리지 않는다
-    nav.innerHTML = tabs.map(t => `<button type="button" role="tab" class="${tab && t.id === tab.id ? 'on' : ''}" data-tab="${esc(t.id)}" data-id="${esc(t.id)}" title="두 번 누르면 이름 바꾸기 · 우클릭 메뉴 · 끌어서 차례">${esc(t.name)}<span class="n">${M.countTab(t.id)}</span></button>`).join('') + `<button type="button" class="add" title="탭 더하기">${ic('plus')}</button>`;
+    nav.innerHTML = tabs.map(t => `<button type="button" role="tab" class="${tab && t.id === tab.id ? 'on' : ''}" data-tab="${esc(t.id)}" data-id="${esc(t.id)}" title="${mode === 'stream' ? '누르면 그 탭으로 굴러가요 · ' : ''}두 번 누르면 이름 바꾸기 · 우클릭 메뉴 · 끌어서 차례">${esc(t.name)}<span class="n">${M.countTab(t.id)}</span></button>`).join('') + `<button type="button" class="add" title="탭 더하기">${ic('plus')}</button>`;
     $$('[data-tab]', nav).forEach(b => {
       b.addEventListener('click', () => pickTab(b.dataset.tab));
       b.addEventListener('dblclick', () => renameTab(b.dataset.tab));
@@ -64,21 +76,188 @@ const Canvas = (() => {
     });
     $('.add', nav).addEventListener('click', () => addTab());
     }
-    // 구역 띠
-    const keep = new Map(); $$(':scope > .secband', cb).forEach(b => keep.set(b.dataset.sec, b));
-    let after = nav;
-    zones.forEach(z => {
-      let band = keep.get(z.id); keep.delete(z.id);
-      if (!band) band = bandEl(z);
-      if (band.previousElementSibling !== after) after.after(band);
-      after = band;
-      paintBand(band, z, zones.length);
-    });
-    keep.forEach(b => b.remove());
+    // 몸 — 보기마다
+    if (mode === 'all') { syncBands(cb, []); $$(':scope > .vb-tsec', cb).forEach(x => x.remove()); renderAll(cb, page); }
+    else {
+      $$(':scope > .vb-all, :scope > .vb-allempty', cb).forEach(x => x.remove());
+      if (mode === 'stream') renderStream(cb, tabs, nav);
+      else { syncBands(cb, tab ? [{ after: nav, zones }] : []); $$(':scope > .vb-tsec', cb).forEach(x => x.remove()); }
+    }
     let hint = $(':scope > .vb-notab', cb);
     if (!tab) { if (!hint) { hint = el(`<div class="vb-notab"><p>이 소분류에는 아직 탭이 없어요.</p><button type="button" class="ibtn primary">${ic('plus')}<span>첫 탭 만들기</span></button></div>`); $('button', hint).addEventListener('click', () => addTab()); cb.appendChild(hint); } }
     else if (hint) hint.remove();
     paintLabs();
+    // 소분류가 바뀌면 맨 위부터 · 이어보기에서 지금 탭이 바뀌었는데(뒤로 · 보기 바꾸기 · 탭 더하기) 굴림이 따라가지 않았으면 그 탭 자리로
+    const cv = canvasEl();
+    if (V.lastPage !== page.id) { V.lastPage = page.id; if (cv) cv.scrollTop = 0; V.streamTab = mode === 'stream' ? UI.tab : null; }
+    if (mode === 'stream' && UI.tab && V.streamTab !== UI.tab) { const id = UI.tab, sm = V.jumpSmooth; V.streamTab = id; V.jumpSmooth = false; requestAnimationFrame(() => jump(id, sm)); }
+    if (mode !== 'stream') V.streamTab = null;
+  }
+  // 구역 띠 맞추기 — slots: [{ after(이 뒤에 차례로), zones }]. 띠는 구역 id로 다시 써서(보기를 바꿔도) 위젯이 그대로
+  function syncBands(cb, slots) {
+    const keep = new Map(); $$('.secband[data-sec]', cb).forEach(b => keep.set(b.dataset.sec, b));
+    slots.forEach(sl => { let after = sl.after; sl.zones.forEach(z => { let band = keep.get(z.id); keep.delete(z.id); if (!band) band = bandEl(z); if (after.nextElementSibling !== band) after.after(band); after = band; paintBand(band, z, sl.zones.length); }); });
+    keep.forEach(b => b.remove());
+  }
+  function paintSeg(mode) {
+    $$('#viewseg button').forEach(b => { const on = b.dataset.view === mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    const trb = $('#tabrowbtn'); if (trb) trb.disabled = mode === 'all';
+  }
+
+  /* ---------- 이어보기(v2.4) — 탭 머리 줄 › 그 탭의 구역 띠들, 탭마다 위아래로 ---------- */
+  function renderStream(cb, tabs, nav) {
+    const keepS = new Map(); $$(':scope > .vb-tsec', cb).forEach(x => keepS.set(x.dataset.tsec, x));
+    let after = nav; const slots = [];
+    tabs.forEach((t, i) => {
+      let sec = keepS.get(t.id); keepS.delete(t.id);
+      if (!sec) sec = secEl(t.id);
+      if (after.nextElementSibling !== sec) after.after(sec);
+      after = sec;
+      const zs = M.zonesOf(t.id).filter(z => !z.off);
+      paintSec(sec, t, zs, i);
+      slots.push({ after: $(':scope > .vb-tsh', sec), zones: zs });
+    });
+    syncBands(cb, slots);
+    keepS.forEach(x => x.remove());
+    paintSecCur();
+  }
+  function secEl(id) {
+    const sec = el(`<section class="vb-tsec" data-tsec="${esc(id)}"><div class="vb-tsh"><button type="button" class="vb-tsn" title="누르면 지금 탭 · 두 번 누르면 이름 바꾸기 · 우클릭 메뉴"></button><span class="vb-tsc"></span><span class="sp"></span><button type="button" class="ibtn vb-tsadd" title="이 탭에 구역 더하기">${ic('plus')}<span>구역</span></button></div></section>`);
+    const h = $('.vb-tsh', sec), nm = $('.vb-tsn', sec);
+    nm.addEventListener('click', () => adoptTab(id));
+    nm.addEventListener('dblclick', () => renameTab(id));
+    h.addEventListener('contextmenu', ev => { ev.preventDefault(); tabMenu(id, ev.clientX, ev.clientY); });
+    U.longPress(nm, ev => tabMenu(id, ev.clientX, ev.clientY));
+    $('.vb-tsadd', sec).addEventListener('click', () => addZone(id));
+    return sec;
+  }
+  function paintSec(sec, t, zs, i) {
+    $('.vb-tsn', sec).textContent = t.name;
+    $('.vb-tsc', sec).textContent = `구역 ${zs.length} · 위젯 ${M.countTab(t.id)}`;
+    sec.classList.toggle('first', i === 0);
+    let e = $(':scope > .vb-tsempty', sec);
+    if (!zs.length) { if (!e) { e = el(`<div class="vb-tsempty">${ic('folder')}<span>구역이 없어요 — 오른쪽 ‘＋ 구역’으로 만들어요</span></div>`); sec.appendChild(e); } } else if (e) e.remove();
+  }
+  function paintSecCur() { $$('#st-inner .vb-tsec').forEach(x => x.classList.toggle('cur', x.dataset.tsec === UI.tab)); }
+  function paintNavOn() {
+    const nav = $('#st-inner .wbnav.wbn-a'); if (!nav) return;
+    $$('[data-tab]', nav).forEach(b => b.classList.toggle('on', b.dataset.tab === UI.tab));
+    const on = $('[data-tab].on', nav); if (!on || nav.hidden) return;
+    const r = on.getBoundingClientRect(), q = nav.getBoundingClientRect();
+    if (r.left < q.left + 8) nav.scrollLeft += r.left - q.left - 24; else if (r.right > q.right - 8) nav.scrollLeft += r.right - q.right + 24;
+  }
+  // 지금 탭을 바꾸되 굴리지 않는다(굴림이 따라온 것 · 그 탭의 위젯을 누른 것) — 탭 줄 · 주소 · 레이어 창 · 지금 구역 표시만
+  function adoptTab(id) {
+    const t = S.tabs[id]; if (!t || UI.tab === id) return;
+    UI.tab = id; if (view() === 'stream') V.streamTab = id; saveUI();
+    paintNavOn(); paintSecCur(); paintLabs();
+    if (typeof App !== 'undefined' && App.renderPath) App.renderPath();
+    if (typeof Layers !== 'undefined') Layers.render();
+  }
+  // 탭 줄 · 레이어 창이 아는 ‘지금 탭’ = 화면 맨 위(머리 · 탭 줄 바로 아래 24px 안)에 닿은 탭. 맨 아래까지 굴리면 마지막 탭
+  function stickyBottom() {
+    const cb = $('#st-inner > .carband.carpage.wbdesk'), cv = canvasEl(); if (!cb) return cv ? cv.getBoundingClientRect().top : 0;
+    const nav = $(':scope > .wbnav.wbn-a', cb), head = $(':scope > .carhead', cb); const e = nav && !nav.hidden ? nav : head;
+    return e ? e.getBoundingClientRect().bottom : cv.getBoundingClientRect().top;
+  }
+  function topTab() {
+    const secs = $$('#st-inner .vb-tsec'); if (!secs.length) return null; const cv = canvasEl();
+    if (cv.scrollTop > 0 && cv.scrollTop + cv.clientHeight >= cv.scrollHeight - 2) return secs[secs.length - 1].dataset.tsec;
+    const edge = stickyBottom() + 24; let cur = secs[0];
+    for (const x of secs) { if (x.getBoundingClientRect().top <= edge) cur = x; else break; }
+    return cur.dataset.tsec;
+  }
+  function onScroll() {
+    if (view() !== 'stream' || V.hold || V.spyRaf) return;
+    V.spyRaf = requestAnimationFrame(() => { V.spyRaf = 0; if (view() !== 'stream' || V.hold) return; const id = topTab(); if (id && id !== UI.tab) adoptTab(id); });
+  }
+  // 그 탭의 머리 줄이 탭 줄 바로 아래에 오게 굴린다. 굴러가는 동안은 맨 위 탭 따라가기를 멈춤(굴림이 0.2초 멎으면 풀림)
+  function jump(id, smooth = true) {
+    const sec = $(`#st-inner .vb-tsec[data-tsec="${CSS.escape(id)}"]`), cv = canvasEl(); if (!sec || !cv) return;
+    const top = Math.max(0, Math.round(cv.scrollTop + sec.getBoundingClientRect().top - stickyBottom()));
+    if (Math.abs(top - cv.scrollTop) < 2) return;
+    V.hold = true; clearTimeout(V.holdT);
+    const done = () => { clearTimeout(V.holdT); V.holdT = setTimeout(() => { V.hold = false; cv.removeEventListener('scroll', done); }, 200); };
+    cv.addEventListener('scroll', done, { passive: true }); done();
+    cv.scrollTo({ top, behavior: smooth && !reduceMo() ? 'smooth' : 'auto' });
+  }
+  // 그것이 머리 · 탭 줄에 가리지 않고 보이게(where = 'top'이면 머리 줄 바로 아래로)
+  function revealEl(e, smooth = true, where = 'nearest') {
+    const cv = canvasEl(); if (!e || !cv) return;
+    const r = e.getBoundingClientRect(), q = cv.getBoundingClientRect(); const top0 = stickyBottom() + 16, bot0 = q.bottom - 16;
+    let dy = 0; if (where === 'top' || r.top < top0) dy = r.top - top0; else if (r.bottom > bot0) dy = Math.min(r.bottom - bot0, r.top - top0);
+    let dx = 0; if (r.left < q.left + 12) dx = r.left - q.left - 12; else if (r.right > q.right - 12) dx = Math.min(r.right - q.right + 12, r.left - q.left - 12);
+    if (Math.abs(dy) < 2 && Math.abs(dx) < 2) return;
+    cv.scrollBy({ top: dy, left: dx, behavior: smooth && !reduceMo() ? 'smooth' : 'auto' });
+  }
+  function setView(m) {
+    if (!VIEWS.includes(m)) return; const cur = view(); if (m === cur) return;
+    if (m === 'all') UI.view0 = cur;   // 전체에서 카드를 누르면 돌아갈 보기
+    UI.view = m; saveUI(); select(null); V.streamTab = null;
+    if (typeof App !== 'undefined') App.render(); else render();
+    const cv = canvasEl(); if (m !== 'stream' && cv) cv.scrollTop = 0;
+  }
+
+  /* ---------- 전체(v2.4) — 이 소분류의 영상 전부를 띠 없이 썸네일 격자로. 차례 = 탭 › 구역 › 판 위 자리(위에서 아래 · 같은 줄은 왼쪽부터) ---------- */
+  function allVideos(page) {
+    const out = [];
+    M.tabsOf(page.id).forEach(t => M.zonesOf(t.id).filter(z => !z.off).forEach(z => {
+      const ws = M.itemsOf(z.id).filter(w => w.kind === 'video' && !w.hidden && !w.trashed).sort((a, b) => (a.y || 0) - (b.y || 0));
+      const rows = []; ws.forEach(w => { const r = rows[rows.length - 1]; if (r && Math.abs((w.y || 0) - r.y) < 80) r.list.push(w); else rows.push({ y: w.y || 0, list: [w] }); });
+      rows.forEach(r => r.list.sort((a, b) => (a.x || 0) - (b.x || 0)).forEach(w => out.push({ w, t, z })));
+    }));
+    return out;
+  }
+  function renderAll(cb, page) {
+    let wrap = $(':scope > .vb-all', cb); if (!wrap) { wrap = el('<div class="vb-all" role="list" aria-label="이 소분류의 영상 전부"></div>'); cb.appendChild(wrap); }
+    const list = allVideos(page);
+    const keep = new Map(); $$(':scope > .vb-card', wrap).forEach(c => keep.set(c.dataset.card, c));
+    let after = null;
+    list.forEach(({ w, t, z }) => { let c = keep.get(w.id); keep.delete(w.id); if (!c) c = cardEl(w.id); if (after ? after.nextElementSibling !== c : wrap.firstElementChild !== c) { if (after) after.after(c); else wrap.prepend(c); } after = c; paintCard(c, w, t, z); });
+    keep.forEach(c => c.remove());
+    let em = $(':scope > .vb-allempty', cb);
+    if (!list.length) { if (!em) { em = el(`<div class="vb-allempty">${PLAY}<p>이 소분류에는 아직 영상이 없어요.<br>유튜브 링크를 복사해 붙여넣으면(Ctrl+V) 지금 구역에 담겨요.</p></div>`); cb.appendChild(em); } }
+    else if (em) em.remove();
+  }
+  function cardEl(id) {
+    const c = el(`<div class="vb-card" role="listitem" data-card="${esc(id)}"><a class="vb-th" target="_blank" rel="noopener" draggable="false" title="유튜브에서 보기(새 탭)"></a><button type="button" class="vb-cbody" title="작업대의 이 자리로"><span class="vb-ct"></span><span class="vb-cm"></span><span class="vb-cw">${ic('folder')}<span></span></span></button></div>`);
+    $('.vb-cbody', c).addEventListener('click', () => goTo(id));
+    $('.vb-th', c).addEventListener('dragstart', ev => ev.preventDefault());
+    c.addEventListener('contextmenu', ev => { ev.preventDefault(); cardMenu(id, ev.clientX, ev.clientY); });
+    U.longPress(c, ev => cardMenu(id, ev.clientX, ev.clientY));
+    return c;
+  }
+  function paintCard(c, w, t, z) {
+    const sig = JSON.stringify([w.title, w.vid, w.dur, w.kind2, M.thumbSrc(w), w.memo, w.url, w.channel, t.name, z.name]); if (c.dataset.sig === sig) return; c.dataset.sig = sig;
+    const th = $('.vb-th', c); th.href = w.url || `https://www.youtube.com/watch?v=${w.vid}`; th.innerHTML = thumbInner(w) + `<span class="vb-play" aria-hidden="true">${PLAY}</span>`; th.classList.toggle('none', !M.thumbSrc(w)); tint(th, w);
+    $('.vb-ct', c).textContent = title(w);
+    const m = $('.vb-cm', c); const memo = (w.memo || '').split('\n').map(x => x.trim()).find(Boolean) || ''; m.textContent = memo || w.channel || ''; m.hidden = !(memo || w.channel); m.classList.toggle('ch', !memo);
+    $('.vb-cw span', c).textContent = `${t.name} › ${z.name}`;
+    c.setAttribute('aria-label', `${title(w)} — ${t.name} › ${z.name}`);
+  }
+  // 카드 → 작업대의 그 자리(전체로 오기 전 보기 — 탭 또는 이어보기)로 가서 그 위젯을 고르고 반짝
+  function goTo(id) {
+    const w = wNow(id); if (!w) return; const z = S.zones[w.zone]; const t = z && S.tabs[z.tab]; if (!t) return;
+    UI.view = UI.view0 === 'stream' ? 'stream' : 'tab'; UI.page = t.page; UI.tab = t.id; UI.zone[t.id] = z.id; saveUI();
+    V.streamTab = t.id; V.sel = null;
+    if (typeof App !== 'undefined') App.render(); else render();
+    requestAnimationFrame(() => {
+      const e = elOf(id); select(id, false); if (!e) return;
+      if (view() === 'stream') { V.hold = true; clearTimeout(V.holdT); V.holdT = setTimeout(() => { V.hold = false; }, 400); }
+      // 어디인지 보이게: 위젯이 띠 위쪽이면 구역 이름표부터(이어보기에서 그 탭의 첫 구역이면 탭 머리 줄부터), 아래쪽이면 위젯부터
+      const band = e.closest('.secband'), sec = e.closest('.vb-tsec'); let at = e;
+      if (band && e.offsetTop + e.offsetHeight < (canvasEl().clientHeight - 120)) { at = band; if (sec && sec.querySelector('.secband') === band) at = sec; }
+      revealEl(at, false, 'top'); flash(e);
+    });
+  }
+  function flash(e) { if (!e) return; e.classList.remove('vb-flash'); void e.offsetWidth; e.classList.add('vb-flash'); setTimeout(() => e.classList.remove('vb-flash'), 1700); }
+  async function cardMenu(id, x, y) {
+    const w = wNow(id); if (!w) return;
+    const r = await U.menu([{ header: title(w) }, { id: 'go', label: '작업대의 이 자리로', icon: 'move' }, { id: 'yt', label: '유튜브에서 보기', icon: 'tabnew' }, { id: 'rename', label: '제목 바꾸기', icon: 'edit' }, 'sep', { id: 'close', label: '닫기 — 눈 끄기', icon: 'eyeoff' }], x, y);
+    if (r === 'go') goTo(id);
+    else if (r === 'yt') { const cw = S.items[id]; if (cw) window.open(cw.url || `https://www.youtube.com/watch?v=${cw.vid}`, '_blank', 'noopener'); }
+    else if (r === 'rename') renameWidget(id);
+    else if (r === 'close') closeWidget(id);
   }
   function emptyPage() {
     const e = el(`<div class="vb-nopage"><div class="vb-nopage-in"><h2>영상함</h2><p>왼쪽 차례에서 소분류를 하나 만들면 작업대가 열려요.<br>유튜브 링크는 어디서나 Ctrl+V — 상자에 쌓이고, 끌어다 놓으면 영상 위젯이 돼요.</p><button type="button" class="ibtn primary">${ic('plus')}<span>첫 소분류 만들기</span></button></div></div>`);
@@ -177,25 +356,27 @@ const Canvas = (() => {
     U.longPress(head, ev => widgetMenu(id, ev.clientX, ev.clientY));
     head.addEventListener('dblclick', ev => { if (ev.target.closest('.wbw-x')) return; renameWidget(id); });
     $('.wbw-b', e).addEventListener('contextmenu', ev => { if (ev.target.closest('[contenteditable]')) return; ev.preventDefault(); ev.stopPropagation(); widgetMenu(id, ev.clientX, ev.clientY); });
-    let s0 = null;
+    let s0 = null, down = null;
+    head.addEventListener('pointerdown', ev => { down = { x: ev.clientX, y: ev.clientY }; });   // v2.4 누른 자리부터 셈 — 처음 7px만큼 손보다 늦게 따라오던 것(위젯이 손에 붙어 움직임)
+    rz.addEventListener('pointerdown', ev => { down = { x: ev.clientX, y: ev.clientY }; });
     U.drag(head, {
       skip: ev => !!ev.target.closest('.wbw-x') || $('.wbw-t', e).classList.contains('editing'),
-      onStart: mv => { const w = wNow(id), band = e.closest('.secband'); if (!w || !band) return; s0 = { x: w.x || 0, y: w.y || 0, cx: mv.clientX, cy: mv.clientY, band }; V.drag = { id }; e.classList.add('moving'); },
+      onStart: mv => { const w = wNow(id), band = e.closest('.secband'); if (!w || !band) return; s0 = { x: w.x || 0, y: w.y || 0, cx: down ? down.x : mv.clientX, cy: down ? down.y : mv.clientY, band }; V.drag = { id }; e.classList.add('moving'); },
       onMove: mv => { if (!s0) return; const nx = Math.max(0, s0.x + mv.clientX - s0.cx), ny = Math.max(0, s0.y + mv.clientY - s0.cy); e.style.left = nx + 'px'; e.style.top = ny + 'px'; const need = ny + e.offsetHeight + 36; if (need > s0.band.offsetHeight) s0.band.style.height = need + 'px'; },
       onEnd: () => { e.classList.remove('moving'); const st = s0; s0 = null; V.drag = null; if (!st) return; const w = wNow(id); if (!w) return; const nx = snap(parseFloat(e.style.left) || 0), ny = snap(parseFloat(e.style.top) || 0); if (nx === (w.x || 0) && ny === (w.y || 0)) { place(e, w); fitBand(st.band); return; } tx('위젯 옮기기', put => put('items', id, Object.assign({}, w, { x: nx, y: ny })), { quiet: true }); }
     });
     let r0 = null;
     U.drag(rz, {
-      onStart: mv => { if (!wNow(id)) return; r0 = { w: e.offsetWidth, h: e.offsetHeight, cx: mv.clientX, cy: mv.clientY, band: e.closest('.secband') }; e.classList.add('sizing'); },
+      onStart: mv => { if (!wNow(id)) return; r0 = { w: e.offsetWidth, h: e.offsetHeight, cx: down ? down.x : mv.clientX, cy: down ? down.y : mv.clientY, band: e.closest('.secband') }; e.classList.add('sizing'); },
       onMove: mv => { if (!r0) return; e.style.width = Math.max(MIN.w, Math.round((r0.w + mv.clientX - r0.cx) / GRID) * GRID) + 'px'; e.style.height = Math.max(MIN.h, Math.round((r0.h + mv.clientY - r0.cy) / GRID) * GRID) + 'px'; },
       onEnd: () => { e.classList.remove('sizing'); const st = r0; r0 = null; if (!st) return; const w = wNow(id); if (!w) return; const nw = e.offsetWidth, nh = e.offsetHeight; if (nw === w.w && nh === w.h) return; tx('위젯 크기', put => put('items', id, Object.assign({}, w, { w: nw, h: nh })), { quiet: true }); }
     });
   }
   function elOf(id) { return $(`#st-inner .wbw[data-wb="${CSS.escape(id)}"]`); }
   function select(id, scroll = true) {
-    if (V.sel === id) { if (scroll && id) { const e = elOf(id); if (e) e.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); } return; }
+    if (V.sel === id) { if (scroll && id) revealEl(elOf(id)); return; }
     V.sel = id; $$('#st-inner .wbw.sel').forEach(x => x.classList.remove('sel'));
-    if (id) { const e = elOf(id); if (e) { e.classList.add('sel'); if (scroll) e.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); } }
+    if (id) { const e = elOf(id); if (e) { e.classList.add('sel'); if (scroll) revealEl(e); } }
     if (typeof Layers !== 'undefined') Layers.paintSel();
   }
   function raise(id) { const w = wNow(id); if (!w) return; const top = M.topZ(w.zone); if ((w.z || 0) >= top && M.liveOf(w.zone).filter(i => (i.z || 0) === top).length === 1) return; Store.write('items', id, Object.assign({}, w, { z: top + 1 })); const e = elOf(id); if (e) e.style.zIndex = String(top + 1); }
@@ -235,6 +416,7 @@ const Canvas = (() => {
   }
   function addText(zone, pos) {
     const z = S.zones[zone]; if (!z) return null;
+    if (view() === 'all') setView(UI.view0 === 'stream' ? 'stream' : 'tab');   // 전체(영상 격자)에는 글 위젯이 안 보이므로 작업대로
     const w = 300, h = 180; const p = pos || freeSpot(zone, w, h); const id = uid('w');
     tx('글 위젯 더하기', put => put('items', id, { kind: 'text', zone, x: p.x, y: p.y, w, h, z: M.topZ(zone) + 1, hidden: false, name: '', body: '', createdAt: Date.now(), by: Store.uid || null }), { quiet: true });
     requestAnimationFrame(() => { const e = elOf(id); const ed = e && $('.wbw-ed', e); if (ed) ed.focus(); select(id); });
@@ -255,7 +437,7 @@ const Canvas = (() => {
     const d = lastP.x >= 0 ? dropAt(lastP.x, lastP.y) : null; const z = d ? S.zones[d.zone] : curZone(); if (!z) return false;
     const pos = d ? { x: d.x, y: d.y } : null;
     const land = ents => {
-      const r = putEntries(ents, z.id, pos, null);
+      const r = putEntries(ents, z.id, pos, null); if (r.added.length) setZone(z.id);
       const parts = []; if (r.added.length) parts.push(`영상 ${r.added.length}개를 ‘${z.name}’에 놓았어요`); if (r.filled.length) parts.push(r.added.length ? `${r.filled.length}개는 이미 있어 채우기만` : (r.filled.length === 1 ? '이미 있는 영상이에요 — 제목 · 채널 · 길이만 채워요' : `이미 있는 영상 ${r.filled.length}개 — 채우기만`));
       U.toast(parts.join(' · ') || '담을 영상이 없어요', 3200, r.added.length ? { label: '되돌리기', fn: undo } : null);
       if (r.added.length) requestAnimationFrame(() => select(r.added[r.added.length - 1]));
@@ -281,12 +463,17 @@ const Canvas = (() => {
   }
 
   /* ---------- 탭 · 구역 · 소분류 손질 ---------- */
-  function pickTab(id) { const t = S.tabs[id]; if (!t) return; UI.tab = id; UI.page = t.page; saveUI(); select(null); App.render(); }
+  function pickTab(id) {
+    const t = S.tabs[id]; if (!t) return;
+    if (view() === 'stream' && t.page === UI.page && $(`#st-inner .vb-tsec[data-tsec="${CSS.escape(id)}"]`)) { select(null); adoptTab(id); V.streamTab = id; jump(id, true); return; }   // 이어보기: 그 탭 자리로 굴러감
+    UI.tab = id; UI.page = t.page; saveUI(); select(null); App.render();
+  }
   async function addTab() {
     const page = curPage(); if (!page) return;
     const name = await U.prompt('새 탭', '이름', ''); if (!name) return;
     const tid = uid('t'), zid = uid('z');
     tx('탭 더하기', put => { put('tabs', tid, { page: page.id, name, order: M.nextOrder(M.tabsOf(page.id)), createdAt: Date.now() }); put('zones', zid, { tab: tid, name: '기본', order: 1024, createdAt: Date.now() }); }, { quiet: true });
+    if (view() === 'stream') { UI.tab = tid; saveUI(); select(null); V.jumpSmooth = true; App.render(); return; }   // 이어보기: 새 탭 자리로 굴러감(render가 맞춤)
     pickTab(tid);
   }
   function stepPage(d) { const list = M.pagesInToc(), page = curPage(); const i = list.findIndex(p => page && p.id === page.id); const n = list[i + d]; if (n) App.goPage(n.id); }
@@ -297,12 +484,13 @@ const Canvas = (() => {
     if (r === 'rename') renameTab(id);
     else if (r === 'del' && empty) { const zs = M.zonesOf(id); tx(`‘${t.name}’ 탭을 지웠어요`, (put, del) => { zs.forEach(z => del('zones', z.id)); del('tabs', id); }); if (UI.tab === id) { UI.tab = null; } App.render(); }
   }
-  async function addZone() {
-    const page = curPage(), tab = curTab(page); if (!tab) { addTab(); return; }
-    const name = await U.prompt('새 구역', '이름', ''); if (!name) return;
+  async function addZone(tabId) {
+    const page = curPage(); const tab = tabId && S.tabs[tabId] ? S.tabs[tabId] : curTab(page); if (!tab) { addTab(); return; }
+    const name = await U.prompt(`새 구역 — ‘${tab.name}’ 탭에`, '이름', ''); if (!name) return;
     const zid = uid('z'); tx('구역 더하기', put => put('zones', zid, { tab: tab.id, name, order: M.nextOrder(M.zonesOf(tab.id)), createdAt: Date.now() }), { quiet: true });
+    if (view() === 'stream' && UI.tab !== tab.id) adoptTab(tab.id);
     UI.zone[tab.id] = zid; saveUI();
-    requestAnimationFrame(() => { const b = $(`#st-inner .secband[data-sec="${CSS.escape(zid)}"]`); if (b) b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
+    setTimeout(() => { const b = $(`#st-inner .secband[data-sec="${CSS.escape(zid)}"]`); if (b) revealEl(b); }, 60);   // 다시 그린 뒤
   }
   async function renameZone(id) { const z = S.zones[id]; if (!z) return; const v = await U.prompt('구역 이름', '이름', z.name); if (!v) return; tx('구역 이름', put => put('zones', id, Object.assign({}, S.zones[id], { name: v })), { quiet: true }); }
   async function zoneMenu(id, x, y) {
@@ -321,5 +509,5 @@ const Canvas = (() => {
   async function renamePage() { const p = curPage(); if (!p) return; const v = await U.prompt('소분류 이름', '이름', p.name); if (!v) return; tx('소분류 이름', put => put('pages', p.id, Object.assign({}, S.pages[p.id], { name: v })), { quiet: true }); }
   async function pageMenu(x, y) { const r = await U.menu([{ id: 'rename', label: '이름 바꾸기', icon: 'edit' }], x, y); if (r === 'rename') renamePage(); }
 
-  return { V, render, curPage, curTab, curZone, setZone, select, elOf, closeWidget, showWidget, removeWidget, renameWidget, widgetMenu, dropAt, markDrop, putEntries, pasteAt, addText, newVideo, pickTab, addTab, addZone, renameZone, renameTab, stepPage, title, fitBand, PLAY };
+  return { V, view, setView, goTo, jump, adoptTab, render, curPage, curTab, curZone, setZone, select, elOf, closeWidget, showWidget, removeWidget, renameWidget, widgetMenu, dropAt, markDrop, putEntries, pasteAt, addText, newVideo, pickTab, addTab, addZone, renameZone, renameTab, stepPage, title, fitBand, PLAY };
 })();

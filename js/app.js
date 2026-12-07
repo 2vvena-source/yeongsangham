@@ -1,7 +1,7 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v2.3';
+const VERSION = 'v2.4';
 const Picker = { open() { U.toast('색 고르기는 다음 판에'); }, close() {} };   // util.js의 대화상자가 찾는 색 고르기 창 — 영상함 v1에는 없음
 const App = (() => {
   const { $, $$, el, esc } = U;
@@ -80,7 +80,7 @@ const App = (() => {
     $('#sync').addEventListener('click', () => U.toast($('#sync').title, 3200));
     $('#tabrowbtn').addEventListener('click', () => { UI.tabrow = !UI.tabrow; saveUI(); $('#tabrowbtn').classList.toggle('on', UI.tabrow); render(); });
     $('#tabrowbtn').classList.toggle('on', UI.tabrow !== false);
-    $$('#viewseg button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view !== 'tab') { U.toast('이어보기 · 전체는 다음 판에 — 지금은 탭 보기'); return; } }));
+    $$('#viewseg button').forEach(b => b.addEventListener('click', () => Canvas.setView(b.dataset.view)));   // v2.4 탭 · 이어보기 · 전체
     $('#formbtn').addEventListener('click', () => U.toast('보드(격자 칸)는 다음 판에 — 지금은 작업대'));
     $('#layersbtn').addEventListener('click', () => Layers.open());
     $('#boxbtn').addEventListener('click', () => Box.open());
@@ -151,39 +151,21 @@ const App = (() => {
     } });
   }
   function goPage(id) { const p = S.pages[id]; if (!p) return; $('#toc').classList.remove('open'); Guide.open(false); UI.page = id; const t = M.tabsOf(id); UI.tab = (t.find(x => x.id === UI.tab) || t[0] || {}).id || null; saveUI(); Canvas.select(null); render(); }
-  // v2.2 새 소분류 창(작가 건의 ‘직관적이지 않음’): 위에 미리보기 타일(적는 대로 · 고르는 대로 바뀜) · ‘새 대분류’를 고르면 그 자리에 이름 칸이 열림(두 번째 창 없음) ·
-  //      그림은 차례 타일과 같은 네모 칸 · 이름이 비면 창이 닫히지 않고 그 칸이 흔들림 · Enter = 만들기
-  // v2.3 대분류는 칩이 아니라 내림 목록(작가 건의 ‘고르는 게 비직관적’) — 목록 끝의 ‘새 대분류…’를 고르면 이름 칸. preset = 구분선 메뉴 ‘여기에 소분류 더하기’로 온 대분류.
+  // v2.4 새 소분류 창(js/newpage.js — 작가 건의 12/7 23:05 ‘드롭다운 말고 직관적으로’): 미니 차례에서 새 타일이 놓일 자리를 바로 짚는다.
+  //      대분류 · 자리(그 대분류 안 몇 번째)까지 한 번에. 새 대분류는 그 자리에서 이름. 한 번의 되돌리기로 대분류 · 소분류 · 차례가 함께 돌아감.
+  //      preset = 구분선 메뉴 ‘여기에 소분류 더하기’로 온 대분류(그 묶음 맨 아래에서 시작)
   async function addPage(preset) {
-    const cats = M.cats(); const cur = preset && S.cats[preset] ? preset : S.pages[UI.page] && S.cats[S.pages[UI.page].cat] ? S.pages[UI.page].cat : (cats[0] || {}).id;
-    const pvTile = (name, icon) => `<span class="tb" aria-hidden="true"><span class="tile">${Icons.svg(icon || 'guide', 'ic')}</span><span class="nm">${esc(name || '이름')}</span></span>`;
-    let sync = null;
-    const v = await U.dialog({ title: '새 소분류', text: '이름을 짓고 어느 대분류 아래 둘지 고르면 차례에 타일로 서요.', cls: 'vb-addpage',
-      body: `<div class="vb-pv">${pvTile('', 'guide')}<span class="vb-pv-h">차례에 이렇게 서요</span></div>`,
-      fields: [
-        { id: 'name', label: '이름', value: '', placeholder: '예: React 강의' },
-        { id: 'cat', label: '대분류', type: 'select', options: cats.map(c => ({ value: c.id, label: c.name })).concat([{ value: '__new', label: '＋ 새 대분류…' }]), value: cur || '__new' },
-        { id: 'catname', label: '새 대분류 이름', value: '', placeholder: cats.length ? '예: 공부' : '예: 주제' },
-        { id: 'icon', label: '그림', type: 'chips', options: ICONS.map(k => ({ value: k, label: '', ihtml: Icons.svg(k, 'ic'), title: Icons.name ? Icons.name(k) : k })), value: 'guide' }],
-      ok: '만들기',
-      onChange: (vals, d) => { if (sync) sync(vals); },
-      onMount: (d, done) => {
-        const nameI = $('#f-name', d), catI = $('#f-cat', d), cnI = $('#f-catname', d), cnF = cnI.closest('.field'); let wasNew = null;
-        sync = vals => {
-          const nw = (vals ? vals.cat : catI.value) === '__new'; cnF.classList.toggle('ft-hidden', !nw); if (nw && wasNew === false) setTimeout(() => cnI.focus(), 0); wasNew = nw;
-          const nm = (vals ? vals.name : nameI.value).trim(); $('.vb-pv .nm', d).textContent = nm || '이름'; $('.vb-pv .tile', d).innerHTML = Icons.svg((vals ? vals.icon : $('#f-icon', d).value) || 'guide', 'ic');
-        };
-        sync(null);
-        const bad = () => (!nameI.value.trim() ? nameI : catI.value === '__new' && !cnI.value.trim() ? cnI : null);   // 비어 있으면 그 칸을 흔들고 닫지 않는다
-        const shake = inp => { inp.focus(); inp.classList.remove('vb-shake'); void inp.offsetWidth; inp.classList.add('vb-shake'); };
-        $('.dlg-ft .primary', d).addEventListener('click', ev => { const b = bad(); if (b) { ev.stopImmediatePropagation(); shake(b); } }, true);
-        [nameI, cnI].forEach(i => i.addEventListener('keydown', ev => { if (ev.key !== 'Enter') return; const b = bad(); if (b) { ev.stopPropagation(); shake(b); } }));
-      } });
-    if (!v || !v.name.trim()) return;
-    let cat = v.cat;
-    if (cat === '__new' || !S.cats[cat]) { const cn = (v.catname || '').trim() || (cats.length ? '' : '주제'); if (!cn) return; cat = uid('c'); tx(null, put => put('cats', cat, { name: cn, order: M.nextOrder(cats), createdAt: Date.now() }), { quiet: true }); }
-    const p = uid('p'), t = uid('t'), z = uid('z');
-    tx(`‘${v.name.trim()}’ 소분류를 만들었어요`, put => { put('pages', p, { cat, name: v.name.trim(), icon: v.icon || 'guide', order: M.nextOrder(M.pagesOf(cat)), createdAt: Date.now() }); put('tabs', t, { page: p, name: '기본', order: 1024, createdAt: Date.now() }); put('zones', z, { tab: t, name: '기본', order: 1024, createdAt: Date.now() }); }, { quiet: true });
+    const r = await NewPage.open({ preset, icons: ICONS }); if (!r) return;
+    const p = uid('p'), t = uid('t'), z = uid('z'), now = Date.now();
+    let cat = r.cat && S.cats[r.cat] ? r.cat : null;
+    tx(`‘${r.name}’ 소분류를 만들었어요`, put => {
+      if (!cat) { cat = uid('c'); put('cats', cat, { name: r.catName || '주제', order: M.nextOrder(M.cats()), createdAt: now }); }
+      const sibs = M.pagesOf(cat).map(x => x.id); const i = Math.max(0, Math.min(r.index || 0, sibs.length));
+      const doc = { cat, name: r.name, icon: r.icon || 'guide', createdAt: now };
+      if (i >= sibs.length) put('pages', p, Object.assign(doc, { order: M.nextOrder(M.pagesOf(cat)) }));
+      else { const ids = sibs.slice(); ids.splice(i, 0, p); ids.forEach((id, k) => put('pages', id, id === p ? Object.assign(doc, { order: (k + 1) * 1024 }) : Object.assign({}, S.pages[id], { order: (k + 1) * 1024 }))); }
+      put('tabs', t, { page: p, name: '기본', order: 1024, createdAt: now }); put('zones', z, { tab: t, name: '기본', order: 1024, createdAt: now });
+    }, { quiet: true });
     goPage(p);
   }
   async function renamePage(id) { const p = S.pages[id]; if (!p) return; const v = await U.prompt('소분류 이름', '이름', p.name); if (!v) return; tx('소분류 이름', put => put('pages', id, Object.assign({}, S.pages[id], { name: v })), { quiet: true }); }
