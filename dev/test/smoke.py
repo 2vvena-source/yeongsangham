@@ -2,7 +2,7 @@ import os, sys, json
 os.environ.pop("NODE_OPTIONS", None)
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from harness import launch, URL, paste as _paste, install_routes, _serve
+from harness import launch, URL, paste as _paste, paste_box, install_routes, _serve
 SHOTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'vbox', 'shots')
 def paste(page, text):
     page.evaluate("""(t) => { const dt = new DataTransfer(); dt.setData('text/plain', t); const ev = new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }); document.body.dispatchEvent(ev); }""", text)
@@ -11,8 +11,8 @@ with sync_playwright() as pw:
     page.goto(URL); page.wait_for_timeout(1200)
     print('pages', page.evaluate("Object.keys(S.pages).length"), 'zones', page.evaluate("Object.keys(S.zones).length"))
     page.screenshot(path=SHOTS+'/v1_a.png')
-    # 붙여넣기 → 상자
-    paste(page, 'https://youtu.be/dQw4w9WgXcQ 그리고 https://www.youtube.com/watch?v=kJQP7kiw5Fk&t=30s https://www.youtube.com/shorts/aBcDeFgHiJk')
+    # 붙여넣기 → 상자(v2.3부터 문서 붙여넣기는 캔버스 — 상자 길은 상자 칸에)
+    page.evaluate("Box.build()"); paste_box(page, 'https://youtu.be/dQw4w9WgXcQ 그리고 https://www.youtube.com/watch?v=kJQP7kiw5Fk&t=30s https://www.youtube.com/shorts/aBcDeFgHiJk')
     page.wait_for_timeout(500)
     print('box rows', page.evaluate("Object.keys(S.box).length"), 'badge', page.evaluate("document.getElementById('boxn').textContent"))
     page.click('#boxbtn'); page.wait_for_timeout(600)

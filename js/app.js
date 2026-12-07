@@ -1,7 +1,7 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v2.2';
+const VERSION = 'v2.3';
 const Picker = { open() { U.toast('색 고르기는 다음 판에'); }, close() {} };   // util.js의 대화상자가 찾는 색 고르기 창 — 영상함 v1에는 없음
 const App = (() => {
   const { $, $$, el, esc } = U;
@@ -153,15 +153,16 @@ const App = (() => {
   function goPage(id) { const p = S.pages[id]; if (!p) return; $('#toc').classList.remove('open'); Guide.open(false); UI.page = id; const t = M.tabsOf(id); UI.tab = (t.find(x => x.id === UI.tab) || t[0] || {}).id || null; saveUI(); Canvas.select(null); render(); }
   // v2.2 새 소분류 창(작가 건의 ‘직관적이지 않음’): 위에 미리보기 타일(적는 대로 · 고르는 대로 바뀜) · ‘새 대분류’를 고르면 그 자리에 이름 칸이 열림(두 번째 창 없음) ·
   //      그림은 차례 타일과 같은 네모 칸 · 이름이 비면 창이 닫히지 않고 그 칸이 흔들림 · Enter = 만들기
-  async function addPage() {
-    const cats = M.cats(); const cur = S.pages[UI.page] && S.cats[S.pages[UI.page].cat] ? S.pages[UI.page].cat : (cats[0] || {}).id;
+  // v2.3 대분류는 칩이 아니라 내림 목록(작가 건의 ‘고르는 게 비직관적’) — 목록 끝의 ‘새 대분류…’를 고르면 이름 칸. preset = 구분선 메뉴 ‘여기에 소분류 더하기’로 온 대분류.
+  async function addPage(preset) {
+    const cats = M.cats(); const cur = preset && S.cats[preset] ? preset : S.pages[UI.page] && S.cats[S.pages[UI.page].cat] ? S.pages[UI.page].cat : (cats[0] || {}).id;
     const pvTile = (name, icon) => `<span class="tb" aria-hidden="true"><span class="tile">${Icons.svg(icon || 'guide', 'ic')}</span><span class="nm">${esc(name || '이름')}</span></span>`;
     let sync = null;
     const v = await U.dialog({ title: '새 소분류', text: '이름을 짓고 어느 대분류 아래 둘지 고르면 차례에 타일로 서요.', cls: 'vb-addpage',
       body: `<div class="vb-pv">${pvTile('', 'guide')}<span class="vb-pv-h">차례에 이렇게 서요</span></div>`,
       fields: [
         { id: 'name', label: '이름', value: '', placeholder: '예: React 강의' },
-        { id: 'cat', label: '대분류', type: 'chips', options: cats.map(c => ({ value: c.id, label: c.name })).concat([{ value: '__new', label: '새 대분류', icon: 'plus' }]), value: cur || '__new' },
+        { id: 'cat', label: '대분류', type: 'select', options: cats.map(c => ({ value: c.id, label: c.name })).concat([{ value: '__new', label: '＋ 새 대분류…' }]), value: cur || '__new' },
         { id: 'catname', label: '새 대분류 이름', value: '', placeholder: cats.length ? '예: 공부' : '예: 주제' },
         { id: 'icon', label: '그림', type: 'chips', options: ICONS.map(k => ({ value: k, label: '', ihtml: Icons.svg(k, 'ic'), title: Icons.name ? Icons.name(k) : k })), value: 'guide' }],
       ok: '만들기',
@@ -198,8 +199,9 @@ const App = (() => {
   async function renameCat(id) { const c = S.cats[id]; if (!c) return; const v = await U.prompt('대분류 이름', '이름', c.name); if (!v) return; tx('대분류 이름', put => put('cats', id, Object.assign({}, S.cats[id], { name: v })), { quiet: true }); }
   async function catMenu(id, x, y) {
     const c = S.cats[id]; if (!c) return; const cats = M.cats(), i = cats.findIndex(q => q.id === id); const n = M.pagesOf(id).length;
-    const r = await U.menu([{ header: `대분류 — ${c.name}` }, { id: 'rename', label: '이름 바꾸기', icon: 'edit' }, { id: 'up', label: '위로', icon: 'up', dim: i <= 0 }, { id: 'down', label: '아래로', icon: 'down', dim: i >= cats.length - 1 }, 'sep', { id: 'del', label: n ? '지우기 — 비어 있을 때만' : '지우기', icon: 'trash', danger: !n, dim: !!n }], x, y);
-    if (r === 'rename') renameCat(id);
+    const r = await U.menu([{ header: `대분류 — ${c.name}` }, { id: 'add', label: '여기에 소분류 더하기', icon: 'plus' }, { id: 'rename', label: '이름 바꾸기', icon: 'edit' }, { id: 'up', label: '위로', icon: 'up', dim: i <= 0 }, { id: 'down', label: '아래로', icon: 'down', dim: i >= cats.length - 1 }, 'sep', { id: 'del', label: n ? '지우기 — 비어 있을 때만' : '지우기', icon: 'trash', danger: !n, dim: !!n }], x, y);
+    if (r === 'add') addPage(id);
+    else if (r === 'rename') renameCat(id);
     else if ((r === 'up' && i > 0) || (r === 'down' && i < cats.length - 1)) { const j = r === 'up' ? i - 1 : i + 1; const a = cats[i], b = cats[j]; tx('대분류 차례', put => { put('cats', a.id, Object.assign({}, a, { order: b.order || 0 })); put('cats', b.id, Object.assign({}, b, { order: a.order || 0 })); }, { quiet: true }); }
     else if (r === 'del' && !n) tx(`‘${c.name}’ 대분류를 지웠어요`, (put, del) => del('cats', id));
   }

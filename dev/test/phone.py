@@ -11,12 +11,12 @@ with sync_playwright() as pw:
     ctx = b.new_context(viewport={'width':1456,'height':900}, device_scale_factor=1.2); install_routes(ctx); page = ctx.new_page(); errs=[]
     page.on('pageerror', lambda e: errs.append(str(e)))
     page.goto(URL); page.wait_for_timeout(900)
-    page.evaluate("""(t) => { const dt = new DataTransfer(); dt.setData('text/plain', t); document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); }""", payload)
+    page.evaluate("""(t) => { Box.build(); const dt = new DataTransfer(); dt.setData('text/plain', t); document.querySelector('#vbx textarea').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); }""", payload)
     page.wait_for_timeout(500); page.click('#boxbtn'); page.wait_for_timeout(500)
     print('box', page.evaluate("Object.values(S.box).map(b => [b.title, !!b.thumb, b.dur])"))
     page.click('#vbx [data-all]'); page.wait_for_timeout(600)
     # 같은 영상 링크만 다시 붙여넣기 → 새로 담지 않음
-    page.evaluate("""() => { const dt = new DataTransfer(); dt.setData('text/plain', 'https://youtu.be/dQw4w9WgXcQ'); document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); }""")
+    page.evaluate("""() => { const dt = new DataTransfer(); dt.setData('text/plain', 'https://youtu.be/dQw4w9WgXcQ'); document.querySelector('#vbx textarea').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); }""")
     page.wait_for_timeout(400); print('dup → box', page.evaluate("Object.keys(S.box).length"), 'items', page.evaluate("Object.keys(S.items).length"))
     page.click('#layersbtn'); page.wait_for_timeout(500)
     page.screenshot(path=SHOTS+'/v1_f.png')

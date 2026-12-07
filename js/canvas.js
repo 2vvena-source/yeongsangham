@@ -246,6 +246,25 @@ const Canvas = (() => {
     const r = band.getBoundingClientRect(); return { zone: band.dataset.sec, band, x: snap(cx - r.left - band.clientLeft - w / 2), y: snap(Math.max(36, cy - r.top - band.clientTop - 16)) };
   }
   function markDrop(band) { $$('#st-inner .secband.drop').forEach(b => { if (b !== band) b.classList.remove('drop'); }); if (band) band.classList.add('drop'); }
+  // v2.3 Ctrl+V → 캔버스에 바로(작가 건의 ‘상자는 모바일용’): 마우스가 구역 띠 위에 있으면 그 자리에, 아니면 지금 구역의 빈 자리에. 재생목록은 유튜브에 물어 펼친다. 구역이 없으면 false(→ 상자).
+  const lastP = { x: -1, y: -1 };
+  document.addEventListener('pointermove', ev => { if (ev.pointerType === 'touch') return; lastP.x = ev.clientX; lastP.y = ev.clientY; }, { passive: true });
+  function pasteAt(text) {
+    if (UI.guide) return false;
+    const entries = YT.read(text); if (!entries.length) return false;
+    const d = lastP.x >= 0 ? dropAt(lastP.x, lastP.y) : null; const z = d ? S.zones[d.zone] : curZone(); if (!z) return false;
+    const pos = d ? { x: d.x, y: d.y } : null;
+    const land = ents => {
+      const r = putEntries(ents, z.id, pos, null);
+      const parts = []; if (r.added.length) parts.push(`영상 ${r.added.length}개를 ‘${z.name}’에 놓았어요`); if (r.filled.length) parts.push(r.added.length ? `${r.filled.length}개는 이미 있어 채우기만` : (r.filled.length === 1 ? '이미 있는 영상이에요 — 제목 · 채널 · 길이만 채워요' : `이미 있는 영상 ${r.filled.length}개 — 채우기만`));
+      U.toast(parts.join(' · ') || '담을 영상이 없어요', 3200, r.added.length ? { label: '되돌리기', fn: undo } : null);
+      if (r.added.length) requestAnimationFrame(() => select(r.added[r.added.length - 1]));
+    };
+    const lists = entries.filter(e => e.kind === 'playlist' && typeof YTAPI !== 'undefined' && YTAPI.ok());
+    const now = entries.filter(e => !lists.includes(e)); if (now.length) land(now);
+    if (lists.length) { U.toast(lists.length === 1 ? '재생목록을 읽는 중…' : `재생목록 ${lists.length}개를 읽는 중…`, 2500); YT.expand(lists).then(x => { if (x.entries.length) land(x.entries); x.lists.filter(l => l.failed).forEach(() => U.toast('재생목록을 읽지 못했어요 — 비공개 목록이면 ‘일부 공개’로 바꾸거나 담기 단추로', 4500)); }); }
+    return true;
+  }
   // 담을 것들을 구역에 놓는다(이미 있는 영상은 새로 만들지 않고 제목 · 썸네일만 채움). → { added, filled }
   function putEntries(entries, zone, pos, label) {
     const added = [], filled = [];
@@ -302,5 +321,5 @@ const Canvas = (() => {
   async function renamePage() { const p = curPage(); if (!p) return; const v = await U.prompt('소분류 이름', '이름', p.name); if (!v) return; tx('소분류 이름', put => put('pages', p.id, Object.assign({}, S.pages[p.id], { name: v })), { quiet: true }); }
   async function pageMenu(x, y) { const r = await U.menu([{ id: 'rename', label: '이름 바꾸기', icon: 'edit' }], x, y); if (r === 'rename') renamePage(); }
 
-  return { V, render, curPage, curTab, curZone, setZone, select, elOf, closeWidget, showWidget, removeWidget, renameWidget, widgetMenu, dropAt, markDrop, putEntries, addText, newVideo, pickTab, addTab, addZone, renameZone, renameTab, stepPage, title, fitBand, PLAY };
+  return { V, render, curPage, curTab, curZone, setZone, select, elOf, closeWidget, showWidget, removeWidget, renameWidget, widgetMenu, dropAt, markDrop, putEntries, pasteAt, addText, newVideo, pickTab, addTab, addZone, renameZone, renameTab, stepPage, title, fitBand, PLAY };
 })();

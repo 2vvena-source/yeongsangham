@@ -62,3 +62,7 @@ def launch(pw, width=1456, height=900, scale=1.2, api_log=None):
 
 def paste(page, text):
     page.evaluate("""(t) => { const dt = new DataTransfer(); dt.setData('text/plain', t); const ev = new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }); document.body.dispatchEvent(ev); }""", text)
+
+# v2.3: 문서 붙여넣기(paste)는 캔버스에 바로 — 상자 길을 보려면 상자 칸에 붙여넣는다
+def paste_box(page, text):
+    page.evaluate("""(t) => { Box.build(); const ta = document.querySelector('#vbx textarea'); const dt = new DataTransfer(); dt.setData('text/plain', t); const ev = new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }); ta.dispatchEvent(ev); }""", text)

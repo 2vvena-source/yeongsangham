@@ -1,6 +1,6 @@
 /* ============================================================
-   box.js · 상자 — 붙여넣은 유튜브 링크가 쌓이는 오른쪽 가장자리 서랍. 줄을 끌어 구역에 놓으면 영상 위젯.
-     어디서나 Ctrl+V(글 칸이 아니면) → 상자. 담기 단추(북마클릿)의 꾸러미도 같은 길.
+   box.js · 상자 — 붙여넣은 유튜브 링크가 쌓이는 오른쪽 가장자리 서랍(폰 · 나중에 놓을 것). 줄을 끌어 구역에 놓으면 영상 위젯.
+     v2.3: 어디서나 Ctrl+V(글 칸이 아니면)는 캔버스에 바로(Canvas.pasteAt) — 구역이 없을 때만 상자. 상자 칸에 붙여넣은 것은 상자.
    ============================================================ */
 const Box = (() => {
   const { $, $$, el, esc } = U;
@@ -12,7 +12,7 @@ const Box = (() => {
   function build() {
     const h = host(); if (!h || built) return; built = true;
     h.innerHTML = `<div class="vbx-h"><span class="vbx-ic">${Icons.svg('drawer', 'ic')}</span><b>상자</b><span class="vbx-n"></span><span class="sp"></span><button type="button" class="wbl-b" data-menu title="상자 메뉴">${ic('dots')}</button><button type="button" class="wbl-b" data-close title="닫기">${ic('x')}</button></div>
-      <div class="vbx-paste"><textarea placeholder="유튜브 링크를 붙여넣으세요 — 여러 개도 한 번에" aria-label="링크 붙여넣기" rows="2"></textarea><div class="vbx-hint">${ic('clip')}<span class="vbx-hint-pc">어디서나 Ctrl+V · 담기 단추의 꾸러미도 여기에</span><span class="vbx-hint-m">칸을 누르고 ‘붙여넣기’ — 메모에 모아 둔 링크도 한 번에</span></div></div>
+      <div class="vbx-paste"><textarea placeholder="유튜브 링크를 붙여넣으세요 — 여러 개도 한 번에" aria-label="링크 붙여넣기" rows="2"></textarea><div class="vbx-hint">${ic('clip')}<span class="vbx-hint-pc">PC에서 Ctrl+V는 캔버스에 바로 — 여기는 나중에 놓을 것을 모아 두는 곳</span><span class="vbx-hint-m">칸을 누르고 ‘붙여넣기’ — 메모에 모아 둔 링크도 한 번에</span></div></div>
       <div class="vbx-list" role="list"></div>
       <div class="vbx-ft"><button type="button" class="ibtn" data-all>${ic('move')}<span>전부 여기에</span></button></div>`;
     ta = $('textarea', h);
@@ -23,13 +23,15 @@ const Box = (() => {
     let it = 0; ta.addEventListener('input', () => { clearTimeout(it); it = setTimeout(() => { const t = ta.value; if (YT.read(t).length) { ingest(t, 'type'); ta.value = ''; } }, 400); });
     ta.addEventListener('focus', () => { if (matchMedia('(pointer:coarse)').matches && !ta.value) setTimeout(() => { try { ta.setSelectionRange(0, 0); } catch (e) { /* */ } }, 0); });
     ta.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); const t = ta.value; if (YT.read(t).length) { ingest(t, 'type'); ta.value = ''; } else if (t.trim()) U.toast('유튜브 링크가 아니에요 — youtube.com · youtu.be 주소를 넣어 주세요'); } ev.stopPropagation(); });
-    // 어디서나 붙여넣기(글 칸이 아니면) → 상자
+    // 어디서나 붙여넣기(글 칸이 아니면) → v2.3 캔버스에 바로(마우스 아래 구역, 없으면 지금 구역 — 작가 건의 ‘상자는 모바일용’). 구역이 없을 때(안내 · 빈 소분류)만 상자.
     document.addEventListener('paste', ev => {
       const t = ev.target; if (t === ta) return;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
       if (document.querySelector('.backdrop')) return;
       const text = (ev.clipboardData || window.clipboardData).getData('text'); if (!YT.read(text).length) return;
-      ev.preventDefault(); ingest(text, 'paste');
+      ev.preventDefault();
+      if (typeof Canvas !== 'undefined' && Canvas.pasteAt && Canvas.pasteAt(text)) return;
+      ingest(text, 'paste');
     });
   }
   function open(on) {

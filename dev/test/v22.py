@@ -98,7 +98,7 @@ with sync_playwright() as pw:
     page.keyboard.press('Control+z'); page.wait_for_timeout(300)
     # ⑥ 새 소분류 창
     page.click('#toc [data-add]'); page.wait_for_timeout(350)
-    check('창: 미리보기 타일 ‘이름’ · 새 대분류 칩 글은 ‘새 대분류’(+ 하나)', page.evaluate("document.querySelector('.dlg.vb-addpage .vb-pv .nm').textContent") == '이름' and page.evaluate("[...document.querySelectorAll('.dlg.vb-addpage #f-cat ~ .chips-f button')].map(b => b.textContent.trim())") == ['주제', '둘째', '새 대분류'])
+    check('창: 미리보기 타일 ‘이름’ · 대분류 내림 목록 주제 · 둘째 · ＋ 새 대분류…(v2.3)', page.evaluate("document.querySelector('.dlg.vb-addpage .vb-pv .nm').textContent") == '이름' and page.evaluate("[...document.querySelectorAll('.dlg.vb-addpage select#f-cat option')].map(b => b.textContent.trim())") == ['주제', '둘째', '＋ 새 대분류…'])
     check('새 대분류 이름 칸은 숨어 있음 · 초점은 이름 칸', page.evaluate("document.querySelector('.dlg.vb-addpage #f-catname').closest('.field').classList.contains('ft-hidden') && document.activeElement.id === 'f-name'"))
     check('그림 칸은 네모 40px · 지금 그림 표시', page.evaluate("const b = document.querySelector('.dlg.vb-addpage #f-icon ~ .chips-f button.on'); b && Math.round(b.getBoundingClientRect().width) === 40 && Math.round(b.getBoundingClientRect().height) === 40 && b.title === '사용법'"))
     page.keyboard.press('Enter'); page.wait_for_timeout(200)
@@ -109,7 +109,7 @@ with sync_playwright() as pw:
     check('적는 대로 미리보기 타일에', page.evaluate("document.querySelector('.dlg.vb-addpage .vb-pv .nm').textContent") == 'React 강의')
     page.click('.dlg.vb-addpage #f-icon ~ .chips-f button[data-v="book"]'); page.wait_for_timeout(150)
     check('그림을 고르면 미리보기도 그 그림', page.evaluate("document.querySelector('.dlg.vb-addpage .vb-pv .tile').innerHTML === document.querySelector('.dlg.vb-addpage #f-icon ~ .chips-f button[data-v=book]').innerHTML"))
-    page.click('.dlg.vb-addpage #f-cat ~ .chips-f button[data-v="__new"]'); page.wait_for_timeout(200)
+    page.select_option('.dlg.vb-addpage select#f-cat', '__new'); page.wait_for_timeout(200)
     check('‘새 대분류’를 고르면 이름 칸이 열리고 초점이 감', page.evaluate("!document.querySelector('.dlg.vb-addpage #f-catname').closest('.field').classList.contains('ft-hidden') && document.activeElement.id === 'f-catname'"))
     page.keyboard.press('Enter'); page.wait_for_timeout(200)
     check('대분류 이름 비면 Enter → 창 그대로 · 그 칸 흔들림', page.evaluate("!!document.querySelector('.dlg.vb-addpage') && document.querySelector('.dlg.vb-addpage #f-catname').classList.contains('vb-shake')"))
@@ -118,7 +118,7 @@ with sync_playwright() as pw:
     page.screenshot(path=os.path.join(SHOTS, 'v22_a.png'))
     # 다시 열면 지금 대분류(공부)가 골라져 있고 새 대분류 칸은 숨음 · Esc로 닫힘
     page.click('#toc [data-add]'); page.wait_for_timeout(300)
-    check('다시 열면 지금 보는 소분류의 대분류(공부)가 골라져 있음', page.evaluate("document.querySelector('.dlg.vb-addpage #f-cat ~ .chips-f button.on').textContent.trim()") == '공부')
+    check('다시 열면 지금 보는 소분류의 대분류(공부)가 골라져 있음', page.evaluate("document.querySelector('.dlg.vb-addpage select#f-cat').selectedOptions[0].textContent.trim()") == '공부')
     page.screenshot(path=os.path.join(SHOTS, 'v22_addpage.png'))
     page.keyboard.press('Escape'); page.wait_for_timeout(200)
     check('Esc → 닫힘', page.evaluate("!document.querySelector('.dlg.vb-addpage')"))
