@@ -1,4 +1,13 @@
-# 영상함 — 개발 README (v1.4 — 웹판: GitHub Pages + Firebase Firestore + YouTube Data API)
+# 영상함 — 개발 README (v2.1 — 웹판 v1.4 + 뒤로 · 앞으로 · 앞 · 다음 소분류 · 탭 · 대분류 끌어 차례)
+
+## v2.1 (12/7 — v2 ‘구역 · 탭 · 주제’의 첫 토막)
+- 뒤로 · 앞으로(#nav-back · #nav-fwd, Alt+← →): app.js Nav — render()마다 지금 자리(소분류 · 탭 · 안내)를 줄에 적고(같은 자리는 안 적음), 지워진 소분류는 건너뛴다. sessionStorage 'vbox.nav'(이 탭에서만).
+- 앞 · 다음 소분류(소분류 머리의 ‹ ›): canvas.js stepPage — M.pagesInToc()(차례에 보이는 차례: 대분류 › 소분류) 기준.
+- 탭 끌어 차례: 탭 줄의 탭을 좌우로 끌기(U.drag + U.placeIn, 마우스 · 펜만 — 손가락은 줄 굴리기). 놓으면 order = (i+1)*1024, tx '탭 차례를 바꿨어요'(되돌리기). 끄는 동안 탭 줄은 다시 그리지 않는다(.sorting).
+- 대분류 끌어 차례: 차례의 구분선(.tsep[data-cat])을 위아래로 끌면 묶음(구분선 + 타일)이 통째로 따라감(app.js catDrag · groupOf). 놓으면 cats order 저장, tx '대분류 차례를 바꿨어요'. 끄는 동안 차례는 다시 그리지 않는다.
+- 남은 v2: v2.2 이어보기 · 전체(구역 보기 — 그림으로 먼저 묻기), v2.3 미리보기 칸(#pvbtn).
+- 시험: dev/test/v21.py.
+
 
 ## 웹판(v1.4)이 아티팩트판(v1.3)과 다른 점
 - 주소: https://2vvena-source.github.io/yeongsangham/ (이 저장소의 main 가지를 GitHub Pages가 그대로 냄). 고치기 = main에 push → 1분 안에 같은 주소.
@@ -47,6 +56,7 @@
 
 ## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py`)
 - dev/test/harness.py — 저장소 폴더를 127.0.0.1:8765로 내고, js/fb.js를 mockfb.js(메모리 + localStorage '__mockfb')로, googleapis.com/youtube/v3를 가짜 응답(VIDEOS · PLAYLISTS)으로, i.ytimg.com을 작은 PNG로 바꾼다. 진짜 Firestore · 유튜브는 이 환경에서 닿지 않으므로 발행 뒤 작가 크롬에서 확인한다.
+- dev/test/v21.py — v2.1: 뒤로 · 앞으로 · Alt+← → · 안내도 줄에 · 앞 · 다음 소분류 · 탭 끌어 차례(저장 · 되돌리기 · 클릭 삼킴) · 대분류 끌어 차례(저장 · 앞 · 다음도 새 차례) · 새로고침 뒤 뒤로 줄.
 - dev/test/web.py — 웹판: 함 열쇠 · 저장 상태 · 붙여넣기 → 유튜브에 물어 채움(한 번에) · 재생목록 펼치기(됨 · 안 됨) · 끌어 놓기 · 구역에 재생목록 · 톱니 메뉴 · 내보내기 · 가져오기 · 새로고침 복원 · 쓰기 거부 → 읽기만 · 폰 너비.
 - dev/test/smoke.py — 붙여넣기 · 끌어 놓기 · 전부 여기에 · 옮기기 · 크기 · 메모 · 글 위젯 · 레이어 창 눈 · 휴지통 · 되돌리기 · 새로고침.
 - dev/test/phone.py — 꾸러미(썸네일) 붙여넣기 · 같은 영상 다시 · 폰 너비.

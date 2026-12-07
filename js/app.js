@@ -1,12 +1,25 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v1.4';
+const VERSION = 'v2.1';
 const Picker = { open() { U.toast('색 고르기는 다음 판에'); }, close() {} };   // util.js의 대화상자가 찾는 색 고르기 창 — 영상함 v1에는 없음
 const App = (() => {
   const { $, $$, el, esc } = U;
   const ic = (k, c = 'ic') => Icons.ui(k, c);
   const ICONS = ['guide', 'flame', 'pen', 'book', 'box', 'clock', 'star', 'heart', 'cup', 'world', 'list', 'memo', 'folder', 'tag', 'route', 'leaf', 'people', 'talk', 'tree', 'window'];
+  // v2.1 뒤로 · 앞으로 — 다녀간 자리(소분류 · 탭 · 안내)의 줄. render()마다 지금 자리를 적고, 단추 · Alt+← →로 오간다. 이 탭(브라우저)에서만 기억.
+  const Nav = { list: [], i: -1, lock: false,
+    load() { try { const j = JSON.parse(sessionStorage.getItem('vbox.nav') || 'null'); if (j && Array.isArray(j.list)) { this.list = j.list.slice(-100); this.i = Math.min(j.i, this.list.length - 1); } } catch (e) { /* */ } },
+    save() { try { sessionStorage.setItem('vbox.nav', JSON.stringify({ list: this.list, i: this.i })); } catch (e) { /* */ } },
+    here() { return UI.guide ? { guide: true } : { page: UI.page || null, tab: UI.tab || null }; },
+    same: (a, b) => !!a && !!b && !!a.guide === !!b.guide && (a.guide || (a.page === b.page && a.tab === b.tab)),
+    note() { if (this.lock) return; const h = this.here(); if (!h.guide && !h.page) return; if (this.same(this.list[this.i], h)) return; this.list = this.list.slice(0, this.i + 1); this.list.push(h); if (this.list.length > 100) this.list.shift(); this.i = this.list.length - 1; this.save(); this.paint(); },
+    go(d) { let j = this.i + d; while (this.list[j] && !this.list[j].guide && !S.pages[this.list[j].page]) j += d;   // 지워진 소분류는 건너뜀
+      const e = this.list[j]; if (!e) { this.paint(); return; } this.i = j; this.lock = true;
+      try { if (e.guide) Guide.open(true); else { if (UI.guide) { UI.guide = false; $('#guide').hidden = true; } UI.page = e.page; const t = S.tabs[e.tab]; UI.tab = t && t.page === e.page ? e.tab : ((M.tabsOf(e.page)[0] || {}).id || null); saveUI(); Canvas.select(null); render(); } }
+      finally { this.lock = false; this.save(); this.paint(); } },
+    paint() { const b = $('#nav-back'), f = $('#nav-fwd'); if (!b) return; const back = this.list.slice(0, this.i).some(e => e.guide || S.pages[e.page]), fwd = this.list.slice(this.i + 1).some(e => e.guide || S.pages[e.page]); b.disabled = !back; f.disabled = !fwd; b.title = back ? '뒤로 — 조금 전에 보던 곳 (Alt+←)' : '뒤로 갈 곳 없음'; f.title = fwd ? '앞으로 (Alt+→)' : '앞으로 갈 곳 없음'; }
+  };
   const desk = { prompt: null, standalone: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true };   // PC · 폰 앱 설치(PWA — 브라우저가 beforeinstallprompt를 주면 톱니 메뉴에 항목)
 
   function boot() {
@@ -71,6 +84,9 @@ const App = (() => {
     $('#formbtn').addEventListener('click', () => U.toast('보드(격자 칸)는 다음 판에 — 지금은 작업대'));
     $('#layersbtn').addEventListener('click', () => Layers.open());
     $('#boxbtn').addEventListener('click', () => Box.open());
+    Nav.load();
+    $('#nav-back').addEventListener('click', () => Nav.go(-1));
+    $('#nav-fwd').addEventListener('click', () => Nav.go(1));
     $('#nav-up').addEventListener('click', () => { const p = Canvas.curPage(); if (!p) return; const t = M.tabsOf(p.id)[0]; if (t) Canvas.pickTab(t.id); });
     $('#goto').addEventListener('click', async ev => {
       const r = ev.currentTarget.getBoundingClientRect(); const pages = M.pages();
@@ -87,6 +103,7 @@ const App = (() => {
     document.addEventListener('keydown', ev => {
       const t = ev.target; const typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
       if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && ev.key.toLowerCase() === 'z' && !typing) { ev.preventDefault(); undo(); }
+      else if (ev.altKey && !typing && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) { ev.preventDefault(); Nav.go(ev.key === 'ArrowLeft' ? -1 : 1); }
       else if (ev.key === 'Escape' && !typing && !document.querySelector('.backdrop, body > .menu')) { Canvas.select(null); }
     });
     window.addEventListener('resize', U.debounce(() => paintToc(), 150));
@@ -96,20 +113,37 @@ const App = (() => {
 
   /* ---------- 차례 ---------- */
   function renderToc() {
-    const toc = $('#toc'); const cats = M.cats(); const pages = M.pages();
+    const toc = $('#toc'); if (toc.classList.contains('sorting')) return;   // 끌어 차례 중에는 다시 그리지 않는다
+    const cats = M.cats(); const pages = M.pages();
     const byCat = {}; pages.forEach(p => { (byCat[p.cat] = byCat[p.cat] || []).push(p); });
     let html = '';
     const tile = p => `<button type="button" class="tb ${p.id === UI.page && !UI.guide ? 'on' : ''}" data-page="${esc(p.id)}" title="${esc(p.name)} — 두 번 누르면 이름 · 우클릭 메뉴"><span class="tile">${Icons.svg(p.icon || 'guide', 'ic')}</span><span class="nm">${esc(p.name)}</span></button>`;
-    cats.forEach(c => { html += `<div class="tsep" role="separator" data-cat="${esc(c.id)}" title="대분류 — 두 번 누르면 이름"><span>${esc(c.name)}</span></div>`; (byCat[c.id] || []).forEach(p => { html += tile(p); }); delete byCat[c.id]; });
+    cats.forEach(c => { html += `<div class="tsep" role="separator" data-cat="${esc(c.id)}" title="대분류 — 두 번 누르면 이름 · 우클릭 메뉴 · 끌어서 차례"><span>${esc(c.name)}</span></div>`; (byCat[c.id] || []).forEach(p => { html += tile(p); }); delete byCat[c.id]; });
     Object.keys(byCat).forEach(k => byCat[k].forEach(p => { html += tile(p); }));
     html += `<button type="button" class="tb add" data-add title="소분류 더하기"><span class="tile">${ic('plus')}</span><span class="nm">더하기</span></button>`;
     html += `<div class="tsep" role="separator"><span>공용</span></div><button type="button" class="tb ${UI.guide ? 'on' : ''}" data-guide title="안내"><span class="tile">${Icons.svg('question', 'ic')}</span><span class="nm">안내</span></button>`;
     toc.innerHTML = html;
     $$('[data-page]', toc).forEach(b => { b.addEventListener('click', () => goPage(b.dataset.page)); b.addEventListener('dblclick', () => renamePage(b.dataset.page)); b.addEventListener('contextmenu', ev => { ev.preventDefault(); pageMenu(b.dataset.page, ev.clientX, ev.clientY); }); U.longPress(b, ev => pageMenu(b.dataset.page, ev.clientX, ev.clientY)); });
-    $$('[data-cat]', toc).forEach(s => { s.addEventListener('dblclick', () => renameCat(s.dataset.cat)); s.addEventListener('contextmenu', ev => { ev.preventDefault(); catMenu(s.dataset.cat, ev.clientX, ev.clientY); }); });
+    $$('[data-cat]', toc).forEach(s => { s.addEventListener('dblclick', () => renameCat(s.dataset.cat)); s.addEventListener('contextmenu', ev => { ev.preventDefault(); catMenu(s.dataset.cat, ev.clientX, ev.clientY); }); U.longPress(s, ev => catMenu(s.dataset.cat, ev.clientX, ev.clientY)); catDrag(s, toc); });
     $('[data-add]', toc).addEventListener('click', () => addPage());
     $('[data-guide]', toc).addEventListener('click', () => Guide.open(true));
     paintToc();
+  }
+  // v2.1 대분류 끌어 차례 — 구분선을 잡아 위아래로 끌면 그 묶음(구분선 + 타일)이 통째로 따라가고, 놓으면 차례가 저장된다(마우스 · 펜)
+  function groupOf(sep) { const g = [sep]; let e = sep.nextElementSibling; while (e && !e.matches('.tsep, [data-add]')) { g.push(e); e = e.nextElementSibling; } return g; }
+  function catDrag(sep, toc) {
+    U.drag(sep, { skip: ev => ev.pointerType === 'touch', onStart: () => { groupOf(sep).forEach(e => e.classList.add('drag')); toc.classList.add('sorting'); document.body.classList.add('vb-dragging'); },
+      onMove: mv => {
+        const g = groupOf(sep); const others = $$('.tsep[data-cat]', toc).filter(x => x !== sep); let ref = null;
+        for (const o of others) { const r = o.getBoundingClientRect(); const og = groupOf(o); const bottom = og[og.length - 1].getBoundingClientRect().bottom; const mid = (r.top + bottom) / 2; if (mv.clientY < mid) { ref = o; break; } }
+        if (!ref) { const last = others[others.length - 1]; if (last) { const lg = groupOf(last); ref = lg[lg.length - 1].nextElementSibling; } }
+        if (ref && ref !== sep && g[g.length - 1].nextElementSibling !== ref) g.forEach(e => toc.insertBefore(e, ref));
+      },
+      onEnd: () => {
+        groupOf(sep).forEach(e => e.classList.remove('drag')); toc.classList.remove('sorting'); document.body.classList.remove('vb-dragging');
+        const ids = $$('.tsep[data-cat]', toc).map(x => x.dataset.cat); const cur = M.cats().map(c => c.id);
+        if (ids.join() !== cur.join()) tx('대분류 차례를 바꿨어요', put => ids.forEach((id, i) => put('cats', id, Object.assign({}, S.cats[id], { order: (i + 1) * 1024 }))));
+      } });
   }
   function goPage(id) { const p = S.pages[id]; if (!p) return; $('#toc').classList.remove('open'); Guide.open(false); UI.page = id; const t = M.tabsOf(id); UI.tab = (t.find(x => x.id === UI.tab) || t[0] || {}).id || null; saveUI(); Canvas.select(null); render(); }
   async function addPage() {
@@ -212,7 +246,7 @@ const App = (() => {
     return { n, added, over };
   }
 
-  function render() { renderToc(); renderPath(); Canvas.render(); Box.render(); Layers.render(); }
-  return { boot, render, afterSync, addPage, goPage, pasteDialog, renderPath, applyTheme, copyLink, exportData, importData };
+  function render() { renderToc(); renderPath(); Canvas.render(); Box.render(); Layers.render(); Nav.note(); Nav.paint(); }
+  return { boot, render, afterSync, addPage, goPage, pasteDialog, renderPath, applyTheme, copyLink, exportData, importData, Nav };
 })();
 document.addEventListener('DOMContentLoaded', () => App.boot());

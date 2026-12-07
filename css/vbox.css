@@ -217,3 +217,10 @@ body.vb-dragging,body.vb-dragging *{cursor:grabbing!important;user-select:none;-
 .vbx-hint-m{display:none}
 @media (pointer:coarse){.vbx-hint-pc{display:none}.vbx-hint-m{display:inline}.vbx-paste textarea{min-height:64px;font-size:14px}}
 .vbx-t.guess{color:var(--ink-2);font-style:italic}
+
+/* v2.1 끌어 차례 — 끄는 탭 · 묶음은 옅게, 나머지는 자리를 비켜 준다(자리 바꿈은 DOM으로) */
+.wbn-a button.drag{opacity:.45}
+.wbn-a.sorting button{transition:none}
+.toc .tsep.drag,.toc .tb.drag{opacity:.45}
+.toc .tsep{cursor:grab}
+.toc.sorting .tsep,.toc.sorting .tb{transition:none}

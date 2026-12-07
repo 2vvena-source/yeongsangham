@@ -111,6 +111,7 @@ const M = {
   cats: () => Object.values(S.cats).sort(M.byOrder),
   pages: () => Object.values(S.pages).sort(M.byOrder),
   pagesOf: cat => Object.values(S.pages).filter(p => p.cat === cat).sort(M.byOrder),
+  pagesInToc: () => { const out = []; const seen = new Set(); M.cats().forEach(c => M.pagesOf(c.id).forEach(p => { out.push(p); seen.add(p.id); })); M.pages().forEach(p => { if (!seen.has(p.id)) out.push(p); }); return out; },   // 차례에 보이는 차례대로(대분류 › 소분류, 대분류 없는 것은 뒤에)
   tabsOf: page => Object.values(S.tabs).filter(t => t.page === page).sort(M.byOrder),
   zonesOf: tab => Object.values(S.zones).filter(z => z.tab === tab).sort(M.byOrder),
   itemsOf: zone => Object.values(S.items).filter(i => i.kind && i.zone && i.zone === zone && !i.trashed),

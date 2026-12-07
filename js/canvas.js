@@ -40,21 +40,31 @@ const Canvas = (() => {
       $('[data-addsec]', head).addEventListener('click', () => addZone());
       $('.cnm', head).addEventListener('dblclick', () => renamePage());
       $('.cnm', head).addEventListener('contextmenu', ev => { ev.preventDefault(); pageMenu(ev.clientX, ev.clientY); });
+      const nb = $$('.carnav', head); nb[0].addEventListener('click', () => stepPage(-1)); nb[1].addEventListener('click', () => stepPage(1));
     }
     $('.cnm', head).textContent = page.name;
+    { const list = M.pagesInToc(), i = list.findIndex(p => p.id === page.id); const nb = $$('.carnav', head); nb[0].disabled = i <= 0; nb[1].disabled = i < 0 || i >= list.length - 1; nb[0].title = i > 0 ? `앞 소분류 — ${list[i - 1].name}` : '앞 소분류 없음'; nb[1].title = i >= 0 && i < list.length - 1 ? `다음 소분류 — ${list[i + 1].name}` : '다음 소분류 없음'; }
     $('.cstat', head).textContent = `작업대 · 탭 ${tabs.length} · 구역 ${zones.length} · 위젯 ${nW}`;
     // 탭 줄
     let nav = $(':scope > .wbnav.wbn-a', cb);
     if (!nav) { nav = el('<div class="wbnav wbn-a" role="tablist" aria-label="탭"></div>'); cb.appendChild(nav); }
     nav.hidden = !UI.tabrow;
-    nav.innerHTML = tabs.map(t => `<button type="button" role="tab" class="${tab && t.id === tab.id ? 'on' : ''}" data-tab="${esc(t.id)}" title="두 번 누르면 이름 바꾸기 · 우클릭 메뉴">${esc(t.name)}<span class="n">${M.countTab(t.id)}</span></button>`).join('') + `<button type="button" class="add" title="탭 더하기">${ic('plus')}</button>`;
+    if (!nav.classList.contains('sorting')) {   // 탭 끌어 차례 중에는 다시 그리지 않는다
+    nav.innerHTML = tabs.map(t => `<button type="button" role="tab" class="${tab && t.id === tab.id ? 'on' : ''}" data-tab="${esc(t.id)}" data-id="${esc(t.id)}" title="두 번 누르면 이름 바꾸기 · 우클릭 메뉴 · 끌어서 차례">${esc(t.name)}<span class="n">${M.countTab(t.id)}</span></button>`).join('') + `<button type="button" class="add" title="탭 더하기">${ic('plus')}</button>`;
     $$('[data-tab]', nav).forEach(b => {
       b.addEventListener('click', () => pickTab(b.dataset.tab));
       b.addEventListener('dblclick', () => renameTab(b.dataset.tab));
       b.addEventListener('contextmenu', ev => { ev.preventDefault(); tabMenu(b.dataset.tab, ev.clientX, ev.clientY); });
       U.longPress(b, ev => tabMenu(b.dataset.tab, ev.clientX, ev.clientY));
+      // v2.1 탭 끌어 차례(마우스 · 펜 — 손가락은 탭 줄을 굴리는 데 씀)
+      U.drag(b, { skip: ev => ev.pointerType === 'touch', onStart: () => { b.classList.add('drag'); nav.classList.add('sorting'); document.body.classList.add('vb-dragging'); }, onMove: mv => U.placeIn(nav, b, mv.clientX, mv.clientY, false), onEnd: () => {
+        b.classList.remove('drag'); nav.classList.remove('sorting'); document.body.classList.remove('vb-dragging');
+        const ids = $$('[data-tab]', nav).map(x => x.dataset.tab); const cur = M.tabsOf(page.id).map(t => t.id);
+        if (ids.join() !== cur.join()) tx('탭 차례를 바꿨어요', put => ids.forEach((id, i) => put('tabs', id, Object.assign({}, S.tabs[id], { order: (i + 1) * 1024 }))));
+      } });
     });
     $('.add', nav).addEventListener('click', () => addTab());
+    }
     // 구역 띠
     const keep = new Map(); $$(':scope > .secband', cb).forEach(b => keep.set(b.dataset.sec, b));
     let after = nav;
@@ -261,6 +271,7 @@ const Canvas = (() => {
     tx('탭 더하기', put => { put('tabs', tid, { page: page.id, name, order: M.nextOrder(M.tabsOf(page.id)), createdAt: Date.now() }); put('zones', zid, { tab: tid, name: '기본', order: 1024, createdAt: Date.now() }); }, { quiet: true });
     pickTab(tid);
   }
+  function stepPage(d) { const list = M.pagesInToc(), page = curPage(); const i = list.findIndex(p => page && p.id === page.id); const n = list[i + d]; if (n) App.goPage(n.id); }
   async function renameTab(id) { const t = S.tabs[id]; if (!t) return; const v = await U.prompt('탭 이름', '이름', t.name); if (!v) return; tx('탭 이름', put => put('tabs', id, Object.assign({}, S.tabs[id], { name: v })), { quiet: true }); }
   async function tabMenu(id, x, y) {
     const t = S.tabs[id]; if (!t) return; const empty = M.countTab(id) === 0;
@@ -292,5 +303,5 @@ const Canvas = (() => {
   async function renamePage() { const p = curPage(); if (!p) return; const v = await U.prompt('소분류 이름', '이름', p.name); if (!v) return; tx('소분류 이름', put => put('pages', p.id, Object.assign({}, S.pages[p.id], { name: v })), { quiet: true }); }
   async function pageMenu(x, y) { const r = await U.menu([{ id: 'rename', label: '이름 바꾸기', icon: 'edit' }], x, y); if (r === 'rename') renamePage(); }
 
-  return { V, render, curPage, curTab, curZone, setZone, select, elOf, closeWidget, showWidget, removeWidget, renameWidget, widgetMenu, dropAt, markDrop, putEntries, addText, newVideo, pickTab, addTab, addZone, renameZone, renameTab, title, fitBand, PLAY };
+  return { V, render, curPage, curTab, curZone, setZone, select, elOf, closeWidget, showWidget, removeWidget, renameWidget, widgetMenu, dropAt, markDrop, putEntries, addText, newVideo, pickTab, addTab, addZone, renameZone, renameTab, stepPage, title, fitBand, PLAY };
 })();
