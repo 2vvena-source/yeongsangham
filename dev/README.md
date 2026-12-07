@@ -1,11 +1,17 @@
-# 영상함 — 개발 README (v2.1 — 웹판 v1.4 + 뒤로 · 앞으로 · 앞 · 다음 소분류 · 탭 · 대분류 끌어 차례)
+# 영상함 — 개발 README (v2.2 — 웹판 v1.4 + v2.1 뒤로 · 앞으로 · 앞 · 다음 소분류 + 끌어 차례 매끄럽게 · 타일 끌어 차례 · 새 소분류 창)
+
+## v2.2 (12/7 — v2.1 검수 건의 셋 반영: ‘탭 끌기가 매끄럽지 않음’ · ‘차례끼리 순서도 드래그&드랍’ · ‘소분류 추가 창이 직관적이지 않음’)
+- 끌어 차례(js/sort.js VSort — 작가 앱 U.wtSort의 결을 가로 · 세로 · 묶음으로): 잡은 것이 들려서(.drag · .lead — paper-2 바탕 + 그림자) 손을 따라오고(transform), 나머지는 미끄러져(transition .16s) 비켜 준다. DOM은 놓을 때 한 번 옮기고(튀지 않음) → onDrop. 굴러가는 칸 끝 36px에서 저절로 굴림. 마우스 · 펜만(손가락은 줄 굴리기). 누른 자리부터 셈(U.drag의 첫 7px이 튀지 않게). 탭 줄(canvas.js) · 대분류 묶음(app.js catDrag) · 소분류 타일(app.js tileDrag)이 함께 쓴다.
+- 소분류 타일 끌어 차례: 같은 대분류 안에서 위아래, 다른 대분류의 구분선 아래로 가져가면 그 대분류로(놓은 자리 위의 구분선 = 대분류). 첫 구분선 위로는 못 간다(min). 놓으면 그 대분류의 pages order = (i+1)*1024(+ cat), tx '소분류 차례를 바꿨어요' · ‘○○’을 ‘△△’로 옮겼어요(되돌리기).
+- 새 소분류 창(app.js addPage — U.dialog cls vb-addpage): 위에 미리보기 타일(적는 대로 · 고르는 대로 — onChange) · ‘새 대분류’ 칩을 고르면 그 자리에 ‘새 대분류 이름’ 칸(.ft-hidden 토글, 두 번째 창 없음) · 그림은 차례 타일과 같은 40px 네모(:has(#f-icon)) · 한글 이름 tooltip(Icons.name) · 이름(또는 새 대분류 이름)이 비면 닫히지 않고 그 칸이 흔들림(.vb-shake — OK 단추 capture + Enter stopPropagation) · 칩 글 ‘+ + 새 대분류’(+ 둘) 고침.
+- 안내 ‘차례 · 탭 · 뒤로’ 줄 · 타일 tooltip에 타일 끌기. 시험: dev/test/v22.py(v21.py도 새 결로 그대로 통과).
+- 남은 v2: v2.3 이어보기 · 전체(구역 보기 — 그림으로 먼저 묻기 · 물음 7), v2.4 미리보기 칸(#pvbtn).
 
 ## v2.1 (12/7 — v2 ‘구역 · 탭 · 주제’의 첫 토막)
 - 뒤로 · 앞으로(#nav-back · #nav-fwd, Alt+← →): app.js Nav — render()마다 지금 자리(소분류 · 탭 · 안내)를 줄에 적고(같은 자리는 안 적음), 지워진 소분류는 건너뛴다. sessionStorage 'vbox.nav'(이 탭에서만).
 - 앞 · 다음 소분류(소분류 머리의 ‹ ›): canvas.js stepPage — M.pagesInToc()(차례에 보이는 차례: 대분류 › 소분류) 기준.
 - 탭 끌어 차례: 탭 줄의 탭을 좌우로 끌기(U.drag + U.placeIn, 마우스 · 펜만 — 손가락은 줄 굴리기). 놓으면 order = (i+1)*1024, tx '탭 차례를 바꿨어요'(되돌리기). 끄는 동안 탭 줄은 다시 그리지 않는다(.sorting).
 - 대분류 끌어 차례: 차례의 구분선(.tsep[data-cat])을 위아래로 끌면 묶음(구분선 + 타일)이 통째로 따라감(app.js catDrag · groupOf). 놓으면 cats order 저장, tx '대분류 차례를 바꿨어요'. 끄는 동안 차례는 다시 그리지 않는다.
-- 남은 v2: v2.2 이어보기 · 전체(구역 보기 — 그림으로 먼저 묻기), v2.3 미리보기 칸(#pvbtn).
 - 시험: dev/test/v21.py.
 
 
@@ -24,6 +30,7 @@
 - css/tokens.css · css/app.css · css/wb.css — 작가 앱(작업실 견본)의 것 그대로. 고치지 않는다.
 - css/vbox.css — 영상함만의 모양(vb- · vbx 이름만). 색 · 글꼴은 토큰만.
 - js/util.js · js/icons.js — 작가 앱의 것 그대로(U.drag · U.menu · U.dialog · U.toast · U.wtSort · U.longPress · Icons.ui · Icons.svg).
+- js/sort.js — v2.2 끌어 차례(VSort.attach — 탭 줄 · 차례 타일 · 대분류 묶음이 함께 씀).
 - js/yt.js — 유튜브 링크 읽기 · 꾸러미(YTBOX1) · 재생목록 펼치기(expand) · 담기 단추(북마클릿) 코드.
 - js/ytapi.js — YouTube Data API(videos · playlist · fillSoon).
 - js/fb.js — Firebase Firestore 감싸기(resolve · open · link · switchTo).
@@ -54,8 +61,9 @@
 - 담기 단추(북마클릿) 코드에는 % · # 를 쓰지 않는다 — 즐겨찾기 주소는 %XX를 글자로 풀어 버려(s%3600 → s600) 문법이 깨진다(v1.2에서 작가가 붙여 준 코드로 확인). dev/test/bm.py가 검사하고, 진짜 javascript: 주소(앵커 클릭)로도 돌려 본다.
 - PC · 폰 앱 설치: PWA(beforeinstallprompt). 주소창의 설치 아이콘으로도 된다.
 
-## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py`)
+## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py`)
 - dev/test/harness.py — 저장소 폴더를 127.0.0.1:8765로 내고, js/fb.js를 mockfb.js(메모리 + localStorage '__mockfb')로, googleapis.com/youtube/v3를 가짜 응답(VIDEOS · PLAYLISTS)으로, i.ytimg.com을 작은 PNG로 바꾼다. 진짜 Firestore · 유튜브는 이 환경에서 닿지 않으므로 발행 뒤 작가 크롬에서 확인한다.
+- dev/test/v22.py — v2.2: 끄는 동안 transform · DOM 그대로 · 놓으면 저장 · 제자리 · 타일 끌어 차례(같은 대분류 · 다른 대분류 · 첫 구분선 위 금지) · 묶음 · 새 소분류 창(미리보기 · 새 대분류 칸 · 빈 이름 · Enter · Esc).
 - dev/test/v21.py — v2.1: 뒤로 · 앞으로 · Alt+← → · 안내도 줄에 · 앞 · 다음 소분류 · 탭 끌어 차례(저장 · 되돌리기 · 클릭 삼킴) · 대분류 끌어 차례(저장 · 앞 · 다음도 새 차례) · 새로고침 뒤 뒤로 줄.
 - dev/test/web.py — 웹판: 함 열쇠 · 저장 상태 · 붙여넣기 → 유튜브에 물어 채움(한 번에) · 재생목록 펼치기(됨 · 안 됨) · 끌어 놓기 · 구역에 재생목록 · 톱니 메뉴 · 내보내기 · 가져오기 · 새로고침 복원 · 쓰기 거부 → 읽기만 · 폰 너비.
 - dev/test/smoke.py — 붙여넣기 · 끌어 놓기 · 전부 여기에 · 옮기기 · 크기 · 메모 · 글 위젯 · 레이어 창 눈 · 휴지통 · 되돌리기 · 새로고침.

@@ -56,9 +56,8 @@ const Canvas = (() => {
       b.addEventListener('dblclick', () => renameTab(b.dataset.tab));
       b.addEventListener('contextmenu', ev => { ev.preventDefault(); tabMenu(b.dataset.tab, ev.clientX, ev.clientY); });
       U.longPress(b, ev => tabMenu(b.dataset.tab, ev.clientX, ev.clientY));
-      // v2.1 탭 끌어 차례(마우스 · 펜 — 손가락은 탭 줄을 굴리는 데 씀)
-      U.drag(b, { skip: ev => ev.pointerType === 'touch', onStart: () => { b.classList.add('drag'); nav.classList.add('sorting'); document.body.classList.add('vb-dragging'); }, onMove: mv => U.placeIn(nav, b, mv.clientX, mv.clientY, false), onEnd: () => {
-        b.classList.remove('drag'); nav.classList.remove('sorting'); document.body.classList.remove('vb-dragging');
+      // v2.1 탭 끌어 차례(마우스 · 펜 — 손가락은 탭 줄을 굴리는 데 씀) · v2.2 잡은 탭이 손을 따라오고 다른 탭이 미끄러져 비켜 줌(sort.js VSort — 작가 건의 ‘매끄럽지 않음’)
+      VSort.attach(b, { axis: 'x', box: nav, scroller: () => nav, units: () => $$('[data-tab]', nav).map(x => [x]), onDrop: () => {
         const ids = $$('[data-tab]', nav).map(x => x.dataset.tab); const cur = M.tabsOf(page.id).map(t => t.id);
         if (ids.join() !== cur.join()) tx('탭 차례를 바꿨어요', put => ids.forEach((id, i) => put('tabs', id, Object.assign({}, S.tabs[id], { order: (i + 1) * 1024 }))));
       } });

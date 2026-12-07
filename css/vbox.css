@@ -218,9 +218,26 @@ body.vb-dragging,body.vb-dragging *{cursor:grabbing!important;user-select:none;-
 @media (pointer:coarse){.vbx-hint-pc{display:none}.vbx-hint-m{display:inline}.vbx-paste textarea{min-height:64px;font-size:14px}}
 .vbx-t.guess{color:var(--ink-2);font-style:italic}
 
-/* v2.1 끌어 차례 — 끄는 탭 · 묶음은 옅게, 나머지는 자리를 비켜 준다(자리 바꿈은 DOM으로) */
-.wbn-a button.drag{opacity:.45}
-.wbn-a.sorting button{transition:none}
-.toc .tsep.drag,.toc .tb.drag{opacity:.45}
+/* v2.1 끌어 차례 → v2.2(sort.js VSort — 작가 건의 ‘매끄럽지 않음’): 잡은 것은 들려서 손을 따라오고(종이가 뜬 듯한 그림자 — 작가 앱 .wt-r.drag의 결), 나머지는 미끄러져 비켜 준다 */
+.wbn-a button.drag{position:relative;z-index:2;background:var(--paper-2);border-radius:8px 8px 0 0;box-shadow:0 0 0 1px var(--line-2),0 10px 22px -12px color-mix(in srgb,var(--ink) 55%,transparent)}
+.wbn-a.sorting button:not(.drag){transition:transform .16s ease}
+.wbn-a.sorting button:not(.drag):hover{color:var(--ink-2)}
 .toc .tsep{cursor:grab}
-.toc.sorting .tsep,.toc.sorting .tb{transition:none}
+.toc .tb.drag,.toc .tsep.drag{position:relative;z-index:2;background:var(--paper-2)}
+.toc .tb.lead,.toc .tsep.lead{box-shadow:0 0 0 1px var(--line-2),0 12px 26px -14px color-mix(in srgb,var(--ink) 55%,transparent)}
+.toc.sorting .tb:not(.drag),.toc.sorting .tsep:not(.drag){transition:transform .16s ease}
+.toc.sorting .tb:not(.drag):hover,.toc.sorting .tsep:not(.drag):hover{background:transparent;color:var(--ink-2)}
+@media (prefers-reduced-motion:reduce){.wbn-a.sorting button,.toc.sorting .tb,.toc.sorting .tsep{transition:none}}
+
+/* v2.2 새 소분류 창 — 위에 미리보기 타일(차례의 타일 그대로) · 그림은 타일과 같은 네모 칸 · 새 대분류 이름 칸은 고를 때만(.ft-hidden) · 빈 칸은 흔들림 */
+.dlg.vb-addpage .vb-pv{display:flex;align-items:center;gap:14px;padding:4px 12px 4px 6px;border:1px dashed var(--line-2);border-radius:12px;background:var(--paper-2)}
+.dlg.vb-addpage .vb-pv .tb{pointer-events:none;cursor:default;flex:none}
+.dlg.vb-addpage .vb-pv .tb .tile{border-color:var(--ink);background:var(--paper)}
+.dlg.vb-addpage .vb-pv .tb .nm{max-width:84px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.dlg.vb-addpage .vb-pv-h{font-size:12px;color:var(--ink-3)}
+.dlg.vb-addpage .field:has(#f-icon) .chips-f button{width:40px;height:40px;padding:0;justify-content:center;border-radius:11px;background:var(--paper-3);border-color:var(--line);color:var(--ink)}
+.dlg.vb-addpage .field:has(#f-icon) .chips-f button .ic{width:20px;height:20px}
+.dlg.vb-addpage .field:has(#f-icon) .chips-f button:hover{background:var(--paper-2);border-color:var(--line-2)}
+.dlg.vb-addpage .field:has(#f-icon) .chips-f button.on{background:var(--paper);border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+@keyframes vb-shake{0%,100%{transform:none}20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.vb-shake{animation:vb-shake .32s ease;border-color:var(--danger)!important}
