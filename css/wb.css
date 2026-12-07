@@ -1,0 +1,499 @@
+/* ============================================================
+   wb.css · 작업대(작업실 견본 v1 — wb.js). 색 · 글꼴 · 둥글기는 토큰만(tokens.css).
+   모양은 물음 2 그림 1 · 2(작가 11/29 18:59 ‘그림 1, 2 전부 마음에 듭니다’)의 결 그대로 — 위젯 = 종이 카드(머리 띠 + 몸),
+   레이어 창 = 떠 있는 창(머리 · 줄 · 오른쪽 아래 크기 손잡이) / 핀을 켜면 오른쪽 기둥.
+   이름은 wbw(위젯) · wbt(할 일) · wbl(레이어 창) · wbnav · wbn-(구역 고르기) — 앱 css에 없던 것만(먼저 찾아봄).
+   v2(작가 11/29 20:41): 위젯 머리 = 스킬트리 프레임 머리(.fhead · .fname · .fbtn — app.css 그대로, 위젯은 --fh: 먹 · 누른 위젯은 포인트 색) ·
+     구역 고르기는 가 위 탭(켜고 끄기) · 라 미리보기 칸(.wbpv — 열고 닫기가 옆에서 스르륵)만 · 레이어 창 줄 끌어 차례(.wt-grip — U.wtSort).
+     v2 새 이름: wbpv · wbd · wbpv-on · wbd-still · wbn-in · wbn-out · wbl-mv · wbl-g · wbl-kids(앱 css에서 먼저 찾아봄 — 없음).
+   v3(12/01 그룹): 그룹 = 본앱 프레임(app.css .frame · .fhead · .fbody · .fcnt · .rh 그대로 — 물음 2 그림 1의 상자) · 작업대에서 달라지는 것만 아래 ‘그룹’ 묶음에. 새 이름: wb-lift(앱 css에 없음).
+   v3.2(12/02 그룹 색 창 자리): 새 이름 wbhue(앱 css · js에 없음 — 먼저 찾아봄) — 그룹 색 창의 바탕(.backdrop)에 붙여 옅은 바탕을 걷고 창을 frames.js가 고른 자리에.
+   v4(12/03 사진 위젯 · 창 위젯): 새 이름 wbp · wbw-wh · wbw-sum · wbw-gone · wbw-doc · wbdl(앱 css · js에 없음 — 먼저 찾아봄) — 아래 ‘v4’ 묶음.
+   v5.1(12/04 모아보기): 새 이름 wbmo · wbmo-h · wbmo-ct · wbmo-list · wbmo-r · wbmo-ey · wbmo-kd · wbmo-sq · wbmo-nm(앱 css · js에 없음 — 먼저 찾아봄) — 맨 아래 ‘v5.1’ 묶음.
+   ============================================================ */
+
+/* ---------- 작업대 판 ---------- */
+.carpage.wbdesk .cbar{display:none}
+.carpage.wbdesk .secband{isolation:isolate}
+.carpage.wbdesk .secband .lab{z-index:900}
+.carpage.wbdesk .secband.wbtab{border-top:0}
+
+/* ---------- 위젯 ---------- */
+.wbw{--fh:var(--ink-3);position:absolute;display:flex;flex-direction:column;background:var(--sheet);border:1px solid color-mix(in srgb,var(--fh) 50%,var(--line));border-radius:var(--radius-lg);box-shadow:var(--shadow);overflow:hidden;font-family:var(--font-body);font-weight:var(--w-body);color:var(--ink);transition:box-shadow .2s ease,border-color .2s ease}
+/* 머리(끄는 줄) = 프레임 머리 .fhead 그대로(높이 32 · 프레임 색 섞은 종이 · 이름 단정해 16 · 단추 .fbtn) — 위젯은 자물쇠와 상관없이 늘 끌어 옮김(v1)이라 손 모양만 늘 grab.
+   모서리는 위젯 상자가 깎음(overflow) */
+.wbw > .wbw-h.fhead{border-radius:0;cursor:grab;touch-action:none;transition:background-color .2s ease,border-color .2s ease}
+.wbw.moving > .wbw-h.fhead{cursor:grabbing}
+.wbw-ic{flex:none;width:26px;height:26px;display:grid;place-items:center;color:var(--ink-2)}   /* 프레임의 접기 단추 자리 */
+.wbw-ic .ic{width:16px;height:16px}
+.wbw-t.fname{flex:1;transition:color .2s ease}
+.wbw-t.editing{font-family:var(--font-body);font-weight:var(--w-body);font-size:14px;line-height:1.4;padding:0;color:var(--ink);cursor:text;overflow:visible}
+.wbw-x.fbtn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.wbw-b{flex:1;min-height:0;overflow:auto;scrollbar-width:none;padding:8px 14px 12px;font-size:13.5px;line-height:1.62;cursor:text}
+.wbw-b::-webkit-scrollbar{display:none}
+.wbw.k-todo .wbw-b{cursor:default}
+/* 위젯 안 편집기: 문서 창의 아래 여백(30vh) · 끝 자리(56px) 대신 작게, 글은 위젯 크기(원고 메모 칸 .wr-med와 같은 값) */
+.wbw-ed.edoc{max-width:none;padding-bottom:6px;--fs-doc:13.5px;--lp:22px;font-size:13.5px;line-height:22px}
+.wbw-ed .eend{height:12px}
+.wbw-rz{position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;touch-action:none;opacity:0;transition:opacity .55s ease}
+.wbw-rz::after{content:'';position:absolute;right:4px;bottom:4px;width:7px;height:7px;border-right:1.5px solid var(--ink-3);border-bottom:1.5px solid var(--ink-3);border-radius:0 0 2px 0}
+@media (hover:hover){.wbw:hover .wbw-rz{opacity:1;transition-duration:.35s}}
+.wbw.sel .wbw-rz,.wbw.sizing .wbw-rz{opacity:1}
+/* v2 누른 위젯 = 지금 쓰는 창(작가 ‘활성화느낌으로’): 맨 위(wb.js stack) · 머리와 테두리에 포인트 색(프레임 색을 포인트 색으로 — 프레임 ‘놓을 자리’ 머리와 같은 섞음) · 조금 떠 보임.
+   빈 곳을 누르면 색만 빠지고 겹친 차례는 그대로 */
+.wbw.sel{--fh:var(--accent);box-shadow:var(--shadow-2)}
+.wbw.moving,.wbw.sizing{box-shadow:var(--shadow-2);transition:none}
+.wbw.editing{border-color:color-mix(in srgb,var(--accent) 70%,var(--line))}
+.wbw .u-more{right:8px!important}
+.wb-flash{animation:wbflash 1.2s ease}
+@keyframes wbflash{0%,100%{outline:2px solid transparent;outline-offset:4px}25%,70%{outline:2px solid var(--accent);outline-offset:4px}}
+@media (prefers-reduced-motion:reduce){.wb-flash{animation:none;outline:2px solid var(--accent);outline-offset:4px}}
+
+/* ---------- v3 그룹 = 작업대 위의 프레임(모양은 app.css 그대로) ----------
+   위젯처럼 자물쇠와 상관없이 머리를 끌어 옮기고(손 모양 늘 grab) 모서리 · 가장자리로 크기(본앱은 편집 모드에서만 손잡이가 보임).
+   다른 위젯 · 그룹 위로 올라올 수 있어(누른 것이 맨 위) 바탕이 비치지 않게 종이에 섞음(본앱 프레임은 늘 맨 아래라 비치는 바탕 — 전체보기 .fzoom과 같은 섞음).
+   안의 위젯끼리의 겹친 차례는 상자 안쪽(.fbody) 안에서만 — 크기 손잡이(.rh) · ‘더 보기’ 알약(.fmore) 위로 올라오지 않게.
+   끄는 위젯(.wb-lift — 그룹 안에 있던 것을 구역 판 위로 올려 둔 동안)은 맨 위(구역 이름표 .lab 900 바로 아래) */
+.carpage.wbdesk .frame{background:color-mix(in srgb,var(--fh) 6%,var(--paper))}
+.carpage.wbdesk .frame.folded{background:color-mix(in srgb,var(--fh) 9%,var(--paper))}
+.carpage.wbdesk .frame > .fhead{cursor:grab;touch-action:none}
+.carpage.wbdesk .frame.moving > .fhead{cursor:grabbing}
+.carpage.wbdesk .frame > .rh{display:block}
+.carpage.wbdesk .frame > .fbody{isolation:isolate}
+.wbw.wb-lift{z-index:880!important}
+/* v7.1(작가 12/05 23:17 검수 3 ‘그룹 안에 속하는것도 직관적이지 않음: 옮기고 나서 확인해야함’) — 위젯을 끄는 손이 그룹 위에 오면: 진한 테 + 머리 위에 ‘이름’에 넣기(.wbin — 보드 격자 묶음에) ·
+   놓일 자리가 상자 밖이면 상자가 미리 커져 보임(.wb-grow — 놓으면 그 크기로) */
+.carpage.wbdesk .frame.drop{border-color:var(--accent);box-shadow:0 0 0 2.5px color-mix(in srgb,var(--accent) 40%,transparent),var(--shadow-2)}
+.carpage.wbdesk .frame.drop > .fhead{background:color-mix(in srgb,var(--accent) 14%,var(--paper))}
+.carpage.wbdesk .frame.drop > .fbody{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.carpage.wbdesk .frame.wb-grow{transition:width .16s ease,height .16s ease}
+/* 전체보기의 위젯은 보기만(누르면 닫고 그 위젯으로 — frames.js openFull) */
+.frame.fzoom .wbw > .wbw-h.fhead,.frame.fzoom .wbw-b{cursor:pointer}
+.frame.fzoom .wbw-x,.frame.fzoom .wbw-rz{display:none}
+
+/* ---------- v4 사진 위젯 · 창 위젯(물음 2 그림 1의 ‘비 오는 창가’ · ‘남주의 금고 [스킬트리 › 구상]’) ----------
+   사진 = 머리 아래를 꽉 채움(넘친 쪽은 가운데 기준으로 잘림 · 두 번 누르면 크게 보기).
+   창 = 머리의 이름 바로 뒤에 있는 곳 알약(누르면 제자리에서 열기 — 레이어 창 머리의 구역 알약 .wbl-zn 결) · X는 오른쪽 끝 · 몸 = 한 줄 요약(옅게) + 그 문서 본문 */
+.wbw.k-pic .wbw-b{position:relative;padding:0;overflow:hidden;cursor:default}
+.wbp{position:absolute;inset:0;background:var(--paper-2) center/cover no-repeat}
+.wbp.none{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px;color:var(--ink-3);font-size:12.5px;line-height:1.5;text-align:center}
+.wbp.none .ic{width:22px;height:22px}
+.wbw.k-win .wbw-t.fname{flex:0 1 auto}
+.wbw.k-win .wbw-x{margin-left:auto}
+.wbw-wh{flex:0 1 auto;min-width:0;max-width:12em;margin:0 0 0 8px;padding:1px 9px;border:1px solid var(--line-2);border-radius:999px;background:transparent;color:var(--ink-2);font-family:var(--font-body);font-weight:var(--w-body);font-size:12px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+@media (hover:hover){.wbw-wh:not(:disabled):hover{color:var(--ink);border-color:var(--ink-3);background:color-mix(in srgb,var(--fh) 10%,transparent)}}
+.wbw-wh:disabled{cursor:default;color:var(--ink-3)}
+.wbw-wh:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.wbw-wh[hidden]{display:none}
+.wbw-sum{margin:0 0 4px;color:var(--ink-2);font-size:12.5px;line-height:1.55}
+.wbw-gone{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:6px 4px;text-align:center;color:var(--ink-2);font-size:12.5px;line-height:1.5;cursor:default}
+.wbw-gone > .ic{width:22px;height:22px;color:var(--ink-3)}
+.wbw-gone b{color:var(--ink);font-weight:700}
+.wbw-gone .ibtn{margin-top:4px}
+/* 문서 고르는 창(편집기 ‘문서 링크’ 창의 .dlist · .drow 그대로) — 줄을 조금 더 · ‘지금 이 창’ 표시 */
+.wbdl{max-height:min(320px,44vh)}
+.wbdl .drow{min-height:34px}
+.wbdl .drow em{flex:none;font-style:normal;font-size:11px;line-height:18px;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);border-radius:999px;padding:0 7px}
+
+/* ---------- 할 일 위젯 ---------- */
+.wbt{display:flex;flex-direction:column}
+.wbt-r{display:flex;align-items:flex-start;gap:9px;padding:4px 0;min-height:30px}
+.wbt-bx{flex:none;margin-top:3px;width:17px;height:17px;padding:0;border:1.5px solid var(--line-2);border-radius:4px;background:transparent;color:var(--paper);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.wbt-bx .ic{width:12px;height:12px;stroke-width:2.4}
+.wbt-r.done .wbt-bx{background:var(--ink);border-color:var(--ink)}
+.wbt-bx:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.wbt-t{flex:1;min-width:0;cursor:text;overflow-wrap:anywhere}
+.wbt-r.done .wbt-t{color:var(--ink-3);text-decoration:line-through}
+.wbt-ph{color:var(--ink-3)}
+.wbt-add{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;margin:4px 0 2px;padding:3px 8px 3px 2px;border:0;background:transparent;color:var(--ink-3);font:inherit;font-size:12.5px;border-radius:6px;cursor:pointer}
+.wbt-add .ic{width:14px;height:14px}
+@media (hover:hover){.wbt-add:hover{color:var(--ink);background:var(--paper-2)}}
+.wbt-done{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
+.wbt-dh{display:inline-flex;align-items:center;gap:6px;padding:2px 6px 2px 0;border:0;background:transparent;color:var(--ink-3);font:inherit;font-size:12px;cursor:pointer;border-radius:6px}
+.wbt-dh .ic{width:13px;height:13px}
+.wbt-dh .cv{transition:transform .2s ease}
+.wbt-done.open .wbt-dh .cv{transform:rotate(90deg)}
+@media (hover:hover){.wbt-dh:hover{color:var(--ink)}}
+.wbt-dl{margin-top:2px}
+
+/* ---------- 구역 고르기: 가 위 탭(연표 장 탭 .ch-tabs와 같은 치수 · 색) ---------- */
+.wbnav.wbn-a{position:sticky;top:0;z-index:5;display:flex;align-items:stretch;gap:2px;padding:0 14px 0 18px;background:var(--paper);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.wbnav.wbn-a::-webkit-scrollbar{display:none}
+.wbn-a button{flex:none;border:0;background:transparent;padding:9px 12px 8px;font:inherit;font-size:13px;color:var(--ink-2);border-bottom:2px solid transparent;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.wbn-a button .n{font-size:11px;color:var(--ink-3)}
+.wbn-a button.on{color:var(--ink);border-bottom-color:var(--ink)}
+.wbn-a button.add{padding:9px 8px 8px;color:var(--ink-3)}
+.wbn-a button.add .ic{width:14px;height:14px}
+@media (hover:hover){.wbn-a button:hover{color:var(--ink)}}
+/* v2 위 탭 켜고 끄기(주소 줄 맨 왼쪽 ‘위 탭’) — 켜면 위에서 스르륵 내려오고, 끄면 그 자리에서 접히며 옅어짐 */
+.wbnav.wbn-a.wbn-in{animation:wbn-in .26s cubic-bezier(.3,.7,.2,1)}
+@keyframes wbn-in{from{opacity:0;transform:translateY(-8px)}}
+.wbnav.wbn-a.wbn-out{height:0!important;opacity:0;border-bottom-color:transparent;overflow:hidden;transition:height .22s ease,opacity .16s ease,border-color .22s ease}
+
+/* ---------- 구역 고르기: 라 미리보기 칸(구역마다 작은 그림 — 파워포인트 · 포토샵 대지 목록처럼) — 캔버스 왼쪽 기둥 ----------
+   v2(작가 20:41 ‘항상 보이는게 아니라 버튼을 통해 열었다 닫았다 … on/off 애니메이션’): 칸은 판(.cstage)에 늘 두고 .wbpv-on으로만 열고 닫음.
+   열 때 = 칸이 왼쪽에서 스르륵 나타나고 캔버스가 그만큼 오른쪽으로 비켜 줌(0.3초) · 닫을 때 = 칸이 제자리에서 옅어지며 캔버스가 돌아옴(앱의 창 여닫기 결 — 들춰 보기 · 작은 창) */
+.cstage.wbd > .canvas{transition:margin-left .3s cubic-bezier(.3,.7,.2,1)}
+.cstage.wbd.wbpv-on > .canvas{margin-left:152px}
+.wbpv{position:absolute;left:0;top:0;bottom:0;z-index:6;width:152px;display:flex;flex-direction:column;gap:12px;padding:12px 12px 16px;overflow-y:auto;scrollbar-width:none;background:var(--paper);border-right:1px solid var(--line);
+  opacity:0;visibility:hidden;transform:translateX(-14px);pointer-events:none;transition:opacity .2s ease,transform .3s cubic-bezier(.3,.7,.2,1),visibility 0s linear .3s}
+.wbpv::-webkit-scrollbar{display:none}
+.cstage.wbpv-on > .wbpv{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition:opacity .26s ease,transform .3s cubic-bezier(.3,.7,.2,1),visibility 0s}
+.cstage.wbd-still > .canvas,.cstage.wbd-still > .wbpv{transition:none!important}   /* 작업대로 들어올 때 · 새로고침은 움직이지 않고 그 모양 그대로 */
+@media (prefers-reduced-motion:reduce){.cstage.wbd > .canvas,.wbpv{transition:none!important}.wbnav.wbn-a.wbn-in{animation:none}}
+.wbpv button{flex:none;display:flex;flex-direction:column;gap:5px;padding:0;border:0;background:transparent;font:inherit;color:var(--ink-2);text-align:left;cursor:pointer}
+.wbpv .pv{display:block;width:128px;height:76px;border:1px solid var(--line-2);border-radius:8px;background:var(--sheet);overflow:hidden;transition:border-color .2s ease,box-shadow .2s ease}
+.wbpv .pv svg{display:block;width:124px;height:72px;margin:2px}
+.wbpv .pv rect.w{fill:var(--paper);stroke:var(--ink-3);stroke-width:.8}
+.wbpv .pv line.wh{stroke:var(--line-2);stroke-width:.6}
+.wbpv .pv rect.d{fill:var(--paper-3);stroke:none}
+.wbpv .pv rect.f{fill:none;stroke:var(--line-2);stroke-width:.8;stroke-dasharray:2 1.5}
+.wbpv .t{font-size:12.5px;display:flex;gap:6px;align-items:baseline;padding:0 2px}
+.wbpv .t .n{font-size:11px;color:var(--ink-3)}
+.wbpv button.on .pv{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.wbpv button.on .t{color:var(--ink)}
+@media (hover:hover){.wbpv button:not(.on):hover .pv{border-color:var(--ink-3)}}
+.wbpv button.add{flex-direction:row;align-items:center;justify-content:center;gap:6px;width:128px;height:34px;border:1px dashed var(--line-2);border-radius:8px;color:var(--ink-3);font-size:12.5px}
+.wbpv button.add .ic{width:14px;height:14px}
+.wbnav button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+/* 좁은 화면(주소 줄 맨 왼쪽 단추가 숨는 720px 아래 — 소재함 분류 트리 단추와 같음)에서는 주소 줄 오른쪽 ‘탭 ▾’ 메뉴의 ‘미리보기 칸’으로 열고 닫음 */
+/* v2.1 주소 줄 맨 왼쪽 두 단추(미리보기 칸 · 위 탭)의 켜진 모습 — 작가 12/01 ‘1,2는 검은색이 아니길 바랍니다. 너무 눈에 띕니다’:
+   앱의 .path .ptree.on(검은 바탕 · 흰 그림 — 소재함 분류 트리)을 따르지 않고 옅은 면(--paper-3) + 먹색 그림. 꺼진 것은 앱 그대로(바탕 없이 옅은 그림).
+   손을 올린 꺼진 단추(--paper-2)와 헷갈리지 않게 켜진 것에는 가는 안쪽 테. 손가락 화면은 누른 뒤 손 올림이 남으므로(꺼도 켜진 듯 보임) 손 올림 색을 걷음 */
+.path .ptree.wbpvb.on,.path .ptree.wbtbb.on,.path .ptree.wbpvb.on:hover,.path .ptree.wbtbb.on:hover{background:var(--paper-3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line-2)}
+@media (hover:none){.path .ptree.wbpvb:not(.on):hover,.path .ptree.wbtbb:not(.on):hover{background:transparent;color:var(--ink-3)}}
+
+/* ---------- 레이어 창 ---------- */
+.wbl{background:var(--paper);display:flex;flex-direction:column;font-family:var(--font-body);font-weight:var(--w-body);color:var(--ink);min-width:0}
+.wbl[hidden]{display:none}
+.wbl.float{position:absolute;z-index:8;border:1px solid var(--line-2);border-radius:14px;box-shadow:var(--shadow-2);overflow:hidden}
+.wbl.float.folded{height:auto!important}
+.wbl.float.fit .wbl-list{flex:0 1 auto;min-height:96px}   /* 크기를 안 바꿨으면 줄 수만큼(420px까지) — 판을 덜 가리게 */
+.wbl.dock{position:relative;flex:none;width:292px;border-left:1px solid var(--line)}
+.wbl.dock.folded{width:52px}
+.wbl-h{flex:none;height:42px;display:flex;align-items:center;gap:7px;padding:0 6px 0 8px;border-bottom:1px solid var(--line);background:var(--paper-2);user-select:none;-webkit-user-select:none}
+.wbl.float .wbl-h{cursor:grab;touch-action:none}
+.wbl.float.moving .wbl-h{cursor:grabbing}
+.wbl.dock .wbl-h{background:var(--paper)}
+.wbl.folded .wbl-h{border-bottom:0}
+.wbl-grip{display:inline-flex;color:var(--ink-3)}
+.wbl-grip .ic{width:15px;height:15px}
+.wbl.dock .wbl-grip{display:none}
+.wbl-ic{display:inline-flex}
+.wbl-ic .ic{width:17px;height:17px}
+.wbl-h b{font-family:var(--font-title);font-weight:var(--w-title);font-size:16px;white-space:nowrap}
+.wbl-zn{font-size:12px;color:var(--ink-2);border:1px solid var(--line-2);border-radius:999px;padding:1px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:9em}
+.wbl-zn:empty{display:none}
+.wbl-h .sp{flex:1}
+.wbl-b{flex:none;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--ink-2);cursor:pointer}
+.wbl-b .ic{width:15px;height:15px}
+.wbl-b.pin.on{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.wbl-b.fold .ic{transform:rotate(90deg);transition:transform .2s ease}
+.wbl.folded .wbl-b.fold .ic{transform:rotate(-90deg)}
+@media (hover:hover){.wbl-b:hover{background:var(--paper-3);color:var(--ink)}}
+.wbl-b:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.wbl.dock.folded .wbl-h{flex-direction:column;height:auto;padding:8px 0;gap:8px}
+.wbl.dock.folded .wbl-h b,.wbl.dock.folded .wbl-zn,.wbl.dock.folded .sp{display:none}
+.wbl.folded .wbl-list,.wbl.folded .wbl-rz{display:none}
+.wbl-list{flex:1;min-height:0;overflow:auto;scrollbar-width:none;padding:6px 6px 10px}
+.wbl-list::-webkit-scrollbar{display:none}
+.wbl-r{display:flex;align-items:center;gap:6px;height:32px;padding:0 4px 0 6px;border-radius:8px;font-size:13px;color:var(--ink);cursor:pointer;outline:0}
+.wbl-r .ic{width:16px;height:16px;flex:none}
+.wbl-r .kd{display:inline-flex;color:var(--ink-3)}
+/* v3 그룹 줄의 그림 = 그 그룹의 색 네모(물음 2 그림 1 — 옅은 테 안에 색 점) */
+.wbl-r .kd.sw{flex:none;width:16px;height:16px;align-items:center;justify-content:center;border:1.5px solid var(--line-2);border-radius:5px}
+.wbl-r .kd.sw i{width:8px;height:8px;border-radius:2px;background:color-mix(in srgb,var(--fh) 55%,var(--paper))}
+.wbl-r.off .kd.sw i{opacity:.45}
+/* v3.1 그룹 줄의 색 네모 = 단추(누르면 그 그룹의 색 창 — 작가 12/01 밤 건의 ‘그룹 옆에 색깔 표시 누르면 그룹 색 변경’). 보이는 모양 · 크기는 v3 그대로(16px) ·
+   손을 올리면 테만 조금 진하게 · 누르는 자리는 줄 높이만큼(위아래 8px · 양옆 4px 넉넉히 — 옆의 눈 단추 · 이름과는 안 겹침) */
+.wbl-r button.kd.sw{position:relative;padding:0;background:transparent;cursor:pointer;transition:border-color .2s ease}
+.wbl-r button.kd.sw::after{content:'';position:absolute;inset:-9.5px -5.5px}   /* 테(1.5px) 안쪽 기준이라 1.5px씩 더 — 네모 밖으로 위아래 8px · 양옆 4px */
+.wbl-r button.kd.sw:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media (hover:hover){.wbl-r button.kd.sw:hover{border-color:var(--ink-3)}}
+/* v3.2 그룹 색 창(작가 12/02 건의 ‘꼭 하단이 아니라 중앙쯤에 … 화면이 옅게 검게 변하는 거는 없었으면 합니다. 팝업중에 여기만 없애주세요’) — 바탕을 칠하지 않음(앱 .backdrop.see의 옅은 바탕 걷음 · 창 밖 누르기는 예전대로 받음) ·
+   창은 frames.js가 고른 자리(판 가운데쯤 · 그 상자와 레이어 창을 가리지 않는 곳)에 놓음. 작업대의 그룹 색 창에만 붙는 이름(다른 창 · 스킬트리 상자의 색 창은 그대로) */
+.backdrop.see.wbhue{display:block;padding:0;background:transparent}
+.backdrop.wbhue > .dlg{position:absolute;margin:0;width:min(440px,calc(100% - 24px));box-shadow:var(--shadow)}
+/* 그림자도 옅은 쪽(--shadow)으로 — 창 · 색 고르기 창이 상자 바로 옆(12px)에 놓일 때 큰 그림자(--shadow-2)가 상자 가장자리를 옅게 어둡게 하던 것(820×1180 시험에서 상자 이름 줄의 점 색이 달라짐) */
+.backdrop.wbhue ~ .pick{box-shadow:var(--shadow)}
+.wbl-r .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wbl-r .ct{font-size:11.5px;color:var(--ink-3)}
+.wbl-r.g .nm{font-weight:700}
+.wbl-r.kid{padding-left:30px}
+.wbl-r.off .nm,.wbl-r.off .kd{color:var(--ink-3)}
+.wbl-r.sel{background:color-mix(in srgb,var(--accent) 13%,transparent)}
+.wbl-r:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.wbl-r .ey,.wbl-r .tr,.wbl-r .cv{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--ink-2);cursor:pointer}
+.wbl-r .cv{width:18px;color:var(--ink-3)}
+.wbl-r .cv .ic{width:13px;height:13px;transition:transform .2s ease}
+.wbl-r .cv.open .ic{transform:rotate(90deg)}
+.wbl-r .tr .ic{width:15px;height:15px}
+.wbl-r .ey:focus-visible,.wbl-r .tr:focus-visible,.wbl-r .cv:focus-visible{outline:2px solid var(--accent);outline-offset:0}
+/* 휴지통 · 눈은 손을 올렸을 때만(작가 11/29 18:59) — 제자리에서 옅게 나타남(0.35초) · 사라짐(0.55초). 닫아 둔 줄의 감은 눈은 늘. 손가락 화면은 고른 줄에서 */
+/* v2: 안 보일 때는 눌리지도 않음(iPad에서 줄 끝 — 안 보이는 휴지통 자리 — 를 눌러 지워지던 길을 막음: 줄을 먼저 눌러 보이게 한 뒤에만) */
+.wbl-r .ey,.wbl-r .tr{opacity:0;pointer-events:none;transition:opacity .55s ease}
+.wbl-r.off .ey{opacity:1;pointer-events:auto;color:var(--ink-3)}
+.wbl-r.sel .ey,.wbl-r.sel .tr,.wbl-r:focus-within .ey,.wbl-r:focus-within .tr{opacity:1;pointer-events:auto;transition-duration:.35s}
+@media (hover:hover){
+  .wbl-r:hover{background:var(--paper-2)}
+  .wbl-r.sel:hover{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+  .wbl-r:hover .ey,.wbl-r:hover .tr{opacity:1;pointer-events:auto;transition-duration:.35s}
+  .wbl-r .ey:hover,.wbl-r .tr:hover{background:var(--paper-3);color:var(--ink)}
+}
+/* v2 줄 차례 끌기(작가 20:41 ‘레이어 순서 … 편의상의 순서 · 드래그&드랍’) — 줄 왼쪽 끝 ⠿(.wt-grip)을 잡고 끌면 다른 줄이 비켜 줌(U.wtSort — 앱 ‘도구바 고치기’ · ‘왼쪽 칸 고치기’와 같은 부품 · 같은 끄는 모양).
+   ⠿은 눈 · 휴지통처럼 손을 올렸을 때만(고른 줄 · 손가락 화면은 고른 줄에서) */
+.wbl-r{padding-left:2px}
+.wbl-r.kid{padding-left:26px}
+.wbl .wt-grip{flex:none;width:16px;height:26px;padding:0;display:grid;place-items:center;border:0;border-radius:5px;background:transparent;color:var(--ink-3);cursor:grab;touch-action:none;opacity:0;pointer-events:none;transition:opacity .55s ease}
+.wbl .wt-grip .ic{width:14px;height:14px}
+.wbl-r.sel > .wt-grip,.wbl-r:focus-within > .wt-grip,.wbl .wbl-ghost .wt-grip{opacity:1;pointer-events:auto;transition-duration:.35s}
+@media (hover:hover){.wbl-r:hover > .wt-grip{opacity:1;pointer-events:auto;transition-duration:.35s}.wbl .wt-grip:hover{color:var(--ink)}}
+.wbl .wt-mv{display:flex;flex-direction:column}
+.wbl .wt-mv.sorting{cursor:grabbing;user-select:none;-webkit-user-select:none}
+.wbl .wt-mv.sorting .wbl-r:hover{background:transparent}
+.wbl-g.lift > .wbl-kids{display:none}   /* 프레임을 끄는 동안 안의 줄은 접어서 함께(놓으면 다시) */
+/* v7.2 레이어 창 줄 끌기(wb.js laySort — 작가 12/06 ‘그룹에 요소를 갖다대면 그룹과 자리가 옮겨질 뿐 … 빼는 것이 아주 어려움 … 레이어 창을 매끄럽게’): 잡은 줄은 유령(.wbl-ghost)으로 손을 따라오고,
+   제 줄은 점선 칸(.wbl-ph)이 되어 놓일 자리로 옮겨 다님(그룹 안이면 들여써서) · 넣을 그룹 줄은 진하게(.wbl-g.drop) + ‘이름’에 넣기(.wbl-in — 보드 .wbin과 같은 알약) · 그룹 밖으로 나가면 ‘이름’에서 빼기(.wbl-out).
+   새 이름(앱 css · js에 없음 — 먼저 찾아봄): wbl-ghost wbl-ph wbl-in wbl-out */
+.wbl-list{position:relative}
+.wbl > .wbl-ghost{position:absolute;z-index:5;pointer-events:none;background:var(--paper-2);border-radius:8px;box-shadow:0 12px 26px -14px color-mix(in srgb,var(--ink) 55%,transparent),0 0 0 1px var(--line-2);opacity:.92}
+.wbl .wbl-ph{border-radius:8px;outline:1.5px dashed var(--accent);outline-offset:-1.5px;background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.wbl .wbl-r.wbl-ph > *,.wbl .wbl-g.wbl-ph > .wbl-r > *{visibility:hidden}   /* 칸만 남기고 글 · 그림은 숨김 */
+.wbl .wbl-g.drop > .wbl-r.g{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.wbl .wbl-in,.wbl .wbl-out{transform:translate(-100%,-50%);z-index:7}
+.wbl .wbl-out{background:var(--ink-2)}
+.wbl-empty{margin:14px 10px;font-size:12.5px;color:var(--ink-3)}
+.wbl-rz{position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;touch-action:none}
+.wbl-rz::after{content:'';position:absolute;right:4px;bottom:4px;width:7px;height:7px;border-right:1.5px solid var(--ink-3);border-bottom:1.5px solid var(--ink-3);border-radius:0 0 2px 0}
+.wbl.dock .wbl-rz{display:none}
+@media (max-width:760px){.wbl.dock{width:240px}}
+/* v5(12/03 보기 묶음): 새 이름 wbl-vs · wbl-vt · wbl-vc · wbl-v(앱 css · js에 없음 — 먼저 찾아봄) — 레이어 창 머리 아래 한 줄(물음 2 그림 r2-combo: ‘보기 묶음’ 글 + 칩 전체 · … · ＋).
+   칩 = 앱 칩(.chip — 가는 테 · 둥근 끝 · 작은 글) 결 · 켜진 칩 = 옅은 면 + 먹색 글 + 한 톤 진한 테(주소 줄 두 단추 v2.1과 같은 결 — 작가 12/01 ‘검은색이 아니길 … 너무 눈에 띕니다’) ·
+   ＋ = 점선 테(아직 없는 것을 더하는 자리) · 접은 창에서는 숨음 */
+.wbl-vs{flex:none;display:flex;flex-direction:column;gap:7px;padding:9px 10px 10px;border-bottom:1px solid var(--line)}
+.wbl-vs[hidden],.wbl.folded .wbl-vs{display:none}
+.wbl-vt{font-size:11.5px;line-height:1;color:var(--ink-3)}
+.wbl-vc{display:flex;flex-wrap:wrap;gap:6px}
+.wbl-v{flex:none;display:inline-flex;align-items:center;justify-content:center;height:26px;max-width:100%;padding:0 11px;border:1px solid var(--line-2);border-radius:999px;background:var(--paper);color:var(--ink-2);font:inherit;font-size:12.5px;line-height:1;cursor:pointer;transition:background .2s ease,border-color .2s ease,color .2s ease}
+.wbl-v > span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.wbl-v.on{background:var(--paper-3);border-color:var(--ink-3);color:var(--ink)}
+.wbl-v.add{width:26px;padding:0;border-style:dashed;color:var(--ink-3)}
+.wbl-v.add .ic{width:13px;height:13px}
+.wbl-v:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media (hover:hover){.wbl-v:not(.on):hover{border-color:var(--ink-3);color:var(--ink)}}
+/* v5.1(12/04 모아보기): 모아보기 만들기 · 보일 것 다시 고르기 창의 목록 — 레이어 창 줄과 같은 결(눈 · 종류 그림 또는 그룹 색 네모 · 이름 — 그룹 이름은 굵게 · 그룹 안의 것은 들여씀).
+   줄 전체가 눈 단추(누르면 보임 ↔ 닫힘) · 닫힌 줄은 흐린 글 + 감은 눈(레이어 창의 닫은 줄과 같음) · 이름은 길면 말줄임. 새 이름이 앱의 .kd · .sw · .nm · .ey와 겹치지 않게 wbmo-로 */
+.wbmo{display:flex;flex-direction:column;gap:6px}
+.wbmo-h{display:flex;align-items:baseline;gap:6px;font-size:12.5px;color:var(--ink-2)}
+.wbmo-ct{font-style:normal;font-size:11.5px;color:var(--ink-3)}
+.wbmo-list{display:flex;flex-direction:column;gap:1px;max-height:min(300px,42vh);overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px}
+.wbmo-r{flex:none;display:flex;align-items:center;gap:6px;width:100%;height:32px;padding:0 8px 0 3px;border:0;border-radius:7px;background:transparent;color:var(--ink);font:inherit;font-size:13px;text-align:left;cursor:pointer;transition:background .2s ease}
+.wbmo-r.kid{padding-left:27px}
+.wbmo-ey{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;color:var(--ink-2)}
+.wbmo-r .ic{width:16px;height:16px;flex:none}
+.wbmo-kd{flex:none;display:inline-flex;color:var(--ink-3)}
+.wbmo-sq{flex:none;display:inline-flex;width:16px;height:16px;align-items:center;justify-content:center;border:1.5px solid var(--line-2);border-radius:5px}
+.wbmo-sq i{width:8px;height:8px;border-radius:2px;background:color-mix(in srgb,var(--fh) 55%,var(--paper))}
+.wbmo-nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wbmo-r.g .wbmo-nm{font-weight:700}
+.wbmo-r.off .wbmo-nm,.wbmo-r.off .wbmo-kd,.wbmo-r.off .wbmo-ey{color:var(--ink-3)}
+.wbmo-r.off .wbmo-sq i{opacity:.45}
+.wbmo-r:focus-visible{outline:0;box-shadow:inset 0 0 0 2px var(--accent)}
+@media (hover:hover){.wbmo-r:hover{background:var(--paper-2)}.wbmo-r:hover .wbmo-ey{color:var(--ink)}}
+/* 작업실 견본 v6 — 카탈로그 ‘작업실 페이지’의 내 설정으로 본 모습(catalog.js deskMock — 작업대 화면을 줄인 것: 위 탭 .wbn-a · 위젯 .wbw · 레이어 창 .wbl의 결 · 이름 ct-dk*) */
+.ct-dktabs{position:absolute;left:0;right:0;top:0;display:flex;gap:2px;padding:0 10px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--paper) 88%,transparent);overflow:hidden}
+.ct-dktabs span{flex:none;padding:6px 9px 5px;font-size:11.5px;color:var(--ink-2);border-bottom:2px solid transparent;white-space:nowrap}
+.ct-dktabs span.on{color:var(--ink);border-bottom-color:var(--ink)}
+.ct-dkw{position:absolute;display:flex;flex-direction:column;background:var(--sheet);border:1px solid color-mix(in srgb,var(--ink-3) 50%,var(--line));border-radius:8px;box-shadow:var(--shadow);overflow:hidden}
+.ct-dkw > b{display:flex;align-items:center;gap:5px;padding:4px 7px;font-size:10.5px;font-weight:600;color:var(--ink-2);background:color-mix(in srgb,var(--ink-3) 8%,var(--sheet));border-bottom:1px solid var(--line);white-space:nowrap}
+.ct-dkw > b .ic,.ct-dklay .ic{flex:none;width:11px;height:11px}
+.ct-dkln{display:flex;flex-direction:column;gap:5px;padding:7px 8px 9px}
+.ct-dkln i{height:4px;border-radius:2px;background:var(--line-2)}
+.ct-dktd{display:flex;flex-direction:column;gap:4px;padding:6px 8px 8px;font-size:10px;color:var(--ink-2)}
+.ct-dktd span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.ct-dktd span i{flex:none;width:9px;height:9px;border:1px solid var(--ink-3);border-radius:2px}
+.ct-dktd span.on{color:var(--ink-3);text-decoration:line-through}
+.ct-dktd span.on i{background:var(--accent);border-color:var(--accent)}
+.ct-dkim{height:36px;margin:6px;border-radius:5px;background:linear-gradient(160deg,color-mix(in srgb,var(--n-blue) 30%,var(--paper)),color-mix(in srgb,var(--n-blue) 58%,var(--paper)))}
+.ct-dklay{position:absolute;right:4%;top:24%;width:27%;display:flex;flex-direction:column;gap:3px;padding:6px 8px 8px;background:var(--sheet);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);font-size:10px;color:var(--ink-2)}
+.ct-dklay > b{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--ink);padding-bottom:4px;border-bottom:1px solid var(--line)}
+.ct-dklay small{font-size:9.5px;color:var(--ink-3);margin-top:2px}
+.ct-dkvs{display:flex;gap:3px}
+.ct-dkvs i{font-style:normal;font-size:9.5px;padding:1px 6px;border:1px solid var(--line);border-radius:999px}
+.ct-dkvs i.on{background:color-mix(in srgb,var(--ink-3) 14%,var(--paper))}
+.ct-dkr{display:flex;align-items:center;gap:4px;padding:2px 0;white-space:nowrap;overflow:hidden}
+
+/* ---------- v7 보드(wbboard.js — 작가 12/05 물음 3 답 ‘1 가 · 2 가 · 3 가(나 모드도) · 4 가’) ----------
+   모양은 물음 3 그림(board.png · q2a · q3a · q3b — ‘카드 모양은 게시판 견본 보드의 결 그대로’)대로: 종이 카드(머리 띠 + 몸) · 세로 줄을 왼쪽 위부터 채움(앱 메모판 벽돌 벽 .mm-wall과 같은 CSS 단).
+   카드 = 작업대 위젯 .wbw에 .wbc(끌기 · 크기 없이 줄 안에 놓임) · 그룹 = .wbg(그 그룹 색 머리 + 안의 것 한 줄씩 .wbk — 누르면 펼쳐짐) · 문서 · 자유 글도 같은 카드.
+   내지 무늬(격자 · 점 · 줄)는 보드에서 걷음(.canvas.wbbd) — 작업대에서는 그대로. 떠 있는 레이어 창만큼 비켜 줌(--wbpr · --wbpl — wbboard.js pad).
+   새 이름(앱 css · js에 없음 — 먼저 찾아봄): wbbd wbboard wbbz wbbz-h wbbz-none wbcols wbb-empty wbc wbc-z wbc-tr wbf wbf-t wbg wbg-h wbg-b wbg-empty wbk wbk-h wbk-tx wbk-sub wbk-th wbk-cv wbl-bdc wbl-zh wbl-bd wbform */
+.canvas.wbbd .inner{background-image:none}
+.carpage.wbboard .secband.wbbz{height:auto;padding:22px 26px 10px}   /* v7.1 레이어 창만큼 비켜 주던 것(--wbpr · --wbpl) 걷음 — 레이어 창은 카드 위에 떠 있기만 */
+.carpage.wbboard .secband.wbbz.solo{padding-top:24px}
+.carpage.wbboard .secband.wbbz:last-child{padding-bottom:28px}
+.wbbz-h{display:flex;align-items:baseline;gap:8px;margin:0 0 14px;font-family:var(--font-title);font-weight:var(--w-title);font-size:18px;line-height:1.3;color:var(--ink);user-select:none;-webkit-user-select:none}
+.wbbz-h em{font-style:normal;font-family:var(--font-body);font-weight:var(--w-body);font-size:12.5px;color:var(--ink-3)}
+.wbbz-none{margin:0 0 14px;color:var(--ink-3);font-size:13px}
+/* v7.1 격자(작가 12/05 23:17 ‘요소들 자리 이동은 … 직접 드래그& 드래그로 · 요소가 없는 곳으로도 · 그리드는 적용 · 자유 이동 이런거 아님’) — 세로 줄 × 24px 눈금, 카드는 저마다 제자리(wbboard.js layGrid가 left · top · 폭 · 키를 줌).
+   새 이름(앱 css · js에 없음 — 먼저 찾아봄): wbgrid wbgrid-wait wbgrid-in wbc-mv wbc-wait wbc-in wbc-out wbph wbln wbin wbc-dragging wb-grow */
+.wbgrid{position:relative}
+.wbgrid > .wbw.wbc,.wbgrid > .wbg{position:absolute;left:0;top:0;margin:0}
+.wbgrid > .wbc-mv{transition:left .26s cubic-bezier(.2,.7,.25,1),top .26s cubic-bezier(.2,.7,.25,1),box-shadow .2s ease,border-color .2s ease}
+.wbgrid > .wbc-wait{visibility:hidden}
+.wbgrid.wbgrid-wait{opacity:0}
+.wbgrid.wbgrid-in{animation:wbg-in .2s ease both}
+.wbgrid > .wbc-in{animation:wbc-in .24s ease both}
+.wbgrid > .wbc-out{animation:wbc-out .22s ease both;pointer-events:none}
+@keyframes wbg-in{from{opacity:0}to{opacity:1}}
+@keyframes wbc-in{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+@keyframes wbc-out{from{opacity:1;transform:none}to{opacity:0;transform:scale(.97)}}
+/* 끄는 카드 — 손을 따라 · 맨 위 · 놓일 자리 점선(.wbph) · 줄 자리(.wbln — 끄는 동안만 옅게) */
+.wbgrid > .dragging{z-index:40;pointer-events:none;box-shadow:var(--shadow-2);transition:box-shadow .2s ease}
+.wbph{position:absolute;z-index:1;border:1.5px dashed var(--accent);border-radius:var(--radius-lg);background:color-mix(in srgb,var(--accent) 6%,transparent);pointer-events:none;transition:left .12s ease,top .12s ease}
+.wbph[hidden]{display:none}
+.wbgrid > .wbln{position:absolute;top:0;bottom:0;z-index:0;border-radius:var(--radius-lg);background:color-mix(in srgb,var(--ink) 3.5%,transparent);pointer-events:none}
+body.wbc-dragging,body.wbc-dragging *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+/* 그룹 카드 위로 끌면 — 진한 테 + ‘이름’에 넣기(.wbin — 앱 서재 .item.drop ‘안에 넣기’와 같은 결) */
+.wbg.drop{border-color:var(--accent);box-shadow:0 0 0 2.5px color-mix(in srgb,var(--accent) 40%,transparent),var(--shadow-2)}
+.wbg.drop > .fhead{background:color-mix(in srgb,var(--accent) 14%,var(--paper))}
+.wbg.drop > .wbg-b{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.wbin{position:absolute;z-index:890;transform:translate(-50%,-55%);font-family:var(--font-body);font-weight:var(--w-body);font-size:11.5px;line-height:1.8;color:var(--paper);background:var(--accent);padding:0 10px;border-radius:999px;white-space:nowrap;pointer-events:none;box-shadow:var(--shadow)}   /* ‘이름’에 넣기 — 그룹 머리 위 가운데(끄는 것보다 위 — 가리지 않게 · 작업대 상자에도) */
+@media (prefers-reduced-motion:reduce){.wbgrid > .wbc-mv,.wbph{transition:none}.wbgrid > .wbc-in,.wbgrid > .wbc-out,.wbgrid.wbgrid-in{animation:none}}
+.wbb-empty{display:flex;align-items:center;justify-content:center;gap:8px;min-height:180px;padding:24px;border:1px dashed var(--line-2);border-radius:var(--radius-lg);color:var(--ink-3);font-size:13.5px;line-height:1.55;text-align:center}
+.wbb-empty .ic{flex:none;width:17px;height:17px}
+/* 카드 — 작업대 위젯과 같은 상자 · 머리(.fhead)에 끄는 손 모양 없이 */
+.wbw.wbc{position:relative;width:100%;height:auto;margin:0 0 22px;break-inside:avoid;border-color:color-mix(in srgb,var(--fh) 40%,var(--line))}   /* v7.1 판(.wbgrid) 안에서는 제자리(위 격자 묶음) */
+.wbw.wbc.sel{border-color:color-mix(in srgb,var(--fh) 55%,var(--line))}
+.wbw.wbc > .wbw-h.fhead{height:36px;padding:0 6px 0 5px;cursor:grab;touch-action:none}   /* v7.1 머리를 끌어 옮김(작업대 위젯 머리와 같은 손) */
+.wbw.wbc .wbw-b{flex:none;max-height:480px;padding:10px 15px 13px;font-size:14px;line-height:1.65}
+.wbw.wbc .wbw-ed.edoc{--fs-doc:14px;--lp:23px;font-size:14px;line-height:23px}
+.wbw.wbc.k-pic .wbw-b{padding:0;aspect-ratio:var(--ar,4/3);max-height:560px}
+.wbgrid > .wbw.wbc.k-pic > .wbw-b{flex:1 1 auto}   /* v7.1 눈금에 맞춰 올린 키만큼 사진이 채움 */
+.wbw.wbc.k-todo .wbw-b{padding:7px 15px 10px}
+.wbc-z{flex:none;margin:0 4px 0 6px;padding:0 7px;border-radius:999px;background:var(--paper-3);font-family:var(--font-body);font-weight:var(--w-body);font-size:11.5px;line-height:1.7;color:var(--ink-2);white-space:nowrap;max-width:9em;overflow:hidden;text-overflow:ellipsis}
+.wbw.k-win .wbc-z,.wbw.k-doc .wbc-z{margin-left:auto}
+.wbw.k-win .wbc-z + .wbw-x{margin-left:0}
+.wbw.wbc.k-doc .wbw-t.fname{flex:1}
+.wbw.wbc .wbw-ic svg.ic{width:16px;height:16px}
+.wbc-tr{display:flex;flex-direction:column;align-items:flex-start;gap:8px;cursor:default}
+.wbf{cursor:pointer}
+.wbf-t{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.35}
+/* 그룹 카드(물음 3의 2 가 — 이름 · 색 머리 아래에 안의 것을 한 줄씩) */
+.wbg{display:flex;flex-direction:column;margin:0 0 22px;break-inside:avoid;background:var(--sheet);border:1px solid color-mix(in srgb,var(--fh) 40%,var(--line));border-radius:var(--radius-lg);box-shadow:var(--shadow);overflow:hidden;font-family:var(--font-body);font-weight:var(--w-body);color:var(--ink);transition:box-shadow .2s ease,border-color .2s ease}
+.wbg.sel{border-color:color-mix(in srgb,var(--fh) 62%,var(--line));box-shadow:var(--shadow-2)}
+.wbg > .fhead{height:36px;padding:0 6px 0 5px;border-radius:0;cursor:grab;touch-action:none}
+.wbg > .fhead .fname{flex:1}
+.wbg-b{display:flex;flex-direction:column}
+.wbg-empty{margin:0;padding:12px 15px 14px;color:var(--ink-3);font-size:12.5px;line-height:1.55}
+.wbk{border-top:1px solid var(--line)}
+.wbg-b > .wbk:first-child{border-top:0}
+.wbw.wbk{position:relative;display:block;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;background:transparent;overflow:visible}
+.wbg-b > .wbw.wbk:first-child{border-top:0}
+.wbw.wbk.sel,.wbw.wbk.editing{box-shadow:none;border-color:var(--line)}
+.wbk.sel > .wbk-h{background:color-mix(in srgb,var(--fh) 9%,transparent)}
+.wbk-h{display:flex;align-items:flex-start;gap:8px;padding:8px 10px 8px 9px;cursor:pointer;user-select:none;-webkit-user-select:none;outline:0}
+.wbk-h:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+@media (hover:hover){.wbk-h:hover{background:var(--paper-2)}}
+.wbk-h .wbw-ic{width:22px;height:22px;margin-top:1px}
+.wbk-tx{flex:1;min-width:0}
+.wbk-tx .wbw-t{display:block;font-weight:600;font-size:14px;line-height:1.55;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wbk-sub{display:block;margin-top:1px;color:var(--ink-3);font-size:12.5px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wbk-sub:empty{display:none}
+.wbk.k-free .wbf-t{display:block;font-size:15px;line-height:1.4;padding-top:2px}
+.wbk-th{flex:none;width:46px;height:34px;border-radius:6px;background:var(--paper-2) center/cover no-repeat;box-shadow:inset 0 0 0 1px var(--line)}
+.wbk-cv{flex:none;width:22px;height:22px;display:grid;place-items:center;color:var(--ink-3)}
+.wbk-cv .ic{width:13px;height:13px;transition:transform .2s ease}
+.wbk.open .wbk-cv .ic{transform:rotate(90deg)}
+.wbw.wbk .wbw-b{flex:none;max-height:420px;padding:0 15px 12px 39px;font-size:14px;line-height:1.65}
+.wbw.wbk .wbw-ed.edoc{--fs-doc:14px;--lp:23px;font-size:14px;line-height:23px}
+.wbw.wbk.k-pic .wbw-b{padding:0;margin:0 13px 12px 39px;aspect-ratio:var(--ar,4/3);max-height:420px;border-radius:8px}
+.wbw.wbk.k-todo .wbw-b{padding-top:0}
+/* 미리보기 칸의 보드 그림 — 그룹 카드는 그 그룹 색을 옅게 */
+.wbpv .pv rect.w.bg{fill:color-mix(in srgb,var(--fh,var(--ink-3)) 16%,var(--paper))}
+/* 레이어 창 — 보드를 보는 동안 머리의 ‘보드’ · ‘전체’면 구역 이름 줄 */
+.wbl-bdc{font-size:12px;color:var(--ink);background:var(--paper-3);border:1px solid var(--line-2);border-radius:999px;padding:1px 9px;white-space:nowrap}
+.wbl-bdc[hidden]{display:none}
+.wbl.dock.folded .wbl-bdc{display:none}
+.wbl-zh{display:flex;align-items:baseline;gap:6px;padding:9px 8px 3px;font-size:12px;color:var(--ink-2);font-weight:600;user-select:none;-webkit-user-select:none}
+.wbl-zh:first-child{padding-top:3px}
+.wbl-zh em{font-style:normal;font-weight:400;color:var(--ink-3);font-size:11.5px}
+/* 주소 줄 [작업대] — 앱 .ibtn 그대로(켜짐 = 포인트 색 테). 좁은 화면은 ‘구역 보기 ▾’ 메뉴 안에서 */
+@media (max-width:760px){#st-wbform{display:none}}
+/* v7.2 그룹 카드 편집 모드(작가 12/06 ‘그룹 내 편집 버튼 … 편집모드 … 그룹 외부로 드래그&드랍 · 순서 바꾸기’) — 머리의 연필(.wbg-edb · 켜지면 포인트 색) · 카드 테 포인트 색 ·
+   안의 줄은 접힌 채 왼쪽 손잡이(.wbk-grip) · 끄는 줄의 유령(.wbk-ghost) · 제 줄은 점선 칸(.wbk-ph) · 카드 밖에 있는 동안 걷힘(.wbk-gone) · ‘이름’에서 빼기(.wbout) · 재는 상자(.wbk-probe — 안 보임)
+   새 이름(앱 css · js에 없음 — 먼저 찾아봄): wbg-ed wbg-edb wbk-grip wbk-ghost wbk-ph wbk-gone wbout wbk-probe */
+.wbg.wbg-ed{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 18%,transparent),var(--shadow)}
+.wbg > .fhead .wbg-edb.on{color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--paper))}
+.wbg.wbg-ed > .fhead .fcnt{color:var(--accent)}
+.wbg.wbg-ed .wbk-h{cursor:grab;touch-action:none}
+.wbg.wbg-ed .wbk-h .wbk-cv{display:none}
+.wbk-grip{flex:none;width:14px;height:22px;display:grid;place-items:center;color:var(--ink-3);margin:1px -2px 0 -3px}
+.wbk-grip .ic{width:14px;height:14px}
+.wbk.wbk-ph{border-radius:6px;outline:1.5px dashed var(--accent);outline-offset:-1.5px;background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.wbk.wbk-ph > *{visibility:hidden}
+.wbk.wbk-gone{display:none}
+.wbgrid > .wbk-ghost{position:absolute;z-index:41;margin:0;pointer-events:none;background:var(--sheet);border:1px solid var(--line-2);border-radius:8px;box-shadow:var(--shadow-2);opacity:.97}
+.wbgrid > .wbk-ghost > .wbk-h{cursor:grabbing}
+.wbout{transform:translate(-100%,-50%);background:var(--ink-2);z-index:891}
+.wbgrid > .wbk-probe{position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;z-index:-1}
+.wbgrid > .wbk-probe > .wbw.wbc,.wbgrid > .wbk-probe > .wbg{position:relative;margin:0}
+body.wbc-dragging .wbg.wbg-ed .wbk-h{cursor:grabbing}
+
+/* ---------- v7.3 구역 끄기 · 켜기(이어보기 · ‘전체’ — 작가 12/05 23:17 ‘구역 전체를 끄고 킬 수 있는 기능’) ----------
+   새 이름(앱 css · js에 없음 — 먼저 찾아봄): zey · zoff · zo · wbz-off · wbz-anim · wbz-closing · wbz-opening · wbz-pend · wbl-ze · wbl-zoff
+   구역 눈 = 이어보기의 구역 이름표(작업대 .lab · 보드 .wbbz-h) 끝 · 레이어 창의 구역 줄 앞(이어보기: 목록 맨 위 한 줄 · ‘전체’: 구역마다) — 늘 보임(손가락으로도 바로 · 레이어 창 줄의 눈처럼 손을 올릴 때만이 아님), 옅은 먹 · 꺼 두면 감은 눈.
+   접힌 띠 = 이름 줄만(작업대 40px · 보드 60px — wb.js STRIP) · 끄면 안의 것이 옅어지며 띠가 줄고(wbz-closing), 켜면 띠가 늘어나며 나타남(wbz-opening) — 움직임은 높이와 옅어짐만(확 커지거나 작아지지 않게 0.32초) */
+.secband .lab .zey,.wbbz-h .zey,.wbl-ze{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--ink-3);cursor:pointer;transition:color .2s ease,background-color .2s ease}
+.secband .lab .zey{width:24px;height:22px;margin:-4px -6px -4px -1px}
+.secband .lab .zey svg,.wbbz-h .zey svg,.wbl-ze .ic{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;color:inherit}
+.wbbz-h .zey{align-self:center;margin-left:2px}
+.secband .lab .zey[aria-pressed="true"],.wbbz-h .zey[aria-pressed="true"],.wbl-ze[aria-pressed="true"]{color:var(--ink-2)}
+@media (hover:hover){.secband .lab .zey:hover,.wbbz-h .zey:hover,.wbl-ze:hover{background:var(--paper-3);color:var(--ink)}}
+.secband .lab .zey:focus-visible,.wbbz-h .zey:focus-visible,.wbl-ze:focus-visible{outline:2px solid var(--accent);outline-offset:0}
+.wbbz-h{align-items:center}
+.wbl-zn.off{color:var(--ink-3);border-style:dashed}
+.wbl-zh{align-items:center}
+.wbl-zh .wbl-ze{margin:-5px 0 -5px -6px}
+.wbl-zh.off span,.wbl-zh.off em{color:var(--ink-3)}
+/* 접힌 띠 */
+.carpage.wbdesk .secband.wbz-off{clip-path:inset(-3px 0 0 0)}   /* 이름표의 위 테가 띠 위로 1px 나가 있어 overflow 대신 clip-path */
+.carpage.wbdesk .secband.wbz-off .lab b,.carpage.wbdesk .secband.wbz-off .lab > span{color:var(--ink-3)}
+.carpage.wbboard .secband.wbbz.wbz-off{height:60px;padding-bottom:0;overflow:hidden}
+.carpage.wbboard .secband.wbbz.wbz-off .wbbz-h{margin-bottom:0}
+.carpage.wbboard .secband.wbbz.wbz-off .wbbz-h b,.carpage.wbboard .secband.wbbz.wbz-off .wbbz-h em{color:var(--ink-3)}
+/* 끄고 켜는 움직임 */
+.secband.wbz-anim{transition:height .32s ease!important}
+.carpage.wbboard .secband.wbbz.wbz-anim{overflow:hidden;padding-bottom:0}
+.carpage.wbdesk .secband.wbz-anim{clip-path:inset(-3px 0 0 0)}
+.secband.wbz-closing > :not(.lab):not(.wbbz-h){opacity:0;transition:opacity .22s ease}
+.secband.wbz-opening > :not(.lab):not(.wbbz-h){opacity:0}
+.secband.wbz-opening.wbz-anim > :not(.lab):not(.wbbz-h){opacity:1;transition:opacity .3s ease .1s}
+@media (prefers-reduced-motion:reduce){.secband.wbz-anim{transition:none!important}.secband.wbz-closing > :not(.lab):not(.wbbz-h),.secband.wbz-opening > :not(.lab):not(.wbbz-h){transition:none;opacity:1}}
+/* 위 탭 · 미리보기 칸 — 이어보기에서 꺼 둔 구역은 이름 옆에 감은 눈 */
+.wbnav .zo{display:inline-flex;align-items:center;color:var(--ink-3)}
+.wbnav .zo .ic{width:13px;height:13px}
+.wbn-a button.zoff,.wbpv button.zoff .t{color:var(--ink-3)}
+.wbpv button.zoff .pv{opacity:.55}
+.wbpv .t .zo{align-self:center}
+
+/* ---------- v7.4 레이어 창의 구역 줄 전부(작가 12/06 20:36 ‘레이어창에도 구역이 전부 보이는 기능 … 그때그때 구역으로 빠르게 이동 · 구역끼리 순서 바꾸기 … 너무 지저분하거나 지지하게 나열되는 것만 피하면’) ----------
+   새 이름(앱 css · js에 없음 — 먼저 찾아봄): wbl-zsort · wbl-zlift
+   구역 줄(.wbl-zh) = 손잡이(.wt-grip — 손을 올릴 때만 · 손가락 화면은 지금 구역 줄에 늘) · 눈(이어보기 · ‘전체’ — v7.3) · 이름 · 줄 수. 탭 · 이어보기: 구역마다 한 줄, 지금 구역(.cur — 이름 진하게)만 펼쳐 그 아래에 줄들 · 다른 구역(.go)은 한 줄 — 누르면 그 구역으로(손을 올리면 옅은 면).
+   끌기(wb.js zoneSort) = 잡은 구역 줄은 유령(.wbl-ghost)으로, 제 줄은 점선 칸(.wbl-ph), 펼쳐 둔 줄들은 끄는 동안 접힘(.wbl-zlift) · 목록은 .wbl-zsort(잡은 손 · 글자 안 골라짐) */
+.wbl-zh{padding:1px 4px 1px 2px;margin-top:6px;min-height:28px;border-radius:8px;gap:6px;outline:0}
+.wbl-zh:first-child{margin-top:0;padding-top:1px}
+.wbl-zh .wbl-ze{margin:0}
+.wbl-zh > span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wbl-zh.cur{color:var(--ink)}
+.wbl-zh.cur > span{font-weight:700}
+.wbl-zh.off > span,.wbl-zh.off > em{color:var(--ink-3)}
+.wbl-zh.go{cursor:pointer}
+.wbl-zh:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.wbl-zh:focus-within > .wt-grip{opacity:1;pointer-events:auto;transition-duration:.35s}
+@media (hover:hover){.wbl-zh.go:hover{background:var(--paper-2)}.wbl-zh:hover > .wt-grip{opacity:1;pointer-events:auto;transition-duration:.35s}}
+@media (hover:none){.wbl-zh.cur > .wt-grip{opacity:1;pointer-events:auto}}
+.wbl .wbl-zh.wbl-ph > *{visibility:hidden}
+.wbl-list.wbl-zsort{cursor:grabbing;user-select:none;-webkit-user-select:none}
+.wbl-list.wbl-zsort .wbl-zh.go:hover{background:transparent}
+.wbl .wbl-list > .wbl-zlift{display:none}   /* .wbl .wt-mv{display:flex}보다 무겁게 */

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>영상함</title>
+<meta name="description" content="영상함 — 유튜브 재생목록 대신 쓰는 영상 판">
+<meta name="theme-color" content="#ECE9E1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151514" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="영상함">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400;600&family=Nanum+Pen+Script&display=swap">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/wb.css">
+<link rel="stylesheet" href="css/vbox.css">
+</head>
+<body>
+<div class="app" id="app">
+  <div class="top">
+    <button type="button" class="ibtn tocbtn" id="tocbtn" title="차례 접기 · 펴기" aria-label="차례">{ui:menu}</button>
+    <button type="button" class="brand" id="brand" title="영상함">영상함</button>
+    <div class="tabsx" id="tabsx"></div>
+    <span class="vb-sync" id="sync" title="저장"><i></i><span class="vb-synct"></span></span>
+    <button type="button" class="ibtn" id="gear" title="설정" aria-label="설정">{ui:gear}</button>
+    <span class="ver" id="ver"></span>
+  </div>
+  <div class="view">
+    <div class="stagewrap">
+      <div class="lib-bar" id="libbar">
+        <div class="abar-l">
+          <button type="button" class="ibtn" id="nav-back" disabled aria-label="뒤로" title="뒤로">{ui:back}</button>
+          <button type="button" class="ibtn" id="nav-fwd" disabled aria-label="앞으로" title="앞으로">{ui:fwd}</button>
+          <button type="button" class="ibtn" id="nav-up" aria-label="위로" title="소분류 첫 탭으로">{ui:up}</button>
+          <div class="path" role="navigation" aria-label="주소">
+            <button type="button" class="pbtn ptree wbpvb" id="pvbtn" title="구역 미리보기 칸 — 다음 판" disabled>{ui:panel}</button>
+            <button type="button" class="pbtn ptree wbtbb on" id="tabrowbtn" title="탭 줄 끄기 · 켜기">{ui:tabrow}</button>
+            <span class="psegs" id="psegs"></span>
+            <span class="pfill"></span>
+            <button type="button" class="pbtn pdd" id="goto" title="갈 곳">{ui:chevron}</button>
+          </div>
+        </div>
+        <button type="button" class="ibtn" id="wbadd" title="이 구역에 위젯 더하기 — 글 · 영상 링크">{ui:plus}<span>위젯</span></button>
+        <span class="vsep" aria-hidden="true"></span>
+        <button type="button" class="ibtn wbform" id="formbtn" aria-pressed="true" title="작업대 — 자유 캔버스(보드는 다음 판)">{ui:tools}<span>작업대</span></button>
+        <div class="seg vseg" role="group" aria-label="구역 보기" id="viewseg"><button type="button" class="on" data-view="tab">탭</button><button type="button" data-view="stream" title="다음 판">이어보기</button><button type="button" data-view="all" title="다음 판">전체</button></div>
+        <button type="button" class="ibtn" id="layersbtn" aria-pressed="false" title="레이어 창 — 구역의 위젯 줄 · 눈 · 휴지통">{ui:layers}<span>레이어</span></button>
+        <button type="button" class="ibtn vbxb" id="boxbtn" aria-pressed="false" title="상자 — 붙여넣은 링크가 쌓이는 곳">{sv:drawer}<span>상자</span><span class="vb-badge" id="boxn" hidden></span></button>
+      </div>
+      <div class="stage" id="stage">
+        <nav class="toc" id="toc" aria-label="차례"></nav>
+        <div class="cstage wbd" id="cstage">
+          <div class="canvas" id="st-canvas"><div class="inner" id="st-inner"></div></div>
+          <aside class="wbl float fit" id="wbl" aria-label="레이어 창" hidden></aside>
+          <aside class="vbx" id="vbx" aria-label="상자"></aside>
+        </div>
+      </div>
+      <div class="vb-guide" id="guide" hidden></div>
+    </div>
+  </div>
+</div>
+<script src="js/util.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/yt.js"></script>
+<script src="js/ytapi.js"></script>
+<script src="js/fb.js"></script>
+<script src="js/store.js"></script>
+<script src="js/canvas.js"></script>
+<script src="js/box.js"></script>
+<script src="js/layers.js"></script>
+<script src="js/guide.js"></script>
+<script src="js/app.js"></script>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') { window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); }); }</script>
+</body>
+</html>

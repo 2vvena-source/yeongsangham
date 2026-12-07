@@ -1,0 +1,219 @@
+/* ============================================================
+   vbox.css · 영상함 — 작법 스킬북 토큰 · app.css · wb.css 위에 영상함만의 것.
+   이름은 vb-(영상함) · vbx(상자 서랍)만 — app.css · wb.css에 없는 이름(먼저 찾아봄).
+   위젯 = 작업대 위젯(.wbw) 그대로. 영상 위젯(k-video)은 몸이 썸네일 + 메모 줄, 타래 위젯(k-tarae)은 겹친 종이.
+   ============================================================ */
+
+/* ---------- 영상 위젯: 머리(재생 그림 · 제목 · X) + 썸네일(16:9, 머리 아래 꽉) + 메모 한두 줄 ---------- */
+.wbw.k-video .wbw-b{padding:0;display:flex;flex-direction:column;cursor:default}
+.vb-th{position:relative;flex:none;aspect-ratio:16/9;background:var(--paper-3);overflow:hidden}
+.vb-th img{display:block;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none;user-select:none;pointer-events:none}
+.vb-th .vb-dur{position:absolute;right:8px;bottom:8px;padding:1px 6px;border-radius:5px;background:rgba(20,18,14,.72);color:#F7F6F2;font-size:11px;line-height:1.5;font-variant-numeric:tabular-nums}
+.vb-th .vb-kind{position:absolute;left:8px;top:8px;padding:1px 6px;border-radius:5px;background:rgba(20,18,14,.72);color:#F7F6F2;font-size:10.5px;line-height:1.5}
+.vbx-r .vb-th .vb-kind{left:5px;top:5px;font-size:9.5px;padding:0 5px}
+.vbx-r .vb-th .vb-dur{right:5px;bottom:5px;font-size:10px;padding:0 5px}
+.vb-th.none{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;color:var(--ink-3);background:color-mix(in srgb,var(--paper-3) 70%,var(--paper))}
+.vb-th.none .ic{width:26px;height:26px}
+.vb-th.none small{font-size:11px;font-family:var(--font-mono);letter-spacing:.02em}
+.vb-note{padding:8px 12px 10px;font-size:12.5px;line-height:1.55;color:var(--ink-2);display:flex;flex-direction:column;gap:4px;min-height:0;overflow:hidden}
+.vb-note .vb-memo{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+.vb-note .vb-memo:empty::before{content:'메모 — 누르면 여기에 써요';color:var(--ink-3)}
+.vb-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-3)}
+.vb-meta .vb-ch{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.vb-when{font-family:var(--font-note);font-size:16px;line-height:1;color:var(--accent);display:inline-flex;align-items:center;gap:3px}
+.vb-when.over{color:var(--danger)}
+.vb-when .ic{width:12px;height:12px}
+.vb-st{display:inline-flex;align-items:center;gap:5px;font-size:11px;line-height:1.5;padding:0 7px;border-radius:999px;border:1px solid var(--line-2);color:var(--ink-2);white-space:nowrap;background:var(--paper)}
+.vb-st::before{content:'';width:6px;height:6px;border-radius:50%;border:1.3px solid currentColor;box-sizing:border-box}
+.vb-st.doing{border-color:var(--accent);color:var(--accent)}
+.vb-st.doing::before{background:linear-gradient(90deg,var(--accent) 50%,transparent 50%)}
+.vb-st.done{color:var(--ink)}
+.vb-st.done::before{background:var(--ink-3);border-color:var(--ink-3)}
+.vb-st.again{border-color:var(--acc-b);color:var(--acc-b)}
+.vb-st.again::before{border-radius:2px;background:var(--acc-b)}
+/* 위젯 머리의 재생 그림 — 프레임 머리의 접기 단추 자리(.wbw-ic) */
+.wbw.k-video .wbw-ic{color:var(--fh)}
+
+/* ---------- 타래 위젯: 겹친 종이(메모판의 타래 카드 결) — 표지(첫 장의 썸네일) + 이름 + ‘N장 · 갈래 M’ ---------- */
+.wbw.k-tarae{overflow:visible;box-shadow:5px 5px 0 -1px var(--sheet),5px 5px 0 0 var(--line-2),10px 10px 0 -1px var(--sheet),10px 10px 0 0 var(--line-2),var(--shadow)}
+.wbw.k-tarae.sel{box-shadow:5px 5px 0 -1px var(--sheet),5px 5px 0 0 var(--line-2),10px 10px 0 -1px var(--sheet),10px 10px 0 0 var(--line-2),var(--shadow-2)}
+.wbw.k-tarae > .wbw-h.fhead{border-radius:var(--radius-lg) var(--radius-lg) 0 0}
+.wbw.k-tarae .wbw-b{padding:0;display:flex;flex-direction:column;cursor:pointer;border-radius:0 0 var(--radius-lg) var(--radius-lg);overflow:hidden}
+.wbw.k-tarae .vb-th{aspect-ratio:16/7}
+.vb-trh{display:flex;align-items:center;gap:6px;padding:7px 12px 0;font-size:11.5px;color:var(--ink-3)}
+.vb-trh .ic{width:14px;height:14px}
+.vb-trh .vb-knots{display:inline-flex;align-items:center;gap:0;margin-left:auto}
+.vb-trh .vb-knots i{width:8px;height:8px;border-radius:50%;border:1.3px solid var(--ink-3);background:var(--sheet);display:block;position:relative}
+.vb-trh .vb-knots i + i{margin-left:9px}
+.vb-trh .vb-knots i + i::before{content:'';position:absolute;right:100%;top:50%;width:9px;height:1.3px;background:var(--ink-3)}
+.vb-trh .vb-knots i.on{background:var(--ink-3)}
+.vb-trh .vb-knots i.br{border-style:dashed}
+.vb-trb{padding:4px 12px 10px;font-size:12.5px;line-height:1.5;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* ---------- 상자 서랍(오른쪽 가장자리 — 미리보기 칸의 오른쪽 짝): 붙여넣은 링크가 쌓이는 곳 ---------- */
+.cstage.vbx-on > .canvas{margin-right:272px;transition:margin-right .3s cubic-bezier(.3,.7,.2,1)}
+.vbx{position:absolute;right:0;top:0;bottom:0;z-index:6;width:272px;display:flex;flex-direction:column;background:var(--paper);border-left:1px solid var(--line);transform:translateX(100%);transition:transform .3s cubic-bezier(.3,.7,.2,1);box-shadow:none}
+.cstage.vbx-on > .vbx{transform:none}
+.vbx-h{flex:none;height:42px;display:flex;align-items:center;gap:7px;padding:0 8px 0 12px;border-bottom:1px solid var(--line);background:var(--paper-2);user-select:none;-webkit-user-select:none}
+.vbx-h .vbx-ic{display:inline-flex;color:var(--ink-2)}
+.vbx-h .vbx-ic .ic{width:17px;height:17px}
+.vbx-h b{font-family:var(--font-title);font-weight:var(--w-title);font-size:16px;white-space:nowrap}
+.vbx-h .vbx-n{font-size:12px;color:var(--ink-2);border:1px solid var(--line-2);border-radius:999px;padding:1px 9px;white-space:nowrap}
+.vbx-h .sp{flex:1}
+.vbx-paste{flex:none;margin:12px 12px 8px;border:1.5px dashed var(--line-2);border-radius:10px;background:var(--sheet);display:flex;flex-direction:column}
+.vbx-paste:focus-within{border-color:var(--accent)}
+.vbx-paste textarea{border:0;background:transparent;outline:0;resize:none;padding:9px 12px 4px;min-height:58px;font:inherit;font-size:13px;line-height:1.5;color:var(--ink)}
+.vbx-paste textarea::placeholder{color:var(--ink-3)}
+.vbx-paste .vbx-hint{display:flex;align-items:center;gap:6px;padding:0 10px 8px;font-size:11px;color:var(--ink-3)}
+.vbx-paste .vbx-hint .ic{width:13px;height:13px}
+.vbx-list{flex:1;min-height:0;overflow:auto;scrollbar-width:none;padding:2px 12px 16px;display:flex;flex-direction:column;gap:8px}
+.vbx-list::-webkit-scrollbar{display:none}
+.vbx-r{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--line);background:var(--sheet);border-radius:10px;padding:7px;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y;transition:box-shadow .2s ease,border-color .2s ease}
+.vbx-r:hover{border-color:var(--line-2);box-shadow:var(--shadow)}
+.vbx-r .vb-th{border-radius:6px}
+.vbx-r .vbx-t{font-size:12.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere;color:var(--ink)}
+.vbx-r .vbx-t.untitled{color:var(--ink-3)}
+.vbx-r .vbx-m{font-size:11px;color:var(--ink-3);margin-top:3px;display:flex;gap:6px;flex-wrap:wrap}
+.vbx-empty{border:1px dashed var(--line-2);border-radius:10px;padding:22px 14px;text-align:center;color:var(--ink-3);font-size:12.5px;line-height:1.6;margin:0 12px}
+.vbx-ft{flex:none;display:flex;gap:6px;padding:8px 12px 12px;border-top:1px solid var(--line)}
+/* 주소 줄의 상자 단추(수 배지) */
+.ibtn.vbxb .vb-badge{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:10.5px;line-height:18px;text-align:center;font-variant-numeric:tabular-nums}
+.ibtn.vbxb[aria-pressed="true"]{background:var(--paper-3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line-2)}
+
+/* ---------- 레이어 창 줄의 영상 그림(작은 썸네일) ---------- */
+.wbl-r .kd.vb-kth{width:26px;height:16px;border-radius:3px;overflow:hidden;background:var(--paper-3);flex:none;display:block}
+.wbl-r .kd.vb-kth img{display:block;width:100%;height:100%;object-fit:cover}
+
+/* ---------- 견본 띠(맨 위 — 작업실 견본과 같은 자리) ---------- */
+.vb-sbb{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:0;border:1px solid var(--line-2);border-radius:999px;background:var(--paper);box-shadow:var(--shadow);padding:3px;font-size:13px}
+.vb-sbb .vb-sbt{padding:3px 12px;border-radius:999px;background:var(--acc-b);color:var(--on-accent);font-weight:500}
+.vb-sbb button{border:0;background:transparent;padding:3px 12px;border-radius:999px;font:inherit;color:var(--ink);cursor:pointer}
+.vb-sbb button:hover{background:var(--paper-2)}
+
+/* ---------- 타래 창(영상): 장 = 썸네일을 왼쪽에 작게 + 오른쪽 제목 · 메모 — 메모판 타래 창(app.css .trl-*)의 줄 · 매듭 · 갈림목은 그대로 ---------- */
+.trl-dlg.vb .trl-sheet{display:grid;grid-template-columns:196px minmax(0,1fr);grid-template-rows:auto 1fr;align-items:start}
+.trl-dlg.vb .trl-cover{grid-row:1 / span 2;aspect-ratio:16/9;margin:10px 0 10px 10px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.trl-dlg.vb .trl-brl{grid-column:2;padding-top:10px}
+.trl-dlg.vb .trl-sh{grid-column:2;padding:12px 10px 0 14px}
+.trl-dlg.vb .trl-ed{grid-column:2;padding-left:14px}
+.trl-dlg.vb .trl-pv{white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.trl-dlg.vb .trl-sheet .vb-meta{grid-column:2;padding:0 14px 12px;font-size:11.5px}
+.trl-dlg.vb .trl-addb{display:inline-flex;align-items:center;gap:6px}
+.trl-dlg.vb .trl-cover.vb-th{position:relative;border-radius:8px;margin:10px 0 10px 10px}
+
+/* ============================================================
+   v1 — 앱(그림용 견본에서 앱으로): 틀 · 상태 점 · 빈 자리 · 끌어 놓기 · 글 칸 · 안내 · 좁은 화면
+   ============================================================ */
+/* 위 띠: 탭 둘은 늘 보임(작가 앱은 손을 올려야 보이지만 영상함은 둘뿐) · 저장 점 */
+.top .tabsx .ttab{opacity:1;pointer-events:auto}
+.vb-sync{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-xs);color:var(--ink-3);white-space:nowrap;cursor:default;padding:4px 8px;border-radius:999px}
+.vb-sync i{width:8px;height:8px;border-radius:50%;background:var(--line-2);flex:none}
+.vb-sync.ok i{background:var(--ok,#4C9A6A)}
+.vb-sync.wait i{background:var(--acc-b);animation:vb-blink 1.1s ease-in-out infinite}
+.vb-sync.slow i,.vb-sync.ro i{background:var(--danger)}
+.vb-sync.ro i{background:#D9A441}
+@keyframes vb-blink{0%,100%{opacity:1}50%{opacity:.25}}
+@media (max-width:760px){.vb-sync .vb-synct{display:none}.top .tabsx{display:none}}
+.lib-bar.vb-dim > :not(.abar-l){opacity:.35;pointer-events:none}
+/* 차례 접기 */
+.stage.vb-notoc > .toc{display:none}
+/* 구역 띠: 지금 구역 이름표는 진하게 · 놓을 자리 */
+.carpage.wbdesk .secband{position:relative;min-height:248px}
+.carpage.wbdesk .secband.cur > .lab{color:var(--ink);border-color:var(--line-2)}
+.carpage.wbdesk .secband.vb-drop{background:color-mix(in srgb,var(--accent) 6%,transparent);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
+.vb-zhint{position:absolute;left:24px;top:44px;display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border:1px dashed var(--line-2);border-radius:10px;color:var(--ink-3);font-size:12.5px;pointer-events:none;max-width:calc(100% - 48px)}
+.vb-zhint .ic{width:14px;height:14px;flex:none}
+.vb-notab,.vb-nopage{display:flex;align-items:center;justify-content:center;padding:60px 20px;color:var(--ink-2);text-align:center}
+.vb-notab{flex-direction:column;gap:12px}
+.vb-nopage-in{max-width:460px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.vb-nopage h2{font-family:var(--font-title);font-weight:var(--w-title);font-size:22px;margin:0}
+.vb-nopage p,.vb-notab p{margin:0;font-size:14px;line-height:1.7}
+/* 위젯 글 칸(글 위젯 몸 · 영상 메모) */
+.wbw-ed{min-height:100%;outline:0;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;font-size:13.5px;line-height:1.62;color:var(--ink)}
+.wbw-ed:empty::before{content:'누르면 여기에 써요';color:var(--ink-3)}
+.wbw.k-text .wbw-b{cursor:text}
+.vb-note .vb-memo{outline:0;cursor:text;min-height:1.4em;border-radius:4px}
+.vb-note .vb-memo:focus{display:block;-webkit-line-clamp:unset;overflow:auto;max-height:100%}
+.wbw.k-video .vb-note{flex:1;min-height:0}
+.wbw.k-video .vb-th{cursor:pointer;text-decoration:none;color:var(--ink-3)}
+.wbw.k-video .vb-th:hover img{filter:brightness(1.06)}
+.wbw.k-video .vb-th.none{color:var(--ink-3)}
+.vb-th.none .ic{width:26px;height:26px}
+.wbw.k-video .vb-th:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* 상자 줄: 빼기 단추 · 끌리는 유령 */
+.vbx-r{position:relative}
+.vbx-r .vbx-x{position:absolute;right:4px;top:4px;opacity:0;transition:opacity .25s ease}
+.vbx-r:hover .vbx-x,.vbx-r:focus-within .vbx-x{opacity:1}
+.vbx-r.lift{opacity:.45}
+.vbx-r .vb-th{text-decoration:none;color:var(--ink-3);display:block}
+.vbx-r .vb-th.none{display:flex}
+.vbx-r .vb-th.none .ic{width:20px;height:20px}
+.vbx-tx{min-width:0}
+.vb-ghost{position:fixed;z-index:1000;pointer-events:none;display:flex;align-items:center;gap:10px;width:260px;padding:6px 10px 6px 6px;background:var(--paper);border:1px solid var(--line-2);border-radius:10px;box-shadow:var(--shadow-2);font-size:12.5px;color:var(--ink);opacity:.95}
+.vb-ghost .vb-th{width:84px;flex:none;border-radius:6px}
+.vb-ghost .vb-th.none .ic{width:18px;height:18px}
+.vb-ghost span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vb-ghost.ok{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent),var(--shadow-2)}
+body.vb-dragging,body.vb-dragging *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+.vbx-list{padding-top:4px}
+.vbx-ft .ibtn{flex:1;justify-content:center}
+/* 레이어 창 줄의 재생 그림 자리 */
+.wbl-r .kd.vb-kth.vb-kph{display:flex;align-items:center;justify-content:center;color:var(--ink-3)}
+.wbl-r .kd.vb-kth.vb-kph .ic{width:12px;height:12px}
+/* 안내 */
+.vb-guide{flex:1;min-height:0;overflow:auto;padding:28px 24px 60px;background:var(--desk)}
+.vb-guide[hidden]{display:none}
+.vb-gd{max-width:760px;margin:0 auto;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:26px 30px 28px}
+.vb-gd h2{font-family:var(--font-title);font-weight:var(--w-title);font-size:19px;margin:0 0 12px}
+.vb-gd h2 + .vb-gl{margin-top:0}
+.vb-gd h2:not(:first-child){margin-top:30px;padding-top:22px;border-top:1px solid var(--line)}
+.vb-gd p{font-size:14px;line-height:1.7;margin:8px 0;color:var(--ink-2)}
+.vb-gl{margin:6px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:8px}
+.vb-gl li{font-size:14px;line-height:1.7;color:var(--ink)}
+.vb-gl li b{font-weight:700}
+.vb-gnote{font-size:13px!important;color:var(--ink-3)!important}
+.vb-gd kbd{display:inline-block;border:1px solid var(--line-2);border-bottom-width:2px;border-radius:5px;padding:0 6px;font-size:12px;line-height:1.5;background:var(--paper-2);font-family:inherit}
+.vb-bm-wrap{display:inline-block;margin:0 4px}
+.vb-bm{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:var(--accent);color:var(--on-accent);text-decoration:none;font-weight:500;cursor:grab;vertical-align:middle}
+.vb-bm .ic{width:14px;height:14px}
+.vb-gd .ibtn{vertical-align:middle;margin-left:4px}
+/* 좁은 화면(폰) */
+@media (max-width:760px){
+  .stage{position:relative}
+  .toc{width:116px;padding-top:12px}
+  .cstage.vbx-on > .canvas{margin-right:0}
+  .vbx{width:min(100%,360px);box-shadow:var(--shadow-2)}
+  .lib-bar{flex-wrap:wrap;height:auto;padding:6px 8px;gap:4px 2px}
+  .lib-bar .abar-l{flex:1 1 100%}
+  .ibtn#formbtn,#viewseg,#nav-back,#nav-fwd{display:none}
+  .wbl.float{left:8px!important;right:8px!important;width:auto!important;top:8px!important}
+  .carhead .cstat{display:none}
+}
+
+/* 머리의 ‘+ 탭’도 늘 보임(app.css는 손을 올려야) · 소분류 이름은 단추지만 글처럼 */
+.carpage .carhead .ibtn[data-addtab]{opacity:1;margin-left:4px}
+.carhead button.cnm{border:0;background:transparent;padding:2px 7px;margin-left:-7px;border-radius:7px;cursor:default;font:inherit;font-family:var(--font-title);font-weight:var(--w-title);font-size:16px;color:var(--ink)}
+.carhead button.cnm:hover{background:var(--paper-2)}
+/* 썸네일 자리표: 영상마다 옅은 제 색 */
+.vb-th.none{background:color-mix(in srgb,hsl(var(--vh,30) 45% 72%) 22%,var(--paper-3))}
+[data-theme="dark"] .vb-th.none{background:color-mix(in srgb,hsl(var(--vh,30) 35% 40%) 30%,var(--paper-3))}
+.vb-th.none .ic{opacity:.7}
+/* v1.1 안내 — 단추 코드 창 · 즐겨찾기 추가 창 그림 */
+.vb-code{display:flex;flex-direction:column;gap:10px}
+.vb-code textarea{width:100%;box-sizing:border-box;height:150px;resize:vertical;border:1px solid var(--line-2);border-radius:10px;background:var(--paper-2);padding:10px 12px;font-family:var(--font-mono,monospace);font-size:11.5px;line-height:1.5;color:var(--ink-2);outline:0;word-break:break-all}
+.vb-code textarea:focus{border-color:var(--accent)}
+.vb-code-b{display:flex;align-items:center;gap:12px}
+.vb-code-s{font-size:12.5px;color:var(--ink-2)}
+.vb-bmdlg{margin:10px 0 8px;max-width:400px;border:1px solid var(--line-2);border-radius:10px;background:var(--paper);box-shadow:var(--shadow);padding:12px 14px 12px;font-size:12.5px;color:var(--ink-2);display:flex;flex-direction:column;gap:8px}
+.vb-bmdlg-t{font-weight:700;color:var(--ink);font-size:13px;margin-bottom:2px}
+.vb-bmdlg label{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:8px}
+.vb-bmdlg label i{font-style:normal;border:1px solid var(--line-2);border-radius:6px;padding:4px 8px;background:var(--sheet);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vb-bmdlg-b{display:flex;justify-content:flex-end;gap:8px;margin-top:2px}
+.vb-bmdlg-b b,.vb-bmdlg-b em{font-style:normal;font-weight:500;padding:4px 14px;border-radius:7px;border:1px solid var(--line-2)}
+.vb-bmdlg-b b{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.vb-gl li .vb-gnote{display:block;margin-top:6px}
+
+/* v1.3 폰: 붙여넣기 칸 크게 · 힌트 글 바꿈 · 임시 제목 표시 */
+.vbx-hint-m{display:none}
+@media (pointer:coarse){.vbx-hint-pc{display:none}.vbx-hint-m{display:inline}.vbx-paste textarea{min-height:64px;font-size:14px}}
+.vbx-t.guess{color:var(--ink-2);font-style:italic}

@@ -1,0 +1,57 @@
+# 영상함 — 개발 README (v1.4 — 웹판: GitHub Pages + Firebase Firestore + YouTube Data API)
+
+## 웹판(v1.4)이 아티팩트판(v1.3)과 다른 점
+- 주소: https://2vvena-source.github.io/yeongsangham/ (이 저장소의 main 가지를 GitHub Pages가 그대로 냄). 고치기 = main에 push → 1분 안에 같은 주소.
+- 저장소: Firebase Firestore(프로젝트 vbox-yeongsangham · 서울). 함(box) 하나 = 주소 끝 `#b=<24자>`. 규칙 `/boxes/{boxId}/{document=**}`: boxId 20자 이상이면 누구나 읽고 쓴다(로그인 없음). js/fb.js가 store.js가 쓰던 모양(collection.onSnapshot · doc.set · delete)으로 감싼다. SDK는 gstatic CDN 13.4.0(동적 import), 오프라인 사본(persistentLocalCache) 켬.
+- 유튜브: js/ytapi.js — YouTube Data API v3(키 '영상함 유튜브 키', 유튜브 읽기 전용 · github.io 주소 제한). 링크만 넣으면 제목 · 채널 · 길이가 채워지고(YTAPI.fillSoon — items · box 중 title 없음 · tguess · channel · dur 없음), 재생목록 링크는 YT.expand로 영상 목록으로 펼친다(box.js ingest · app.js pasteDialog). 비공개 · 지워진 영상은 ytfail:true로 표시해 다시 묻지 않는다.
+- 썸네일: 저장하지 않는다. M.thumbSrc가 vid로 https://i.ytimg.com/vi/<vid>/mqdefault.jpg 를 만든다(thumb:{k:'url'}만 예외). 옛 data · asset 썸네일은 가져오기 때 버린다.
+- 앱 설치: manifest.webmanifest + sw.js(네트워크 먼저, 끊기면 사본) + icon-192/512.png · icon.svg. 톱니 메뉴 'PC 앱으로 설치'는 beforeinstallprompt가 왔을 때만.
+- 톱니 메뉴: 링크 복사(FB.link) · 내보내기(App.exportData → JSON 내려받기) · 가져오기(App.importData — 같은 id는 덮어쓰고 없는 것은 더함, 지우지 않음).
+- 사라진 것: claude.use(db · user · assets · desktop) · IS_ART · thumbToAsset · migrateLegacy(v0.1 찌꺼기 — 가져오기에서 거름). 브라우저 사본 열쇠는 함마다 'vbox.v1:<boxId>' · 'vbox.synced:<boxId>'.
+
+
+## 파일(역할별 — 고칠 때는 그 파일만)
+- index.html — 틀(위 띠 · 주소 줄 · 차례 · 캔버스 · 레이어 창 · 상자 · 안내). `{ui:이름}` `{sv:이름}`은 app.js boot가 Icons로 바꿈.
+- css/tokens.css · css/app.css · css/wb.css — 작가 앱(작업실 견본)의 것 그대로. 고치지 않는다.
+- css/vbox.css — 영상함만의 모양(vb- · vbx 이름만). 색 · 글꼴은 토큰만.
+- js/util.js · js/icons.js — 작가 앱의 것 그대로(U.drag · U.menu · U.dialog · U.toast · U.wtSort · U.longPress · Icons.ui · Icons.svg).
+- js/yt.js — 유튜브 링크 읽기 · 꾸러미(YTBOX1) · 재생목록 펼치기(expand) · 담기 단추(북마클릿) 코드.
+- js/ytapi.js — YouTube Data API(videos · playlist · fillSoon).
+- js/fb.js — Firebase Firestore 감싸기(resolve · open · link · switchTo).
+- js/store.js — 자료(S) · 공유 저장소(db) + 브라우저 사본 · 쓰기 줄 · 되돌리기(tx · undo) · 읽기 도우미(M) · UI 상태(UI, localStorage 'vbox.ui').
+- js/canvas.js — 작업대(소분류 머리 · 탭 줄 · 구역 띠 · 위젯 끌기 · 크기 · 겹침 · X · 메뉴 · 글 칸).
+- js/box.js — 상자 서랍(붙여넣기 · 줄 · 끌어 놓기 · 전부 여기에 · 비우기).
+- js/layers.js — 레이어 창(구역 줄 · 위젯 줄 · 눈 · 휴지통 · 줄 차례 = 겹침).
+- js/guide.js — 안내(쓰는 법 · 담기 단추).
+- js/app.js — 틀 묶기 · 차례 · 주소 줄 · 설정 메뉴 · 기본 자료 만들기.
+
+## 자료 모양 v1 (공유 저장소 문서)
+- cats/{id}: { name, order, createdAt } — 대분류(차례 구분선)
+- pages/{id}: { cat, name, icon(SET 아이콘 이름), order, createdAt } — 소분류(차례 타일)
+- tabs/{id}: { page, name, order, createdAt } — 탭
+- zones/{id}: { tab, name, order, off?, createdAt } — 구역(띠)
+- items/{id}: { kind:'video'|'text', zone, x, y, w, h, z, hidden?, trashed?, createdAt, by,
+    video: vid, kind2('video'|'short'|'playlist'|'live'), url, title, channel, dur, thumb({k:'data',src}|{k:'asset',id}|null), memo(글)
+    text: name, body(글) }
+- box/{id}: { vid, kind, url, title, channel, dur, thumb, at, by } — 상자 줄
+- 첫 판(v0.1)의 items(zone 없이 vid만)는 처음 열 때 상자 줄로 옮기고 지운다(store.js migrateLegacy).
+
+## 규칙
+- 8px 눈금은 놓을 때 · 누른 것이 맨 위(z) · X = hidden:true(레이어 창 눈으로 켬) · 지우기는 레이어 창 휴지통만(되돌리기 toast) · Ctrl+Z = undo(최근 60).
+- 붙여넣기: 글 칸(contenteditable · textarea · input)이 아니면 document paste → Box.ingest → 상자. 이미 있는 영상(items · box)은 새로 담지 않고 제목 · 썸네일 · 채널 · 길이만 채움(store.js needFill · mergeIn).
+- 글에서 링크를 집을 때 같은 줄 · 바로 윗줄의 글을 임시 제목(tguess:true)으로 둔다(폰 공유 글 · 메모 · 카톡 묶음). 담기 단추의 진짜 제목이 오면 바꿔 쓴다. 폰(좁은 화면)은 열 때마다 상자부터 연다(sessionStorage 'vbox.opened').
+- 썸네일은 저장하지 않고 i.ytimg.com에서 바로(M.thumbSrc). 꾸러미의 th는 무시.
+- 새 창 열기: <a target=_blank>(썸네일이 앵커).
+- 담기 단추(북마클릿) 코드에는 % · # 를 쓰지 않는다 — 즐겨찾기 주소는 %XX를 글자로 풀어 버려(s%3600 → s600) 문법이 깨진다(v1.2에서 작가가 붙여 준 코드로 확인). dev/test/bm.py가 검사하고, 진짜 javascript: 주소(앵커 클릭)로도 돌려 본다.
+- PC · 폰 앱 설치: PWA(beforeinstallprompt). 주소창의 설치 아이콘으로도 된다.
+
+## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py`)
+- dev/test/harness.py — 저장소 폴더를 127.0.0.1:8765로 내고, js/fb.js를 mockfb.js(메모리 + localStorage '__mockfb')로, googleapis.com/youtube/v3를 가짜 응답(VIDEOS · PLAYLISTS)으로, i.ytimg.com을 작은 PNG로 바꾼다. 진짜 Firestore · 유튜브는 이 환경에서 닿지 않으므로 발행 뒤 작가 크롬에서 확인한다.
+- dev/test/web.py — 웹판: 함 열쇠 · 저장 상태 · 붙여넣기 → 유튜브에 물어 채움(한 번에) · 재생목록 펼치기(됨 · 안 됨) · 끌어 놓기 · 구역에 재생목록 · 톱니 메뉴 · 내보내기 · 가져오기 · 새로고침 복원 · 쓰기 거부 → 읽기만 · 폰 너비.
+- dev/test/smoke.py — 붙여넣기 · 끌어 놓기 · 전부 여기에 · 옮기기 · 크기 · 메모 · 글 위젯 · 레이어 창 눈 · 휴지통 · 되돌리기 · 새로고침.
+- dev/test/phone.py — 꾸러미(썸네일) 붙여넣기 · 같은 영상 다시 · 폰 너비.
+- dev/test/bm.py — 담기 단추(북마클릿)를 가짜 유튜브(요청 가로채기)에서: 영상 페이지 · 재생목록 페이지 · 유튜브 아닌 곳 → 창 · 꾸러미 · 복사. (진짜 유튜브에서는 작가 PC로만 확인)
+- dev/test/guide.py — 안내 탭 · 단추 코드 창(골라 둠 · 복사).
+- dev/test/emu.py · emu2.py — 아티팩트판(v1.3)용. 웹판에서는 쓰지 않는다(보관).
+- 발행: `git push origin main` → GitHub Pages(Settings › Pages: Deploy from a branch · main · /). 아티팩트판(slug 2a752c5a-dffc-4421-9d1e-e6f8c4e32a2c, v1.3)은 보관본으로 두고 더 고치지 않는다.
+- 발행 뒤 작가 크롬에서: 콘솔 오류 없음 · 위 띠 점 '저장됨' · 붙여넣은 링크의 제목이 채워짐 · 다른 브라우저(시크릿)에서 같은 링크로 같은 자료.

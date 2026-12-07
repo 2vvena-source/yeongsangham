@@ -1,0 +1,128 @@
+/* ============================================================
+   store.js · 자료와 저장 — 대분류(cats) › 소분류(pages) › 탭(tabs) › 구역(zones) › 위젯(items) · 상자(box)
+     문서 하나 = 공유 저장소(Firestore, fb.js)의 문서 하나. 바꿀 때는 새 객체를 만들어 통째로 쓴다(마지막 쓰기가 이긴다).
+     이 브라우저에 사본을 두어 저장소가 느리거나 끊겨도 바로 보이고, 이어지면 못 보낸 것을 보낸다. 사본은 함(boxId)마다 따로.
+   ============================================================ */
+const COLLS = ['cats', 'pages', 'tabs', 'zones', 'items', 'box'];
+const S = { cats: {}, pages: {}, tabs: {}, zones: {}, items: {}, box: {} };
+const HAS_FB = typeof FB !== 'undefined' && !!FB && typeof FB.open === 'function';
+let renderQueued = false;
+function scheduleRender() { if (renderQueued) return; renderQueued = true; requestAnimationFrame(() => { renderQueued = false; if (typeof App !== 'undefined' && App.render) App.render(); }); }
+
+const UI = Object.assign({ page: null, tab: null, zone: {}, box: false, layers: false, lw: null, toc: true, tabrow: true, theme: 'auto', guide: false, sel: null }, (() => { try { return JSON.parse(localStorage.getItem('vbox.ui') || '{}'); } catch (e) { return {}; } })());
+function saveUI() { try { localStorage.setItem('vbox.ui', JSON.stringify(UI)); } catch (e) { /* 없어도 됨 */ } }
+
+const Store = {
+  mode: 'local', db: null, uid: null, canWrite: true, synced: false, firstSnap: {}, pending: {}, inflight: {}, loadT: 0, status: 'local', onStatus: null, boxId: null, fresh: false,
+  KEY: 'vbox.v1',   // init에서 함마다 'vbox.v1:<boxId>'로
+  loadLocal() { try { const j = JSON.parse(localStorage.getItem(this.KEY) || 'null'); if (j && typeof j === 'object') COLLS.forEach(c => { S[c] = (j[c] && typeof j[c] === 'object') ? j[c] : {}; }); } catch (e) { /* 손상된 자료는 무시 */ } },
+  saveLocalSoon() { clearTimeout(this._lt); this._lt = setTimeout(() => this.saveLocal(), 300); },
+  saveLocal() { try { const o = { savedAt: Date.now() }; COLLS.forEach(c => { o[c] = S[c]; }); localStorage.setItem(this.KEY, JSON.stringify(o)); } catch (e) { /* 용량 초과 등 */ } },
+  setStatus(s) { this.status = s; if (this.onStatus) this.onStatus(s); },
+  async init() {
+    if (HAS_FB) { this.boxId = FB.resolve(); this.KEY = 'vbox.v1:' + this.boxId; }
+    this.loadLocal();
+    if (!HAS_FB) { this.setStatus('local'); return; }
+    let r = null;
+    try { r = await FB.open(); } catch (e) { console.warn('공유 저장소를 열지 못했어요', e); this.setStatus('local'); return; }
+    this.db = r.db; this.fresh = !!r.fresh; this.mode = 'db'; this.setStatus('wait');
+    const localSnapshot = JSON.parse(JSON.stringify(S));
+    this.loadT = setTimeout(() => { if (!this.synced) this.setStatus('slow'); }, 10000);
+    COLLS.forEach(c => {
+      this.db.collection(c).onSnapshot(snap => {
+        const map = {}; snap.docs.forEach(d => { if (d.exists) map[d.id] = Object.assign({ id: d.id }, d.data()); });
+        // 아직 보내지 못한 것은 이 쪽 모습을 지킨다
+        Object.keys(this.pending).forEach(p => { const [pc, pid] = p.split('/'); if (pc !== c) return; const b = this.pending[p].body; if (b) map[pid] = b; else delete map[pid]; });
+        S[c] = map;
+        if (!snap.metadata || !snap.metadata.fromCache) this.firstSnap[c] = true;
+        if (this.synced && this.status === 'slow') this.setStatus(this.canWrite ? 'ok' : 'ro');
+        if (!this.synced && COLLS.every(k => this.firstSnap[k])) { this.synced = true; clearTimeout(this.loadT); this.setStatus(this.canWrite ? 'ok' : 'ro'); this.afterSync(localSnapshot); }
+        this.saveLocalSoon(); scheduleRender();
+      }, err => { this.setStatus(err && err.code === 'permission_denied' ? 'ro' : 'slow'); scheduleRender(); });
+    });
+  },
+  afterSync(localSnapshot) {
+    const dbEmpty = COLLS.every(c => !Object.keys(S[c]).length);
+    const localN = COLLS.reduce((n, c) => n + Object.keys(localSnapshot[c] || {}).length, 0);
+    const sk = 'vbox.synced:' + (this.boxId || ''); let everSynced = false; try { everSynced = localStorage.getItem(sk) === '1'; localStorage.setItem(sk, '1'); } catch (e) { /* */ }
+    if (dbEmpty && localN && this.canWrite && !everSynced) {   // 이 기기에만 있던 자료 → 공유 저장소로(처음 한 번만)
+      COLLS.forEach(c => Object.values(localSnapshot[c]).forEach(doc => this.write(c, doc.id, doc)));
+      U.toast(`이 기기에 있던 자료 ${localN}개를 공유 저장소로 옮겼어요`);
+    }
+    if (typeof App !== 'undefined' && App.afterSync) App.afterSync();
+    if (typeof YTAPI !== 'undefined') YTAPI.fillSoon(1200);
+  },
+  write(coll, id, body) {   // body null = 지우기. 화면 자료에 바로 적용하고, 공유 저장소에는 문서마다 한 번에 하나씩
+    if (body) S[coll][id] = body; else delete S[coll][id];
+    this.saveLocalSoon();
+    if (this.mode !== 'db') return;
+    const path = coll + '/' + id; this.pending[path] = { body };
+    if (!this.inflight[path]) { this.inflight[path] = true; this.flush(path); }
+  },
+  async flush(path) {
+    while (this.pending[path]) {
+      const { body } = this.pending[path];
+      let ok = false;
+      for (let tryN = 0; tryN < 3 && !ok; tryN++) {
+        try { const ref = this.db.doc(path); if (body) await ref.set(stripId(body)); else await ref.delete(); ok = true; }
+        catch (e) {
+          if (e && e.code === 'unavailable' && tryN < 2) await new Promise(r => setTimeout(r, 700 + tryN * 900 + Math.random() * 600));
+          else { this.writeFailed(e); break; }
+        }
+      }
+      if (this.pending[path] && this.pending[path].body === body) delete this.pending[path];
+    }
+    this.inflight[path] = false;
+  },
+  writeFailed(e) {
+    const code = e && e.code;
+    if ((code === 'invalid_argument' || code === 'permission_denied') && !this._roTold) { this._roTold = true; this.canWrite = false; this.setStatus('ro'); U.toast('이 링크로는 읽기만 할 수 있어요 — 고친 것은 이 기기에만 남아요', 4000); }
+    else if (code === 'quota_exceeded') U.toast('공유 저장소가 가득 찼어요 — 안 보는 영상을 지우거나 백업 뒤 정리해 주세요', 4000);
+    else if (code !== 'invalid_argument' && code !== 'permission_denied') { this.setStatus('slow'); U.toast('저장소에 쓰지 못했어요 — 이 기기에는 남아 있어요', 3000); }
+  },
+  thumbToAsset() { /* 웹판: 썸네일은 i.ytimg.com에서 바로 — 창고가 없다 */ }
+};
+const needFill = (ex, e) => (e.title && (!ex.title || (ex.tguess && !e.tguess))) || (e.channel && !ex.channel) || (e.dur && !ex.dur);
+const mergeIn = (ex, e) => Object.assign({}, ex, { title: (ex.title && !(ex.tguess && e.title && !e.tguess)) ? ex.title : (e.title || ex.title || ''), tguess: (ex.title && !(ex.tguess && e.title && !e.tguess)) ? !!ex.tguess : !!(e.tguess && !ex.title), channel: ex.channel || e.channel || '', dur: ex.dur || e.dur || '', thumb: ex.thumb && ex.thumb.k === 'url' ? ex.thumb : null });
+const stripId = b => { const o = Object.assign({}, b); delete o.id; return o; };
+const uid = (p = '') => p + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 7);
+
+/* ---------- 되돌리기(Ctrl+Z · 알림의 ‘되돌리기’) ---------- */
+const Undo = { stack: [], max: 60 };
+function tx(label, fn, { quiet = false } = {}) {   // fn(put, del): put(coll, id, body) — 바뀐 문서의 이전 모습을 모아 둔다
+  const changes = [];
+  const put = (coll, id, body) => { if (!changes.some(c => c.coll === coll && c.id === id)) changes.push({ coll, id, prev: S[coll][id] ? JSON.parse(JSON.stringify(S[coll][id])) : null }); Store.write(coll, id, body ? Object.assign({ id }, body) : null); };
+  const del = (coll, id) => put(coll, id, null);
+  fn(put, del);
+  if (changes.length) { Undo.stack.push({ label, changes }); if (Undo.stack.length > Undo.max) Undo.stack.shift(); }
+  scheduleRender();
+  if (!quiet && changes.length && label) U.toast(label, 3200, { label: '되돌리기', fn: undo });
+  return changes;
+}
+function undo() {
+  const e = Undo.stack.pop(); if (!e) { U.toast('되돌릴 것이 없어요'); return; }
+  e.changes.slice().reverse().forEach(c => Store.write(c.coll, c.id, c.prev));
+  scheduleRender(); U.toast('되돌렸어요' + (e.label ? ` — ${e.label}` : ''));
+}
+
+/* ---------- 모양(읽기 도우미) ---------- */
+const M = {
+  byOrder: (a, b) => (a.order || 0) - (b.order || 0) || (a.createdAt || 0) - (b.createdAt || 0),
+  cats: () => Object.values(S.cats).sort(M.byOrder),
+  pages: () => Object.values(S.pages).sort(M.byOrder),
+  pagesOf: cat => Object.values(S.pages).filter(p => p.cat === cat).sort(M.byOrder),
+  tabsOf: page => Object.values(S.tabs).filter(t => t.page === page).sort(M.byOrder),
+  zonesOf: tab => Object.values(S.zones).filter(z => z.tab === tab).sort(M.byOrder),
+  itemsOf: zone => Object.values(S.items).filter(i => i.kind && i.zone && i.zone === zone && !i.trashed),
+  liveOf: zone => M.itemsOf(zone).filter(i => !i.hidden),
+  boxRows: () => Object.values(S.box).sort((a, b) => (b.at || 0) - (a.at || 0)),
+  nextOrder: list => (list.length ? Math.max(...list.map(x => x.order || 0)) : 0) + 1024,
+  topZ: zone => Math.max(0, ...M.itemsOf(zone).map(i => i.z || 0)),
+  findVid: vid => Object.values(S.items).find(i => i.kind && i.zone && i.vid === vid && !i.trashed) || null,
+  boxVid: vid => Object.values(S.box).find(b => b.vid === vid) || null,
+  pageOfTab: tab => { const t = S.tabs[tab]; return t ? S.pages[t.page] : null; },
+  countTab: tab => M.zonesOf(tab).reduce((n, z) => n + M.itemsOf(z.id).length, 0),
+  countPage: page => M.tabsOf(page).reduce((n, t) => n + M.countTab(t.id), 0),
+  thumbSrc: it => { const t = it && it.thumb; if (t && t.k === 'url' && t.src) return t.src; if (t && t.k === 'data' && t.src) return t.src; if (it && it.vid && (it.kind2 || it.kind) !== 'playlist' && /^[\w-]{11}$/.test(it.vid)) return `https://i.ytimg.com/vi/${it.vid}/mqdefault.jpg`; return null; },
+  whereText: it => { const z = S.zones[it.zone]; const t = z && S.tabs[z.tab]; const p = t && S.pages[t.page]; return p ? `${p.name} › ${t.name} › ${z.name}` : '상자'; }
+};

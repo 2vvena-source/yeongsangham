@@ -1,0 +1,87 @@
+/* ============================================================
+   작법 스킬북 · 디자인 값(토큰) 파일
+   색·글꼴·간격·둥글기는 여기서만 바꾼다. (운영 규약 7조)
+   ============================================================ */
+
+/* 글꼴 파일: 이 앱의 자산 저장소에 올린 woff. 눈누 배포본. */
+@font-face{font-family:'Gmarket Sans';src:url(../blob/ae75d7686320f724bf4453da6dd8fc11.woff) format('woff');font-weight:300;font-display:swap}
+@font-face{font-family:'Gmarket Sans';src:url(../blob/572bd4169fa6a3b8cd06bd202b628018.woff) format('woff');font-weight:500;font-display:swap}
+@font-face{font-family:'Gmarket Sans';src:url(../blob/7f552e26dd442dc4dd219e8077c7ff5d.woff) format('woff');font-weight:700;font-display:swap}
+@font-face{font-family:'Cafe24 Danjunghae';src:url(../blob/285a2acbfa8bff1157a5739cc7e83120.woff) format('woff');font-weight:400;font-display:swap;unicode-range:U+0020-007E,U+00A0,U+1100-11FF,U+2018-2019,U+201C-201D,U+2026,U+3130-318F,U+AC00-D7A3}
+/* v0.70(3-3b) 제목 글꼴(단정해)은 한글 · 영숫자 · 따옴표 · 말줄임만 — — · › ‹ 같은 기호는 모양이 비어 있어 다음 글꼴(지마켓)로(설계 원칙 ‘제목 글꼴은 한글 · 영숫자만, 기호는 본문 글꼴로’ · 게시판 이름이 메모판 머리 제목에 들어가므로) */
+
+:root{
+  /* 색 — 밝은 화면 */
+  --desk:#ECE9E1;          /* 종이 뒤의 책상 */
+  --paper:#F7F6F2;         /* 종이(바탕) */
+  --paper-2:#F0EDE6;       /* 한 톤 어두운 면: 구역 띠, 콜아웃, 선택 */
+  --paper-3:#E8E4DB;       /* 두 톤 어두운 면: 아이콘 타일 */
+  --ink:#242321;           /* 글자 */
+  --ink-2:#6E6A62;         /* 보조 글자 */
+  --ink-3:#A39E95;         /* 흐린 글자, 대기 상태 */
+  --line:#E1DDD5;          /* 구분선 */
+  --line-2:#C9C3B8;        /* 진한 구분선, 연결선 */
+  --acc-a:#3A5BA0;         /* 포인트 A 잉크 남색 */
+  --acc-b:#B85A3A;         /* 포인트 B 테라코타 */
+  --acc-c:#3C6E57;         /* 포인트 C 깊은 초록 */
+  --accent:var(--acc-a);
+  --danger:#B04A3A;
+  /* 결 아홉 색(노션 결): 블록 글자색·바탕·형광의 견본. 바탕은 이 색을 투명하게 섞어 쓴다(내지 줄이 비침) */
+  --n-gray:#787774; --n-brown:#9F6B53; --n-orange:#D9730D; --n-yellow:#CB912F; --n-green:#448361; --n-blue:#337EA9; --n-purple:#9065B0; --n-pink:#C14C8A; --n-red:#D44C47;
+  --shadow:0 4px 18px rgba(40,34,20,.08);
+  --shadow-2:0 10px 36px rgba(40,34,20,.14);
+  --scrim:rgba(20,18,14,.5);   /* 그림 위를 가리는 어두운 막(그림 자르기 틀 바깥) — 밝은·어두운 화면 같음 */
+
+  /* 글꼴 역할: 본문 / 제목 / 손글씨 */
+  --font-gm:'Gmarket Sans','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+  --font-danjung:'Cafe24 Danjunghae','Gmarket Sans','Noto Sans KR','Apple SD Gothic Neo',sans-serif;
+  --font-sans:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+  --font-serif:'Noto Serif KR','Apple Myungjo','Batang',Georgia,serif;
+  --font-hand:'Nanum Pen Script','Apple SD Gothic Neo',cursive;
+  --font-body:var(--font-gm);
+  --font-title:var(--font-danjung);
+  --font-note:var(--font-hand);
+  --font-mono:ui-monospace,Menlo,Consolas,'Noto Sans KR',monospace;   /* v0.54 고정폭(코드 스타일 · 글자 글꼴 ‘고정폭’) */
+  --w-body:500;            /* 지마켓 산스는 Medium이 본문 */
+  --w-title:400;           /* 단정해는 한 굵기뿐 */
+
+  /* 크기·간격 */
+  --fs-xs:11.5px; --fs-sm:12.5px; --fs-md:14px; --fs-doc:16px; --fs-lg:17px; --fs-h1:21px;
+  --radius:10px; --radius-sm:8px; --radius-lg:14px;
+  --grid:32px;             /* 캔버스 격자 */
+  --docw:420px;            /* 옆 문서의 기본 폭 */
+  --paper-ink:var(--line-2); --paper-o:60%;   /* 내지 선의 색과 진하기(설정에서 바꿈) */
+  --train-hb:96px; --train-h:48px; --train-o:.55;
+  --adopt:var(--acc-c);                                   /* 채택 ✓ 색 (설정에서 바꿈) */
+  --band-odd:transparent; --band-even:color-mix(in srgb,var(--paper-2) 70%,transparent);   /* 칸 띠 홀수/짝수 색 프리셋 */
+  /* v0.39 게시판 더하기 카탈로그 · 게시판마다 처음 설정 */
+  --sheet:#FBFAF7;         /* 카탈로그의 카드 · 설정 상자(종이보다 한 톤 밝게) */
+  --soon:#8A6E3A; --soon-bg:#F3EBDA;   /* [예정] 꼬리표 */
+  --on-accent:#fff;        /* 포인트 색 위의 글자 · 아이콘(색 채우기 타일) */
+  --bgmix:100%; --accmix:100%;   /* 직접 고른 바탕색 · 포인트 색을 섞는 양(어두운 화면에서는 옅게) */
+  --pv-dim:none;           /* 카탈로그 사진(어두운 화면에서 조금 낮춤) */
+  --sel-k:24%;             /* v0.42 고른 글자 바탕 = 포인트 색을 이만큼(블록 안 고르기 · 블록을 넘는 고르기 같은 색) */
+  --ink-on-dark:#ECE9E2; --ink-on-light:#242321;   /* v0.69 직접 고른 진한 · 밝은 바탕 위의 글자(메모판 카드 ‘다른 색’) — 밝은 · 어두운 화면 같음 */
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --desk:#151514; --paper:#1D1D1B; --paper-2:#242422; --paper-3:#2C2C29;
+    --ink:#ECE9E2; --ink-2:#A6A198; --ink-3:#6F6B64;
+    --line:#34332F; --line-2:#4A4843;
+    --acc-a:#8FA7E0; --acc-b:#E09A7C; --acc-c:#8EC3A8; --danger:#E07A68;
+    --n-gray:#9B9A97; --n-brown:#BA856F; --n-orange:#C77D48; --n-yellow:#CA9849; --n-green:#529E72; --n-blue:#5E87C9; --n-purple:#9D68D3; --n-pink:#D15796; --n-red:#DF5452;
+    --shadow:0 4px 18px rgba(0,0,0,.4); --shadow-2:0 10px 36px rgba(0,0,0,.5);
+    --sheet:#222220; --soon:#D8B676; --soon-bg:#3A3324; --on-accent:#1D1D1B; --bgmix:22%; --accmix:62%; --pv-dim:brightness(.86); --sel-k:36%;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --desk:#151514; --paper:#1D1D1B; --paper-2:#242422; --paper-3:#2C2C29;
+  --ink:#ECE9E2; --ink-2:#A6A198; --ink-3:#6F6B64;
+  --line:#34332F; --line-2:#4A4843;
+  --acc-a:#8FA7E0; --acc-b:#E09A7C; --acc-c:#8EC3A8; --danger:#E07A68;
+  --n-gray:#9B9A97; --n-brown:#BA856F; --n-orange:#C77D48; --n-yellow:#CA9849; --n-green:#529E72; --n-blue:#5E87C9; --n-purple:#9D68D3; --n-pink:#D15796; --n-red:#DF5452;
+  --shadow:0 4px 18px rgba(0,0,0,.4); --shadow-2:0 10px 36px rgba(0,0,0,.5);
+  --sheet:#222220; --soon:#D8B676; --soon-bg:#3A3324; --on-accent:#1D1D1B; --bgmix:22%; --accmix:62%; --pv-dim:brightness(.86); --sel-k:36%;
+  color-scheme:dark;
+}
