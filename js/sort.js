@@ -26,7 +26,7 @@ const VSort = (() => {
     const rs = units.map(rect);
     const gaps = []; if (i0 < units.length - 1) gaps.push(Math.max(0, rs[i0 + 1].p - rs[i0].p - rs[i0].s)); if (i0 > 0) gaps.push(Math.max(0, rs[i0].p - rs[i0 - 1].p - rs[i0 - 1].s));
     const h = rs[i0].s + (gaps.length ? Math.min(...gaps) : 0);   // 잡은 단위가 차지한 자리(틈까지 — 양옆 틈이 다르면(타일 옆이 구분선) 좁은 쪽)
-    const d0 = down && Math.abs((X ? down.x : down.y) - (X ? mv.clientX : mv.clientY)) < 40 ? (X ? down.x : down.y) : (X ? mv.clientX : mv.clientY);   // 누른 자리부터 셈(첫 움직임 7px이 튀지 않게)
+    const d0 = down ? (X ? down.x : down.y) : (X ? mv.clientX : mv.clientY);   // 누른 자리부터 셈 — 첫 움직임(U.drag 7px · 빠른 손은 더 멀리)이 튀지 않게. down은 이 끌기의 pointerdown에서 늘 새로 적힌다
     const s0 = scrollOf(); const min = Math.max(0, (typeof o.min === 'function' ? o.min(units) : o.min) || 0);
     let to = i0, last = X ? mv.clientX : mv.clientY, lastXY = mv, raf = 0;
     units[i0].forEach(e => e.classList.add('drag')); handle.classList.add('lead'); o.box.classList.add('sorting'); document.body.classList.add('vb-dragging');

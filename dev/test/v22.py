@@ -48,6 +48,11 @@ with sync_playwright() as pw:
     check('끈 뒤 탭이 바뀌지 않음(클릭 삼킴)', page.evaluate("S.tabs[UI.tab].name") == '기본')
     page.keyboard.press('Control+z'); page.wait_for_timeout(300)
     check('되돌리기 → 기본 · 둘 · 셋', page.evaluate("M.tabsOf(UI.page).map(t => t.name)") == ['기본', '둘', '셋'])
+    # 빠른 손: 누르고 한 번에 멀리(첫 움직임이 7px을 훌쩍 넘음) — 누른 자리부터 세어 손 자리에 놓인다(진짜 사이트 12/7 검수: 한가운데 가던 것)
+    t3 = tabs.nth(2).bounding_box(); t1 = tabs.nth(0).bounding_box()
+    page.mouse.move(t3['x'] + t3['width'] / 2, t3['y'] + t3['height'] / 2); page.mouse.down(); page.mouse.move(t1['x'] + 4, t1['y'] + t1['height'] / 2, steps=1); page.wait_for_timeout(60); page.mouse.up(); page.wait_for_timeout(400)
+    check('한 번에 멀리 끌어도 손 자리에: 셋 · 기본 · 둘', page.evaluate("M.tabsOf(UI.page).map(t => t.name)") == ['셋', '기본', '둘'], page.evaluate("M.tabsOf(UI.page).map(t => t.name)"))
+    page.keyboard.press('Control+z'); page.wait_for_timeout(300)
     # 제자리에 놓으면 아무 일 없음
     t2 = tabs.nth(1).bounding_box(); n0 = page.evaluate("Undo.stack.length")
     drag(page, t2, t2, dx=6)
