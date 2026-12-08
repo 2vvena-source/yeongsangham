@@ -373,5 +373,7 @@ const Docs = (() => {
     if (live) { e.preventDefault(); const id = live.id; stopText().then(() => { if (typeof Canvas !== 'undefined') Canvas.select(id, false); }); }
   });
 
-  return { W, H, ready, body, save, forget, fillDoc, paintDoc, fillText, paintText, startText, stopText, get textLive() { return live ? live.id : null; }, open, close, isOpen, create, docList, decoOf, openDeco: id => { const b = cur && cur.id === id && $('[data-a="deco"]', cur.el); if (b) openDeco(id, b); }, closeDeco, get current() { return cur ? cur.id : null; }, get editor() { return cur ? cur.ed : null; } };
+  // v3.2 복사해 붙인 문서 · 글 위젯 — 새 본문을 이 화면에 바로(저장소에는 clip.js가 따로 씀)
+  function seed(id, v) { if (!id || !v || !Array.isArray(v.blocks)) return; bodies.set(id, { blocks: v.blocks, chars: v.chars || 0, at: v.at || 0 }); seenAt.set(id, v.at || 0); }
+  return { W, H, ready, body, save, seed, forget, fillDoc, paintDoc, fillText, paintText, startText, stopText, get textLive() { return live ? live.id : null; }, open, close, isOpen, create, docList, decoOf, openDeco: id => { const b = cur && cur.id === id && $('[data-a="deco"]', cur.el); if (b) openDeco(id, b); }, closeDeco, get current() { return cur ? cur.id : null; }, get editor() { return cur ? cur.ed : null; } };
 })();

@@ -1,10 +1,11 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v3.1.1';
+const VERSION = 'v3.2';
 // v2.8 색 고르기 창(Picker)은 작가 앱 picker.js 그대로(js/ed/picker.js — index.html에서 먼저) — util.js 대화상자 · 편집기가 함께 씀
 // v2.9 ↗(새 탭으로 열기) — 작가 12/8 ‘X 옆 박스 아이콘을 써 주신 화살표로(영상함도 전부)’. icons.js는 그대로 두고 영상함이 그림 하나를 더 얹는다
 Icons.UI.out = '<path d="M7 17 17 7"/><path d="M9.5 7H17v7.5"/>';
+Icons.UI.paste = '<rect x="6" y="5" width="12" height="15.5" rx="2"/><path d="M9.5 5V4a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1"/><path d="M12 9.5v6.5M9.3 13.4 12 16l2.7-2.6"/>';   // v3.2 붙여넣기(작가 icons.js에 없는 이름 — 같은 선 굵기 · 둥근 끝)
 const App = (() => {
   const { $, $$, el, esc } = U;
   const ic = (k, c = 'ic') => Icons.ui(k, c);
@@ -195,9 +196,11 @@ const App = (() => {
   async function renamePage(id) { const p = S.pages[id]; if (!p) return; const v = await U.prompt('소분류 이름', '이름', p.name); if (!v) return; tx('소분류 이름', put => put('pages', id, Object.assign({}, S.pages[id], { name: v })), { quiet: true }); }
   async function pageMenu(id, x, y) {
     const p = S.pages[id]; if (!p) return; const n = M.countPage(id) + M.tabsOf(id).reduce((k, t) => k + M.zonesOf(t.id).reduce((q, z) => q + M.groupsOf(z.id).length, 0), 0); const cats = M.cats();   // v3 그룹 상자도 셈
-    const r = await U.menu([{ header: p.name }, { id: 'rename', label: '이름 바꾸기', icon: 'edit' }, { id: 'icon', label: '그림 바꾸기', icon: 'icon', kids: ICONS.map(k => ({ id: 'icon:' + k, label: k, svg: k, on: (p.icon || 'guide') === k })) }, { id: 'cat', label: '대분류 옮기기', icon: 'move', kids: cats.map(c => ({ id: 'cat:' + c.id, label: c.name, on: c.id === p.cat })) }, 'sep', { id: 'del', label: n ? '지우기 — 비어 있을 때만' : '지우기', icon: 'trash', danger: !n, dim: !!n }], x, y);
+    const cp = typeof Clip !== 'undefined' && M.tabsOf(id).some(t => M.zonesOf(t.id).length) ? Clip.menuRow('이 소분류에 붙여넣기') : null;   // v3.2 — 그 소분류의 지금 탭(없으면 첫 탭)의 구역
+    const r = await U.menu([{ header: p.name }, ...(cp ? [cp, 'sep'] : []), { id: 'rename', label: '이름 바꾸기', icon: 'edit' }, { id: 'icon', label: '그림 바꾸기', icon: 'icon', kids: ICONS.map(k => ({ id: 'icon:' + k, label: k, svg: k, on: (p.icon || 'guide') === k })) }, { id: 'cat', label: '대분류 옮기기', icon: 'move', kids: cats.map(c => ({ id: 'cat:' + c.id, label: c.name, on: c.id === p.cat })) }, 'sep', { id: 'del', label: n ? '지우기 — 비어 있을 때만' : '지우기', icon: 'trash', danger: !n, dim: !!n }], x, y);
     if (!r) return;
-    if (r === 'rename') renamePage(id);
+    if (r === 'cpaste') Clip.pasteHere({ page: id });
+    else if (r === 'rename') renamePage(id);
     else if (r.startsWith('icon:')) tx('그림', put => put('pages', id, Object.assign({}, S.pages[id], { icon: r.slice(5) })), { quiet: true });
     else if (r.startsWith('cat:')) tx('대분류 옮기기', put => put('pages', id, Object.assign({}, S.pages[id], { cat: r.slice(4), order: M.nextOrder(M.pagesOf(r.slice(4))) })), { quiet: true });
     else if (r === 'del' && !n) { const tabs = M.tabsOf(id); tx(`‘${p.name}’을 지웠어요`, (put, del) => { tabs.forEach(t => { M.zonesOf(t.id).forEach(z => del('zones', z.id)); del('tabs', t.id); }); del('pages', id); }); if (UI.page === id) { UI.page = null; UI.tab = null; } render(); }

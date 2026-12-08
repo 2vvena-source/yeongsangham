@@ -247,7 +247,7 @@ const Groups = (() => {
   async function menu(gid, x, y, pos) {
     const g = gNow(gid); if (!g) return; const n = countIn(gid);
     const r = await U.menu([{ header: `${nameOf(g)} — 그룹 · ${n}개` }, ...(pos && !g.folded ? [{ id: 'text', label: '여기에 글 위젯', icon: 'type' }, 'sep'] : []),
-      { id: 'rename', label: '이름 바꾸기', icon: 'edit' }, { id: 'color', label: '색…', icon: 'palette' }, { id: 'fold', label: g.folded ? '펴기' : '접기 (이름표만 남김)', icon: 'chevron' }, { id: 'full', label: '전체보기', icon: 'full' }, { id: 'move', label: '다른 구역으로…', icon: 'fwd', hint: '탭 · 소분류도' }, 'sep',
+      { id: 'rename', label: '이름 바꾸기', icon: 'edit' }, { id: 'color', label: '색…', icon: 'palette' }, { id: 'fold', label: g.folded ? '펴기' : '접기 (이름표만 남김)', icon: 'chevron' }, { id: 'full', label: '전체보기', icon: 'full' }, { id: 'move', label: '다른 구역으로…', icon: 'fwd', hint: '탭 · 소분류도' }, { id: 'ccut', label: '잘라내기', svg: 'scissors', hint: 'Ctrl+X' }, { id: 'ccopy', label: '복사', icon: 'copy', hint: 'Ctrl+C — 안의 것도' }, 'sep',
       { id: 'ungroup', label: '그룹 풀기 (안의 것은 그 자리에)', icon: 'ungroup' }, { id: 'close', label: '닫기 (눈 끄기)', icon: 'x' }, 'sep', { label: '지우기는 레이어 창에서', dim: true }], x, y);
     if (!r) return;
     if (r === 'text') Canvas.addText(g.zone, { x: s8(pos.x - 24), y: s8(pos.y - 16) }, gid);
@@ -256,6 +256,8 @@ const Groups = (() => {
     else if (r === 'fold') toggleFold(gid);
     else if (r === 'full') openFull(gid);
     else if (r === 'move') moveBox(gid);   // v3.1 옮기기 창
+    else if (r === 'ccut') Clip.take('cut', 'g', gid);   // v3.2 잘라내기 · 복사(안의 것도)
+    else if (r === 'ccopy') Clip.take('copy', 'g', gid);
     else if (r === 'ungroup') ungroup(gid);
     else if (r === 'close') close(gid);
   }

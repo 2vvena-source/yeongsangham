@@ -483,3 +483,14 @@ body.vb-dragging,body.vb-dragging *{cursor:grabbing!important;user-select:none;-
 .vb-mvd .dpk-here.vb-mvoff{color:var(--ink-3)}
 .vb-mvnone{font-size:12.5px;color:var(--ink-3);padding:8px 4px}
 @media (max-width:640px){.vb-mv{grid-template-columns:minmax(0,1fr);gap:10px}.vb-mvr.toc{width:auto;max-height:180px}}
+
+/* ---------- v3.2 잘라내기 · 복사 · 붙여넣기(clip.js) — 잘라 둔 것은 그 자리에 옅게 · 점선(붙여넣을 때 옮겨짐) · 클립 막대는 작가 앱 아래 막대(.bselbar) 그대로 ---------- */
+.carpage.wbdesk .wbw.vb-cut,.carpage.wbdesk .frame.vb-cut,.vb-card.vb-cut{opacity:.48;outline:1.5px dashed color-mix(in srgb,var(--accent) 75%,transparent);outline-offset:3px}
+#wbl .wbl-r.vb-cut .nm,#wbl .wbl-r.vb-cut .kd{opacity:.5}
+#wbl .wbl-r.vb-cut .nm::after{content:" · 잘라 둠";color:var(--accent);font-size:11px;opacity:1}
+.bselbar.vb-clipbar{bottom:26px;left:50%;z-index:80}
+body:has(#vb-clipbar) .toast{bottom:84px}   /* 막대가 있으면 알림은 그 위로(작가 app.css .sl-bar 때와 같은 결) */
+.vb-clipbar .vb-clipic{display:inline-flex;align-items:center;padding:0 0 0 5px;color:var(--accent)}
+.vb-clipbar .vb-clipic .ic{width:15px;height:15px}
+.vb-clipbar .vb-clipt{max-width:min(300px,40vw);overflow:hidden;text-overflow:ellipsis;color:var(--ink-2);padding-right:4px}
+.vb-clipbar button[disabled]{opacity:.4;cursor:default}

@@ -27,9 +27,10 @@ const Box = (() => {
     document.addEventListener('paste', ev => {
       const t = ev.target; if (t === ta) return;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-      if (t && t.closest && t.closest('.vb-doc, .edoc')) return;   // v2.8 문서 창 · 편집기의 붙여넣기는 편집기 것
+      if (t && t.closest && (t.closest('.vb-doc') || (t.closest('.edoc') && t.isContentEditable))) return;   // v2.8 문서 창 · 편집기의 붙여넣기는 편집기 것(v3.2 — 판의 글 위젯을 읽기만으로 보일 때 커서가 남아 있어도 판 붙여넣기는 됨)
       if (document.querySelector('.backdrop')) return;
       const dt = ev.clipboardData || window.clipboardData;
+      if (typeof Clip !== 'undefined' && Clip.onPaste(dt)) { ev.preventDefault(); return; }   // v3.2 잘라 둔 것 · 복사해 둔 것(받은 글이 같거나 비었을 때)
       if (M.space() === 'scrap' && typeof Canvas !== 'undefined' && Canvas.pasteClip && Canvas.pasteClip(dt)) { ev.preventDefault(); return; }   // v2.6 스크랩존: 주소 · 그림 · 글 · 유튜브 → 판에 바로
       const text = dt.getData('text');
       const pl0 = YT.parsePayload(text); if (pl0 && pl0.page && !pl0.items.length) { ev.preventDefault(); U.toast('사이트 꾸러미예요 — 위 띠의 ‘스크랩존’에서 붙여넣어 주세요', 3800); return; }

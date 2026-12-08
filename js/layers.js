@@ -110,7 +110,8 @@ const Layers = (() => {
       html += `<div class="wt-mv wbl-mv" data-z="${esc(z.id)}">` + U0.map(u => u.w ? wRow(u.w, null) : `<div class="wt-r wbl-g" data-id="${esc(u.g.id)}">${gRow(u.g, u.kids.length, !lf[u.g.id])}${!lf[u.g.id] && u.kids.length ? `<div class="wt-mv wbl-kids">${u.kids.map(w => wRow(w, u.g)).join('')}</div>` : ''}</div>`).join('') + (U0.length ? '' : '<div class="wbl-empty">이 구역에는 위젯이 없어요.</div>') + `</div>`;
     });
     if (!zones.length) html = '<div class="wbl-empty">구역이 없어요 — 머리의 ‘+ 구역’.</div>';
-    if (list._h !== html) { const st = list.scrollTop; list.innerHTML = html; list._h = html; list.scrollTop = st; if (typeof Scrap !== 'undefined') Scrap.wireIcon(list); }   // 같으면 그대로(손 올린 줄 · 초점이 풀리지 않게)
+    if (list._h !== html) { const st = list.scrollTop; list.innerHTML = html; list._h = html; list.scrollTop = st; if (typeof Scrap !== 'undefined') Scrap.wireIcon(list); }
+    if (typeof Clip !== 'undefined') Clip.mark();   // v3.2 잘라 둔 줄은 옅게   // 같으면 그대로(손 올린 줄 · 초점이 풀리지 않게)
   }
   function paintSel() { const h = host(); if (!h || h.hidden) return; $$('.wbl-r', h).forEach(r => r.classList.toggle('sel', r.dataset.id === Canvas.V.sel)); }
   // 색 창에서 고르는 동안 — 그 그룹 줄의 색 네모도 함께(적히기 전의 미리 보기)
