@@ -1,4 +1,14 @@
-# 영상함 — 개발 README (v2.4 — 웹판 v1.4 + v2.1 뒤로 · 앞으로 + v2.2 끌어 차례 + v2.3 Ctrl+V는 캔버스에 바로 + v2.4 새 소분류 창(미니 차례) · 이어보기 · 전체)
+# 영상함 — 개발 README (v2.5 — 웹판 v1.4 + v2.1 뒤로 · 앞으로 + v2.2 끌어 차례 + v2.3 Ctrl+V는 캔버스에 바로 + v2.4 새 소분류 창(미니 차례) · 이어보기 · 전체 + v2.5 미리보기 칸)
+
+## v2.5 (12/8 — v2.4 검수 통과(작가 ‘좋네요. 아주 잘 만드셨습니다. 검수 1~4 전부 완료’) 뒤 ‘진행해주세요’ = 미리보기 칸)
+- 미리보기 칸(js/preview.js 새 파일 — Preview.render · mark · toggle): 작업실 견본 ‘라 미리보기 칸’(wb.js pane · thumb · markZone · wireNav)을 그대로 탭에. 설계서 층 표 ‘탭 — 캔버스 위 탭 줄, 왼쪽 미리보기 칸’(작업실 견본에서는 구역이 탭이었고 영상함에서는 탭이 한 층 위).
+  - 열고 닫기: 주소 줄 맨 왼쪽 단추(#pvbtn — v1부터 자리만 있던 것. 이름 ‘구역 미리보기 칸’ → ‘탭 미리보기 칸 열기 · 닫기’) → #cstage.wbpv-on(칸은 옆에서 스르륵 · 캔버스 152px 비켜 줌 — wb.css 그대로) · 이 기기만 기억(UI.pv) · 새로고침은 움직이지 않고 그 모양(wbd-still 두 프레임).
+  - 그림: 탭마다 .pv svg 124×72 — 구역 띠를 판에서처럼 위아래로(띠 높이 = 위젯 아래 끝 + 36, 적어도 248 — fitBand와 같음 · 띠 사이 line.zb), 위젯 = rect.w + 머리 줄 line.wh, 영상은 머리 아래 16:9 rect.d + 썸네일 image(M.thumbSrc — i.ytimg.com). 닫은 위젯 · 꺼 둔 구역은 빠짐. 이름 · 위젯 수(탭 줄과 같은 M.countTab) · 지금 탭 테(.on) · 맨 아래 ‘＋ 탭’(button.add).
+  - 손놀림: 누르면 Canvas.pickTab(탭 보기 = 그 탭 · 이어보기 = 그 자리로 굴러감) · 우클릭 · 길게 누르기 = 탭 메뉴(Canvas.tabMenu 내보냄) · 끌어서 차례(VSort 세로 — 탭 줄과 같은 tx ‘탭 차례를 바꿨어요’ — 더한 것, 작가에게 물음) · 이어보기에서 맨 위 탭이 바뀌면 테만 옮김(adoptTab → Preview.mark · keepSeen).
+  - 같은 그림이면 다시 그리지 않음(P._h) · 끄는 동안(.sorting)은 그대로. 전체 보기 = 칸 닫힘 · 단추 잠김(켜 둔 기억은 그대로). 폰(≤760px)은 칸 · 단추를 걷음(v7 모바일).
+- App.render: Canvas.render 뒤 Preview.render. store.js UI 처음 값 pv: false. 안내 ‘미리보기 칸’ 줄. vbox.css 맨 아래 v2.5 묶음(line.zb · 끌기 · 폰).
+- 시험: dev/test/v25.py(29가지).
+- 남은 v2: 끄기 · 켜기(물음 7-3) — 레이어 창에서(언제 넣을지 작가와). 그 밖의 v2는 끝 → 다음 v3 그룹.
 
 ## v2.4 (12/7 밤 — v2.3 검수 통과(‘검수 1~4 다 잘됨’) 뒤 작가 건의 ‘대분류 고르기는 흔한 드롭다운 말고 직관적으로’ + ‘다음 작업도 함께’ = 물음 7 답대로 이어보기 · 전체)
 - 새 소분류 창(js/newpage.js 새 파일 — NewPage.open({ preset, icons }) → { name, icon, cat, catName, index }): 대분류 칩 · 내림 목록을 없애고 왼쪽에 **미니 차례**(왼쪽 차례 .toc 그대로 — 구분선 · 타일). 새 타일(.vb-new — 적는 이름 · 고른 그림 · ‘새’ 표)이 놓일 자리에 떠 있다.
@@ -58,6 +68,7 @@
 - js/util.js · js/icons.js — 작가 앱의 것 그대로(U.drag · U.menu · U.dialog · U.toast · U.wtSort · U.longPress · Icons.ui · Icons.svg).
 - js/sort.js — v2.2 끌어 차례(VSort.attach — 탭 줄 · 차례 타일 · 대분류 묶음이 함께 씀).
 - js/newpage.js — v2.4 새 소분류 창(미니 차례에서 놓일 자리 짚기 · NewPage.open).
+- js/preview.js — v2.5 미리보기 칸(왼쪽 기둥 · 탭마다 작은 그림 — Preview.render · mark · toggle).
 - js/yt.js — 유튜브 링크 읽기 · 꾸러미(YTBOX1) · 재생목록 펼치기(expand) · 담기 단추(북마클릿) 코드.
 - js/ytapi.js — YouTube Data API(videos · playlist · fillSoon).
 - js/fb.js — Firebase Firestore 감싸기(resolve · open · link · switchTo).
@@ -88,8 +99,9 @@
 - 담기 단추(북마클릿) 코드에는 % · # 를 쓰지 않는다 — 즐겨찾기 주소는 %XX를 글자로 풀어 버려(s%3600 → s600) 문법이 깨진다(v1.2에서 작가가 붙여 준 코드로 확인). dev/test/bm.py가 검사하고, 진짜 javascript: 주소(앵커 클릭)로도 돌려 본다.
 - PC · 폰 앱 설치: PWA(beforeinstallprompt). 주소창의 설치 아이콘으로도 된다.
 
-## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py`)
+## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py`)
 - dev/test/harness.py — 저장소 폴더를 127.0.0.1:8765로 내고, js/fb.js를 mockfb.js(메모리 + localStorage '__mockfb')로, googleapis.com/youtube/v3를 가짜 응답(VIDEOS · PLAYLISTS)으로, i.ytimg.com을 작은 PNG로 바꾼다. 진짜 Firestore · 유튜브는 이 환경에서 닿지 않으므로 발행 뒤 작가 크롬에서 확인한다.
+- dev/test/v25.py — v2.5: 미리보기 칸(단추로 열고 닫기 · 캔버스 비켜 줌 · 기억 · 그림 — 띠 · 상자 · 썸네일 · 수 · 테 · 누르기 · 이어보기 굴림 · 따라감 · 우클릭 메뉴 · 전체에서 닫힘 · 끌어서 차례 · 되돌리기 · 위젯을 옮기면 그림도 · ＋ 탭 · 새로고침 · 다른 소분류 · 폰).
 - dev/test/v24.py — v2.4: 새 소분류 창(미니 차례 · 손 올림 줄 · 누르기 · 끌기 · ↑↓ · 새 대분류 · 가운데 자리 저장 · 되돌리기 한 번 · 구분선 메뉴) · 이어보기(탭마다 · sticky 탭 줄 · 탭 누르면 굴러감 · 맨 위 탭 따라감 · 다른 탭 위젯 · 끌기 · 붙여넣기 · ＋구역 · ＋탭 · 탭 보기로) · 전체(차례 · 빠지는 것 · 카드 · 메뉴 · 붙여넣기 · 그 자리로(탭 · 이어보기) · 글 위젯 · 새로고침 기억 · 다른 소분류).
 - dev/test/v23.py — v2.3: 대분류 내림 목록(새 대분류… → 이름 칸) · 구분선 메뉴 ‘여기에 소분류 더하기’ · Ctrl+V → 마우스 아래 구역 · 지금 구역 · 이미 있는 영상 · 재생목록 · 되돌리기 · 상자 칸은 상자 · 글 칸은 글 · 안내 탭에서는 상자.
 - dev/test/v22.py — v2.2: 끄는 동안 transform · DOM 그대로 · 놓으면 저장 · 제자리 · 타일 끌어 차례(같은 대분류 · 다른 대분류 · 첫 구분선 위 금지) · 묶음 · 새 소분류 창(미리보기 · 새 대분류 칸 · 빈 이름 · Enter · Esc).

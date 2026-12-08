@@ -1,0 +1,87 @@
+/* ============================================================
+   preview.js · 미리보기 칸(v2.5) — 작업실 견본 ‘라 미리보기 칸’(wb.js pane · thumb · markZone)을 그대로 탭에.
+     작업실 견본에서는 구역이 탭이었고, 영상함에서는 탭이 한 층 위(설계서 층 표 ‘탭 — 캔버스 위 탭 줄, 왼쪽 미리보기 칸’).
+     칸 = 이 소분류의 탭마다 작은 그림(그 탭의 구역 띠를 위아래로 · 위젯은 머리 있는 상자 · 영상은 썸네일) + 이름 · 위젯 수, 맨 아래 ‘＋ 탭’.
+     열고 닫기 = 주소 줄 맨 왼쪽 단추(#pvbtn) → #cstage.wbpv-on(칸은 옆에서 스르륵 · 캔버스는 152px 비켜 줌 — wb.css 그대로). 이 기기만 기억(UI.pv).
+     누르면 그 탭(이어보기는 그 자리로 굴러감 — Canvas.pickTab) · 우클릭 = 탭 메뉴 · 끌어서 차례(VSort 세로). 전체 보기에서는 닫아 둠(켜 둔 기억은 그대로).
+     모양 이름은 wb.css 그대로(.wbnav.wbpv · .pv · rect.w · line.wh · rect.d · .t · .n · button.add) — 영상함만의 것(구역 띠 사이 줄 line.zb · 끌기)은 vbox.css.
+   ============================================================ */
+const Preview = (() => {
+  const { $, $$, el, esc } = U;
+  const ic = (k, c = 'ic') => Icons.ui(k, c);
+  const W = 124, H = 72, BAND_MIN = 248, HEAD = 32;
+  let P = null, first = true, seen = null;
+  const isOpen = () => UI.pv === true;
+  const hOf = w => w.h || (w.kind === 'text' ? 180 : 268);
+
+  // 탭 하나의 작은 그림: 구역 띠를 판에서처럼 위아래로 쌓고(띠 높이 = 위젯 아래 끝 + 36, 적어도 248 — canvas.js fitBand와 같음), 띠 사이에 옅은 줄
+  function thumb(t) {
+    const bands = M.zonesOf(t.id).filter(z => !z.off).map(z => {
+      const ws = M.itemsOf(z.id).filter(w => !w.hidden).sort((a, b) => (a.z || 0) - (b.z || 0));
+      return { ws, h: Math.max(BAND_MIN, ws.reduce((m, w) => Math.max(m, (w.y || 0) + hOf(w)), 0) + 36) };
+    });
+    const extW = Math.max(900, ...bands.flatMap(b => b.ws.map(w => (w.x || 0) + (w.w || 300))));
+    const extH = Math.max(520, bands.reduce((s, b) => s + b.h, 0));
+    const k = Math.min(W / extW, H / extH); const f = v => (v * k).toFixed(1); const g = v => Math.max(2, v * k).toFixed(1);
+    let s = '', y0 = 0;
+    bands.forEach((b, i) => {
+      if (i) s += `<line class="zb" x1="0" y1="${f(y0)}" x2="${W}" y2="${f(y0)}"/>`;
+      b.ws.forEach(w => {
+        const x = w.x || 0, y = y0 + (w.y || 0), ww = w.w || 300, hh = hOf(w);
+        s += `<rect class="w" x="${f(x)}" y="${f(y)}" width="${g(ww)}" height="${g(hh)}" rx="1.5"/><line class="wh" x1="${f(x)}" y1="${f(y + HEAD)}" x2="${f(x + ww)}" y2="${f(y + HEAD)}"/>`;
+        if (w.kind === 'video') {   // 영상은 머리 아래 16:9 썸네일 자리(그림이 없거나 늦으면 옅은 면)
+          const th = Math.min(ww * 9 / 16, Math.max(0, hh - HEAD)), src = M.thumbSrc(w);
+          s += `<rect class="d" x="${f(x)}" y="${f(y + HEAD)}" width="${g(ww)}" height="${g(th)}"/>`;
+          if (src) s += `<image href="${esc(src)}" x="${f(x)}" y="${f(y + HEAD)}" width="${g(ww)}" height="${g(th)}" preserveAspectRatio="xMidYMid slice"/>`;
+        }
+      });
+      y0 += b.h;
+    });
+    return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${s}</svg>`;
+  }
+
+  // 그리기(App.render가 Canvas.render 뒤에 부름) — 칸은 판(#cstage)에 한 번 만들어 두고 내용만 바꿈. 같은 그림이면 손대지 않음(P._h)
+  function render() {
+    const cst = $('#cstage'); if (!cst) return;
+    const page = Canvas.curPage(), mode = Canvas.view(), can = !!page && mode !== 'all';
+    const btn = $('#pvbtn');
+    if (btn) {
+      btn.disabled = !can; btn.classList.toggle('on', isOpen()); btn.setAttribute('aria-pressed', String(isOpen()));
+      btn.title = !page ? '탭 미리보기 칸 — 소분류를 먼저 만들어요' : mode === 'all' ? '탭 미리보기 칸 — 전체 보기에서는 닫혀요' : `탭 미리보기 칸 ${isOpen() ? '닫기' : '열기'}`;
+    }
+    if (!P) { P = el('<div class="wbnav wbpv" role="tablist" aria-label="탭 미리보기"></div>'); cst.appendChild(P); wire(); }
+    if (first) { first = false; cst.classList.add('wbd-still'); requestAnimationFrame(() => requestAnimationFrame(() => cst.classList.remove('wbd-still'))); }   // 처음(새로고침)은 움직이지 않고 그 모양 그대로
+    if (page && !P.classList.contains('sorting')) {   // 끌어 차례 중에는 다시 그리지 않는다
+      const tip = mode === 'stream' ? '누르면 그 탭으로 굴러가요' : '누르면 그 탭';
+      const h = M.tabsOf(page.id).map(t => `<button type="button" role="tab" data-pt="${esc(t.id)}" aria-selected="false" title="${tip} · 우클릭 메뉴 · 끌어서 차례"><span class="pv">${thumb(t)}</span><span class="t">${esc(t.name)}<span class="n">${M.countTab(t.id)}</span></span></button>`).join('')
+        + `<button type="button" class="add" data-ptadd="1" title="탭 더하기">${ic('plus')}<span>탭</span></button>`;
+      if (P._h !== h) { const st = P.scrollTop; P.innerHTML = h; P._h = h; P.scrollTop = st; sortable(page.id); seen = null; }
+    }
+    const open = isOpen() && can; cst.classList.toggle('wbpv-on', open); P.inert = !open; P.setAttribute('aria-hidden', String(!open));
+    mark();
+  }
+  // 지금 탭 표시(테) — 다시 그리지 않고 표시만(이어보기에서 굴릴 때마다 — Canvas.adoptTab이 부름). 표시가 옮겨 가면 그 그림이 칸 안에서 보이게
+  function mark() {
+    if (!P) return; const cur = UI.tab, moved = seen !== cur; seen = cur;
+    $$('[data-pt]', P).forEach(x => { const o = x.dataset.pt === cur; x.classList.toggle('on', o); x.setAttribute('aria-selected', String(o)); if (o && moved) keepSeen(x); });
+  }
+  function keepSeen(x) { const t = x.offsetTop, e = t + x.offsetHeight; if (t < P.scrollTop + 4) P.scrollTop = Math.max(0, t - 12); else if (e > P.scrollTop + P.clientHeight - 4) P.scrollTop = e - P.clientHeight + 12; }
+  function wire() {
+    P.addEventListener('click', ev => {
+      if (ev.target.closest('[data-ptadd]')) { Canvas.addTab(); return; }
+      const b = ev.target.closest('[data-pt]'); if (b) Canvas.pickTab(b.dataset.pt);
+    });
+    const menu = (b, x, y) => { if (b) Canvas.tabMenu(b.dataset.pt, x, y); };
+    P.addEventListener('contextmenu', ev => { const b = ev.target.closest('[data-pt]'); if (!b) return; ev.preventDefault(); menu(b, ev.clientX, ev.clientY); });
+    U.longPress(P, ev => menu(ev.target.closest && ev.target.closest('[data-pt]'), ev.clientX, ev.clientY));
+  }
+  // 끌어서 차례 — 탭 줄과 같은 길(VSort · 같은 tx 이름). 마우스 · 펜만(손가락은 칸 굴리기)
+  function sortable(pageId) {
+    $$('[data-pt]', P).forEach(b => VSort.attach(b, { axis: 'y', box: P, scroller: () => P, units: () => $$('[data-pt]', P).map(x => [x]), onDrop: () => {
+      const ids = $$('[data-pt]', P).map(x => x.dataset.pt), cur = M.tabsOf(pageId).map(t => t.id);
+      if (ids.join() !== cur.join()) tx('탭 차례를 바꿨어요', put => ids.forEach((id, i) => put('tabs', id, Object.assign({}, S.tabs[id], { order: (i + 1) * 1024 }))));
+    } }));
+  }
+  function toggle() { UI.pv = !isOpen(); saveUI(); render(); }
+  return { render, mark, toggle, isOpen, thumb };
+})();

@@ -9,7 +9,7 @@ const HAS_FB = typeof FB !== 'undefined' && !!FB && typeof FB.open === 'function
 let renderQueued = false;
 function scheduleRender() { if (renderQueued) return; renderQueued = true; requestAnimationFrame(() => { renderQueued = false; if (typeof App !== 'undefined' && App.render) App.render(); }); }
 
-const UI = Object.assign({ page: null, tab: null, zone: {}, box: false, layers: false, lw: null, toc: true, tabrow: true, theme: 'auto', guide: false, sel: null }, (() => { try { return JSON.parse(localStorage.getItem('vbox.ui') || '{}'); } catch (e) { return {}; } })());
+const UI = Object.assign({ page: null, tab: null, zone: {}, box: false, layers: false, lw: null, toc: true, tabrow: true, pv: false, theme: 'auto', guide: false, sel: null }, (() => { try { return JSON.parse(localStorage.getItem('vbox.ui') || '{}'); } catch (e) { return {}; } })());
 function saveUI() { try { localStorage.setItem('vbox.ui', JSON.stringify(UI)); } catch (e) { /* 없어도 됨 */ } }
 
 const Store = {

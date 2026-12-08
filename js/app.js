@@ -1,7 +1,7 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v2.4';
+const VERSION = 'v2.5';
 const Picker = { open() { U.toast('색 고르기는 다음 판에'); }, close() {} };   // util.js의 대화상자가 찾는 색 고르기 창 — 영상함 v1에는 없음
 const App = (() => {
   const { $, $$, el, esc } = U;
@@ -80,6 +80,7 @@ const App = (() => {
     $('#sync').addEventListener('click', () => U.toast($('#sync').title, 3200));
     $('#tabrowbtn').addEventListener('click', () => { UI.tabrow = !UI.tabrow; saveUI(); $('#tabrowbtn').classList.toggle('on', UI.tabrow); render(); });
     $('#tabrowbtn').classList.toggle('on', UI.tabrow !== false);
+    $('#pvbtn').addEventListener('click', () => Preview.toggle());   // v2.5 미리보기 칸 열고 닫기(이 기기만 — UI.pv)
     $$('#viewseg button').forEach(b => b.addEventListener('click', () => Canvas.setView(b.dataset.view)));   // v2.4 탭 · 이어보기 · 전체
     $('#formbtn').addEventListener('click', () => U.toast('보드(격자 칸)는 다음 판에 — 지금은 작업대'));
     $('#layersbtn').addEventListener('click', () => Layers.open());
@@ -256,7 +257,7 @@ const App = (() => {
     return { n, added, over };
   }
 
-  function render() { renderToc(); renderPath(); Canvas.render(); Box.render(); Layers.render(); Nav.note(); Nav.paint(); }
+  function render() { renderToc(); renderPath(); Canvas.render(); Preview.render(); Box.render(); Layers.render(); Nav.note(); Nav.paint(); }
   return { boot, render, afterSync, addPage, goPage, pasteDialog, renderPath, applyTheme, copyLink, exportData, importData, Nav };
 })();
 document.addEventListener('DOMContentLoaded', () => App.boot());

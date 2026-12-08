@@ -326,3 +326,15 @@ body.vb-dragging,body.vb-dragging *{cursor:grabbing!important;user-select:none;-
 @keyframes vb-flash{0%,35%{outline-color:var(--accent)}100%{outline-color:transparent}}
 @media (prefers-reduced-motion:reduce){.vb-card{transition:none}.wbw.vb-flash{animation:none;outline-color:var(--accent)}}
 @media (max-width:760px){.vb-all{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:14px 12px 40px}.vb-tsh{padding-left:16px}}
+
+/* ---------- v2.5 미리보기 칸(왼쪽 기둥 — 탭마다 작은 그림). 칸 · 그림 · 테 · ＋ 단추는 wb.css .wbpv 그대로, 여기는 영상함만의 것 ---------- */
+.wbpv .pv line.zb{stroke:var(--line-2);stroke-width:.7;stroke-dasharray:2.2 1.6}   /* 구역 띠 사이 */
+.wbpv .pv image{opacity:.94}
+[data-theme="dark"] .wbpv .pv image{opacity:.8}
+/* 끌어 차례 — 차례 타일과 같은 결(들린 종이 · 나머지는 미끄러져 비켜 줌) */
+.wbpv button.drag{position:relative;z-index:2;border-radius:10px;background:var(--paper);box-shadow:0 0 0 6px var(--paper),0 0 0 7px var(--line-2),0 14px 26px -12px color-mix(in srgb,var(--ink) 55%,transparent)}
+.wbpv.sorting button:not(.drag){transition:transform .16s ease}
+.wbpv.sorting{cursor:grabbing}
+@media (prefers-reduced-motion:reduce){.wbpv.sorting button{transition:none}}
+/* 폰(≤760px)은 v7 모바일에서 — 칸 · 단추를 걷고 캔버스는 제자리 */
+@media (max-width:760px){#cstage > .wbpv{display:none}.cstage.wbd.wbpv-on > .canvas{margin-left:0}#pvbtn{display:none}}

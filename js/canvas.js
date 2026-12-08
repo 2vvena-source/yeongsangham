@@ -4,6 +4,7 @@
      규칙: 머리줄을 끌면 옮겨지고 놓을 때 8px 눈금 · 모서리를 끌면 크기 · 누른 것이 맨 위 · X는 닫기만(레이어 창에서 다시 켬) · 지우기는 레이어 창에서.
      v2.4 보기 셋(주소 줄 [탭 | 이어보기 | 전체] — UI.view, 이 기기만): 탭 = 지금 탭의 구역 띠들 · 이어보기 = 이 소분류의 탭을 위아래로 이어서(탭 머리 줄 › 그 탭의 구역 띠들,
        탭 줄은 화면 맨 위 탭을 따라감 · 탭을 누르면 그 자리로 굴러감) · 전체 = 이 소분류의 영상 전부를 띠 없이 썸네일 격자로(카드 = 썸네일 · 제목 · 탭 › 구역 꼬리표, 누르면 작업대의 그 자리로).
+     v2.5 미리보기 칸(왼쪽 기둥 — 탭마다 작은 그림)은 preview.js. 여기서는 탭 메뉴를 내주고(tabMenu), 지금 탭이 바뀌면 그 테를 옮김(adoptTab → Preview.mark).
    ============================================================ */
 const Canvas = (() => {
   const { $, $$, el, esc } = U;
@@ -151,6 +152,7 @@ const Canvas = (() => {
     const t = S.tabs[id]; if (!t || UI.tab === id) return;
     UI.tab = id; if (view() === 'stream') V.streamTab = id; saveUI();
     paintNavOn(); paintSecCur(); paintLabs();
+    if (typeof Preview !== 'undefined') Preview.mark();   // v2.5 미리보기 칸의 테도 따라감
     if (typeof App !== 'undefined' && App.renderPath) App.renderPath();
     if (typeof Layers !== 'undefined') Layers.render();
   }
@@ -509,5 +511,5 @@ const Canvas = (() => {
   async function renamePage() { const p = curPage(); if (!p) return; const v = await U.prompt('소분류 이름', '이름', p.name); if (!v) return; tx('소분류 이름', put => put('pages', p.id, Object.assign({}, S.pages[p.id], { name: v })), { quiet: true }); }
   async function pageMenu(x, y) { const r = await U.menu([{ id: 'rename', label: '이름 바꾸기', icon: 'edit' }], x, y); if (r === 'rename') renamePage(); }
 
-  return { V, view, setView, goTo, jump, adoptTab, render, curPage, curTab, curZone, setZone, select, elOf, closeWidget, showWidget, removeWidget, renameWidget, widgetMenu, dropAt, markDrop, putEntries, pasteAt, addText, newVideo, pickTab, addTab, addZone, renameZone, renameTab, stepPage, title, fitBand, PLAY };
+  return { V, view, setView, goTo, jump, adoptTab, render, curPage, curTab, curZone, setZone, select, elOf, closeWidget, showWidget, removeWidget, renameWidget, widgetMenu, dropAt, markDrop, putEntries, pasteAt, addText, newVideo, pickTab, addTab, tabMenu, addZone, renameZone, renameTab, stepPage, title, fitBand, PLAY };
 })();
