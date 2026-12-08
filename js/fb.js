@@ -2,7 +2,7 @@
    fb.js · 공유 저장소 — Firebase Firestore(프로젝트 vbox-yeongsangham, 서울)
      함(box) 하나 = 긴 비밀 글자열(boxId) 하나. 주소 끝의 #b=… 가 그 열쇠다.
      링크를 아는 사람은 누구나(로그인 없이) 같은 함을 보고 고친다 — 규칙: /boxes/{boxId}/** 는 boxId가 20자 이상이면 읽고 쓸 수 있음.
-     store.js가 쓰는 모양(db.collection(c).onSnapshot · db.doc(path).set · delete · get)만 내놓는다 — 화면 쪽은 저장소가 무엇인지 모른다.
+     store.js가 쓰는 모양(db.collection(c).onSnapshot · db.doc(path).set · delete · get · v2.7 db.putFile · delFile)만 내놓는다 — 화면 쪽은 저장소가 무엇인지 모른다.
    ============================================================ */
 const FB = (() => {
   const CFG = {
@@ -34,6 +34,27 @@ const FB = (() => {
   const link = () => location.origin + location.pathname + '#b=' + resolve();
   const norm = e => { const code = String((e && e.code) || '').replace(/^firestore\//, '').replace(/-/g, '_'); const o = e instanceof Error ? e : new Error(String(e)); o.code = code === 'resource_exhausted' ? 'quota_exceeded' : code; return o; };
 
+  /* ---------- v2.7 파일 저장소(Storage, 미국 서부 us-west1 — 무료 한도) — 처음 올리거나 지울 때 부른다 ----------
+     길: boxes/{boxId}/files/{fid}. 규칙: boxId 20자 이상이면 받기(get) · 올리기(100MB 미만) · 지우기(목록 보기는 막음). 받는 주소(토큰 붙음)는 위젯에 적어 둔다 */
+  let st = null, SM = null;
+  async function storage() {
+    if (st) return st;
+    const [A, X] = await Promise.all([import(SDK('app')), import(SDK('storage'))]);
+    const app = A.getApps && A.getApps().length ? A.getApp() : A.initializeApp(CFG);
+    SM = X; st = X.getStorage(app); return st;
+  }
+  const normS = e => { const code = String((e && e.code) || '').replace(/^storage\//, '').replace(/-/g, '_'); const o = e instanceof Error ? e : new Error(String(e)); o.code = code; return o; };
+  // 올리기 — rel: 함 안의 길(files/…) · meta: { contentType, contentDisposition, customMetadata } · onProg(0~1) · ctl.cancel()을 채워 둔다 → { url, size }
+  function putFile(rel, file, meta, onProg, ctl) {
+    return storage().then(s => new Promise((res, rej) => {
+      const task = SM.uploadBytesResumable(SM.ref(s, `boxes/${boxId}/${rel}`), file, meta || {});
+      if (ctl) ctl.cancel = () => task.cancel();
+      task.on('state_changed', snap => { if (onProg && snap.totalBytes) onProg(snap.bytesTransferred / snap.totalBytes); }, e => rej(normS(e)),
+        () => { SM.getDownloadURL(task.snapshot.ref).then(url => res({ url, size: task.snapshot.totalBytes }), e => rej(normS(e))); });
+    }), e => { throw normS(e); });
+  }
+  async function delFile(rel) { const s = await storage(); try { await SM.deleteObject(SM.ref(s, `boxes/${boxId}/${rel}`)); } catch (e) { const n = normS(e); if (n.code === 'object_not_found') return; throw n; } }
+
   async function open() {
     resolve();
     const [A, F] = await Promise.all([import(SDK('app')), import(SDK('firestore'))]);
@@ -50,7 +71,8 @@ const FB = (() => {
         const [c, id] = String(path).split('/'); const ref = F.doc(fs, 'boxes', boxId, c, id);
         return { set: async body => { try { await F.setDoc(ref, body); } catch (e) { throw norm(e); } }, delete: async () => { try { await F.deleteDoc(ref); } catch (e) { throw norm(e); } },
           get: async () => { try { const d = await F.getDoc(ref); return d.exists() ? d.data() : null; } catch (e) { throw norm(e); } } };   // v2.6 그림(blobs)은 볼 때 하나씩
-      }
+      },
+      putFile, delFile   // v2.7 파일
     };
     return { db, boxId, fresh };
   }

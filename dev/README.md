@@ -1,4 +1,16 @@
-# 영상함 — 개발 README (v2.6 — 웹판 v1.4 + v2.1~v2.5(뒤로 · 끌어 차례 · Ctrl+V 캔버스 · 새 소분류 창 · 이어보기 · 전체 · 미리보기 칸) + v2.6 스크랩존)
+# 영상함 — 개발 README (v2.7 — 웹판 v1.4 + v2.1~v2.5(뒤로 · 끌어 차례 · Ctrl+V 캔버스 · 새 소분류 창 · 이어보기 · 전체 · 미리보기 칸) + v2.6 스크랩존 + v2.7 파일 올리기)
+
+## v2.7 (12/8 오후 — 작가가 Blaze 요금제로 바꿈(예산 알림 1개) · ‘더할게있나요?’ = 물음 8-3 ② 파일 직접 올리기)
+- 파일 저장소: Firebase Storage 기본 통 gs://vbox-yeongsangham.firebasestorage.app · **US-WEST1**(무료 한도 — 미국 세 지역 중 한국에서 가장 가까움) · Standard. 규칙(콘솔에 게시): `match /boxes/{boxId}/{allPaths=**}` — get: boxId 20자 이상 · create/update: 그리고 request.resource.size < 100MB · delete: boxId 20자 이상 · 목록(list)은 막음.
+- fb.js: storage()(firebase-storage 13.4.0을 처음 쓸 때 불러옴) · db.putFile(rel, file, meta, onProg, ctl) → { url(받는 주소 — 토큰 붙음), size } · db.delFile(rel)(없으면 조용히). 길 = boxes/{boxId}/files/{fid}. store.js: Store.putFile · delFile(이 기기만 모드면 code 'local') · delBlob.
+- 파일 위젯(kind 'file' — name · size · type · ext · path · url · state 'up'|'ok' · memo): 링크와 같은 모양(위젯에 .k-link도 — 한 줄 · 메모 · 카드 · 이름표 · 크기 끌기). 머리 = 종류 표(PDF · HWP · DOC · XLS · PPT · TXT · EPUB · ZIP · AUD · VID · IMG · ART · 그 밖은 확장자) · 이름 · 크기 · ↗ · X. 카드 = 큰 종류 표 + 종류 이름(그림 파일이면 받는 주소의 그림). 아래 줄 ‘PDF · 12KB’. 메뉴: 열기 · 메모 쓰기 · 이름 바꾸기 · 받는 주소 복사.
+- 올리는 길: 끌어 놓기 · 붙여넣기(파일과 함께 온 글은 메모로 안 만듦) · ＋ 위젯 › 파일 올리기…(여럿). 그림(png · jpg · gif · webp · bmp · avif · svg)은 예전처럼 그림 위젯(줄여 저장), 그 밖(heic · psd · tiff …)과 그림으로 못 읽은 것은 파일. 100MB 이상은 알림만(‘드라이브 링크로’). 같은 이름 · 같은 크기가 이미 있으면 건너뛰고 그것을 보여 줌(M.findFile). 끌어 놓은 폴더는 뺌(webkitGetAsEntry).
+- 올리기(scrap.js addFiles · next): 위젯을 바로 놓고(tx — 되돌리기 한 번) 차례로 하나씩. 진행은 화면에만(ups — 머리 줄에 차는 막대 --p · ‘42%’ · ‘차례 기다림’). 다 오르면 Store.write로 url · state 'ok'(되돌리기 칸에 안 넣음) · 끝나면 ‘파일 n개를 올렸어요’. 실패 → 위젯 걷고 까닭 알림. 올리는 중에 지우거나 되돌리면 멈춤(ctl.cancel) · 이미 올랐으면 저장소에서도 걷음. 다른 화면에서 보면 ‘올리는 중…’, 30분 넘게 그대로면 ‘끊김’.
+- 받는 주소를 열면 PDF · 그림 · 글은 새 탭에서 보이고 나머지는 내려받아짐(올릴 때 contentDisposition inline + 한글 이름 filename*=UTF-8''…).
+- 정리 표(더한 것 — 작가에게 알림): 새 칸 gone(COLLS에 더함 · 백업 · 가져오기는 DATA_COLLS라 빠짐). Store.write('items')마다 Scrap.onItemWrite — 다 오른 파일 · 그림(blob)이 지워지면 gone/<위젯 id> { ref: 'f:길' | 'b:그림 id', at }, 되돌려 돌아오면 지움. Scrap.sweep(저장소가 이어진 뒤 8초 · 한 시간마다): 하루 지났고 아무 위젯도 안 쓰면 저장소(파일) · blobs(그림)에서 지우고 표도 지움.
+- canvas.js putFiles · pickFiles · placeScrap(파일은 링크 아래로 이어서 · 폴더 알림 · 못 읽은 그림 → 파일) · 전체 카드 · 카드 메뉴 · 위젯 메뉴 · 열기 단추(다 오른 뒤에만). layers.js · preview.js 파일 줄 · 그림. app.js ＋ 위젯 메뉴 ‘파일 올리기…(100MB 미만)’ · afterSync에서 Scrap.startSweep. 안내 ‘파일’ 줄. vbox.css 맨 아래 v2.7 묶음.
+- 시험: dev/test/v27.py(40가지) · mockfb.js(가짜 파일 저장소 — window.__fbFiles · __fbFileFail · __fbFileSlow). .gitignore(__pycache__) — 예전에 올라간 harness pyc는 걷음.
+- 남은 스크랩존: 문서(v2.8 — 스킬트리 앱 편집기 · 서식 그대로, 작가 ‘서식 기능 작동해야 함’) · 폰의 상자에서 사이트 주소 받기.
 
 ## v2.6 (12/8 오후 — v2.5 검수 통과(‘질문은 잘 하셨습니다. 마음에 듭니다’ — 미리보기 칸 끌어서 차례 그대로) 뒤 작가 건의 = 스크랩존 · 물음 8 답(8-1 한 판 좋음 · 링크는 호버하면 풀 사이트명 + 메모 · 8-2 ③ · 8-3 ① 먼저(②는 Blaze 뒤) · 8-4 ② 문서는 다음 판 — ‘문서도 서식 기능 작동해야 함’))
 - 분야 둘(위 띠 탭 [영상함 | 스크랩존 | 안내]): UI.space 'video' | 'scrap' · 분야마다 보던 소분류 · 탭 기억(UI.mem) · 대분류 · 소분류에 space(없으면 영상함). M.cats() · M.pages()는 지금 분야의 것만(catsAll · pagesAll이 전부) — 차례 · 새 소분류 창 · 고르기 · 뒤로가 저절로 따름. M.findVid · M.findUrl은 같은 분야 안에서만. 스크랩존을 처음 열면 ‘스크랩 › 열어 둔 창(window) › 기본 › 기본’. 주소 줄 첫 칸 = 분야 이름. 톱니 메뉴 맨 위 ‘스크랩존으로 · 영상함으로’(위 띠 탭이 숨는 폰에서도). body.vb-scrap.
@@ -14,7 +26,7 @@
 - 담기 단추(yt.js): 유튜브가 아닌 사이트에서 누르면 그 페이지의 og:title(없으면 제목) · og:description · og:image · 사이트 그림을 꾸러미(v3 · page)로 복사. parsePayload가 page를 돌려줌. % · # 없음(bm.py가 예시 사이트에서도 시험). 작가는 안내에서 단추를 다시 끌어 즐겨찾기를 바꿔야 새 기능이 들어감.
 - 안내 ‘스크랩존’ 줄 · 담기 단추 절에 아무 사이트 한 줄. vbox.css 맨 아래 v2.6 묶음. 시험: dev/test/v26.py(37가지) · bm.py(사이트 꾸러미) · mockfb.js(아무 칸 · get).
 - v2.6.1(같은 날): 사이트 그림은 주소의 호스트 그대로(www 포함) · 늦게 열리는 그림(lazy) 대신 바로 · 4초 안에 안 오면 첫 글자 표(진짜 사이트에서 뒤 탭의 사이트 그림이 비어 있던 것).
-- 남은 스크랩존: 문서(스킬트리 앱 편집기 · 서식 — 다음 판, 작가 ‘서식 기능 작동해야 함’) · 파일 직접 올리기(Firebase 저장소 — Blaze 요금제 뒤, 무료 한도는 미국 지역 저장소만) · 폰의 상자에서 사이트 주소 받기(지금 상자는 유튜브만).
+- 남은 스크랩존(그때): 문서 · 파일 직접 올리기(→ v2.7) · 폰의 상자에서 사이트 주소 받기.
 
 ## v2.5 (12/8 — v2.4 검수 통과(작가 ‘좋네요. 아주 잘 만드셨습니다. 검수 1~4 전부 완료’) 뒤 ‘진행해주세요’ = 미리보기 칸)
 - 미리보기 칸(js/preview.js 새 파일 — Preview.render · mark · toggle): 작업실 견본 ‘라 미리보기 칸’(wb.js pane · thumb · markZone · wireNav)을 그대로 탭에. 설계서 층 표 ‘탭 — 캔버스 위 탭 줄, 왼쪽 미리보기 칸’(작업실 견본에서는 구역이 탭이었고 영상함에서는 탭이 한 층 위).
@@ -116,8 +128,9 @@
 - 담기 단추(북마클릿) 코드에는 % · # 를 쓰지 않는다 — 즐겨찾기 주소는 %XX를 글자로 풀어 버려(s%3600 → s600) 문법이 깨진다(v1.2에서 작가가 붙여 준 코드로 확인). dev/test/bm.py가 검사하고, 진짜 javascript: 주소(앵커 클릭)로도 돌려 본다.
 - PC · 폰 앱 설치: PWA(beforeinstallprompt). 주소창의 설치 아이콘으로도 된다.
 
-## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py`)
+## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py && python3 v27.py`)
 - dev/test/harness.py — 저장소 폴더를 127.0.0.1:8765로 내고, js/fb.js를 mockfb.js(메모리 + localStorage '__mockfb')로, googleapis.com/youtube/v3를 가짜 응답(VIDEOS · PLAYLISTS)으로, i.ytimg.com을 작은 PNG로 바꾼다. 진짜 Firestore · 유튜브는 이 환경에서 닿지 않으므로 발행 뒤 작가 크롬에서 확인한다.
+- dev/test/v27.py — v2.7: 파일(＋ 위젯 › 파일 올리기 — 그림은 그림 위젯 · 끌어 놓기 · 붙여넣기 · 올리는 중 막대 · % · 차례 기다림 · 받는 주소 · 크기 · 종류 표 · 저장소에 이름 · 이름표 · 열기 · 같은 파일 · 겹치지 않게 · 실패 · 올리는 중 되돌리기 · 100MB · heic · 메모/카드 · 그림 파일 카드 · 메뉴 · 전체 · 레이어 · 미리보기 · 정리 표(파일 · 그림 — 하루 뒤) · 끊김 · 폴더 · 이 기기만 · 백업 칸 · 새로고침).
 - dev/test/v26.py — v2.6: 스크랩존(분야 바꾸기 · 기억 · 기본 소분류 · 새 소분류 창 · 붙여넣기 여러 가지 · 겹치지 않게 · 한 줄/메모/카드 · 이름표 · 열기 · 종류 표 · 그림 저장/크게 보기/새로고침 · 꾸러미 카드 · 끌어 놓기 · 전체 · 레이어 · 미리보기 칸 · 되돌리기 · 영상함은 그대로 · 톱니 메뉴).
 - dev/test/v25.py — v2.5: 미리보기 칸(단추로 열고 닫기 · 캔버스 비켜 줌 · 기억 · 그림 — 띠 · 상자 · 썸네일 · 수 · 테 · 누르기 · 이어보기 굴림 · 따라감 · 우클릭 메뉴 · 전체에서 닫힘 · 끌어서 차례 · 되돌리기 · 위젯을 옮기면 그림도 · ＋ 탭 · 새로고침 · 다른 소분류 · 폰).
 - dev/test/v24.py — v2.4: 새 소분류 창(미니 차례 · 손 올림 줄 · 누르기 · 끌기 · ↑↓ · 새 대분류 · 가운데 자리 저장 · 되돌리기 한 번 · 구분선 메뉴) · 이어보기(탭마다 · sticky 탭 줄 · 탭 누르면 굴러감 · 맨 위 탭 따라감 · 다른 탭 위젯 · 끌기 · 붙여넣기 · ＋구역 · ＋탭 · 탭 보기로) · 전체(차례 · 빠지는 것 · 카드 · 메뉴 · 붙여넣기 · 그 자리로(탭 · 이어보기) · 글 위젯 · 새로고침 기억 · 다른 소분류).

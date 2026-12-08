@@ -393,3 +393,13 @@ body.vb-dragging,body.vb-dragging *{cursor:grabbing!important;user-select:none;-
 .vb-card.k-link .vb-th,.vb-card.k-image .vb-th{aspect-ratio:16/9;display:block;position:relative;background:var(--paper-3)}
 .vb-card.k-image .vb-th{cursor:zoom-in}
 .vb-card.k-image .vb-th img{width:100%;height:100%;object-fit:cover}
+
+/* ---------- v2.7 파일 위젯 — 링크와 같은 모양(위젯에 .k-link를 같이 단다: 한 줄 · 메모 · 카드) · 종류 표 · 크기 · 올리는 동안 머리 줄에 차는 막대 ---------- */
+.wbw.k-file .wbw-o:disabled{opacity:.3;cursor:default;pointer-events:none}
+.wbw.k-file.vb-up .wbw-h{background-image:linear-gradient(90deg,color-mix(in srgb,var(--accent) 24%,transparent) var(--p,0%),transparent var(--p,0%));background-repeat:no-repeat}
+.wbw.k-file.vb-up .vb-lhost{color:var(--accent);font-variant-numeric:tabular-nums}
+.wbw.k-file.vb-up .vb-lth{cursor:progress}
+.wbw.k-file.vb-lost .vb-lhost,.wbw.k-file.vb-lost .vb-ch{color:var(--danger)}
+.wbw.k-file .vb-lth > img{object-fit:contain}
+.vb-card.k-file .vb-th{aspect-ratio:16/9;display:block;position:relative;background:var(--paper-3)}
+.vb-card.k-file .vb-th img{width:100%;height:100%;object-fit:cover}

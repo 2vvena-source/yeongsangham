@@ -1,7 +1,7 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v2.6.1';
+const VERSION = 'v2.7';
 const Picker = { open() { U.toast('색 고르기는 다음 판에'); }, close() {} };   // util.js의 대화상자가 찾는 색 고르기 창 — 영상함 v1에는 없음
 const App = (() => {
   const { $, $$, el, esc } = U;
@@ -56,7 +56,7 @@ const App = (() => {
     }, { quiet: true });
     Undo.stack.length = 0; UI.page = p; UI.tab = t; saveUI();
   }
-  function afterSync() { ensureDefaults(); render(); if (Store.fresh) U.toast('새 영상함을 열었어요 — 톱니 › ‘링크 복사’로 주소를 간직하세요. 그 주소가 열쇠예요', 6000); }
+  function afterSync() { ensureDefaults(); render(); if (typeof Scrap !== 'undefined' && Scrap.startSweep) Scrap.startSweep(); if (Store.fresh) U.toast('새 영상함을 열었어요 — 톱니 › ‘링크 복사’로 주소를 간직하세요. 그 주소가 열쇠예요', 6000); }
 
   /* ---------- 틀 ---------- */
   function wireShell() {
@@ -98,9 +98,9 @@ const App = (() => {
     });
     $('#wbadd').addEventListener('click', async ev => {
       const r = ev.currentTarget.getBoundingClientRect(); const z = Canvas.curZone();
-      if (M.space() === 'scrap') {   // v2.6 스크랩존: 링크 · 글 · 그림
-        const pk = await U.menu([{ header: z ? `‘${z.name}’ 구역에` : '구역이 없어요' }, { id: 'link', label: '링크 넣기…', icon: 'link', dim: !z, hint: 'Ctrl+V' }, { id: 'text', label: '글 위젯(메모)', icon: 'type', dim: !z }, { id: 'image', label: '그림 올리기…', icon: 'image', dim: !z }], r.left, r.bottom + 6);
-        if (pk === 'link' && z) linkDialog(z.id); else if (pk === 'text' && z) Canvas.addText(z.id); else if (pk === 'image' && z) Canvas.pickImages(z.id);
+      if (M.space() === 'scrap') {   // v2.6 스크랩존: 링크 · 글 · 그림 · v2.7 파일
+        const pk = await U.menu([{ header: z ? `‘${z.name}’ 구역에` : '구역이 없어요' }, { id: 'link', label: '링크 넣기…', icon: 'clip', dim: !z, hint: 'Ctrl+V' }, { id: 'text', label: '글 위젯(메모)', icon: 'type', dim: !z }, { id: 'image', label: '그림 올리기…', icon: 'image', dim: !z }, { id: 'file', label: '파일 올리기…', icon: 'upload', dim: !z, hint: '100MB 미만' }], r.left, r.bottom + 6);
+        if (pk === 'link' && z) linkDialog(z.id); else if (pk === 'text' && z) Canvas.addText(z.id); else if (pk === 'image' && z) Canvas.pickImages(z.id); else if (pk === 'file' && z) Canvas.pickFiles(z.id);
         return;
       }
       const pick = await U.menu([{ header: z ? `‘${z.name}’ 구역에` : '구역이 없어요' }, { id: 'text', label: '글 위젯', icon: 'type', dim: !z }, { id: 'paste', label: '영상 링크 붙여넣기…', icon: 'clip', dim: !z }, 'sep', { id: 'box', label: '상자 열기', svg: 'drawer', hint: String(M.boxRows().length || '') }], r.left, r.bottom + 6);
@@ -250,12 +250,12 @@ const App = (() => {
     U.dialog({ title: '이 영상함 링크', text: '이 링크를 아는 사람은 누구나 같은 자료를 보고 고쳐요. 복사해 두세요.', body: `<div class="vb-code"><textarea readonly spellcheck="false" aria-label="링크">${esc(link)}</textarea></div>`, cancel: false, ok: '닫기', onMount: d => { const ta = $('textarea', d); setTimeout(() => { ta.focus(); ta.select(); }, 30); } });
   }
   function exportData() {
-    const data = {}; COLLS.forEach(c => { data[c] = S[c]; });
+    const data = {}; DATA_COLLS.forEach(c => { data[c] = S[c]; });
     const o = { app: '영상함', v: 1, at: new Date().toISOString(), box: Store.boxId || null, data };
     const blob = new Blob([JSON.stringify(o)], { type: 'application/json' }); const a = document.createElement('a');
     const d = new Date(), pad = n => String(n).padStart(2, '0'); a.download = `영상함 백업 ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}${pad(d.getMinutes())}.json`;
     a.href = URL.createObjectURL(blob); document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
-    const n = COLLS.reduce((k, c) => k + Object.keys(S[c]).length, 0); U.toast(`백업 파일로 내보냈어요 — 문서 ${n}개`, 3000);
+    const n = DATA_COLLS.reduce((k, c) => k + Object.keys(S[c]).length, 0); U.toast(`백업 파일로 내보냈어요 — 문서 ${n}개`, 3000);
   }
   function importDialog() {
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
@@ -268,10 +268,10 @@ const App = (() => {
   }
   // 백업 JSON → 공유 저장소(같은 id는 덮어쓰고, 없는 것은 더한다 · 지우지 않는다). 옛 썸네일(data · asset)은 버린다 — 웹판은 유튜브 그림을 바로 쓴다.
   function importData(j) {
-    const data = j && (j.data || j); if (!data || typeof data !== 'object' || !COLLS.some(c => data[c] && typeof data[c] === 'object')) { U.toast('영상함 백업 파일이 아니에요'); return null; }
+    const data = j && (j.data || j); if (!data || typeof data !== 'object' || !DATA_COLLS.some(c => data[c] && typeof data[c] === 'object')) { U.toast('영상함 백업 파일이 아니에요'); return null; }
     let n = 0, added = 0, over = 0;
     tx(null, put => {
-      COLLS.forEach(c => Object.entries(data[c] || {}).forEach(([id, doc]) => {
+      DATA_COLLS.forEach(c => Object.entries(data[c] || {}).forEach(([id, doc]) => {
         if (!doc || typeof doc !== 'object' || !/^[\w-]{1,64}$/.test(id)) return;
         const body = Object.assign({}, doc); delete body.id;
         if (body.thumb && body.thumb.k !== 'url') body.thumb = null;

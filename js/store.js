@@ -3,8 +3,9 @@
      문서 하나 = 공유 저장소(Firestore, fb.js)의 문서 하나. 바꿀 때는 새 객체를 만들어 통째로 쓴다(마지막 쓰기가 이긴다).
      이 브라우저에 사본을 두어 저장소가 느리거나 끊겨도 바로 보이고, 이어지면 못 보낸 것을 보낸다. 사본은 함(boxId)마다 따로.
    ============================================================ */
-const COLLS = ['cats', 'pages', 'tabs', 'zones', 'items', 'box'];
-const S = { cats: {}, pages: {}, tabs: {}, zones: {}, items: {}, box: {} };
+const DATA_COLLS = ['cats', 'pages', 'tabs', 'zones', 'items', 'box'];   // 백업 · 가져오기는 이것만
+const COLLS = DATA_COLLS.concat('gone');   // v2.7 gone = 지운 그림 · 파일의 저장소 정리 표(하루 뒤 정리 — scrap.js sweep)
+const S = { cats: {}, pages: {}, tabs: {}, zones: {}, items: {}, box: {}, gone: {} };
 const HAS_FB = typeof FB !== 'undefined' && !!FB && typeof FB.open === 'function';
 let renderQueued = false;
 function scheduleRender() { if (renderQueued) return; renderQueued = true; requestAnimationFrame(() => { renderQueued = false; if (typeof App !== 'undefined' && App.render) App.render(); }); }
@@ -54,7 +55,9 @@ const Store = {
     if (typeof YTAPI !== 'undefined') YTAPI.fillSoon(1200);
   },
   write(coll, id, body) {   // body null = 지우기. 화면 자료에 바로 적용하고, 공유 저장소에는 문서마다 한 번에 하나씩
+    const prev = S[coll][id] || null;
     if (body) S[coll][id] = body; else delete S[coll][id];
+    if (coll === 'items' && typeof Scrap !== 'undefined' && Scrap.onItemWrite) Scrap.onItemWrite(id, prev, body || null);   // v2.7 지운 그림 · 파일 → 정리 표(되돌리면 지움)
     this.saveLocalSoon();
     if (this.mode !== 'db') return;
     const path = coll + '/' + id; this.pending[path] = { body };
@@ -84,7 +87,11 @@ const Store = {
   thumbToAsset() { /* 웹판: 썸네일은 i.ytimg.com에서 바로 — 창고가 없다 */ },
   // v2.6 스크랩존 그림 — 공유 저장소의 ‘blobs’ 칸(문서 하나 = 그림 하나 · 1MB 안). 화면 자료(S)와 이 브라우저 사본에는 넣지 않고 볼 때 불러온다
   async putBlob(id, body) { if (this.mode !== 'db' || !this.db) throw new Error('local'); await this.db.doc('blobs/' + id).set(body); },
-  async getBlob(id) { if (this.ready) await this.ready; if (this.mode !== 'db' || !this.db || !this.db.doc('blobs/' + id).get) return null; return this.db.doc('blobs/' + id).get(); }
+  async getBlob(id) { if (this.ready) await this.ready; if (this.mode !== 'db' || !this.db || !this.db.doc('blobs/' + id).get) return null; return this.db.doc('blobs/' + id).get(); },
+  async delBlob(id) { if (this.mode !== 'db' || !this.db) return; await this.db.doc('blobs/' + id).delete(); },
+  // v2.7 파일 — 파일 저장소(Storage). 공유 저장소에 이어졌을 때만(이 기기만 모드면 code 'local')
+  async putFile(rel, file, meta, onProg, ctl) { if (this.mode !== 'db' || !this.db || !this.db.putFile) { const e = new Error('local'); e.code = 'local'; throw e; } return this.db.putFile(rel, file, meta, onProg, ctl); },
+  async delFile(rel) { if (this.mode !== 'db' || !this.db || !this.db.delFile) return; await this.db.delFile(rel); }
 };
 const needFill = (ex, e) => (e.title && (!ex.title || (ex.tguess && !e.tguess))) || (e.channel && !ex.channel) || (e.dur && !ex.dur);
 const mergeIn = (ex, e) => Object.assign({}, ex, { title: (ex.title && !(ex.tguess && e.title && !e.tguess)) ? ex.title : (e.title || ex.title || ''), tguess: (ex.title && !(ex.tguess && e.title && !e.tguess)) ? !!ex.tguess : !!(e.tguess && !ex.title), channel: ex.channel || e.channel || '', dur: ex.dur || e.dur || '', thumb: ex.thumb && ex.thumb.k === 'url' ? ex.thumb : null });
@@ -132,6 +139,7 @@ const M = {
   topZ: zone => Math.max(0, ...M.itemsOf(zone).map(i => i.z || 0)),
   findVid: vid => Object.values(S.items).find(i => i.kind && i.zone && i.vid === vid && !i.trashed && M.itemSpace(i) === M.space()) || null,   // v2.6 같은 분야 안에서만(영상함의 영상을 스크랩존에도 둘 수 있게)
   findUrl: url => Object.values(S.items).find(i => i.kind === 'link' && i.url === url && !i.trashed && M.itemSpace(i) === M.space()) || null,
+  findFile: (name, size) => Object.values(S.items).find(i => i.kind === 'file' && i.name === name && i.size === size && !i.trashed && M.itemSpace(i) === M.space()) || null,   // v2.7 같은 이름 · 같은 크기 = 같은 파일
   boxVid: vid => Object.values(S.box).find(b => b.vid === vid) || null,
   pageOfTab: tab => { const t = S.tabs[tab]; return t ? S.pages[t.page] : null; },
   countTab: tab => M.zonesOf(tab).reduce((n, z) => n + M.itemsOf(z.id).length, 0),
