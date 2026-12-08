@@ -1,4 +1,16 @@
-# 영상함 — 개발 README (v2.7 — 웹판 v1.4 + v2.1~v2.5(뒤로 · 끌어 차례 · Ctrl+V 캔버스 · 새 소분류 창 · 이어보기 · 전체 · 미리보기 칸) + v2.6 스크랩존 + v2.7 파일 올리기)
+# 영상함 — 개발 README (v2.8 — 웹판 v1.4 + v2.1~v2.5(뒤로 · 끌어 차례 · Ctrl+V 캔버스 · 새 소분류 창 · 이어보기 · 전체 · 미리보기 칸) + v2.6 스크랩존 + v2.7 파일 올리기 + v2.8 문서)
+
+## v2.8 (12/8 오후 — v2.6 검수 통과 · ‘이어서 진행해주세요’ = 물음 8-4 ② 문서(작가 ‘문서도 서식 기능 작동해야 함’ — 스킬트리 앱 편집기 · 서식 그대로))
+- 작가 앱 편집기 그대로: js/ed/ = 작업실 견본(slug 4a58bc85-…)의 editor.js · docstyle.js · bullets.js · blockdrag.js · table.js · hangul.js · fonts.js · picker.js · crop.js · stylepal.js · stylemgr.js를 **한 글자도 고치지 않고** 옮김(작가 앱 index.html 차례). 고칠 일이 생기면 작가 앱 쪽에서 고친 판을 다시 받아 바꾼다.
+- 늦게 불러오기: docs.js의 Docs.ready()가 처음 문서를 열거나 문서 위젯을 그릴 때 edshim → hangul → fonts → crop → blockdrag → table → bullets → editor → docstyle → stylepal → stylemgr를 차례로(?v=판 그대로). picker.js만 index.html에서 먼저(util.js 대화상자의 색 칸도 씀 — app.js의 임시 Picker는 뺌).
+- js/edshim.js(받침): Store.settings(작가 기본값 글꼴 역할 · 내지 lined … + 함의 conf/app.settings) · saveSettings(patch — 속 객체 합치기 · null 지움) · record · undoTop(영상함 Undo에 fn 줄 — store.js undo가 부름) · onChange(scheduleRender → Store._emit) · Assets(문서 속 그림 → 파일 저장소 docimg/<id>, id = 받는 주소, 20MB) · SBMOCK.blobUrl(fonts.js용).
+- js/docs.js: 문서 위젯(kind 'doc' — name · prev(첫머리 글 160자) · chars · styles(문서 스타일 { tpl, over }) · at) — 머리 = 문서 그림 · 이름 · ‘문서’ 표 · X, 몸 = 본문 첫 12블록을 읽기만 편집기로(서식 · 문서 스타일 그대로, 아래는 흐려짐) · 누르면 문서 창. 문서 창 = 작가 앱 stage.js 문서 창 짜임 그대로(#cstage 안 .scrim.on + aside.doc.popup > .dwrap > .dtools(#st-dpath · #st-dsave · 닫기) · .dhead(.dtitle .tile + h1#st-dtitle — wireEditable 결) · .dbody(내지) > .ehost) + Editor.mount({ load: 본문, save: 본문 저장, statusEl, onStyle: DocStyle.open, docs, onGoDoc }).
+- 본문 저장: 함의 bodies 칸(문서 하나 = { blocks, chars, at } — Store.getBody · putBody · delBody, 이 기기만 모드면 localStorage vbox.body:<id>). 편집기 save는 기다리지 않고 바로 돌아옴(실패만 알림) · 위젯 prev · chars는 Store.write(되돌리기 칸 X). 문서 스타일 바꾸기는 tx(quiet).
+- 닫기: ✕ · 어두운 바탕 · Esc(편집기 · 떠 있는 창이 먼저 — 작가 앱처럼 defaultPrevented · .backdrop · .menu · .pick이면 그쪽). 다른 곳에서 지우면 닫히고 이름을 바꾸면 제목도 따라감(Store.onChange). app.js 키(Ctrl+Z · Alt+←→ · Esc)와 box.js 붙여넣기는 .vb-doc · .edoc · .pick 안에서는 손대지 않음.
+- 정리 표(v2.7 gone)에 문서도: 지운 문서 위젯 → d:<id> → 하루 뒤 bodies에서 지움. 문서 속 그림(docimg)은 정리하지 않음(되돌리기 · 같은 주소).
+- 그 밖: ＋ 위젯(스크랩존) ‘문서’ · 전체 카드(.vb-dpage — 이름 + 첫머리) · 카드 메뉴 · 위젯 메뉴(문서 창으로 열기 · 이름 바꾸기) · 레이어(문서 그림) · Canvas.freeSpot 내보냄 · DATA_COLLS에 conf(백업에 편집기 설정) · 안내 ‘문서’ 줄 · vbox.css v2.8 묶음.
+- 시험: dev/test/v28.py(35가지).
+- 남은 것: 백업 파일에 문서 본문(bodies) 넣기 · 영상함 글 위젯 · 메모(v5)도 같은 편집기로 · 문서 링크(@)는 스크랩존 문서끼리만.
 
 ## v2.7 (12/8 오후 — 작가가 Blaze 요금제로 바꿈(예산 알림 1개) · ‘더할게있나요?’ = 물음 8-3 ② 파일 직접 올리기)
 - 파일 저장소: Firebase Storage 기본 통 gs://vbox-yeongsangham.firebasestorage.app · **US-WEST1**(무료 한도 — 미국 세 지역 중 한국에서 가장 가까움) · Standard. 규칙(콘솔에 게시): `match /boxes/{boxId}/{allPaths=**}` — get: boxId 20자 이상 · create/update: 그리고 request.resource.size < 100MB · delete: boxId 20자 이상 · 목록(list)은 막음.
@@ -128,8 +140,9 @@
 - 담기 단추(북마클릿) 코드에는 % · # 를 쓰지 않는다 — 즐겨찾기 주소는 %XX를 글자로 풀어 버려(s%3600 → s600) 문법이 깨진다(v1.2에서 작가가 붙여 준 코드로 확인). dev/test/bm.py가 검사하고, 진짜 javascript: 주소(앵커 클릭)로도 돌려 본다.
 - PC · 폰 앱 설치: PWA(beforeinstallprompt). 주소창의 설치 아이콘으로도 된다.
 
-## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py && python3 v27.py`)
+## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py && python3 v27.py && python3 v28.py`)
 - dev/test/harness.py — 저장소 폴더를 127.0.0.1:8765로 내고, js/fb.js를 mockfb.js(메모리 + localStorage '__mockfb')로, googleapis.com/youtube/v3를 가짜 응답(VIDEOS · PLAYLISTS)으로, i.ytimg.com을 작은 PNG로 바꾼다. 진짜 Firestore · 유튜브는 이 환경에서 닿지 않으므로 발행 뒤 작가 크롬에서 확인한다.
+- dev/test/v28.py — v2.8: 문서(＋ 위젯 › 문서 · 늦게 불러오기 · 문서 창 짜임 · 제목 · 마크다운 단축 · 굵게 · 기울임 · 꾸밈 막대 · 색 · / 메뉴 · 인용 · 저절로 저장 · 편집기 안 Ctrl+Z · 붙여넣기 · 손잡이 메뉴 문서 스타일 → 템플릿 · 바탕으로 닫기 · 위젯 첫머리 서식 · 다시 열기 · 제목 Esc · Esc 닫기 · 전체 카드 · 레이어 · 설정 conf · 정리 표(본문) · 새 문서 되돌리기 · picker · 새로고침 · 영상함 그대로).
 - dev/test/v27.py — v2.7: 파일(＋ 위젯 › 파일 올리기 — 그림은 그림 위젯 · 끌어 놓기 · 붙여넣기 · 올리는 중 막대 · % · 차례 기다림 · 받는 주소 · 크기 · 종류 표 · 저장소에 이름 · 이름표 · 열기 · 같은 파일 · 겹치지 않게 · 실패 · 올리는 중 되돌리기 · 100MB · heic · 메모/카드 · 그림 파일 카드 · 메뉴 · 전체 · 레이어 · 미리보기 · 정리 표(파일 · 그림 — 하루 뒤) · 끊김 · 폴더 · 이 기기만 · 백업 칸 · 새로고침).
 - dev/test/v26.py — v2.6: 스크랩존(분야 바꾸기 · 기억 · 기본 소분류 · 새 소분류 창 · 붙여넣기 여러 가지 · 겹치지 않게 · 한 줄/메모/카드 · 이름표 · 열기 · 종류 표 · 그림 저장/크게 보기/새로고침 · 꾸러미 카드 · 끌어 놓기 · 전체 · 레이어 · 미리보기 칸 · 되돌리기 · 영상함은 그대로 · 톱니 메뉴).
 - dev/test/v25.py — v2.5: 미리보기 칸(단추로 열고 닫기 · 캔버스 비켜 줌 · 기억 · 그림 — 띠 · 상자 · 썸네일 · 수 · 테 · 누르기 · 이어보기 굴림 · 따라감 · 우클릭 메뉴 · 전체에서 닫힘 · 끌어서 차례 · 되돌리기 · 위젯을 옮기면 그림도 · ＋ 탭 · 새로고침 · 다른 소분류 · 폰).

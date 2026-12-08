@@ -55,6 +55,7 @@ const Layers = (() => {
     if (w.kind === 'link') return `<span class="kd vb-kfav">${Scrap.iconHtml(w)}</span>`;   // v2.6 스크랩존
     if (w.kind === 'image') { const d = Scrap.cached(w.blob); return d ? `<span class="kd vb-kth"><img src="${d}" alt=""></span>` : `<span class="kd">${ic('image')}</span>`; }
     if (w.kind === 'file') return `<span class="kd vb-kfav">${Scrap.fileBadge(w)}</span>`;   // v2.7 파일 — 종류 표
+    if (w.kind === 'doc') return `<span class="kd">${Icons.svg('doc', 'ic')}</span>`;   // v2.8 문서
     return `<span class="kd">${ic('type')}</span>`;
   };
   function render() {

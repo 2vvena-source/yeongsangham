@@ -27,6 +27,7 @@ const Box = (() => {
     document.addEventListener('paste', ev => {
       const t = ev.target; if (t === ta) return;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (t && t.closest && t.closest('.vb-doc, .edoc')) return;   // v2.8 문서 창 · 편집기의 붙여넣기는 편집기 것
       if (document.querySelector('.backdrop')) return;
       const dt = ev.clipboardData || window.clipboardData;
       if (M.space() === 'scrap' && typeof Canvas !== 'undefined' && Canvas.pasteClip && Canvas.pasteClip(dt)) { ev.preventDefault(); return; }   // v2.6 스크랩존: 주소 · 그림 · 글 · 유튜브 → 판에 바로

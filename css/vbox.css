@@ -403,3 +403,20 @@ body.vb-dragging,body.vb-dragging *{cursor:grabbing!important;user-select:none;-
 .wbw.k-file .vb-lth > img{object-fit:contain}
 .vb-card.k-file .vb-th{aspect-ratio:16/9;display:block;position:relative;background:var(--paper-3)}
 .vb-card.k-file .vb-th img{width:100%;height:100%;object-fit:cover}
+
+/* ---------- v2.8 문서 — 문서 위젯(머리 + 본문 첫머리 — 읽기만, 누르면 문서 창) · 문서 창은 작가 앱 .doc.popup 그대로(판 위 가운데) ---------- */
+.wbw.k-doc .wbw-ic{display:inline-flex;align-items:center}
+.wbw.k-doc .wbw-ic svg{width:16px;height:16px}
+.vb-dchip{flex:none;margin-left:6px;padding:0 8px;border-radius:999px;background:var(--paper-3);color:var(--ink-3);font:500 11px/20px var(--font-body)}
+.wbw.k-doc .wbw-b{padding:0;position:relative;overflow:hidden;cursor:pointer}
+.wbw.k-doc .vb-dpv{height:100%;overflow:hidden;padding:10px 16px 12px}
+.wbw.k-doc .vb-dpv .edoc{pointer-events:none}
+.wbw.k-doc .wbw-b::after{content:"";position:absolute;left:0;right:0;bottom:0;height:36px;background:linear-gradient(to bottom,transparent,var(--paper));pointer-events:none}
+.wbw.k-doc:hover .wbw-b{background:color-mix(in srgb,var(--accent) 3%,transparent)}
+.vb-dnone{margin:0;color:var(--ink-3);font-size:13px;line-height:1.6}
+#cstage > .doc.vb-doc{z-index:40}
+#cstage > .scrim.vb-dscrim{z-index:39}
+.vb-card.k-doc .vb-th{aspect-ratio:16/9;display:block;position:relative;background:var(--paper-2);cursor:pointer;overflow:hidden}
+.vb-dpage{position:absolute;inset:10px 14px;display:flex;flex-direction:column;gap:6px;text-align:left;color:var(--ink-2);overflow:hidden}
+.vb-dpage b{font:600 14px/1.35 var(--font-title);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vb-dpage span{font-size:12.5px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}

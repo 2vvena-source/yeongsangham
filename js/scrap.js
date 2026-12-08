@@ -270,7 +270,7 @@ const Scrap = (() => {
     scheduleRender(); next();
   }
   // 위젯을 쓸 때마다(Store.write) — 지운 그림 · 파일은 정리 표에, 되돌리면 표에서 지움. 올리는 중에 지우면 멈춤
-  const refOf = w => (!w || w.trashed) ? null : (w.kind === 'file' && w.path && w.url) ? 'f:' + w.path : (w.kind === 'image' && w.blob) ? 'b:' + w.blob : null;
+  const refOf = w => (!w || w.trashed) ? null : (w.kind === 'file' && w.path && w.url) ? 'f:' + w.path : (w.kind === 'image' && w.blob) ? 'b:' + w.blob : (w.kind === 'doc' && w.id) ? 'd:' + w.id : null;   // v2.8 문서 = 본문(bodies)
   function onItemWrite(id, prev, body) {
     if (prev && prev.kind === 'file' && !body && ups.has(id)) { const c = ups.get(id).ctl; if (c && c.cancel) c.cancel(); }
     const a = refOf(prev), b = refOf(body);
@@ -286,7 +286,7 @@ const Scrap = (() => {
       for (const [gid, g] of Object.entries(S.gone || {})) {
         if (!g || !g.ref || live.has(g.ref)) { Store.write('gone', gid, null); continue; }   // 되돌아왔거나 다른 위젯이 씀
         if (now - (g.at || 0) < DAY) continue;
-        try { if (g.ref.startsWith('f:')) await Store.delFile(g.ref.slice(2)); else if (g.ref.startsWith('b:')) await Store.delBlob(g.ref.slice(2)); Store.write('gone', gid, null); } catch (e) { /* 다음에 다시 */ }
+        try { if (g.ref.startsWith('f:')) await Store.delFile(g.ref.slice(2)); else if (g.ref.startsWith('b:')) await Store.delBlob(g.ref.slice(2)); else if (g.ref.startsWith('d:')) await Store.delBody(g.ref.slice(2)); Store.write('gone', gid, null); } catch (e) { /* 다음에 다시 */ }
       }
     } finally { sweeping = false; }
   }
