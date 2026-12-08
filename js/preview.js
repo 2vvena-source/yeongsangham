@@ -14,18 +14,25 @@ const Preview = (() => {
   const isOpen = () => UI.pv === true;
   const hOf = w => w.h || (w.kind === 'text' ? 180 : w.kind === 'link' || w.kind === 'file' ? 44 : 268);
 
-  // 탭 하나의 작은 그림: 구역 띠를 판에서처럼 위아래로 쌓고(띠 높이 = 위젯 아래 끝 + 36, 적어도 248 — canvas.js fitBand와 같음), 띠 사이에 옅은 줄
+  // 탭 하나의 작은 그림: 구역 띠를 판에서처럼 위아래로 쌓고(띠 높이 = 위젯 · 상자 아래 끝 + 36, 적어도 248 — canvas.js fitBand와 같음), 띠 사이에 옅은 줄.
+  //   v3 그룹 = 그 색으로 옅게 칠한 상자(접었으면 이름표만) · 안의 위젯은 상자 자리만큼 옮겨 그림(접은 · 닫은 그룹 안의 것은 뺌 — 작가 wb.js thumb) ·
+  //   꺼 둔 구역은 이어보기에서 판처럼 이름표 높이로 접힘(탭 보기는 그대로)
   function thumb(t) {
-    const bands = M.zonesOf(t.id).filter(z => !z.off).map(z => {
-      const ws = M.itemsOf(z.id).filter(w => !w.hidden).sort((a, b) => (a.z || 0) - (b.z || 0));
-      return { ws, h: Math.max(BAND_MIN, ws.reduce((m, w) => Math.max(m, (w.y || 0) + hOf(w)), 0) + 36) };
+    const flow = Canvas.view() === 'stream', GF = Groups.F;
+    const bands = M.zonesOf(t.id).map(z => {
+      if (flow && z.off) return { ws: [], gs: [], h: 40 };
+      const gs = M.groupsOf(z.id).filter(g => !g.hidden);
+      const ws = M.itemsOf(z.id).filter(w => !w.hidden).map(w => { const g = M.liveGroup(w); if (!g) return w; return g.hidden || g.folded ? null : Object.assign({}, w, { x: (g.x || 0) + GF.bd + (w.x || 0), y: (g.y || 0) + GF.bd + GF.head + (w.y || 0), _in: true }); }).filter(Boolean).sort((a, b) => (a.z || 0) - (b.z || 0));
+      const bottom = Math.max(ws.reduce((m, w) => Math.max(m, (w.y || 0) + hOf(w)), 0), gs.reduce((m, g) => { const b = Groups.box(g); return Math.max(m, b.y + b.h); }, 0));
+      return { ws, gs, h: Math.max(BAND_MIN, bottom + 36) };
     });
-    const extW = Math.max(900, ...bands.flatMap(b => b.ws.map(w => (w.x || 0) + (w.w || 300))));
+    const extW = Math.max(900, ...bands.flatMap(b => b.ws.map(w => (w.x || 0) + (w.w || 300)).concat(b.gs.map(g => { const x = Groups.box(g); return x.x + x.w; }))));
     const extH = Math.max(520, bands.reduce((s, b) => s + b.h, 0));
     const k = Math.min(W / extW, H / extH); const f = v => (v * k).toFixed(1); const g = v => Math.max(2, v * k).toFixed(1);
     let s = '', y0 = 0;
     bands.forEach((b, i) => {
       if (i) s += `<line class="zb" x1="0" y1="${f(y0)}" x2="${W}" y2="${f(y0)}"/>`;
+      b.gs.forEach(gr => { const x = Groups.box(gr); s += `<rect class="f" x="${f(x.x)}" y="${f(y0 + x.y)}" width="${g(x.w)}" height="${g(x.h)}" rx="1.5"/>`; });   // v3 그룹 상자 — 작가 앱 그림 칸의 상자(rect.f 점선) 그대로
       b.ws.forEach(w => {
         const x = w.x || 0, y = y0 + (w.y || 0), ww = w.w || 300, hh = hOf(w);
         s += `<rect class="w" x="${f(x)}" y="${f(y)}" width="${g(ww)}" height="${g(hh)}" rx="1.5"/><line class="wh" x1="${f(x)}" y1="${f(y + HEAD)}" x2="${f(x + ww)}" y2="${f(y + HEAD)}"/>`;

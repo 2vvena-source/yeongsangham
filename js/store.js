@@ -3,14 +3,14 @@
      문서 하나 = 공유 저장소(Firestore, fb.js)의 문서 하나. 바꿀 때는 새 객체를 만들어 통째로 쓴다(마지막 쓰기가 이긴다).
      이 브라우저에 사본을 두어 저장소가 느리거나 끊겨도 바로 보이고, 이어지면 못 보낸 것을 보낸다. 사본은 함(boxId)마다 따로.
    ============================================================ */
-const DATA_COLLS = ['cats', 'pages', 'tabs', 'zones', 'items', 'box', 'conf'];   // 백업 · 가져오기는 이것만(v2.8 conf = 편집기 설정 — 문서 스타일 템플릿 · 자동 대치 · 모음)
+const DATA_COLLS = ['cats', 'pages', 'tabs', 'zones', 'items', 'box', 'conf', 'groups'];   // 백업 · 가져오기는 이것만(v2.8 conf = 편집기 설정 — 문서 스타일 템플릿 · 자동 대치 · 모음 · v3 groups = 그룹 상자)
 const COLLS = DATA_COLLS.concat('gone');   // v2.7 gone = 지운 그림 · 파일의 저장소 정리 표(하루 뒤 정리 — scrap.js sweep)
-const S = { cats: {}, pages: {}, tabs: {}, zones: {}, items: {}, box: {}, conf: {}, gone: {} };
+const S = { cats: {}, pages: {}, tabs: {}, zones: {}, items: {}, box: {}, conf: {}, groups: {}, gone: {} };
 const HAS_FB = typeof FB !== 'undefined' && !!FB && typeof FB.open === 'function';
 let renderQueued = false;
 function scheduleRender() { if (renderQueued) return; renderQueued = true; requestAnimationFrame(() => { renderQueued = false; if (typeof App !== 'undefined' && App.render) App.render(); if (Store._emit) Store._emit(); }); }   // v2.8 _emit = 편집기 쪽 Store.onChange(edshim.js)
 
-const UI = Object.assign({ page: null, tab: null, zone: {}, box: false, layers: false, lw: null, toc: true, tabrow: true, pv: false, space: 'video', mem: {}, dfocus: true, theme: 'auto', guide: false, sel: null }, (() => { try { return JSON.parse(localStorage.getItem('vbox.ui') || '{}'); } catch (e) { return {}; } })());
+const UI = Object.assign({ page: null, tab: null, zone: {}, box: false, layers: false, lw: null, toc: true, tabrow: true, pv: false, space: 'video', mem: {}, dfocus: true, theme: 'auto', guide: false, sel: null, lfold: {} }, (() => { try { return JSON.parse(localStorage.getItem('vbox.ui') || '{}'); } catch (e) { return {}; } })());
 function saveUI() { try { localStorage.setItem('vbox.ui', JSON.stringify(UI)); } catch (e) { /* 없어도 됨 */ } }
 
 const Store = {
@@ -104,11 +104,12 @@ const uid = (p = '') => p + Date.now().toString(36).slice(-5) + Math.random().to
 
 /* ---------- 되돌리기(Ctrl+Z · 알림의 ‘되돌리기’) ---------- */
 const Undo = { stack: [], max: 60 };
-function tx(label, fn, { quiet = false } = {}) {   // fn(put, del): put(coll, id, body) — 바뀐 문서의 이전 모습을 모아 둔다
+function tx(label, fn, { quiet = false, raw = false } = {}) {   // fn(put, del): put(coll, id, body) — 바뀐 문서의 이전 모습을 모아 둔다
   const changes = [];
   const put = (coll, id, body) => { if (!changes.some(c => c.coll === coll && c.id === id)) changes.push({ coll, id, prev: S[coll][id] ? JSON.parse(JSON.stringify(S[coll][id])) : null }); Store.write(coll, id, body ? Object.assign({ id }, body) : null); };
   const del = (coll, id) => put(coll, id, null);
   fn(put, del);
+  if (!raw && changes.length && typeof Canvas !== 'undefined' && Canvas.wake) Canvas.wake(put, changes);   // v3 꺼 둔 구역에 새로 놓으면(이어보기 · 전체) 그 구역을 함께 켬 — 같은 되돌리기 한 번(가져오기는 raw)
   if (changes.length) { Undo.stack.push({ label, changes }); if (Undo.stack.length > Undo.max) Undo.stack.shift(); }
   scheduleRender();
   if (!quiet && changes.length && label) U.toast(label, 3200, { label: '되돌리기', fn: undo });
@@ -141,7 +142,15 @@ const M = {
   liveOf: zone => M.itemsOf(zone).filter(i => !i.hidden),
   boxRows: () => Object.values(S.box).sort((a, b) => (b.at || 0) - (a.at || 0)),
   nextOrder: list => (list.length ? Math.max(...list.map(x => x.order || 0)) : 0) + 1024,
-  topZ: zone => Math.max(0, ...M.itemsOf(zone).map(i => i.z || 0)),
+  // v3 그룹(작가 앱 작업대의 프레임 = ‘그룹’) — groups/{id} { zone, x, y, w, h, name, hue, folded?, hidden?, z, createdAt }. 위젯의 group = 그룹 id(있으면 x · y는 그룹 안쪽 기준).
+  //   그룹이 없어졌거나 다른 구역이면 그 위젯은 구역 판의 것으로 봄(liveGroup). 겹친 차례(z)는 구역 판의 것끼리(위젯 · 그룹) · 그룹 안의 위젯끼리 따로 견줌
+  groupsOf: zone => Object.values(S.groups).filter(g => g.zone === zone).sort((a, b) => (a.z || 0) - (b.z || 0) || (a.createdAt || 0) - (b.createdAt || 0)),
+  liveGroup: it => { const g = it && it.group ? S.groups[it.group] : null; return g && g.zone === it.zone ? g : null; },
+  membersOf: gid => { const g = S.groups[gid]; return g ? M.itemsOf(g.zone).filter(i => i.group === gid) : []; },
+  looseOf: zone => M.itemsOf(zone).filter(i => !M.liveGroup(i)),   // 구역 판에 바로 놓인 위젯(그룹 밖)
+  topZ: zone => Math.max(0, ...M.looseOf(zone).map(i => i.z || 0), ...M.groupsOf(zone).map(g => g.z || 0)),
+  topZin: gid => Math.max(0, ...M.membersOf(gid).map(i => i.z || 0)),
+  zoneEmpty: zone => !M.itemsOf(zone).length && !M.groupsOf(zone).length,   // 구역 · 탭 지우기는 비어 있을 때만 — v3 그룹 상자도 셈
   findVid: vid => Object.values(S.items).find(i => i.kind && i.zone && i.vid === vid && !i.trashed && M.itemSpace(i) === M.space()) || null,   // v2.6 같은 분야 안에서만(영상함의 영상을 스크랩존에도 둘 수 있게)
   findUrl: url => Object.values(S.items).find(i => i.kind === 'link' && i.url === url && !i.trashed && M.itemSpace(i) === M.space()) || null,
   findFile: (name, size) => Object.values(S.items).find(i => i.kind === 'file' && i.name === name && i.size === size && !i.trashed && M.itemSpace(i) === M.space()) || null,   // v2.7 같은 이름 · 같은 크기 = 같은 파일

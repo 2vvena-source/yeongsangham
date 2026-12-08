@@ -7,13 +7,17 @@
      v2.5 미리보기 칸(왼쪽 기둥 — 탭마다 작은 그림)은 preview.js. 여기서는 탭 메뉴를 내주고(tabMenu), 지금 탭이 바뀌면 그 테를 옮김(adoptTab → Preview.mark).
      v2.6 스크랩존(위 띠 둘째 탭 — 같은 판, 따로 쓰는 차례): 링크 · 그림 위젯과 붙여넣기 · 끌어 놓기 읽기는 scrap.js. 여기서는 그리기 · 메뉴 · 놓기(placeScrap)를 잇는다.
      v2.7 파일 위젯(원본 그대로 파일 저장소에 — 링크와 같은 모양): putFiles · pickFiles.
+     v3 그룹(작가 앱 작업대의 ‘그룹’ — 상자는 groups.js): 구역 띠에 상자(.frame)를 그리고 안의 위젯은 상자 안쪽(.fcanvas)에 · 위젯 이름 줄을 끌어 상자 안에 놓으면 들어가고 밖에 놓으면 나옴
+       (손이 올라간 상자에 진한 테 + ‘이름’에 넣기 · 놓일 자리가 상자 밖이면 상자가 미리 커져 보임 — 작가 v7.1) · 상자 위에 붙여넣거나 끌어 놓으면 그 상자 안으로(상자 안의 것 아래).
+     v3 구역 끄기 · 켜기(작가 앱 작업실 견본 v7.3 그대로): 구역의 off — 이어보기에서 이름표만 남기고 접힘(이름표 끝 눈 · 레이어 창 구역 줄 눈 · 구역 메뉴) · 전체에서 빠짐 · 탭 보기는 그대로.
+       꺼 둔 구역에 새로 놓으면(이어보기 · 전체) 그 구역을 함께 켬(wake — 되돌리기 한 번).
    ============================================================ */
 const Canvas = (() => {
   const { $, $$, el, esc } = U;
   const ic = (k, c = 'ic') => Icons.ui(k, c);
   const PLAY = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg>';
-  const MIN = { w: 184, h: 96 }, GRID = 8, BAND_MIN = 248;
-  const V = { sel: null, drag: null, editing: null, lastZone: {}, lastPage: null, streamTab: null, hold: false, holdT: 0, spyRaf: 0, spy: false, jumpSmooth: false };
+  const MIN = { w: 184, h: 96 }, GRID = 8, BAND_MIN = 248, STRIP = 40;   // v3 STRIP = 꺼 둔 구역(이어보기)의 접힌 띠 높이 — 이름표만(작가 wb.js STRIP.desk)
+  const V = { sel: null, drag: null, editing: null, lastZone: {}, lastPage: null, streamTab: null, hold: false, holdT: 0, spyRaf: 0, spy: false, jumpSmooth: false, zoneIn: null, zoneBusy: false };
   const VIEWS = ['tab', 'stream', 'all'];
   const view = () => (VIEWS.includes(UI.view) ? UI.view : 'tab');
   const canvasEl = () => $('#st-canvas');
@@ -22,11 +26,13 @@ const Canvas = (() => {
   const snap = v => Math.max(0, Math.round(v / GRID) * GRID);
   const innerEl = () => $('#st-inner');
   const wNow = id => { const w = S.items[id]; return w && !w.trashed ? w : null; };
+  const gNow = id => S.groups[id] || null;   // v3 그룹
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- 지금 보는 곳 ---------- */
   function curPage() { let p = S.pages[UI.page]; if (!p || M.pageSpace(p) !== M.space()) { p = M.pages()[0] || null; UI.page = p ? p.id : null; } return p; }
   function curTab(page) { if (!page) return null; const tabs = M.tabsOf(page.id); let t = S.tabs[UI.tab]; if (!t || t.page !== page.id) { t = tabs[0] || null; UI.tab = t ? t.id : null; } return t; }
-  function curZone() { const p = curPage(), t = curTab(p); if (!t) return null; const zs = M.zonesOf(t.id).filter(z => !z.off); let z = S.zones[UI.zone[t.id]]; if (!z || z.tab !== t.id || z.off) z = zs[0] || null; return z; }
+  function curZone() { const p = curPage(), t = curTab(p); if (!t) return null; const zs = M.zonesOf(t.id); let z = S.zones[UI.zone[t.id]]; if (!z || z.tab !== t.id) z = zs[0] || null; return z; }   // v3 꺼 둔 구역도 지금 구역일 수 있음(탭 보기는 그대로 보이고 · 이어보기 · 전체에서 거기에 놓으면 함께 켬)
   function setZone(zoneId) { const z = S.zones[zoneId]; if (!z) return; if (view() === 'stream' && z.tab !== UI.tab) adoptTab(z.tab); UI.zone[z.tab] = z.id; saveUI(); paintLabs(); if (typeof Layers !== 'undefined') Layers.render(); }
 
   /* ---------- 그리기 ---------- */
@@ -41,7 +47,7 @@ const Canvas = (() => {
     if (!cb) { cb = el('<div class="carband carpage wbdesk"></div>'); inner.appendChild(cb); }
     cb.classList.toggle('vb-stream', mode === 'stream'); cb.classList.toggle('vb-allv', mode === 'all');
     const tab = curTab(page);
-    const tabs = M.tabsOf(page.id), zones = tab ? M.zonesOf(tab.id).filter(z => !z.off) : [];
+    const tabs = M.tabsOf(page.id), zones = tab ? M.zonesOf(tab.id) : [];   // v3 탭 보기는 꺼 둔 구역도 그대로
     const nW = tab ? M.countTab(tab.id) : 0;
     // 머리
     let head = $(':scope > .carhead', cb);
@@ -56,7 +62,7 @@ const Canvas = (() => {
     }
     $('.cnm', head).textContent = page.name;
     { const list = M.pagesInToc(), i = list.findIndex(p => p.id === page.id); const nb = $$('.carnav', head); nb[0].disabled = i <= 0; nb[1].disabled = i < 0 || i >= list.length - 1; nb[0].title = i > 0 ? `앞 소분류 — ${list[i - 1].name}` : '앞 소분류 없음'; nb[1].title = i >= 0 && i < list.length - 1 ? `다음 소분류 — ${list[i + 1].name}` : '다음 소분류 없음'; }
-    if (mode === 'stream') { const zs = tabs.reduce((n, t) => n + M.zonesOf(t.id).filter(z => !z.off).length, 0), ws = tabs.reduce((n, t) => n + M.countTab(t.id), 0); $('.cstat', head).textContent = `이어보기 · 탭 ${tabs.length} · 구역 ${zs} · 위젯 ${ws}`; }
+    if (mode === 'stream') { const zs = tabs.reduce((n, t) => n + M.zonesOf(t.id).length, 0), ws = tabs.reduce((n, t) => n + M.countTab(t.id), 0); $('.cstat', head).textContent = `이어보기 · 탭 ${tabs.length} · 구역 ${zs} · 위젯 ${ws}`; }
     else if (mode === 'all') $('.cstat', head).textContent = `전체 · 탭 ${tabs.length} · ${M.space() === 'scrap' ? '카드' : '영상'} ${allVideos(page).length}`;
     else $('.cstat', head).textContent = `작업대 · 탭 ${tabs.length} · 구역 ${zones.length} · 위젯 ${nW}`;
     cb.style.setProperty('--vb-headh', head.offsetHeight + 'px');   // 탭 줄은 머리 바로 아래에 붙는다(굴려도)
@@ -90,6 +96,7 @@ const Canvas = (() => {
     if (!tab) { if (!hint) { hint = el(`<div class="vb-notab"><p>이 소분류에는 아직 탭이 없어요.</p><button type="button" class="ibtn primary">${ic('plus')}<span>첫 탭 만들기</span></button></div>`); $('button', hint).addEventListener('click', () => addTab()); cb.appendChild(hint); } }
     else if (hint) hint.remove();
     paintLabs();
+    if (V.zoneIn) { const zid = V.zoneIn; V.zoneIn = null; const sb = mode === 'stream' ? $(`#st-inner .secband[data-sec="${CSS.escape(zid)}"]`) : null; if (sb && !sb.classList.contains('wbz-off')) openAnim(sb); }   // v3 막 켠 구역 — 띠가 늘어나며 안의 것이 나타남
     // 소분류가 바뀌면 맨 위부터 · 이어보기에서 지금 탭이 바뀌었는데(뒤로 · 보기 바꾸기 · 탭 더하기) 굴림이 따라가지 않았으면 그 탭 자리로
     const cv = canvasEl();
     if (V.lastPage !== page.id) { V.lastPage = page.id; if (cv) cv.scrollTop = 0; V.streamTab = mode === 'stream' ? UI.tab : null; }
@@ -116,7 +123,7 @@ const Canvas = (() => {
       if (!sec) sec = secEl(t.id);
       if (after.nextElementSibling !== sec) after.after(sec);
       after = sec;
-      const zs = M.zonesOf(t.id).filter(z => !z.off);
+      const zs = M.zonesOf(t.id);   // v3 꺼 둔 구역은 이름표만 남기고 접힘(paintBand)
       paintSec(sec, t, zs, i);
       slots.push({ after: $(':scope > .vb-tsh', sec), zones: zs });
     });
@@ -207,9 +214,11 @@ const Canvas = (() => {
     const out = [];
     M.tabsOf(page.id).forEach(t => M.zonesOf(t.id).filter(z => !z.off).forEach(z => {
       const kinds = M.space() === 'scrap' ? ['video', 'link', 'image', 'file', 'doc'] : ['video'];
-      const ws = M.itemsOf(z.id).filter(w => kinds.includes(w.kind) && !w.hidden && !w.trashed).sort((a, b) => (a.y || 0) - (b.y || 0));
-      const rows = []; ws.forEach(w => { const r = rows[rows.length - 1]; if (r && Math.abs((w.y || 0) - r.y) < 80) r.list.push(w); else rows.push({ y: w.y || 0, list: [w] }); });
-      rows.forEach(r => r.list.sort((a, b) => (a.x || 0) - (b.x || 0)).forEach(w => out.push({ w, t, z })));
+      // v3 그룹 안의 것은 판 위 자리(상자 자리 + 안쪽 자리)로 차례를 셈 · 닫아 둔 그룹 안의 것은 빠짐(접은 그룹은 그대로)
+      const at = w => { const g = M.liveGroup(w); return g ? { x: (g.x || 0) + Groups.F.bd + (w.x || 0), y: (g.y || 0) + Groups.F.bd + Groups.F.head + (w.y || 0) } : { x: w.x || 0, y: w.y || 0 }; };
+      const ws = M.itemsOf(z.id).filter(w => kinds.includes(w.kind) && !w.hidden && !w.trashed && !(M.liveGroup(w) && M.liveGroup(w).hidden)).map(w => ({ w, p: at(w) })).sort((a, b) => a.p.y - b.p.y);
+      const rows = []; ws.forEach(o => { const r = rows[rows.length - 1]; if (r && Math.abs(o.p.y - r.y) < 80) r.list.push(o); else rows.push({ y: o.p.y, list: [o] }); });
+      rows.forEach(r => r.list.sort((a, b) => a.p.x - b.p.x).forEach(o => out.push({ w: o.w, t, z })));
     }));
     return out;
   }
@@ -254,11 +263,12 @@ const Canvas = (() => {
     V.streamTab = t.id; V.sel = null;
     if (typeof App !== 'undefined') App.render(); else render();
     requestAnimationFrame(() => {
-      const e = elOf(id); select(id, false); if (!e) return;
+      const e = elOf(id); if (!e) { pick(id); return; } select(id, false);   // v3 접어 둔 그룹 안의 것이면 그 이름표로(pick)
       if (view() === 'stream') { V.hold = true; clearTimeout(V.holdT); V.holdT = setTimeout(() => { V.hold = false; }, 400); }
+      { const fb = e.closest('.frame > .fbody'); if (fb) { const br = fb.getBoundingClientRect(), r0 = e.getBoundingClientRect(); if (r0.top < br.top + 4 || r0.bottom > br.bottom - 4) fb.scrollTop = Math.max(0, fb.scrollTop + (r0.top - br.top) - 12); if (r0.left < br.left + 4 || r0.right > br.right - 4) fb.scrollLeft = Math.max(0, fb.scrollLeft + (r0.left - br.left) - 12); } }   // v3 그룹 안에서 굴려져 가려졌으면 상자 안쪽부터
       // 어디인지 보이게: 위젯이 띠 위쪽이면 구역 이름표부터(이어보기에서 그 탭의 첫 구역이면 탭 머리 줄부터), 아래쪽이면 위젯부터
       const band = e.closest('.secband'), sec = e.closest('.vb-tsec'); let at = e;
-      if (band && e.offsetTop + e.offsetHeight < (canvasEl().clientHeight - 120)) { at = band; if (sec && sec.querySelector('.secband') === band) at = sec; }
+      if (band && e.getBoundingClientRect().bottom - band.getBoundingClientRect().top < (canvasEl().clientHeight - 120)) { at = band; if (sec && sec.querySelector('.secband') === band) at = sec; }
       revealEl(at, false, 'top'); flash(e);
     });
   }
@@ -280,8 +290,8 @@ const Canvas = (() => {
   function bandEl(z) {
     const band = el(`<div class="secband" data-sec="${esc(z.id)}"><div class="lab" data-sec="${esc(z.id)}" title="구역 — 두 번 누르면 이름 바꾸기 · 우클릭 메뉴">${ic('folder')}<b></b><span></span></div></div>`);
     const lab = $('.lab', band);
-    lab.addEventListener('click', () => setZone(z.id));
-    lab.addEventListener('dblclick', () => renameZone(z.id));
+    lab.addEventListener('click', ev => { if (ev.target.closest('.zey')) { ev.stopPropagation(); toggleZone(z.id); return; } setZone(z.id); });   // v3 이어보기 이름표 끝의 눈 = 구역 끄기 · 켜기
+    lab.addEventListener('dblclick', ev => { if (ev.target.closest('.zey')) return; renameZone(z.id); });
     lab.addEventListener('contextmenu', ev => { ev.preventDefault(); ev.stopPropagation(); zoneMenu(z.id, ev.clientX, ev.clientY); });
     U.longPress(lab, ev => zoneMenu(z.id, ev.clientX, ev.clientY));
     band.addEventListener('pointerdown', ev => { if (ev.target === band || ev.target.classList.contains('vb-zhint')) { select(null); setZone(z.id); } });
@@ -292,22 +302,86 @@ const Canvas = (() => {
     const items = M.itemsOf(z.id), live = items.filter(i => !i.hidden);
     $('.lab b', band).textContent = z.name; $('.lab span', band).textContent = String(live.length);
     band.classList.toggle('solo', nZones === 1 && false);   // 구역이 하나여도 이름표를 보인다(구역이라는 것을 알게)
-    const keep = new Map(); $$(':scope > .wbw', band).forEach(e => keep.set(e.dataset.wb, e));
-    live.sort((a, b) => (a.z || 0) - (b.z || 0)).forEach(w => {
-      let e = keep.get(w.id); keep.delete(w.id);
-      if (!e) { e = widgetEl(w); band.appendChild(e); }
-      else if (!(V.drag && V.drag.id === w.id)) place(e, w);
+    // v3 구역 눈(이어보기 — 이름표 끝 · 늘 보임 · 꺼 두면 감은 눈) · 꺼 둔 구역은 이름표만 남기고 접힘(안의 것은 그리지 않음)
+    const flow = view() === 'stream', off = flow && !!z.off;
+    let ze = $('.lab .zey', band);
+    if (flow) { if (!ze) { ze = el('<button type="button" class="zey"></button>'); $('.lab', band).appendChild(ze); } ze.dataset.ze = z.id; ze.setAttribute('aria-pressed', String(!z.off)); ze.setAttribute('aria-label', z.off ? '구역 켜기' : '구역 끄기'); ze.title = z.off ? '구역 켜기' : '구역 끄기 — 이어보기 · 전체에서 접혀요'; const k = z.off ? 'eyeoff' : 'eye'; if (ze.dataset.k !== k) { ze.dataset.k = k; ze.innerHTML = ic(k, ''); } }
+    else if (ze) ze.remove();
+    band.classList.toggle('wbz-off', off);
+    if (off) {
+      $$(':scope > .wbw, :scope > .frame, :scope > .vb-zhint, :scope > .wbin', band).forEach(x => { if (!(V.drag && x.dataset.wb === V.drag.id)) x.remove(); });
+      band.classList.remove('wbz-anim', 'wbz-closing', 'wbz-opening'); band.style.height = STRIP + 'px';   // 줄어드는 움직임(closeAnim)은 여기서 끝 — 다시 그린 띠도 같은 모습
+      return;
+    }
+    const drag = id => !!(V.drag && V.drag.id === id);
+    const keepW = new Map(); $$(':scope > .wbw, :scope > .frame > .fbody > .fcanvas > .wbw', band).forEach(e => keepW.set(e.dataset.wb, e));
+    const keepF = new Map(); $$(':scope > .frame[data-fid]', band).forEach(fe => keepF.set(fe.dataset.fid, fe));
+    const put = (w, host) => {   // 위젯 하나를 그 자리(구역 판 · 상자 안쪽)에
+      let e = keepW.get(w.id); keepW.delete(w.id);
+      if (!e) { e = widgetEl(w); host.appendChild(e); }
+      else if (!drag(w.id)) { if (e.parentElement !== host) { keepFocus(e, () => host.appendChild(e)); e.classList.remove('wb-lift'); } place(e, w); }
       paint(e, w);
+    };
+    // 상자 먼저(그 위에 구역 판의 위젯이 겹친 차례대로) — 닫아 둔 그룹은 상자째 안 그림 · 접은 그룹은 이름표만(안의 것은 그리지 않음)
+    M.groupsOf(z.id).filter(g => !g.hidden).forEach(g => {
+      let fe = keepF.get(g.id); keepF.delete(g.id);
+      if (!fe) { fe = Groups.make(g); band.appendChild(fe); } else if (!fe.classList.contains('moving') && !fe.classList.contains('sizing') && !fe.classList.contains('wb-grow')) Groups.place(fe, g);
+      Groups.paint(fe, g);
+      if (!g.folded) { const host = Groups.hostOf(fe); M.membersOf(g.id).filter(w => !w.hidden).sort((a, b) => (a.z || 0) - (b.z || 0)).forEach(w => put(w, host)); }
     });
-    keep.forEach(e => { if (!(V.drag && V.drag.id === e.dataset.wb)) e.remove(); });
+    keepF.forEach(fe => fe.remove());
+    live.filter(w => !M.liveGroup(w)).sort((a, b) => (a.z || 0) - (b.z || 0)).forEach(w => put(w, band));
+    keepW.forEach((e, id) => { if (!drag(id)) e.remove(); });
     let hint = $(':scope > .vb-zhint', band);
-    if (!live.length) { if (!hint) band.appendChild(el(`<div class="vb-zhint">${ic('clip')}<span>비어 있어요 — 상자에서 끌어다 놓거나, 유튜브 링크를 붙여넣어(Ctrl+V) 담으세요</span></div>`)); }
+    if (!live.length && !M.groupsOf(z.id).some(g => !g.hidden)) { if (!hint) band.appendChild(el(`<div class="vb-zhint">${ic('clip')}<span>비어 있어요 — 상자에서 끌어다 놓거나, 유튜브 링크를 붙여넣어(Ctrl+V) 담으세요</span></div>`)); }
     else if (hint) hint.remove();
     fitBand(band);
+    Groups.layout(band);
   }
+  // 위젯 · 상자의 아래 끝 + 36(적어도 248) — 끄는 동안 · 꺼 둔 띠 · 접고 펴는 움직임 중에는 그대로
   function fitBand(band) {
-    let bottom = 0; $$(':scope > .wbw', band).forEach(e => { bottom = Math.max(bottom, e.offsetTop + e.offsetHeight); });
+    if (band.classList.contains('wbz-off') || band.classList.contains('wbz-anim')) return;
+    let bottom = 0; $$(':scope > .wbw, :scope > .frame', band).forEach(e => { bottom = Math.max(bottom, e.offsetTop + e.offsetHeight); });
     band.style.height = Math.max(BAND_MIN, bottom + 36) + 'px';
+  }
+  // 자리를 옮겨 붙여도(그룹 안 ↔ 구역 판) 고치던 글 칸의 커서가 남게(작가 wb.js keepFocus)
+  function keepFocus(e, fn) {
+    const sel = getSelection(), range = sel && sel.rangeCount && e.contains(sel.anchorNode) ? sel.getRangeAt(0).cloneRange() : null, act = document.activeElement && e.contains(document.activeElement) ? document.activeElement : null; fn();
+    if (act && act.isConnected) { try { act.focus({ preventScroll: true }); } catch (er) { /* */ } }
+    if (range) { try { const s2 = getSelection(); s2.removeAllRanges(); s2.addRange(range); } catch (er) { /* */ } }
+  }
+  // v3 전체보기(groups.js)가 접힌 상자의 안쪽을 베낄 때 — 안의 위젯을 그 host에 그림
+  function fillHost(host, gid) { M.membersOf(gid).filter(w => !w.hidden).sort((a, b) => (a.z || 0) - (b.z || 0)).forEach(w => { const e = widgetEl(w); host.appendChild(e); paint(e, w); }); }
+
+  /* ---------- v3 구역 끄기 · 켜기(작가 wb.js toggleZone · closeAnim · openAnim 그대로) ---------- */
+  //   끄기 = (이어보기면) 안의 것이 옅어지며 띠가 이름표 높이로 줄어든 뒤 적음 · 켜기 = 적은 뒤 띠가 늘어나며 나타남(render의 V.zoneIn). Ctrl+Z 한 번 · 기기와 상관없이(자료)
+  async function toggleZone(id) {
+    const z = S.zones[id]; if (!z || V.zoneBusy) return; const off = !z.off;
+    V.zoneBusy = true;
+    try {
+      if (off) {
+        if (typeof Docs !== 'undefined' && Docs.textLive) { const lw = S.items[Docs.textLive]; if (lw && lw.zone === id) await Docs.stopText(); }   // 그 구역에서 고치던 글은 먼저 저장
+        const sb = view() === 'stream' ? $(`#st-inner .secband[data-sec="${CSS.escape(id)}"]`) : null;
+        if (sb && !still() && !sb.classList.contains('wbz-off')) await closeAnim(sb);
+        V.zoneIn = null;
+      } else V.zoneIn = view() === 'stream' ? id : null;
+      const cur = S.zones[id]; if (!cur) { $$('#st-inner .secband.wbz-closing').forEach(b => { b.classList.remove('wbz-anim', 'wbz-closing'); fitBand(b); }); return; }
+      const nz = Object.assign({}, cur); if (off) nz.off = true; else delete nz.off;
+      tx(off ? '구역 끄기' : '구역 켜기', put => put('zones', id, nz), { quiet: true, raw: true });
+      U.toast(off ? `‘${z.name}’ 구역을 껐어요 — 이어보기 · 전체에서 접혀요` : `‘${z.name}’ 구역을 켰어요`, 2600, { label: '되돌리기', fn: undo });
+    } finally { V.zoneBusy = false; }
+  }
+  function closeAnim(sb) { return new Promise(res => { sb.style.height = sb.offsetHeight + 'px'; sb.classList.add('wbz-anim'); void sb.offsetHeight; sb.classList.add('wbz-closing'); sb.style.height = STRIP + 'px'; setTimeout(res, 320); }); }   // 움직임 표시는 다시 그릴 때(paintBand) 걷음
+  function openAnim(sb) {
+    if (still()) return; const to = parseFloat(sb.style.height) || sb.offsetHeight;
+    sb.classList.add('wbz-opening'); sb.style.height = STRIP + 'px'; void sb.offsetHeight; sb.classList.add('wbz-anim'); sb.style.height = to + 'px';
+    setTimeout(() => { sb.classList.remove('wbz-anim', 'wbz-opening'); fitBand(sb); }, 340);
+  }
+  // tx(store.js)가 부름 — 꺼 둔 구역에 위젯 · 그룹을 새로 놓으면(이어보기 · 전체 — 접혀 있어 안 보일 자리) 그 구역을 함께 켬(같은 되돌리기에). 탭 보기는 그대로
+  function wake(put, changes) {
+    if (view() === 'tab') return; const zs = new Set();
+    changes.forEach(c => { if (c.coll !== 'items' && c.coll !== 'groups') return; const b = S[c.coll][c.id]; if (!b || !b.zone || (c.prev && c.prev.zone === b.zone)) return; const z = S.zones[b.zone]; if (z && z.off) zs.add(z.id); });
+    zs.forEach(id => { const nz = Object.assign({}, S.zones[id]); delete nz.off; put('zones', id, nz); if (view() === 'stream') V.zoneIn = id; });
   }
   function paintLabs() { const z = curZone(); $$('#st-inner .secband').forEach(b => b.classList.toggle('cur', !!z && b.dataset.sec === z.id)); }
 
@@ -380,11 +454,42 @@ const Canvas = (() => {
     let s0 = null, down = null;
     head.addEventListener('pointerdown', ev => { down = { x: ev.clientX, y: ev.clientY }; });   // v2.4 누른 자리부터 셈 — 처음 7px만큼 손보다 늦게 따라오던 것(위젯이 손에 붙어 움직임)
     rz.addEventListener('pointerdown', ev => { down = { x: ev.clientX, y: ev.clientY }; });
+    // 끌어 옮기기 — 손을 그대로 따라 움직이고 놓을 때 8px 눈금(작가 v7.1) · v3 그룹(작가 wb.js wireWidget 그대로):
+    //   손이 그룹 상자(펴진 것 — 보이는 안쪽이나 이름 줄) 위에 오면 그 상자에 진한 테 + ‘이름’에 넣기 · 거기 놓으면 그룹 안으로 · 상자 밖에 놓으면 그룹에서 나옴(같은 구역 안에서).
+    //   그룹 안에 있던 위젯은 끄는 동안 구역 판 위로 올려 둠(.wb-lift — 상자가 넘친 것을 자르므로) · 놓일 자리가 상자 밖이면 상자가 미리 커져 보이고 놓으면 그 크기로(되돌리기 한 번)
+    const peekOff = S0 => { const pk = S0 && S0.peek; if (!pk) return; pk.fe.style.width = pk.w; pk.fe.style.height = pk.h; pk.fe.classList.remove('wb-grow'); delete pk.fe._g0; S0.peek = null; Groups.layout(pk.fe.parentElement); };
+    const growPeek = (S0, g, lx, ly) => {
+      if (S0.peek && (!g || S0.peek.fe !== g.el)) peekOff(S0); if (!g) return;
+      const gg = gNow(g.gid); if (!gg) return; const need = Groups.fitGroup(gg, lx, ly, S0.w, S0.h);
+      if (need.w <= (gg.w || 0) && need.h <= (gg.h || 0)) { peekOff(S0); return; }
+      if (!S0.peek) { S0.peek = { fe: g.el, w: g.el.style.width, h: g.el.style.height }; g.el._g0 = { w: g.el.offsetWidth, h: g.el.offsetHeight }; }   // 커지기 전 크기(groupAt이 이것으로 판정 — 손이 상자를 벗어날 수 있게)
+      g.el.classList.add('wb-grow'); g.el.style.width = need.w + 'px'; g.el.style.height = need.h + 'px';
+    };
     U.drag(head, {
       skip: ev => !!ev.target.closest('.wbw-x, .wbw-o') || $('.wbw-t', e).classList.contains('editing'),
-      onStart: mv => { const w = wNow(id), band = e.closest('.secband'); if (!w || !band) return; s0 = { x: w.x || 0, y: w.y || 0, cx: down ? down.x : mv.clientX, cy: down ? down.y : mv.clientY, band }; V.drag = { id }; e.classList.add('moving'); },
-      onMove: mv => { if (!s0) return; const nx = Math.max(0, s0.x + mv.clientX - s0.cx), ny = Math.max(0, s0.y + mv.clientY - s0.cy); e.style.left = nx + 'px'; e.style.top = ny + 'px'; const need = ny + e.offsetHeight + 36; if (need > s0.band.offsetHeight) s0.band.style.height = need + 'px'; },
-      onEnd: () => { e.classList.remove('moving'); const st = s0; s0 = null; V.drag = null; if (!st) return; const w = wNow(id); if (!w) return; const nx = snap(parseFloat(e.style.left) || 0), ny = snap(parseFloat(e.style.top) || 0); if (nx === (w.x || 0) && ny === (w.y || 0)) { place(e, w); fitBand(st.band); return; } tx('위젯 옮기기', put => put('items', id, Object.assign({}, w, { x: nx, y: ny })), { quiet: true }); }
+      onStart: mv => { const w = wNow(id), band = e.closest('.secband'); if (!w || !band) return; if (typeof Scrap !== 'undefined' && Scrap.hideTip) Scrap.hideTip();
+        const inG = e.parentElement !== band, o = bandAt(band), r = e.getBoundingClientRect();
+        s0 = { x: inG ? r.left - o.x : (w.x || 0), y: inG ? r.top - o.y : (w.y || 0), cx: down ? down.x : mv.clientX, cy: down ? down.y : mv.clientY, band, w: e.offsetWidth, h: e.offsetHeight, lifted: inG, to: null, peek: null };
+        if (inG) { keepFocus(e, () => band.appendChild(e)); e.classList.add('wb-lift'); e.style.left = s0.x + 'px'; e.style.top = s0.y + 'px'; }
+        V.drag = { id }; e.classList.add('moving'); },
+      onMove: mv => { if (!s0) return; const band = s0.band, o = bandAt(band);
+        const rx = Math.max(0, s0.x + mv.clientX - s0.cx), ry = Math.max(0, s0.y + mv.clientY - s0.cy); e.style.left = rx + 'px'; e.style.top = ry + 'px';
+        const need = ry + e.offsetHeight + 36; if (need > band.offsetHeight) band.style.height = need + 'px';
+        const g = groupAt(band, mv.clientX, mv.clientY); markGroup(band, g ? g.gid : null);
+        if (g) { const hr = g.host.getBoundingClientRect(); const lx = snap(o.x + rx - hr.left), ly = snap(o.y + ry - hr.top); s0.to = { gid: g.gid, x: lx, y: ly }; growPeek(s0, g, lx, ly); }
+        else { s0.to = { gid: null, x: snap(rx), y: snap(ry) }; growPeek(s0, null); }
+        const w = wNow(id), cg = w && M.liveGroup(w); pillAt(band, g && (!cg || cg.id !== g.gid) ? g.el : null, g ? ((gNow(g.gid) || {}).name || '그룹') : ''); },   // 다른 그룹 위면 그 머리 위에 ‘이름’에 넣기(제 그룹 안에서 옮길 때는 없음)
+      onEnd: () => { e.classList.remove('moving'); const S0 = s0; s0 = null; V.drag = null; if (!S0) return; markGroup(S0.band, null); pillAt(S0.band, null);
+        const w = wNow(id); if (!w) { peekOff(S0); if (S0.lifted) render(); return; }
+        const cur = M.liveGroup(w), cid = cur ? cur.id : null, to = S0.to, tid = to ? to.gid : cid;
+        if (!to || (tid === cid && to.x === (w.x || 0) && to.y === (w.y || 0)) || (tid && !gNow(tid))) { peekOff(S0); if (S0.lifted) settle(e, w, cur); else place(e, w); fitBand(S0.band); return; }   // 제자리 — 올려 둔 것은 제 그룹 안으로
+        const nw = Object.assign({}, w, { x: to.x, y: to.y });
+        if (tid !== cid) { nw.z = (tid ? M.topZin(tid) : M.topZ(w.zone)) + 1; if (tid) nw.group = tid; else delete nw.group; }   // 옮겨 간 묶음의 맨 위로
+        const label = tid === cid ? '위젯 옮기기' : tid ? '그룹에 넣기' : '그룹에서 꺼내기';
+        const g2 = tid ? gNow(tid) : null, need = g2 ? Groups.fitGroup(g2, to.x, to.y, S0.w, S0.h) : null, grow = !!need && (need.w > (g2.w || 0) || need.h > (g2.h || 0));
+        if (!grow || !S0.peek || S0.peek.fe.dataset.fid !== tid) peekOff(S0); else { S0.peek.fe.classList.remove('wb-grow'); delete S0.peek.fe._g0; }
+        tx(label, put => { put('items', id, nw); if (grow) put('groups', tid, Object.assign({}, g2, { w: need.w, h: need.h })); }, { quiet: true });
+        if (tid !== cid && tid) Groups.flash(tid); }
     });
     let r0 = null;
     U.drag(rz, {
@@ -393,16 +498,52 @@ const Canvas = (() => {
       onEnd: () => { e.classList.remove('sizing'); const st = r0; r0 = null; if (!st) return; const w = wNow(id); if (!w) return; const nw = e.offsetWidth, nh = e.offsetHeight; if (nw === w.w && nh === w.h) return; tx('위젯 크기', put => put('items', id, Object.assign({}, w, { w: nw, h: nh })), { quiet: true }); }
     });
   }
+  // v3 끌기 도우미(작가 wb.js) — 구역 띠의 안쪽 기준점 · 손 아래 그룹(펴진 것 · 겹쳤으면 위의 것) · 놓을 그룹 테 · ‘이름’에 넣기 알약 · 올려 둔 위젯을 제 그룹 안으로
+  const bandAt = sb => { const r = sb.getBoundingClientRect(); return { x: r.left + sb.clientLeft, y: r.top + sb.clientTop }; };
+  function groupAt(sb, px, py) {   // 손 자리(px · py)가 그룹의 보이는 안쪽이나 이름 줄 위면 그 그룹 — 끄는 동안 미리 커진 상자(wb-grow)는 커지기 전 크기로(안 그러면 손이 상자를 못 벗어나 빼낼 수 없음)
+    let best = null; const inR = r => !!r && px >= r.left && px <= r.right && py >= r.top && py <= r.bottom;
+    const base = (fe, r) => { if (!r || !fe._g0) return r; const fr = fe.getBoundingClientRect(); return { left: r.left, top: r.top, right: Math.min(r.right, fr.left + fe._g0.w), bottom: Math.min(r.bottom, fr.top + fe._g0.h) }; };
+    $$(':scope > .frame[data-fid]:not(.folded)', sb).forEach(fe => { const hd = $(':scope > .fhead', fe); if (!inR(base(fe, Groups.visibleBody(fe))) && !inR(base(fe, hd && hd.getBoundingClientRect()))) return; const z = parseInt(fe.style.zIndex, 10) || 0; if (!best || z >= best.z) best = { gid: fe.dataset.fid, el: fe, host: Groups.hostOf(fe), z }; });
+    return best;
+  }
+  const markGroup = (sb, gid) => $$('#st-inner .frame[data-fid]').forEach(fe => fe.classList.toggle('drop', !!gid && fe.dataset.fid === gid));
+  const pillAt = (sb, fe, name) => { let pl = sb.querySelector(':scope > .wbin'); if (!fe) { if (pl) pl.remove(); return; } if (!pl) { pl = el('<span class="wbin" aria-hidden="true"></span>'); sb.appendChild(pl); } pl.textContent = `‘${name}’에 넣기`; pl.style.left = (fe.offsetLeft + fe.offsetWidth / 2) + 'px'; pl.style.top = fe.offsetTop + 'px'; };
+  function settle(e, w, g) { const fe = g ? Groups.elOf(g.id) : null, host = fe ? Groups.hostOf(fe) : null; e.classList.remove('wb-lift'); if (!host || !e.isConnected || fe.classList.contains('folded')) { render(); return; } keepFocus(e, () => host.appendChild(e)); place(e, w); }
   function elOf(id) { return $(`#st-inner .wbw[data-wb="${CSS.escape(id)}"]`); }
   function select(id, scroll = true) {
-    if (V.sel === id) { if (scroll && id) revealEl(elOf(id)); return; }
+    if (V.sel === id) { if (scroll && id) reveal(elOf(id) || Groups.elOf(id)); return; }
     V.sel = id; $$('#st-inner .wbw.sel').forEach(x => x.classList.remove('sel'));
-    if (id) { const e = elOf(id); if (e) { e.classList.add('sel'); if (scroll) revealEl(e); } }
+    if (id) { const e = elOf(id) || Groups.elOf(id); if (e) { if (e.classList.contains('wbw')) e.classList.add('sel'); if (scroll) reveal(e); } }   // v3 그룹을 고르면 레이어 창 줄만 진하게(상자는 그대로 — 작가 앱처럼)
     if (typeof Layers !== 'undefined') Layers.paintSel();
   }
-  function raise(id) { const w = wNow(id); if (!w) return; const top = M.topZ(w.zone); if ((w.z || 0) >= top && M.liveOf(w.zone).filter(i => (i.z || 0) === top).length === 1) return; Store.write('items', id, Object.assign({}, w, { z: top + 1 })); const e = elOf(id); if (e) e.style.zIndex = String(top + 1); }
+  // 그것이 보이게(그룹 안에서 굴려져 가려졌으면 그룹 안쪽부터 · 머리 · 탭 줄에 가리지 않게) + 반짝 — near = 막 만든 그룹(다 보일 만큼만)
+  function reveal(e, near) {
+    if (!e) return;
+    const fb = e.classList.contains('frame') ? null : e.closest('.frame > .fbody');
+    if (fb) { const br = fb.getBoundingClientRect(), r0 = e.getBoundingClientRect(); if (r0.top < br.top + 4 || r0.bottom > br.bottom - 4) fb.scrollTop = Math.max(0, fb.scrollTop + (r0.top - br.top) - 12); if (r0.left < br.left + 4 || r0.right > br.right - 4) fb.scrollLeft = Math.max(0, fb.scrollLeft + (r0.left - br.left) - 12); }
+    revealEl(e, !near ? true : !still());
+  }
+  // 레이어 창 줄 · 전체보기의 위젯을 누르면 — 그 위젯으로(꺼 둔 구역 · 접은 그룹이면 그 띠 · 이름표로 가서 알림)
+  function pick(id) {
+    const w = S.items[id] || gNow(id); if (!w) return; const isG = !S.items[id];
+    const z = S.zones[w.zone];
+    if (z && z.off && view() === 'stream') { const sb = $(`#st-inner .secband[data-sec="${CSS.escape(z.id)}"]`); select(id, false); if (sb) revealEl(sb); U.toast('꺼 둔 구역에 있어요 — 구역 이름표 끝의 눈을 누르면 펼쳐져요', 3000); return; }
+    const g = isG ? null : M.liveGroup(w);
+    if (g && g.hidden) { select(id, false); U.toast('닫아 둔 그룹 안에 있어요 — 레이어 창에서 그룹 줄의 눈을 누르면 다시 보여요', 3000); return; }
+    if (g && g.folded) { select(id, false); const fe = Groups.elOf(g.id); if (fe) { revealEl(fe); Groups.flash(g.id); } U.toast('접어 둔 그룹 안에 있어요 — 이름표 왼쪽의 ›를 누르면 펴져요', 3000); return; }
+    select(id, true);   // 겹친 차례는 그대로(영상함은 레이어 창 줄 차례 = 겹침 차례 — 줄을 눌렀다고 줄이 뛰지 않게)
+  }
+  // 누른 것이 맨 위(z — 되돌리기 칸 없이 저장 · 다시 그리지 않고 제자리에서). v3 견주는 묶음: 그룹 안의 위젯끼리 / 구역 판의 것끼리(위젯 · 그룹) — 그룹 안의 위젯을 누르면 그 그룹도 맨 위로
+  const peersOf = it => { const g = it.kind ? M.liveGroup(it) : null; return g ? M.membersOf(g.id).filter(x => !x.hidden && x.id !== it.id) : [...M.looseOf(it.zone), ...M.groupsOf(it.zone)].filter(x => !x.hidden && x.id !== it.id); };
+  function lift(coll, it) { const top = Math.max(0, ...peersOf(it).map(x => x.z || 0)); if ((it.z || 0) > top) return; Store.write(coll, it.id, Object.assign({}, it, { z: top + 1 })); const e = coll === 'items' ? elOf(it.id) : Groups.elOf(it.id); if (e) e.style.zIndex = String(top + 1); }
+  function raise(id) { const w = wNow(id); if (!w) return; lift('items', w); const g = M.liveGroup(w); if (g && !g.hidden) lift('groups', g); }
+  function raiseGroup(gid) { const g = gNow(gid); if (g && !g.hidden) lift('groups', g); }
   function closeWidget(id) { const w = wNow(id); if (!w) return; tx(`‘${title(w)}’을 닫았어요 — 레이어 창에서 다시 켜요`, put => put('items', id, Object.assign({}, w, { hidden: true }))); if (V.sel === id) select(null); }
-  function showWidget(id) { const w = S.items[id]; if (!w) return; tx(`‘${title(w)}’을 다시 켰어요`, put => put('items', id, Object.assign({}, w, { hidden: false, z: M.topZ(w.zone) + 1 })), { quiet: true }); }
+  // 다시 켜기(레이어 창 눈) — 제 묶음의 맨 위로. v3 닫아 둔 그룹 안의 것이면 그룹째 다시 보임(그룹이 닫힌 채로는 안의 것만 켤 수 없음)
+  function showWidget(id) {
+    const w = S.items[id]; if (!w) return; const g = M.liveGroup(w);
+    tx(`‘${title(w)}’을 다시 켰어요`, put => { if (g && g.hidden) put('groups', g.id, Object.assign({}, g, { hidden: false, z: M.topZ(g.zone) + 1 })); if (w.hidden) put('items', id, Object.assign({}, w, { hidden: false, z: (g ? M.topZin(g.id) : M.topZ(w.zone)) + 1 })); }, { quiet: true });
+  }
   function removeWidget(id) { const w = S.items[id]; if (!w) return; tx(`‘${title(w)}’을 지웠어요`, (put, del) => del('items', id)); if (V.sel === id) select(null); }
   async function renameWidget(id) {
     const w = wNow(id); if (!w) return;
@@ -419,7 +560,8 @@ const Canvas = (() => {
     else if (w.kind === 'image') items.push({ id: 'view', label: '크게 보기', icon: 'full' }, { id: 'memo', label: '메모 쓰기', svg: 'memo' }, { id: 'rename', label: '이름 바꾸기', icon: 'edit' });
     else if (w.kind === 'doc') items.push({ id: 'opendoc', label: '문서 창으로 열기', icon: 'full' }, { id: 'rename', label: '이름 바꾸기', icon: 'edit' });
     else if (w.kind === 'file') { const ok = Scrap.fileState(w) === 'ok'; items.push({ id: 'open', label: '열기(새 탭)', icon: 'out', dim: !ok }, { id: 'memo', label: '메모 쓰기', svg: 'memo' }, { id: 'rename', label: '이름 바꾸기', icon: 'edit' }, { id: 'copy', label: '받는 주소 복사', icon: 'copy', dim: !ok }); }
-    else items.push({ id: 'rename', label: '이름 바꾸기', icon: 'edit' });
+    else items.push({ id: 'big', label: '창으로 크게 쓰기', icon: 'full', hint: '문서 창처럼' }, { id: 'rename', label: '이름 바꾸기', icon: 'edit' });   // v3 글 위젯 — 작가 건의(12/8) ‘창으로 크게 쓰기’
+    const gIn = M.liveGroup(w); if (gIn) items.push({ id: 'out', label: '그룹에서 빼기', icon: 'ungroup', hint: gIn.name || '그룹' });   // v3 그룹 안의 위젯 — 상자 옆으로(작가 v7.2)
     items.push('sep', { id: 'close', label: '닫기 — 눈 끄기', icon: 'eyeoff', hint: 'X' }, { id: 'layers', label: '레이어 창에서 보기', icon: 'layers', dim: true, hint: '지우기는 거기서' });
     const r = await U.menu(items, x, y);
     if (r === 'memo') {
@@ -430,22 +572,26 @@ const Canvas = (() => {
     else if (r === 'copy') { if (!w.url || (w.kind === 'file' && Scrap.fileState(w) !== 'ok')) return; try { await navigator.clipboard.writeText(w.url); U.toast('주소를 복사했어요'); } catch (e) { U.prompt('주소', '주소', w.url); } }
     else if (r === 'view') Scrap.view(id);
     else if (r === 'opendoc') Docs.open(id);
+    else if (r === 'big') Docs.open(id);
+    else if (r === 'out') Groups.outOf(id);
     else if (r === 'rename') renameWidget(id);
     else if (r === 'close') closeWidget(id);
     else if (r === 'layers') { Layers.open(true); select(id); }
   }
 
   /* ---------- 새 위젯 · 놓기 ---------- */
-  function freeSpot(zone, w, h, extra = []) {   // 구역 안 빈 자리(왼쪽 위부터 줄맞춰) · extra = 아직 저장 전인 새 자리들
-    const live = M.liveOf(zone); const taken = live.map(i => ({ x: i.x || 0, y: i.y || 0, w: i.w || 300, h: i.h || 180 })).concat(extra);
+  // v3 구역 판에서 차지한 네모 — 판에 바로 놓인 위젯 · 그룹 상자(접혔으면 이름표). 그룹 안의 위젯은 상자가 대신. skip = 셈하지 않을 것(옮기는 그것)
+  function takenOf(zone, skip) { return [...M.looseOf(zone).filter(i => !i.hidden && i.id !== skip).map(i => ({ x: i.x || 0, y: i.y || 0, w: i.w || 300, h: i.h || 180 })), ...M.groupsOf(zone).filter(g => !g.hidden && g.id !== skip).map(g => Groups.box(g))]; }
+  function freeSpot(zone, w, h, extra = [], fit = false) {   // 구역 안 빈 자리(왼쪽 위부터 줄맞춰) · extra = 아직 저장 전인 새 자리들 · fit = 판 폭 안에 다 들어가는 자리만(v3 그룹 상자 — 판 밖으로 나가 굴려야 보이지 않게)
+    const taken = takenOf(zone).concat(extra), cv = canvasEl(), right = fit ? Math.max(w + 40, (cv ? cv.clientWidth : 1240) - 40) : Infinity;
     const hit = (x, y) => taken.some(t => x < t.x + t.w + 8 && x + w + 8 > t.x && y < t.y + t.h + 8 && y + h + 8 > t.y);
-    for (let y = 40; y < 4000; y += 16) for (let x = 24; x < 1200; x += 16) if (!hit(x, y)) return { x: snap(x), y: snap(y) };
+    for (let y = 40; y < 4000; y += 16) for (let x = 24; x < 1200 && x + w <= right; x += 16) if (!hit(x, y)) return { x: snap(x), y: snap(y) };
     return { x: 24, y: 40 };
   }
   // v2.6 손 자리(pos)에서 가까운 빈 자리 — 그 칸에서 아래로 먼저(640px 안), 다음은 옆 칸들. 없으면 왼쪽 위부터(freeSpot). 위젯끼리 겹치지 않게
   function freeNear(zone, w, h, pos, extra = []) {
     if (!pos) return freeSpot(zone, w, h, extra);
-    const taken = M.liveOf(zone).map(i => ({ x: i.x || 0, y: i.y || 0, w: i.w || 300, h: i.h || 180 })).concat(extra);
+    const taken = takenOf(zone).concat(extra);
     const hit = (x, y) => taken.some(t => x < t.x + t.w + 8 && x + w + 8 > t.x && y < t.y + t.h + 8 && y + h + 8 > t.y);
     for (let dx = 0; dx <= 948; dx += 316) for (let dy = 0; dy <= 640; dy += 8) { const x = snap(Math.max(0, pos.x + dx)), y = snap(Math.max(36, pos.y + dy)); if (!hit(x, y)) return { x, y }; }
     return freeSpot(zone, w, h, extra);
@@ -455,20 +601,24 @@ const Canvas = (() => {
     const w = 300, h = 268; const p = pos || freeSpot(zone, w, h);
     return { kind: 'video', zone, x: p.x, y: p.y, w, h, z: M.topZ(zone) + 1, hidden: false, vid: entry.vid, kind2: entry.kind || 'video', url, title: entry.title || '', tguess: !!(entry.tguess && entry.title), channel: entry.channel || '', dur: entry.dur || '', thumb: entry.thumb && entry.thumb.k === 'url' ? entry.thumb : null, memo: '', createdAt: Date.now(), by: Store.uid || null };
   }
-  function addText(zone, pos) {
+  function addText(zone, pos, gid) {   // v3 gid = 그룹 안쪽 빈 곳 메뉴 ‘여기에 글 위젯’(pos는 상자 안쪽 자리 — 상자는 다 보이게 커짐)
     const z = S.zones[zone]; if (!z) return null;
     if (view() === 'all') setView(UI.view0 === 'stream' ? 'stream' : 'tab');   // 전체(영상 격자)에는 글 위젯이 안 보이므로 작업대로
-    const w = 300, h = 180; const p = pos || freeSpot(zone, w, h); const id = uid('w');
-    tx('글 위젯 더하기', put => put('items', id, { kind: 'text', zone, x: p.x, y: p.y, w, h, z: M.topZ(zone) + 1, hidden: false, name: '', body: '', createdAt: Date.now(), by: Store.uid || null }), { quiet: true });
+    const w = 300, h = 180; const g = gid ? gNow(gid) : null; const p = pos || freeSpot(zone, w, h); const id = uid('w');
+    const doc = { kind: 'text', zone, x: p.x, y: p.y, w, h, z: (g ? M.topZin(g.id) : M.topZ(zone)) + 1, hidden: false, name: '', body: '', createdAt: Date.now(), by: Store.uid || null };
+    if (g) doc.group = g.id;
+    const fit = g ? Groups.fitGroup(g, p.x, p.y, w, h) : null;
+    tx('글 위젯 더하기', put => { put('items', id, doc); if (fit && (fit.w > (g.w || 0) || fit.h > (g.h || 0))) put('groups', g.id, Object.assign({}, g, fit)); }, { quiet: true });
     requestAnimationFrame(() => { select(id); Docs.startText(id); });   // v2.10 막 만든 글 위젯은 바로 편집기로(작가 앱처럼)
     return id;
   }
   // 손 자리 아래의 구역 띠 → { zone, x, y } (위젯이 손 아래 가운데 오게)
   function dropAt(cx, cy, w = 300, h = 268) {
     const els = document.elementsFromPoint(cx, cy); const band = els.map(x => x.closest && x.closest('#st-inner .secband')).find(Boolean); if (!band) return null;
-    const r = band.getBoundingClientRect(); return { zone: band.dataset.sec, band, x: snap(cx - r.left - band.clientLeft - w / 2), y: snap(Math.max(36, cy - r.top - band.clientTop - 16)) };
+    const r = band.getBoundingClientRect(), g = band.classList.contains('wbz-off') ? null : groupAt(band, cx, cy);   // v3 손이 그룹 상자(펴진 것) 위면 그 그룹 안으로(상자 안의 것 아래 — Groups.placeIn)
+    return { zone: band.dataset.sec, band, group: g ? g.gid : null, x: snap(cx - r.left - band.clientLeft - w / 2), y: snap(Math.max(36, cy - r.top - band.clientTop - 16)) };
   }
-  function markDrop(band) { $$('#st-inner .secband.drop').forEach(b => { if (b !== band) b.classList.remove('drop'); }); if (band) band.classList.add('drop'); }
+  function markDrop(band, gid) { $$('#st-inner .secband.drop').forEach(b => { if (b !== band || gid) b.classList.remove('drop'); }); if (band && !gid) band.classList.add('drop'); markGroup(band, gid || null); }   // v3 그룹 위면 띠 대신 그 상자에 테
   // v2.3 Ctrl+V → 캔버스에 바로(작가 건의 ‘상자는 모바일용’): 마우스가 구역 띠 위에 있으면 그 자리에, 아니면 지금 구역의 빈 자리에. 재생목록은 유튜브에 물어 펼친다. 구역이 없으면 false(→ 상자).
   const lastP = { x: -1, y: -1 };
   document.addEventListener('pointermove', ev => { if (ev.pointerType === 'touch') return; lastP.x = ev.clientX; lastP.y = ev.clientY; }, { passive: true });
@@ -477,13 +627,14 @@ const Canvas = (() => {
     const entries = YT.read(text); if (!entries.length) return false;
     const d = lastP.x >= 0 ? dropAt(lastP.x, lastP.y) : null; const z = d ? S.zones[d.zone] : curZone(); if (!z) return false;
     const pos = d ? { x: d.x, y: d.y } : null;
-    putVideosAt(entries, z, pos);
+    putVideosAt(entries, z, pos, d && d.group);
     return true;
   }
-  function putVideosAt(entries, z, pos) {
+  function putVideosAt(entries, z, pos, gid) {   // v3 gid = 그 그룹 안으로
     const land = ents => {
-      const r = putEntries(ents, z.id, pos, null); if (r.added.length) setZone(z.id);
-      const parts = []; if (r.added.length) parts.push(`영상 ${r.added.length}개를 ‘${z.name}’에 놓았어요`); if (r.filled.length) parts.push(r.added.length ? `${r.filled.length}개는 이미 있어 채우기만` : (r.filled.length === 1 ? '이미 있는 영상이에요 — 제목 · 채널 · 길이만 채워요' : `이미 있는 영상 ${r.filled.length}개 — 채우기만`));
+      const g = gid && gNow(gid) && gNow(gid).zone === z.id ? gNow(gid) : null;
+      const r = putEntries(ents, z.id, pos, null, g ? g.id : null); if (r.added.length) setZone(z.id);
+      const parts = []; if (r.added.length) parts.push(`영상 ${r.added.length}개를 ‘${g ? (g.name || '그룹') : z.name}’에 놓았어요`); if (r.filled.length) parts.push(r.added.length ? `${r.filled.length}개는 이미 있어 채우기만` : (r.filled.length === 1 ? '이미 있는 영상이에요 — 제목 · 채널 · 길이만 채워요' : `이미 있는 영상 ${r.filled.length}개 — 채우기만`));
       U.toast(parts.join(' · ') || '담을 영상이 없어요', 3200, r.added.length ? { label: '되돌리기', fn: undo } : null);
       if (r.added.length) requestAnimationFrame(() => select(r.added[r.added.length - 1]));
     };
@@ -493,43 +644,50 @@ const Canvas = (() => {
   }
   /* ---------- v2.6 스크랩존: 붙여넣기 · 끌어 놓기 · 그림 올리기 · v2.7 파일 올리기 ---------- */
   // 읽은 것(Scrap.read) → 구역에. 링크는 손 자리부터 세로로(대표 그림이 있으면 카드로 옆에) · 링크 없는 글은 메모 · 파일은 한 줄로 이어서(올리는 중) · 영상은 영상 위젯 · 그림은 줄여 저장
-  function placeScrap(r, zoneId, pos) {
+  function placeScrap(r, zoneId, pos, gid) {   // v3 gid = 그 그룹 안으로(상자 안의 것 아래로 차례로 — Groups.placeIn)
     const z = S.zones[zoneId]; if (!z) return false;
+    const g = gid && gNow(gid) && gNow(gid).zone === zoneId ? gNow(gid) : null; gid = g ? g.id : null;
     const added = [], dup = [];
     const links = r.links.filter(l => { const ex = M.findUrl(l.url); if (ex) { dup.push(ex.id); return false; } return true; });
     let cur = pos ? { x: pos.x, y: pos.y } : null;   // 다음 놓을 자리(한 줄 링크는 아래로 · 카드는 옆으로) — 있는 위젯과 겹치지 않게(freeNear)
     if (links.length || r.text) tx(null, put => {
+      const fresh = [];
       links.forEach(l => {
         const big = !!(l.image && Scrap.okUrl(l.image)), W = 300, H = big ? 268 : Scrap.ROW_H;
-        const p = freeNear(zoneId, W, H, cur);
-        const id = uid('w'); put('items', id, Scrap.newLink(l, zoneId, p, freeSpot)); added.push(id);
+        const p = freeNear(zoneId, W, H, cur, fresh.map(f => f.doc));
+        const id = uid('w'); fresh.push({ id, doc: Scrap.newLink(l, zoneId, p, freeSpot) }); added.push(id);
         if (cur) cur = big ? { x: p.x + W + 16, y: p.y } : { x: p.x, y: p.y + H + 8 };
       });
-      if (r.text) { const p = freeNear(zoneId, 300, 180, cur); const id = uid('w'); put('items', id, { kind: 'text', zone: zoneId, x: p.x, y: p.y, w: 300, h: 180, z: M.topZ(zoneId) + 1, hidden: false, name: '', body: r.text.slice(0, 20000), createdAt: Date.now(), by: Store.uid || null }); added.push(id); if (cur) cur = { x: p.x, y: p.y + 188 }; }
+      if (r.text) { const p = freeNear(zoneId, 300, 180, cur, fresh.map(f => f.doc)); const id = uid('w'); fresh.push({ id, doc: { kind: 'text', zone: zoneId, x: p.x, y: p.y, w: 300, h: 180, z: M.topZ(zoneId) + 1, hidden: false, name: '', body: r.text.slice(0, 20000), createdAt: Date.now(), by: Store.uid || null } }); added.push(id); if (cur) cur = { x: p.x, y: p.y + 188 }; }
+      const z0 = M.topZ(zoneId); fresh.forEach((f, i) => { f.doc.z = z0 + 1 + i; });   // 놓은 차례대로 위로
+      const gp = gid ? Groups.placeIn(gid, fresh.map(f => f.doc)) : null;
+      fresh.forEach(f => put('items', f.id, f.doc)); if (gp) put('groups', gid, gp);
     }, { quiet: true });
-    if (r.uploads && r.uploads.length) { const at = cur; const fs = putFiles(r.uploads, z, (zz, W, H, extra) => freeNear(zz, W, H, at, extra)); if (cur && fs.length) { const l = fs[fs.length - 1].doc; cur = { x: l.x, y: l.y + l.h + 8 }; } }   // v2.7 파일 — 링크 아래로 이어서
+    if (r.uploads && r.uploads.length) { const at = cur; const fs = putFiles(r.uploads, z, (zz, W, H, extra) => freeNear(zz, W, H, at, extra), gid); if (cur && fs.length) { const l = fs[fs.length - 1].doc; cur = { x: l.x, y: l.y + l.h + 8 }; } }   // v2.7 파일 — 링크 아래로 이어서
     if (r.dirs) U.toast(r.dirs === 1 ? '폴더는 올릴 수 없어요 — 압축해서 올리거나 드라이브에 두고 링크로 넣어 주세요' : `폴더 ${r.dirs}개는 뺐어요 — 압축해서 올리거나 드라이브 링크로`, 4500);
-    if (r.yt.length) putVideosAt(r.yt, z, freeNear(zoneId, 300, 268, cur || (pos ? pos : null)));
+    if (r.yt.length) putVideosAt(r.yt, z, freeNear(zoneId, 300, 268, cur || (pos ? pos : null)), gid);
     if (added.length || dup.length) {
       const nl = added.length - (r.text ? 1 : 0);
       const parts = []; if (nl > 0) parts.push(`링크 ${nl}개`); if (r.text) parts.push('메모');
-      const msg = parts.length ? `${parts.join(' · ')}를 ‘${z.name}’에 놓았어요` : '';
+      const msg = parts.length ? `${parts.join(' · ')}를 ‘${g ? (g.name || '그룹') : z.name}’에 놓았어요` : '';
       U.toast([msg, dup.length ? (msg ? `이미 있는 링크 ${dup.length}개는 건너뜀` : (dup.length === 1 ? '이미 있는 링크예요' : `이미 있는 링크 ${dup.length}개`)) : ''].filter(Boolean).join(' · '), 3200, added.length ? { label: '되돌리기', fn: undo } : null);
       if (added.length) { setZone(z.id); requestAnimationFrame(() => select(added[added.length - 1])); } else if (dup.length) requestAnimationFrame(() => { select(dup[0]); flash(elOf(dup[0])); });
     }
-    if (r.files.length) { const c0 = cur || pos; Scrap.addImages(r.files, zoneId, null, (zz, W, H, extra) => freeNear(zz, W, H, c0, extra), docs => putImages(docs, z), bad => putFiles(bad, z, (zz, W, H, extra) => freeNear(zz, W, H, c0, extra))); }
+    if (r.files.length) { const c0 = cur || pos; Scrap.addImages(r.files, zoneId, null, (zz, W, H, extra) => freeNear(zz, W, H, c0, extra), docs => putImages(docs, z, gid), bad => putFiles(bad, z, (zz, W, H, extra) => freeNear(zz, W, H, c0, extra), gid)); }
     return true;
   }
   // v2.7 파일들 → 파일 위젯(올리는 중)을 바로 놓고 차례로 올림(scrap.js). 같은 이름 · 크기가 이미 있으면 그것을 보여 줌. → [{ id, doc }]
-  function putFiles(files, z, posFn) {
+  function putFiles(files, z, posFn, gid) {   // v3 gid = 그 그룹 안으로
     return Scrap.addFiles(files, z.id, posFn, (list, dup) => {
-      if (list.length) tx(list.length === 1 ? `‘${list[0].doc.name}’을 올려요 — ‘${z.name}’` : `파일 ${list.length}개를 ‘${z.name}’에 올려요`, put => list.forEach(d => put('items', d.id, d.doc)));
+      const g = gid && gNow(gid) && gNow(gid).zone === z.id ? gNow(gid) : null;
+      if (list.length) tx(list.length === 1 ? `‘${list[0].doc.name}’을 올려요 — ‘${g ? (g.name || '그룹') : z.name}’` : `파일 ${list.length}개를 ‘${g ? (g.name || '그룹') : z.name}’에 올려요`, put => { const gp = g ? Groups.placeIn(g.id, list.map(d => d.doc)) : null; list.forEach(d => put('items', d.id, d.doc)); if (gp) put('groups', g.id, gp); });
       if (dup.length) U.toast(list.length ? `이미 있는 파일 ${dup.length}개는 건너뜀` : (dup.length === 1 ? '이미 있는 파일이에요' : `이미 있는 파일 ${dup.length}개`), 3200);
       if (list.length) { setZone(z.id); requestAnimationFrame(() => select(list[list.length - 1].id)); } else if (dup.length) requestAnimationFrame(() => { select(dup[0]); flash(elOf(dup[0])); });
     });
   }
-  function putImages(docs, z) {
-    const ids = []; tx(docs.length === 1 ? `그림을 ‘${z.name}’에 놓았어요` : `그림 ${docs.length}개를 ‘${z.name}’에 놓았어요`, put => docs.forEach(doc => { const id = uid('w'); put('items', id, doc); ids.push(id); }));
+  function putImages(docs, z, gid) {   // v3 gid = 그 그룹 안으로
+    const g = gid && gNow(gid) && gNow(gid).zone === z.id ? gNow(gid) : null; const where = g ? (g.name || '그룹') : z.name;
+    const ids = []; tx(docs.length === 1 ? `그림을 ‘${where}’에 놓았어요` : `그림 ${docs.length}개를 ‘${where}’에 놓았어요`, put => { const gp = g ? Groups.placeIn(g.id, docs) : null; docs.forEach(doc => { const id = uid('w'); put('items', id, doc); ids.push(id); }); if (gp) put('groups', g.id, gp); });
     if (ids.length) { setZone(z.id); requestAnimationFrame(() => select(ids[ids.length - 1])); }
   }
   // 붙여넣기(스크랩존 · 글 칸 밖) — 마우스가 구역 띠 위면 그 자리, 아니면 지금 구역. 놓을 것이 없거나 구역이 없으면 false
@@ -537,20 +695,20 @@ const Canvas = (() => {
     if (UI.guide || M.space() !== 'scrap') return false;
     const r = Scrap.read(dt); if (!r.files.length && !r.uploads.length && !r.dirs && !r.links.length && !r.yt.length && !r.text) return false;
     const d = lastP.x >= 0 ? dropAt(lastP.x, lastP.y) : null; const z = d ? S.zones[d.zone] : curZone(); if (!z) return false;
-    return placeScrap(r, z.id, d ? { x: d.x, y: d.y } : null);
+    return placeScrap(r, z.id, d ? { x: d.x, y: d.y } : null, d && d.group);
   }
   // 끌어 놓기(스크랩존) — 그림 · 파일(v2.7) · 주소창의 주소 · 웹 페이지의 링크 · 글을 구역 띠에
   function wireDrop(cv) {
     const ok = ev => M.space() === 'scrap' && !UI.guide && view() !== 'all' && ev.dataTransfer && [...ev.dataTransfer.types].some(t => t === 'Files' || t === 'text/uri-list' || t === 'text/plain' || t === 'text/html');
     // v2.9(작가 12/8 ‘파일을 끌어 놓으면 그냥 열려 버림’): 판 어디에 놓아도 받는다 — 구역 띠 위면 그 자리, 아니면 지금 구역의 빈 자리(띠에 불이 들어옴)
     const curBand = () => { const z = curZone(); return z ? $(`#st-inner .secband[data-sec="${CSS.escape(z.id)}"]`) : null; };
-    cv.addEventListener('dragover', ev => { if (!ok(ev)) return; ev.preventDefault(); ev.dataTransfer.dropEffect = 'copy'; const d = dropAt(ev.clientX, ev.clientY); markDrop(d ? d.band : curBand()); });
+    cv.addEventListener('dragover', ev => { if (!ok(ev)) return; ev.preventDefault(); ev.dataTransfer.dropEffect = 'copy'; const d = dropAt(ev.clientX, ev.clientY); markDrop(d ? d.band : curBand(), d && d.group); });
     cv.addEventListener('dragleave', ev => { if (!ev.relatedTarget || !cv.contains(ev.relatedTarget)) markDrop(null); });
     // 판 밖(차례 · 상자 · 영상함 판 …)에 파일을 떨어뜨려도 브라우저가 그 파일을 열어 앱을 떠나지 않게 — 받는 곳(판 · 문서 창 편집기)이 먼저 받으면 그대로
     const hasFiles = ev => !!ev.dataTransfer && [...ev.dataTransfer.types].includes('Files');
     document.addEventListener('dragover', ev => { if (!hasFiles(ev) || ev.defaultPrevented) return; ev.preventDefault(); ev.dataTransfer.dropEffect = 'none'; });
     document.addEventListener('drop', ev => { if (!hasFiles(ev) || ev.defaultPrevented) return; ev.preventDefault(); markDrop(null); U.toast(M.space() === 'scrap' ? '파일은 판 위에 놓아 주세요' : '파일은 스크랩존 판에 놓아 주세요 — 위 띠의 ‘스크랩존’', 3200); });
-    cv.addEventListener('drop', ev => { if (!ok(ev)) return; ev.preventDefault(); const d = dropAt(ev.clientX, ev.clientY); markDrop(null); const z = d ? S.zones[d.zone] : curZone(); if (!z) { U.toast('놓을 구역이 없어요 — 구역을 먼저 만들어 주세요'); return; } const r = Scrap.read(ev.dataTransfer); if (!r.files.length && !r.uploads.length && !r.dirs && !r.links.length && !r.yt.length && !r.text) return; placeScrap(r, z.id, d ? { x: d.x, y: d.y } : null); });
+    cv.addEventListener('drop', ev => { if (!ok(ev)) return; ev.preventDefault(); const d = dropAt(ev.clientX, ev.clientY); markDrop(null); const z = d ? S.zones[d.zone] : curZone(); if (!z) { U.toast('놓을 구역이 없어요 — 구역을 먼저 만들어 주세요'); return; } const r = Scrap.read(ev.dataTransfer); if (!r.files.length && !r.uploads.length && !r.dirs && !r.links.length && !r.yt.length && !r.text) return; placeScrap(r, z.id, d ? { x: d.x, y: d.y } : null, d && d.group); });
   }
   function pickImages(zoneId) {
     const z = S.zones[zoneId]; if (!z) return;
@@ -571,15 +729,18 @@ const Canvas = (() => {
     inp.click();
   }
   // 담을 것들을 구역에 놓는다(이미 있는 영상은 새로 만들지 않고 제목 · 썸네일만 채움). → { added, filled }
-  function putEntries(entries, zone, pos, label) {
+  function putEntries(entries, zone, pos, label, gid) {   // v3 gid = 그 그룹 안으로(상자 안의 것 아래로 차례로 · 상자는 다 보이게 커짐 — 같은 되돌리기)
     const added = [], filled = [];
     tx(label || null, put => {
-      let p = pos; let k = 0;
+      let p = pos; let k = 0; const fresh = [], gIn = !!(gid && gNow(gid) && gNow(gid).zone === zone);
       entries.forEach(e => {
         const ex = M.findVid(e.vid);
         if (ex) { if (needFill(ex, e)) put('items', ex.id, mergeIn(ex, e)); filled.push(ex.id); return; }
-        const id = uid('w'); const doc = newVideo(e, zone, p ? { x: p.x + (k % 3) * 16, y: p.y + (k % 3) * 16 } : null); put('items', id, doc); added.push(id); k++;
+        const id = uid('w'); const doc = newVideo(e, zone, p ? { x: p.x + (k % 3) * 16, y: p.y + (k % 3) * 16 } : null);
+        if (gIn) fresh.push({ id, doc }); else put('items', id, doc);   // 구역 판이면 바로(다음 영상의 빈 자리 셈에 들어가게)
+        added.push(id); k++;
       });
+      if (gIn && fresh.length) { const gp = Groups.placeIn(gid, fresh.map(f => f.doc)); fresh.forEach(f => put('items', f.id, f.doc)); if (gp) put('groups', gid, gp); }
     }, { quiet: true });
     if (typeof YTAPI !== 'undefined' && added.length) YTAPI.fillSoon();
     return { added, filled };
@@ -602,7 +763,7 @@ const Canvas = (() => {
   function stepPage(d) { const list = M.pagesInToc(), page = curPage(); const i = list.findIndex(p => page && p.id === page.id); const n = list[i + d]; if (n) App.goPage(n.id); }
   async function renameTab(id) { const t = S.tabs[id]; if (!t) return; const v = await U.prompt('탭 이름', '이름', t.name); if (!v) return; tx('탭 이름', put => put('tabs', id, Object.assign({}, S.tabs[id], { name: v })), { quiet: true }); }
   async function tabMenu(id, x, y) {
-    const t = S.tabs[id]; if (!t) return; const empty = M.countTab(id) === 0;
+    const t = S.tabs[id]; if (!t) return; const empty = M.zonesOf(id).every(z => M.zoneEmpty(z.id));   // v3 그룹 상자도 셈
     const r = await U.menu([{ header: t.name }, { id: 'rename', label: '이름 바꾸기', icon: 'edit' }, { id: 'del', label: empty ? '탭 지우기' : '탭 지우기 — 비어 있을 때만', icon: 'trash', danger: empty, dim: !empty }], x, y);
     if (r === 'rename') renameTab(id);
     else if (r === 'del' && empty) { const zs = M.zonesOf(id); tx(`‘${t.name}’ 탭을 지웠어요`, (put, del) => { zs.forEach(z => del('zones', z.id)); del('tabs', id); }); if (UI.tab === id) { UI.tab = null; } App.render(); }
@@ -617,20 +778,22 @@ const Canvas = (() => {
   }
   async function renameZone(id) { const z = S.zones[id]; if (!z) return; const v = await U.prompt('구역 이름', '이름', z.name); if (!v) return; tx('구역 이름', put => put('zones', id, Object.assign({}, S.zones[id], { name: v })), { quiet: true }); }
   async function zoneMenu(id, x, y) {
-    const z = S.zones[id]; if (!z) return; const n = M.itemsOf(id).length; const zs = M.zonesOf(z.tab); const i = zs.findIndex(q => q.id === id);
-    const r = await U.menu([{ header: `구역 — ${z.name}` }, { id: 'rename', label: '이름 바꾸기', icon: 'edit' }, { id: 'up', label: '위로', icon: 'up', dim: i <= 0 }, { id: 'down', label: '아래로', icon: 'down', dim: i >= zs.length - 1 }, 'sep', { id: 'del', label: n ? '구역 지우기 — 비어 있을 때만' : '구역 지우기', icon: 'trash', danger: !n, dim: !!n }], x, y);
+    const z = S.zones[id]; if (!z) return; const n = M.zoneEmpty(id) ? 0 : 1; const zs = M.zonesOf(z.tab); const i = zs.findIndex(q => q.id === id);
+    const r = await U.menu([{ header: `구역 — ${z.name}` }, { id: 'rename', label: '이름 바꾸기', icon: 'edit' }, { id: 'zoff', label: z.off ? '구역 켜기' : '구역 끄기', hint: z.off ? '' : '이어보기 · 전체에서 접기', icon: z.off ? 'eye' : 'eyeoff' }, { id: 'up', label: '위로', icon: 'up', dim: i <= 0 }, { id: 'down', label: '아래로', icon: 'down', dim: i >= zs.length - 1 }, 'sep', { id: 'del', label: n ? '구역 지우기 — 비어 있을 때만' : '구역 지우기', icon: 'trash', danger: !n, dim: !!n }], x, y);   // v3 구역 끄기 · 켜기(작가 v7.3 구역 메뉴 줄)
     if (r === 'rename') renameZone(id);
+    else if (r === 'zoff') toggleZone(id);
     else if ((r === 'up' && i > 0) || (r === 'down' && i < zs.length - 1)) { const j = r === 'up' ? i - 1 : i + 1; const a = zs[i], b = zs[j]; tx('구역 차례', put => { put('zones', a.id, Object.assign({}, a, { order: b.order || 0 })); put('zones', b.id, Object.assign({}, b, { order: a.order || 0 })); }, { quiet: true }); }
     else if (r === 'del' && !n) tx(`‘${z.name}’ 구역을 지웠어요`, (put, del) => del('zones', id));
   }
   async function bandMenu(zoneId, x, y) {
-    const r = await U.menu([{ id: 'text', label: '여기에 글 위젯', icon: 'type' }, { id: 'paste', label: '영상 링크 붙여넣기…', icon: 'clip' }, 'sep', { id: 'box', label: '상자 열기', svg: 'drawer' }], x, y);
+    const r = await U.menu([{ id: 'text', label: '여기에 글 위젯', icon: 'type' }, { id: 'group', label: '여기에 그룹', icon: 'frame', hint: '위젯을 묶는 상자' }, { id: 'paste', label: '영상 링크 붙여넣기…', icon: 'clip' }, 'sep', { id: 'box', label: '상자 열기', svg: 'drawer' }], x, y);
     if (r === 'text') { const d = dropAt(x, y, 300, 180); addText(zoneId, d ? { x: d.x, y: d.y } : null); }
+    else if (r === 'group') { const band = $(`#st-inner .secband[data-sec="${CSS.escape(zoneId)}"]`); const o = band ? bandAt(band) : null; Groups.create(zoneId, o ? { x: x - o.x, y: y - o.y } : null); }
     else if (r === 'paste') App.pasteDialog(zoneId);
     else if (r === 'box') Box.open(true);
   }
   async function renamePage() { const p = curPage(); if (!p) return; const v = await U.prompt('소분류 이름', '이름', p.name); if (!v) return; tx('소분류 이름', put => put('pages', p.id, Object.assign({}, S.pages[p.id], { name: v })), { quiet: true }); }
   async function pageMenu(x, y) { const r = await U.menu([{ id: 'rename', label: '이름 바꾸기', icon: 'edit' }], x, y); if (r === 'rename') renamePage(); }
 
-  return { V, view, setView, goTo, jump, adoptTab, render, curPage, curTab, curZone, setZone, select, elOf, freeSpot, closeWidget, showWidget, removeWidget, renameWidget, widgetMenu, dropAt, markDrop, putEntries, pasteAt, pasteClip, placeScrap, pickImages, pickFiles, putFiles, addText, newVideo, pickTab, addTab, tabMenu, addZone, renameZone, renameTab, stepPage, title, fitBand, PLAY };
+  return { V, view, setView, goTo, jump, adoptTab, render, curPage, curTab, curZone, setZone, select, pick, reveal, elOf, freeSpot, takenOf, closeWidget, showWidget, removeWidget, renameWidget, widgetMenu, dropAt, markDrop, putEntries, pasteAt, pasteClip, placeScrap, pickImages, pickFiles, putFiles, addText, newVideo, pickTab, addTab, tabMenu, addZone, renameZone, renameTab, zoneMenu, toggleZone, wake, raise, raiseGroup, fillHost, stepPage, title, fitBand, PLAY };
 })();

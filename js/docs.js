@@ -6,6 +6,8 @@
      위젯 { kind:'doc', name, prev(첫머리 글 — 전체 카드 · 이름표), chars, styles?(문서 스타일 { tpl, over }), at }
      본문 { blocks, chars, at } = 함의 bodies 칸(문서 하나 = 본문 하나 — store.js getBody · putBody). 화면 자료(S) · 사본에는 넣지 않고 열 때 읽는다(메모리에 둠).
      지운 문서의 본문은 정리 표(gone — scrap.js)에 적혔다가 하루 뒤 지워진다.
+     v3 글 위젯 ‘창으로 크게 쓰기’(작가 12/8 건의 — 위젯 메뉴): 같은 문서 창에 그 글 위젯의 본문을 열어 크게 씀(같은 편집기 · 같은 본문 — 판의 글 위젯도 바로 따라감).
+        창의 제목 = 위젯 이름(비우면 ‘글 위젯’) · 꾸미기는 없음(판의 글 위젯에 내지가 없으므로) · 창이 열린 동안 판의 그 글 위젯은 읽기만.
    ============================================================ */
 const Docs = (() => {
   const { $, $$, el, esc } = U;
@@ -188,7 +190,7 @@ const Docs = (() => {
     if (!b0._tw) {
       b0._tw = true;
       // 작가 앱처럼 몸을 누르면 그 자리에서 고침(링크 · 내려받기 · 더 보기는 그대로)
-      b0.addEventListener('click', ev => { const id = e.dataset.wb; if (live && live.id === id) return; if (ev.target.closest('a[href], .r.lk, .r.dl, .u-more')) return; startText(id, ev.clientX, ev.clientY); });
+      b0.addEventListener('click', ev => { const id = e.dataset.wb; if (live && live.id === id) return; if (ev.target.closest('a[href], .r.lk, .r.dl, .u-more')) return; if (cur && cur.id === id) { U.toast('창에서 쓰는 중이에요 — 창을 닫으면 여기서도 고쳐요', 2400); return; } startText(id, ev.clientX, ev.clientY); });   // v3 창으로 크게 쓰는 동안은 판에서 고치지 않음(한 글은 한 곳에서)
       b0.addEventListener('scroll', () => tmore(b0), { passive: true });
       if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => tmore(b0)).observe(b0);
     }
@@ -259,12 +261,12 @@ const Docs = (() => {
   /* ---------- 문서 창 ---------- */
   let cur = null;   // { id, el, ed }
   const isOpen = () => !!cur;
-  const where = w => { const z = S.zones[w.zone]; const t = z && S.tabs[z.tab]; const p = t && S.pages[t.page]; return p ? `스크랩존 › ${p.name}${t ? ' › ' + t.name : ''}` : '스크랩존'; };
+  const where = w => { const z = S.zones[w.zone]; const t = z && S.tabs[z.tab]; const p = t && S.pages[t.page]; const sp = M.pageSpace(p) === 'scrap' ? '스크랩존' : '영상함'; return p ? `${sp} › ${p.name}${t ? ' › ' + t.name : ''}` : sp; };   // v3 영상함의 글 위젯도 창으로
   const docList = () => Object.values(S.items).filter(i => i.kind === 'doc' && !i.trashed && M.itemSpace(i) === 'scrap').map(i => ({ id: i.id, name: i.name || '문서', icon: 'doc', where: where(i) }));
   // 여는 중(편집기 파일을 처음 불러오는 사이)에 또 열면 같은 약속을 돌려준다 — 창이 둘 겹쳐 하나가 안 닫히던 것(작가 12/8 ‘문서 창이 안 닫힘’)
   let opening = null;   // { id, p }
   function open(id) {
-    const w = S.items[id]; if (!w || w.kind !== 'doc') return Promise.resolve(null);
+    const w = S.items[id]; if (!w || (w.kind !== 'doc' && w.kind !== 'text')) return Promise.resolve(null);   // v3 글 위젯도(창으로 크게 쓰기)
     if (cur && cur.id === id) return Promise.resolve(cur);
     if (opening && opening.id === id) return opening.p;
     close();
@@ -276,6 +278,9 @@ const Docs = (() => {
     try { await ready(); } catch (e) { return null; }
     if (!opening || opening.id !== id || cur) return null;   // 그사이 닫았거나 다른 문서를 열었음
     const w2 = S.items[id]; const cst = $('#cstage'); if (!w2 || !cst) return null;
+    const isT = w2.kind === 'text';   // v3 글 위젯 — 창으로 크게 쓰기
+    if (isT && live && live.id === id) await stopText();   // 판에서 고치던 것은 먼저 저장(한 글은 한 곳에서)
+    if (!opening || opening.id !== id || cur || !S.items[id]) return null;
     const p = el(`<aside class="doc popup vb-doc" role="dialog" aria-label="문서"><div class="dwrap">
       <div class="dtools"><span id="st-dpath"></span><span class="dsave" id="st-dsave"></span><span class="spacer"></span><button class="ibtn" type="button" data-a="deco" title="문서 꾸미기 — 내지 · 선 색 · 진하기 · 블록 사이 · 문서 스타일">${ic('palette')}<span>꾸미기</span></button><button class="ibtn vb-dfocus" type="button" data-a="focus" aria-pressed="false" title="집중모드 — 켜면 문서 창 뒤가 어두워져요(누를 때마다 켬 · 끔)">${Icons.svg('moon', 'ic')}<span>집중모드</span></button><button class="ibtn" type="button" data-a="close" title="닫기 (Esc)" aria-label="닫기">${ic('x')}</button></div>
       <div class="dhead"><div class="dtitle"><span class="tile">${Icons.svg('doc')}</span><h1 id="st-dtitle"></h1></div></div>
@@ -286,18 +291,18 @@ const Docs = (() => {
     const paintFocus = () => { const on = UI.dfocus !== false; scrim.classList.toggle('on', on); focusBtn.classList.toggle('on', on); focusBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); };
     focusBtn.addEventListener('click', () => { UI.dfocus = UI.dfocus === false; saveUI(); paintFocus(); U.toast(UI.dfocus ? '집중모드 켬 — 뒤가 어두워져요' : '집중모드 끔 — 판을 보면서 써요', 1800); });
     paintFocus();
-    $('#st-dpath', p).textContent = where(w2);
+    $('#st-dpath', p).textContent = where(w2) + (isT ? ' · 글 위젯' : '');
     const db = $('#st-dbody', p); db.className = 'dbody'; applyDeco(db, w2);
     DocStyle.apply(db, w2);
-    wireTitle($('#st-dtitle', p), id);
+    wireTitle($('#st-dtitle', p), id, isT ? '글 위젯' : '문서');
     $('[data-a="close"]', p).addEventListener('click', () => close());
-    $('[data-a="deco"]', p).addEventListener('click', ev => openDeco(id, ev.currentTarget));
-    const ed = Editor.mount($('.ehost', p), { doc: { id, name: w2.name, styles: w2.styles || null, fmt: null }, statusEl: $('#st-dsave', p),
-      load: () => body(id), save: (blocks, chars) => save(id, blocks, chars),
-      onStyle: () => openStyle(id), docs: docList, onGoDoc: did => open(did) });
-    cur = { id, el: p, ed, scrim };
+    if (isT) { $('[data-a="deco"]', p).remove(); $('.dtitle .tile', p).innerHTML = ic('type'); p.classList.add('vb-dtext'); }   // 글 위젯 창 — 꾸미기 없음 · 머리 그림은 글 위젯 그림
+    else $('[data-a="deco"]', p).addEventListener('click', ev => openDeco(id, ev.currentTarget));
+    const ed = Editor.mount($('.ehost', p), Object.assign({ doc: { id, name: w2.name, styles: isT ? null : (w2.styles || null), fmt: null }, statusEl: $('#st-dsave', p),
+      load: () => (isT ? tbody(S.items[id] || w2) : body(id)), save: (blocks, chars) => save(id, blocks, chars), docs: docList, onGoDoc: did => { if (did !== id) open(did); } }, isT ? {} : { onStyle: () => openStyle(id) }));
+    cur = { id, el: p, ed, scrim, text: isT };
     // 다른 곳에서 지우면 닫고 · 이름을 바꾸면 제목도(고치는 중이 아닐 때)
-    cur.off = Store.onChange(() => { if (!cur || cur.id !== id) return; const cw = S.items[id]; if (!cw || cw.trashed) { close(); return; } const h = $('#st-dtitle', p); if (h && document.activeElement !== h && h.textContent !== (cw.name || '문서')) h.textContent = cw.name || '문서'; applyDeco(db, cw); });   // 꾸밈 되돌리기 · 다른 기기도
+    cur.off = Store.onChange(() => { if (!cur || cur.id !== id) return; const cw = S.items[id]; if (!cw || cw.trashed) { close(); return; } const h = $('#st-dtitle', p), nm = cw.name || (isT ? '글 위젯' : '문서'); if (h && document.activeElement !== h && h.textContent !== nm) h.textContent = nm; applyDeco(db, cw); });   // 꾸밈 되돌리기 · 다른 기기도
     document.body.classList.add('vb-docopen');
     return cur;
   }
@@ -309,13 +314,13 @@ const Docs = (() => {
     c.el.remove(); if (c.scrim) c.scrim.remove(); document.body.classList.remove('vb-docopen'); scheduleRender();
   }
   // 문서 창 제목 — 작가 앱 문서 창(stage.js wireEditable) 그대로: 누르면 고침 · Enter 끝 · Esc 처음대로 · 비우면 처음대로
-  function wireTitle(h, id) {
-    const w = S.items[id]; h.textContent = (w && w.name) || '문서'; h.contentEditable = 'true'; h.spellcheck = false;
+  function wireTitle(h, id, def = '문서') {
+    const w = S.items[id]; h.textContent = (w && w.name) || def; h.contentEditable = 'true'; h.spellcheck = false;
     let orig = null;
     h.addEventListener('focus', () => { orig = h.textContent; });
     h.addEventListener('keydown', e => { if (e.isComposing || e.keyCode === 229) return; if (e.key === 'Enter') { e.preventDefault(); h.blur(); } if (e.key === 'Escape') { h.textContent = orig; h.blur(); e.stopPropagation(); e.preventDefault(); } });
     h.addEventListener('paste', e => { e.preventDefault(); const t = (e.clipboardData || window.clipboardData).getData('text').replace(/\s+/g, ' '); document.execCommand('insertText', false, t); });
-    h.addEventListener('blur', () => { const cw = S.items[id]; if (!cw) return; const v = h.textContent.replace(/\n/g, ' ').trim().slice(0, 200); if (!v) { h.textContent = cw.name || '문서'; return; } if (v !== (cw.name || '')) tx('문서 이름 바꾸기', put => put('items', id, Object.assign({}, cw, { name: v })), { quiet: true }); });
+    h.addEventListener('blur', () => { const cw = S.items[id]; if (!cw) return; const v = h.textContent.replace(/\n/g, ' ').trim().slice(0, 200); if (!v) { h.textContent = cw.name || def; return; } if (v !== (cw.name || '') && !(v === def && !cw.name)) tx(cw.kind === 'text' ? '글 위젯 이름' : '문서 이름 바꾸기', put => put('items', id, Object.assign({}, cw, { name: v })), { quiet: true }); });
   }
   // 손잡이 메뉴 ‘문서 스타일…’ — 작가 앱 문서 스타일 창(docstyle.js) 그대로. 고친 것은 위젯 머리 styles에(되돌리기 한 번씩)
   function openStyle(id) {

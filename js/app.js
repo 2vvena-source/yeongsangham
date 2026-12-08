@@ -1,7 +1,7 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v2.10.1';
+const VERSION = 'v3';
 // v2.8 색 고르기 창(Picker)은 작가 앱 picker.js 그대로(js/ed/picker.js — index.html에서 먼저) — util.js 대화상자 · 편집기가 함께 씀
 // v2.9 ↗(새 탭으로 열기) — 작가 12/8 ‘X 옆 박스 아이콘을 써 주신 화살표로(영상함도 전부)’. icons.js는 그대로 두고 영상함이 그림 하나를 더 얹는다
 Icons.UI.out = '<path d="M7 17 17 7"/><path d="M9.5 7H17v7.5"/>';
@@ -101,12 +101,13 @@ const App = (() => {
     $('#wbadd').addEventListener('click', async ev => {
       const r = ev.currentTarget.getBoundingClientRect(); const z = Canvas.curZone();
       if (M.space() === 'scrap') {   // v2.6 스크랩존: 링크 · 글 · 그림 · v2.7 파일
-        const pk = await U.menu([{ header: z ? `‘${z.name}’ 구역에` : '구역이 없어요' }, { id: 'link', label: '링크 넣기…', icon: 'clip', dim: !z, hint: 'Ctrl+V' }, { id: 'text', label: '글 위젯(메모)', icon: 'type', dim: !z }, { id: 'image', label: '그림 올리기…', icon: 'image', dim: !z }, { id: 'file', label: '파일 올리기…', icon: 'upload', dim: !z, hint: '100MB 미만' }, { id: 'doc', label: '문서', svg: 'doc', dim: !z, hint: '서식 · 문서 창' }], r.left, r.bottom + 6);
-        if (pk === 'link' && z) linkDialog(z.id); else if (pk === 'text' && z) Canvas.addText(z.id); else if (pk === 'image' && z) Canvas.pickImages(z.id); else if (pk === 'file' && z) Canvas.pickFiles(z.id); else if (pk === 'doc' && z) Docs.create(z.id);
+        const pk = await U.menu([{ header: z ? `‘${z.name}’ 구역에` : '구역이 없어요' }, { id: 'link', label: '링크 넣기…', icon: 'clip', dim: !z, hint: 'Ctrl+V' }, { id: 'text', label: '글 위젯(메모)', icon: 'type', dim: !z }, { id: 'image', label: '그림 올리기…', icon: 'image', dim: !z }, { id: 'file', label: '파일 올리기…', icon: 'upload', dim: !z, hint: '100MB 미만' }, { id: 'doc', label: '문서', svg: 'doc', dim: !z, hint: '서식 · 문서 창' }, 'sep', { id: 'group', label: '그룹', icon: 'frame', dim: !z, hint: '위젯을 묶는 상자' }], r.left, r.bottom + 6);   // v3 그룹
+        if (pk === 'link' && z) linkDialog(z.id); else if (pk === 'text' && z) Canvas.addText(z.id); else if (pk === 'image' && z) Canvas.pickImages(z.id); else if (pk === 'file' && z) Canvas.pickFiles(z.id); else if (pk === 'doc' && z) Docs.create(z.id); else if (pk === 'group' && z) Groups.create(z.id);
         return;
       }
-      const pick = await U.menu([{ header: z ? `‘${z.name}’ 구역에` : '구역이 없어요' }, { id: 'text', label: '글 위젯', icon: 'type', dim: !z }, { id: 'paste', label: '영상 링크 붙여넣기…', icon: 'clip', dim: !z }, 'sep', { id: 'box', label: '상자 열기', svg: 'drawer', hint: String(M.boxRows().length || '') }], r.left, r.bottom + 6);
+      const pick = await U.menu([{ header: z ? `‘${z.name}’ 구역에` : '구역이 없어요' }, { id: 'text', label: '글 위젯', icon: 'type', dim: !z }, { id: 'paste', label: '영상 링크 붙여넣기…', icon: 'clip', dim: !z }, { id: 'group', label: '그룹', icon: 'frame', dim: !z, hint: '위젯을 묶는 상자' }, 'sep', { id: 'box', label: '상자 열기', svg: 'drawer', hint: String(M.boxRows().length || '') }], r.left, r.bottom + 6);   // v3 그룹
       if (pick === 'text' && z) Canvas.addText(z.id);
+      else if (pick === 'group' && z) Groups.create(z.id);
       else if (pick === 'paste' && z) pasteDialog(z.id);
       else if (pick === 'box') Box.open(true);
     });
@@ -193,7 +194,7 @@ const App = (() => {
   }
   async function renamePage(id) { const p = S.pages[id]; if (!p) return; const v = await U.prompt('소분류 이름', '이름', p.name); if (!v) return; tx('소분류 이름', put => put('pages', id, Object.assign({}, S.pages[id], { name: v })), { quiet: true }); }
   async function pageMenu(id, x, y) {
-    const p = S.pages[id]; if (!p) return; const n = M.countPage(id); const cats = M.cats();
+    const p = S.pages[id]; if (!p) return; const n = M.countPage(id) + M.tabsOf(id).reduce((k, t) => k + M.zonesOf(t.id).reduce((q, z) => q + M.groupsOf(z.id).length, 0), 0); const cats = M.cats();   // v3 그룹 상자도 셈
     const r = await U.menu([{ header: p.name }, { id: 'rename', label: '이름 바꾸기', icon: 'edit' }, { id: 'icon', label: '그림 바꾸기', icon: 'icon', kids: ICONS.map(k => ({ id: 'icon:' + k, label: k, svg: k, on: (p.icon || 'guide') === k })) }, { id: 'cat', label: '대분류 옮기기', icon: 'move', kids: cats.map(c => ({ id: 'cat:' + c.id, label: c.name, on: c.id === p.cat })) }, 'sep', { id: 'del', label: n ? '지우기 — 비어 있을 때만' : '지우기', icon: 'trash', danger: !n, dim: !!n }], x, y);
     if (!r) return;
     if (r === 'rename') renamePage(id);
@@ -285,7 +286,7 @@ const App = (() => {
         if (S[c][id]) over++; else added++; n++;
         put(c, id, body);
       }));
-    }, { quiet: true });
+    }, { quiet: true, raw: true });   // v3 가져오기는 꺼 둔 구역을 켜지 않음(백업 그대로)
     if (typeof YTAPI !== 'undefined') YTAPI.fillSoon();
     // v2.9 문서 본문(백업 파일의 bodies) — 위젯이 함께 들어온 것만
     if (j.bodies && typeof j.bodies === 'object') Object.entries(j.bodies).forEach(([id, bd]) => { if (!bd || !Array.isArray(bd.blocks) || !/^[\w-]{1,64}$/.test(id) || !S.items[id] || (S.items[id].kind !== 'doc' && S.items[id].kind !== 'text')) return; Store.putBody(id, { blocks: bd.blocks, chars: bd.chars || 0, at: Date.now() }).catch(() => {}); if (typeof Docs !== 'undefined') Docs.forget(id, bd); });

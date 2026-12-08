@@ -73,8 +73,8 @@ const Box = (() => {
     U.drag(e, {
       skip: ev => !!ev.target.closest('.vbx-x') || ev.pointerType === 'touch' && false,
       onStart: mv => { const row = S.box[r.id]; if (!row) return; g = el(`<div class="vb-ghost"><div class="vb-th ${M.thumbSrc(row) ? '' : 'none'}">${M.thumbSrc(row) ? `<img src="${esc(M.thumbSrc(row))}" alt="">` : Canvas.PLAY}</div><span>${esc(row.title || `제목 없음 · ${row.vid}`)}</span></div>`); document.body.appendChild(g); e.classList.add('lift'); moveGhost(g, mv); document.body.classList.add('vb-dragging'); },
-      onMove: mv => { if (!g) return; moveGhost(g, mv); const d = Canvas.dropAt(mv.clientX, mv.clientY); Canvas.markDrop(d ? d.band : null); g.classList.toggle('ok', !!d); },
-      onEnd: mv => { if (!g) return; g.remove(); g = null; e.classList.remove('lift'); document.body.classList.remove('vb-dragging'); const d = Canvas.dropAt(mv.clientX, mv.clientY); Canvas.markDrop(null); if (!d) return; drop([r.id], d.zone, { x: d.x, y: d.y }); }
+      onMove: mv => { if (!g) return; moveGhost(g, mv); const d = Canvas.dropAt(mv.clientX, mv.clientY); Canvas.markDrop(d ? d.band : null, d && d.group); g.classList.toggle('ok', !!d); },   // v3 그룹 상자 위면 그 상자에 테
+      onEnd: mv => { if (!g) return; g.remove(); g = null; e.classList.remove('lift'); document.body.classList.remove('vb-dragging'); const d = Canvas.dropAt(mv.clientX, mv.clientY); Canvas.markDrop(null); if (!d) return; drop([r.id], d.zone, { x: d.x, y: d.y }, d.group); }
     });
     return e;
   }
@@ -121,11 +121,11 @@ const Box = (() => {
     return { added, filled };
   }
   function entryOf(b) { return { vid: b.vid, kind: b.kind || 'video', url: b.url, title: b.title || '', tguess: !!b.tguess, channel: b.channel || '', dur: b.dur || '', thumb: b.thumb || null }; }
-  function drop(ids, zone, pos) {
+  function drop(ids, zone, pos, gid) {   // v3 gid = 그 그룹 안으로(상자 안의 것 아래)
     const rows = ids.map(id => S.box[id]).filter(Boolean); if (!rows.length) return;
-    const z = S.zones[zone]; if (!z) return;
-    const r = Canvas.putEntries(rows.map(entryOf), zone, pos, null);
-    tx(rows.length === 1 ? `‘${rows[0].title || '영상'}’을 ‘${z.name}’에 놓았어요` : `영상 ${rows.length}개를 ‘${z.name}’에 놓았어요`, (put, del) => rows.forEach(b => del('box', b.id)));
+    const z = S.zones[zone]; if (!z) return; const g = gid && S.groups[gid] && S.groups[gid].zone === zone ? S.groups[gid] : null;
+    const r = Canvas.putEntries(rows.map(entryOf), zone, pos, null, g ? g.id : null);
+    tx(rows.length === 1 ? `‘${rows[0].title || '영상'}’을 ‘${g ? (g.name || '그룹') : z.name}’에 놓았어요` : `영상 ${rows.length}개를 ‘${g ? (g.name || '그룹') : z.name}’에 놓았어요`, (put, del) => rows.forEach(b => del('box', b.id)));
     if (r.added.length) requestAnimationFrame(() => Canvas.select(r.added[r.added.length - 1]));
     render();
   }

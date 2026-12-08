@@ -442,3 +442,8 @@ body.vb-dragging,body.vb-dragging *{cursor:grabbing!important;user-select:none;-
 .vb-deco .vb-dk-sw{display:inline-flex;padding:0 0 0 2px;gap:6px}   /* v2.10 내지 선 색 — 지금 색 · ‘…’(작가 색 고르기 창) */
 .vb-deco .vb-dk-sw .swb{width:24px;height:24px}
 .slash.vb-lift{position:fixed;z-index:96}   /* v2.10 글 위젯에서 연 / 메뉴 · @ — 위젯에 잘리지 않게 화면 맨 위 층(자리는 편집기가 정한 그대로) */
+
+/* ---------- v3 그룹 · 구역 끄기 · 켜기 · 글 위젯 창 — 상자 · 레이어 창 줄 · 구역 눈 · 접힌 띠 모양은 작가 앱 app.css · wb.css 그대로(.frame · .wbl-g · .zey · .wbz-off), 여기는 영상함 띠에 맞춘 것만 ---------- */
+.carpage.wbdesk .secband.wbz-off,.carpage.wbdesk .secband.wbz-anim{min-height:0}   /* 영상함 띠의 적어도 248(v1)이 접힌 띠(40)를 막지 않게 */
+.carpage.wbdesk .secband.wbz-off > .lab{cursor:pointer}
+.vb-doc.vb-dtext .dtitle .tile .ic{width:20px;height:20px}
