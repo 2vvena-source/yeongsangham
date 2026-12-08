@@ -25,7 +25,7 @@ with sync_playwright() as pw:
     page.evaluate("Store.putBody('wdoc1', " + json.dumps({'blocks': LONG, 'chars': 30, 'at': 1}) + ")")
     page.evaluate("Docs.open('wdoc1')"); page.wait_for_timeout(2600)
     st = page.evaluate("[document.querySelector('.vb-dscrim').classList.contains('on'), getComputedStyle(document.querySelector('.vb-dscrim')).backgroundColor]")
-    check('집중모드 — 켜면 뒤가 더 어둡게(.55)', st == [True, 'rgba(28, 24, 16, 0.55)'], st)
+    check('집중모드 — 켜면 뒤가 더 어둡게(v2.10.1 .7)', st == [True, 'rgba(28, 24, 16, 0.7)'], st)
 
     # ② 꾸미기 — 색 줄 끝 ‘…’ = 작가 앱 색 고르기 창
     page.click('.vb-doc [data-a="deco"]'); page.wait_for_timeout(400)

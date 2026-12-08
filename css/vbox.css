@@ -414,7 +414,7 @@ body.vb-dragging,body.vb-dragging *{cursor:grabbing!important;user-select:none;-
 .wbw.k-doc:hover .wbw-b{background:color-mix(in srgb,var(--accent) 3%,transparent)}
 .vb-dnone{margin:0;color:var(--ink-3);font-size:13px;line-height:1.6}
 #cstage > .doc.vb-doc{z-index:40}
-#cstage > .scrim.vb-dscrim{z-index:39;background:rgba(28,24,16,.55)}   /* v2.10 집중모드 — 작가 12/8 ‘좀더 까맣게’(작가 .scrim .22 → .55) */
+#cstage > .scrim.vb-dscrim{z-index:39;background:rgba(28,24,16,.7)}   /* 집중모드 — 작가 12/8 ‘좀더 까맣게’(v2.10 .55) · 22:28 ‘조금만 더’(v2.10.1 .7) — 작가 .scrim(.22)과 같은 색 */
 .vb-card.k-doc .vb-th{aspect-ratio:16/9;display:block;position:relative;background:var(--paper-2);cursor:pointer;overflow:hidden}
 .vb-dpage{position:absolute;inset:10px 14px;display:flex;flex-direction:column;gap:6px;text-align:left;color:var(--ink-2);overflow:hidden}
 .vb-dpage b{font:600 14px/1.35 var(--font-title);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
