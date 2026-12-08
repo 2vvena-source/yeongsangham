@@ -523,8 +523,9 @@ const Canvas = (() => {
      위로는 띠 위 끝을 넘어 다른 띠 안에 손이 들어가면 그 구역으로. 꺼 둔 구역(이름표만) · 움직이는 띠는 건너뜀 — 탭 보기 = 그 탭의 구역들 · 이어보기 = 이 소분류의 모든 구역.
      표시: 건너간 띠 = 작가 캔버스의 ‘놓을 구역’(.secband.drop — 옅은 포인트 색 · 테) + 이름표 옆 알약 ‘‘구역’으로 옮기기’(작가 .wbin) ·
        띠가 처음 높이를 넘어 늘어나는 동안 건너갈 자리에 점선 줄 ‘여기까지 내리면 ‘다음 구역’으로’(.vb-hopln — 다음 구역이 있을 때만).
-     가장자리 굴림: 손이 작업대 위(탭 줄 아래) · 아래 끝 가까이면 굴림(작가 laySort 가장자리 굴림 결) — 아래로는 끌기 전 끝 + HOP까지만(띠가 끝없이 늘지 않게). */
-  const HOP = 120, EDGE = 44;
+     가장자리 굴림: 손이 작업대 위(탭 줄 아래) · 아래 끝 가까이면 굴림(작가 laySort 가장자리 굴림 결) — 아래로는 끌기 전 끝 + HOP까지만(띠가 끝없이 늘지 않게).
+     v3.1.1(작가 12/9 01:33 ‘지금 내리는 영역의 절반만큼만에 아래 구역으로 — 지금 너무 길어져서 불편’): HOP 120 → 60(점선 안내 줄도 그만큼 위로). */
+  const HOP = 60, EDGE = 44;
   const roOf = t => { const s = String(t || ''), c = s.charCodeAt(s.length - 1); if (c >= 0xAC00 && c <= 0xD7A3) { const j = (c - 0xAC00) % 28; return j === 0 || j === 8 ? '로' : '으로'; } return /[360]$/.test(s) ? '으로' : '로'; };
   const hopBands = () => $$('#st-inner .secband[data-sec]').filter(b => !b.classList.contains('wbz-off') && !b.classList.contains('wbz-anim') && !!S.zones[b.dataset.sec]);
   function hopStart(band) { const cv = canvasEl(); return { home: band, band, h0: new Map([[band, band.offsetHeight]]), cx: 0, cy: 0, raf: 0, run: null, done: false, maxTop: cv ? Math.max(0, cv.scrollHeight - cv.clientHeight) + HOP : 0 }; }

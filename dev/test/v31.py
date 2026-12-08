@@ -1,7 +1,7 @@
 # v3.1 시험 — 작가 12/8 23:49 건의 · 물음
 #   ① 글 위젯 꾸미기 — 창의 꾸미기 단추 · ‘글 위젯 꾸미기’ 창(처음 무지 · 블록 사이 0 · ‘모든 문서 기본값’ 없음) · 고른 내지 · 진하기 · 블록 사이가 창과 판의 글 위젯 둘 다에 ·
 #      기본값으로 · 되돌리기 · 문서 스타일(본문 판 at 그대로 · 판에도) · 문서 위젯의 기본값은 그대로(줄)
-#   ② 구역끼리 끌어 옮기기 — 아래로 끌면 띠가 늘어남(그대로) · 처음 높이 + HOP 자리에 점선 안내 줄 · 넘으면 다음 구역(테 · 알약 · 늘던 띠는 제 높이) ·
+#   ② 구역끼리 끌어 옮기기 — 아래로 끌면 띠가 늘어남(그대로) · 처음 높이 + HOP(v3.1.1 60px) 자리에 점선 안내 줄 · 넘으면 다음 구역(테 · 알약 · 늘던 띠는 제 높이) ·
 #      놓으면 그 구역(되돌리기 한 번 · 알림) · 위로 다른 띠 안 · 늘이기만 한 것은 제 구역 · 그룹 상자째(안의 것도) · 다른 구역의 그룹 안으로 ·
 #      이어보기(탭을 건너 · 꺼 둔 구역은 건너뜀) · 가장자리 굴림
 #   ③ 옮기기 창 — 위젯 · 그룹 · 전체 카드 · 레이어 창 줄 메뉴 ‘다른 구역으로…’ · 작은 차례 · 탭 줄 · 구역 판(지금 있는 곳 · 점선 자리) · 가는 곳 줄 ·
@@ -95,7 +95,7 @@ with sync_playwright() as pw:
     st = W(f"[document.querySelector('{BAND(ZA)}').offsetHeight > {bA[3]}, (document.querySelector('{BAND(ZA)} > .vb-hopln') || {{}}).textContent || '', !document.querySelector('#st-inner .secband.drop'), document.querySelector('{WB(v0)}').parentElement.dataset.sec]")
     check('아래로 끌면 띠가 늘어남(그대로) · 건너갈 자리에 점선 안내 ‘여기까지 내리면 ‘나중에 볼 것’으로’', st == [True, '여기까지 내리면 ‘나중에 볼 것’으로', True, ZA], st)
     ln = rect(BAND(ZA) + ' > .vb-hopln'); bA2 = rect(BAND(ZA))
-    check('안내 줄 자리 = 띠의 처음 높이 + 120', abs((ln[1] - bA2[1]) - (bA[3] + 120)) <= 2, [ln[1] - bA2[1], bA[3]])
+    check('안내 줄 자리 = 띠의 처음 높이 + 60(v3.1.1 — 120의 절반)', abs((ln[1] - bA2[1]) - (bA[3] + 60)) <= 2, [ln[1] - bA2[1], bA[3]])
     steps(x0, bA[1] + bA[3] + 40, x0, bA[1] + bA[3] + 150)
     st = W(f"[document.querySelector('{BAND(ZB)}').classList.contains('drop'), (document.querySelector('{BAND(ZB)} > .vb-hoppill') || {{}}).textContent || '', document.querySelector('{BAND(ZA)}').offsetHeight, document.querySelector('{WB(v0)}').parentElement.dataset.sec, !document.querySelector('{BAND(ZA)} > .vb-hopln')]")
     check('넘으면 다음 구역 — 그 띠에 테 · ‘‘나중에 볼 것’으로 옮기기’ · 늘던 띠는 처음 높이로 · 위젯이 그 띠로', st == [True, '‘나중에 볼 것’으로 옮기기', bA[3], ZB, True], st)
@@ -105,9 +105,18 @@ with sync_playwright() as pw:
     check('알림 — ‘제목’ → ‘나중에 볼 것’ + 되돌리기', '→ ‘나중에 볼 것’' in toast() and '되돌리기' in toast(), toast())
     W("undo()"); page.wait_for_timeout(600)
     check('되돌리기 → 제 구역 제자리', W(f"[S.items['{v0}'].zone, !!document.querySelector('{BAND(ZA)} > {WB(v0).split(' ')[-1]}')]") == [ZA, True])
+    # v3.1.1 — 절반 거리: 처음 아래 끝 + 50px에서는 그대로, + 72px이면 건너감
+    bA = rect(BAND(ZA)); h = rect(WB(v0) + ' .wbw-h'); x0, y0 = h[0] + 60, h[1] + 14
+    page.mouse.move(x0, y0); page.mouse.down(); steps(x0, y0, x0, bA[1] + bA[3] + 50)
+    st50 = W(f"[document.querySelector('{BAND(ZB)}').classList.contains('drop'), document.querySelector('{WB(v0)}').parentElement.dataset.sec]")
+    steps(x0, bA[1] + bA[3] + 50, x0, bA[1] + bA[3] + 72, n=6)
+    st72 = W(f"[document.querySelector('{BAND(ZB)}').classList.contains('drop'), document.querySelector('{WB(v0)}').parentElement.dataset.sec]")
+    check('v3.1.1 절반 거리 — 아래 끝 + 50px은 제 구역 · + 72px이면 다음 구역', st50 == [False, ZA] and st72 == [True, ZB], [st50, st72])
+    page.mouse.up(); page.wait_for_timeout(600)
+    check('놓으면 다음 구역 → 되돌리기', W(f"S.items['{v0}'].zone") == ZB); W("undo()"); page.wait_for_timeout(600)
     # 늘이기만(문턱 안) — 제 구역에 그대로 · 띠가 맞게
     bA = rect(BAND(ZA)); h = rect(WB(v1) + ' .wbw-h'); x0, y0 = h[0] + 60, h[1] + 14
-    page.mouse.move(x0, y0); page.mouse.down(); steps(x0, y0, x0, bA[1] + bA[3] + 60); page.mouse.up(); page.wait_for_timeout(600)
+    page.mouse.move(x0, y0); page.mouse.down(); steps(x0, y0, x0, bA[1] + bA[3] + 30); page.mouse.up(); page.wait_for_timeout(600)
     w1 = W(f"S.items['{v1}']"); bh = W(f"document.querySelector('{BAND(ZA)}').offsetHeight")
     check('문턱 안에서 놓으면 제 구역 · 아래로 옮겨지고 띠가 늘어남(작가 ‘꼭 기억’)', w1['zone'] == ZA and w1['y'] > 200 and bh > bA[3], [w1['zone'], w1['y'], bh, bA[3]])
     W("undo()"); page.wait_for_timeout(600)
