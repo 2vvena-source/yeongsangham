@@ -49,11 +49,12 @@ const Scrap = (() => {
     const f = fileOf(w.url || '');
     if (f) return `<span class="vb-fbadge" style="--fc:${f.color}">${f.badge}</span>`;
     const host = hostOf(w.url || ''); const letter = (host.replace(/^(m|mobile)\./, '')[0] || '?').toUpperCase();
-    const src = w.icon && okUrl(w.icon) ? w.icon : (host ? `https://${host}/favicon.ico` : '');
-    return `<span class="vb-fav" style="--fh:${hue(host)}" data-l="${esc(letter)}">${src ? `<img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" draggable="false">` : ''}</span>`;
+    let raw = ''; try { raw = new URL(w.url).hostname; } catch (e) { /* */ }   // 사이트 그림은 주소의 호스트 그대로(www 포함 — www 없는 쪽은 안 열리는 곳이 많다)
+    const src = w.icon && okUrl(w.icon) ? w.icon : (raw ? `https://${raw}/favicon.ico` : '');
+    return `<span class="vb-fav" style="--fh:${hue(host)}" data-l="${esc(letter)}">${src ? `<img src="${esc(src)}" alt="" referrerpolicy="no-referrer" draggable="false">` : ''}</span>`;
   }
   // 사이트 그림이 안 열리면 첫 글자 표(색은 사이트마다)
-  function wireIcon(root) { root.querySelectorAll('.vb-fav img').forEach(im => { if (im._w) return; im._w = true; const bad = () => { const s = im.parentElement; if (s) s.classList.add('none'); im.remove(); }; im.addEventListener('error', bad); if (im.complete && !im.naturalWidth && im.src) bad(); }); }
+  function wireIcon(root) { root.querySelectorAll('.vb-fav img').forEach(im => { if (im._w) return; im._w = true; const bad = () => { if (!im.isConnected && !im.parentElement) return; const s = im.parentElement; if (s) s.classList.add('none'); im.remove(); }; im.addEventListener('error', bad); if (im.complete && !im.naturalWidth && im.src) bad(); else setTimeout(() => { if (!im.naturalWidth) bad(); }, 4000); }); }   // 4초 안에 안 오면 첫 글자 표
 
   /* ---------- 링크 위젯 ---------- */
   // 카드의 위 칸: 대표 그림(담기 단추가 가져온 것) — 없거나 안 열리면 사이트 색 바탕 + 사이트 그림 · 이름
