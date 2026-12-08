@@ -4,8 +4,9 @@
      이 브라우저에 사본을 두어 저장소가 느리거나 끊겨도 바로 보이고, 이어지면 못 보낸 것을 보낸다. 사본은 함(boxId)마다 따로.
    ============================================================ */
 const DATA_COLLS = ['cats', 'pages', 'tabs', 'zones', 'items', 'box', 'conf', 'groups'];   // 백업 · 가져오기는 이것만(v2.8 conf = 편집기 설정 — 문서 스타일 템플릿 · 자동 대치 · 모음 · v3 groups = 그룹 상자)
-const COLLS = DATA_COLLS.concat('gone');   // v2.7 gone = 지운 그림 · 파일의 저장소 정리 표(하루 뒤 정리 — scrap.js sweep)
-const S = { cats: {}, pages: {}, tabs: {}, zones: {}, items: {}, box: {}, conf: {}, groups: {}, gone: {} };
+const COLLS = DATA_COLLS.concat('gone', 'live');   // v2.7 gone = 지운 그림 · 파일의 저장소 정리 표(하루 뒤 정리 — scrap.js sweep) · v3.3 live = 함께 편집 표(live.js — 누가 고치는 중)
+const EPHEMERAL = ['live'];   // v3.3 이 브라우저 사본에 두지 않는 칸(지난 표가 남아 ‘다른 곳에서 고치는 중’으로 보이지 않게)
+const S = { cats: {}, pages: {}, tabs: {}, zones: {}, items: {}, box: {}, conf: {}, groups: {}, gone: {}, live: {} };
 const HAS_FB = typeof FB !== 'undefined' && !!FB && typeof FB.open === 'function';
 let renderQueued = false;
 function scheduleRender() { if (renderQueued) return; renderQueued = true; requestAnimationFrame(() => { renderQueued = false; if (typeof App !== 'undefined' && App.render) App.render(); if (Store._emit) Store._emit(); }); }   // v2.8 _emit = 편집기 쪽 Store.onChange(edshim.js)
@@ -16,9 +17,9 @@ function saveUI() { try { localStorage.setItem('vbox.ui', JSON.stringify(UI)); }
 const Store = {
   mode: 'local', db: null, uid: null, canWrite: true, synced: false, firstSnap: {}, pending: {}, inflight: {}, loadT: 0, status: 'local', onStatus: null, boxId: null, fresh: false,
   KEY: 'vbox.v1',   // init에서 함마다 'vbox.v1:<boxId>'로
-  loadLocal() { try { const j = JSON.parse(localStorage.getItem(this.KEY) || 'null'); if (j && typeof j === 'object') COLLS.forEach(c => { S[c] = (j[c] && typeof j[c] === 'object') ? j[c] : {}; }); } catch (e) { /* 손상된 자료는 무시 */ } },
+  loadLocal() { try { const j = JSON.parse(localStorage.getItem(this.KEY) || 'null'); if (j && typeof j === 'object') COLLS.forEach(c => { if (EPHEMERAL.includes(c)) return; S[c] = (j[c] && typeof j[c] === 'object') ? j[c] : {}; }); } catch (e) { /* 손상된 자료는 무시 */ } },
   saveLocalSoon() { clearTimeout(this._lt); this._lt = setTimeout(() => this.saveLocal(), 300); },
-  saveLocal() { try { const o = { savedAt: Date.now() }; COLLS.forEach(c => { o[c] = S[c]; }); localStorage.setItem(this.KEY, JSON.stringify(o)); } catch (e) { /* 용량 초과 등 */ } },
+  saveLocal() { try { const o = { savedAt: Date.now() }; COLLS.forEach(c => { if (!EPHEMERAL.includes(c)) o[c] = S[c]; }); localStorage.setItem(this.KEY, JSON.stringify(o)); } catch (e) { /* 용량 초과 등 */ } },
   setStatus(s) { this.status = s; if (this.onStatus) this.onStatus(s); },
   async init() {
     let done = () => {}; this.ready = new Promise(r => { done = r; });   // v2.6 그림(blobs)은 저장소가 열린 뒤에 불러온다
@@ -39,6 +40,7 @@ const Store = {
         if (!snap.metadata || !snap.metadata.fromCache) this.firstSnap[c] = true;
         if (this.synced && this.status === 'slow') this.setStatus(this.canWrite ? 'ok' : 'ro');
         if (!this.synced && COLLS.every(k => this.firstSnap[k])) { this.synced = true; clearTimeout(this.loadT); this.setStatus(this.canWrite ? 'ok' : 'ro'); this.afterSync(localSnapshot); }
+        if (c === 'live' && typeof Live !== 'undefined') Live.note();   // v3.3 함께 편집 표
         this.saveLocalSoon(); scheduleRender();
       }, err => { this.setStatus(err && err.code === 'permission_denied' ? 'ro' : 'slow'); scheduleRender(); });
     });
@@ -52,12 +54,14 @@ const Store = {
       U.toast(`이 기기에 있던 자료 ${localN}개를 공유 저장소로 옮겼어요`);
     }
     if (typeof App !== 'undefined' && App.afterSync) App.afterSync();
+    if (typeof Live !== 'undefined') Live.note();   // v3.3 이은 뒤 한 번 — 지난 표 치우기(sweep)
     if (typeof YTAPI !== 'undefined') YTAPI.fillSoon(1200);
   },
   write(coll, id, body) {   // body null = 지우기. 화면 자료에 바로 적용하고, 공유 저장소에는 문서마다 한 번에 하나씩
     const prev = S[coll][id] || null;
     if (body) S[coll][id] = body; else delete S[coll][id];
     if (coll === 'items' && typeof Scrap !== 'undefined' && Scrap.onItemWrite) Scrap.onItemWrite(id, prev, body || null);   // v2.7 지운 그림 · 파일 → 정리 표(되돌리면 지움)
+    if (coll === 'live' && typeof Live !== 'undefined') Live.note();   // v3.3 내 표도 바로
     this.saveLocalSoon();
     if (this.mode !== 'db') return;
     const path = coll + '/' + id; this.pending[path] = { body };
@@ -92,6 +96,9 @@ const Store = {
   // v2.8 문서 본문 — 함의 ‘bodies’ 칸(문서 하나 = 본문 하나 { blocks, chars, at }). S · 사본에는 넣지 않고 열 때 읽음. 이 기기만 모드면 이 브라우저에(vbox.body:<id>)
   async getBody(id) { if (this.ready) await this.ready; if (this.mode !== 'db' || !this.db) { try { return JSON.parse(localStorage.getItem('vbox.body:' + id) || 'null'); } catch (e) { return null; } } return this.db.doc('bodies/' + id).get(); },
   putBody(id, body) { if (this.mode !== 'db' || !this.db) { try { localStorage.setItem('vbox.body:' + id, JSON.stringify(body)); } catch (e) { return Promise.reject(e); } return Promise.resolve(); } return this.db.doc('bodies/' + id).set(body); },
+  // v3.3 함께 편집 — 본문 하나를 지켜봄(다른 곳이 저장하면 cb(본문)) · 표 하나를 저장소에서 다시 읽음(잠들었다 깬 쪽이 쓰기 전에)
+  watchBody(id, cb) { if (this.mode !== 'db' || !this.db) return () => {}; const r = this.db.doc('bodies/' + id); if (!r.watch) return () => {}; return r.watch(cb, () => {}) || (() => {}); },
+  async getLive(id) { if (this.mode !== 'db' || !this.db) return null; return this.db.doc('live/' + id).get(); },
   delBody(id) { if (this.mode !== 'db' || !this.db) { try { localStorage.removeItem('vbox.body:' + id); } catch (e) { /* */ } return Promise.resolve(); } return this.db.doc('bodies/' + id).delete(); },
   // v2.7 파일 — 파일 저장소(Storage). 공유 저장소에 이어졌을 때만(이 기기만 모드면 code 'local')
   async putFile(rel, file, meta, onProg, ctl) { if (this.mode !== 'db' || !this.db || !this.db.putFile) { const e = new Error('local'); e.code = 'local'; throw e; } return this.db.putFile(rel, file, meta, onProg, ctl); },

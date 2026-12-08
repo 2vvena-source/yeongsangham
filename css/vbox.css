@@ -494,3 +494,9 @@ body:has(#vb-clipbar) .toast{bottom:84px}   /* 막대가 있으면 알림은 그
 .vb-clipbar .vb-clipic .ic{width:15px;height:15px}
 .vb-clipbar .vb-clipt{max-width:min(300px,40vw);overflow:hidden;text-overflow:ellipsis;color:var(--ink-2);padding-right:4px}
 .vb-clipbar button[disabled]{opacity:.4;cursor:default}
+
+/* ---------- v3.3 함께 편집(live.js) — 다른 곳에서 고치는 중이면 작가 앱 편집기 비춤(.edoc.ed-mirror::before 점선 ‘다른 곳에서 고치는 중 — 누르면 여기서 고쳐요’) 그대로.
+   문서 창 · 편집기를 얹은 글 위젯은 작가 app.css가 그림 · 편집기를 아직 안 얹은 빈 글 위젯 몸만 같은 모양으로 ---------- */
+.wbw-b.vb-mirror{cursor:pointer}
+.wbw-b.vb-mirror>.wbw-ed:not(.edoc)::before{content:"다른 곳에서 고치는 중 — 누르면 여기서 고쳐요";display:block;margin:0 0 12px;padding:5px 10px;border:1px dashed var(--line-2);border-radius:8px;background:var(--paper-2);color:var(--ink-3);font:400 var(--fs-xs)/1.5 var(--font-sans);letter-spacing:0;text-align:left;cursor:pointer}
+.wbw-ed.edoc.ed-mirror::before{margin-bottom:8px}   /* 판의 작은 글 위젯 안에서는 점선 아래를 조금 좁게 */

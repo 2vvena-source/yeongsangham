@@ -62,7 +62,7 @@ const Clip = (() => {
       if (!done && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(sig).catch(() => { /* */ });
     }
     paint();
-    U.toast(mode === 'cut' ? `‘${short(clip.title)}’을 잘라 뒀어요 — 옮길 곳에서 Ctrl+V(또는 우클릭 › 붙여넣기)` : `‘${short(clip.title)}’을 복사했어요 — 붙일 곳에서 Ctrl+V(또는 우클릭 › 붙여넣기)`, 3200);
+    U.toast(mode === 'cut' ? '잘라 뒀어요 — 옮길 곳에서 Ctrl+V(또는 우클릭 › 붙여넣기)' : '복사했어요 — 붙일 곳에서 Ctrl+V(또는 우클릭 › 붙여넣기)', 3200);   // 이름은 아래 막대에(조사 없이 짧게)
     return true;
   }
   function cancel(quiet) { const had = !!get(); clip = null; save(); paint(); if (had && !quiet) U.toast('클립을 비웠어요', 1600); }
@@ -131,7 +131,7 @@ const Clip = (() => {
     if (c.mode === 'cut') { clip = null; save(); }
     paint(); Canvas.setZone(tgt.zone);
     const acts = []; if (!shown(tgt.zone)) acts.push({ label: '가서 보기', fn: () => Canvas.goTo(res.id) }); acts.push({ label: '되돌리기', fn: undo });
-    U.toast(c.mode === 'cut' ? `‘${short(c.title)}’ → ${whereOf(tgt.zone)}` : `‘${short(c.title)}’을 ${whereOf(tgt.zone)}에 붙였어요${res.n ? ` — 안의 ${res.n}개도` : ''}`, acts.length > 1 ? 8000 : 3200, acts.length > 1 ? acts : acts[0]);
+    U.toast(c.mode === 'cut' ? `‘${short(c.title)}’ → ${whereOf(tgt.zone)}` : `붙였어요 — ‘${short(c.title)}’ → ${whereOf(tgt.zone)}${res.n ? ` · 안의 ${res.n}개도` : ''}`, acts.length > 1 ? 8000 : 3200, acts.length > 1 ? acts : acts[0]);
     requestAnimationFrame(() => { if (res.kind === 'w') { Canvas.select(res.id, false); const e = Canvas.elOf(res.id); if (e) Canvas.flash(e); } else Groups.flash(res.id); });
     return true;
   }

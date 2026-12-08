@@ -10,6 +10,11 @@
         창의 제목 = 위젯 이름(비우면 ‘글 위젯’) · 창이 열린 동안 판의 그 글 위젯은 읽기만.
      v3.1 글 위젯 꾸미기(작가 12/8 23:49 ‘글 위젯에도 꾸미기 넣어주세요’): 창의 꾸미기 단추 · 같은 꾸미기 창(내지 · 선 색 · 진하기 · 블록 사이 · 문서 스타일)을 글 위젯에도.
         고른 것은 그 글 위젯 머리(deco · styles)에 적고 창과 판의 글 위젯 몸 둘 다에 보임(dressText). 처음은 무지 · 블록 사이 0 — 고르기 전에는 지금 판 모습 그대로(문서 기본값을 따르지 않음).
+     v3.3 함께 편집(live.js — 정한 것 ②): 같은 문서 · 글 위젯을 다른 곳(PC와 폰 · 두 사람 · 두 탭)이 고치는 중이면 ‘비춤’으로 열림 — 작가 앱 편집기 v1.10 비춤 그대로
+        (읽기만 · 머리에 점선 ‘다른 곳에서 고치는 중 — 누르면 여기서 고쳐요’(.edoc.ed-mirror) · 그쪽이 저장할 때마다 새 글로(본문 지켜보기 watchBody) · 누르면 이쪽이 고치는 쪽).
+        넘겨받기: 내 표를 쓰고 그쪽의 마지막 저장(넘겨줌)을 1.5초까지 기다린 뒤 저장소에서 다시 읽어 고치기 시작. 넘겨준 쪽: 깨어 있었으면 남은 글을 저장하고 비춤으로 ·
+        잠들었다 깬 쪽이면 저장하지 않고 저장소의 글로(덮어쓰기 막기의 핵심). 고치는 쪽이 닫으면 비춤이 이어받음(작가 앱처럼 — 화면이 보일 때만).
+        판의 글 위젯도: 다른 곳이 고치는 중이면 몸 위에 같은 점선 · 누르면 넘겨받아 그 자리에서 고침.
    ============================================================ */
 const Docs = (() => {
   const { $, $$, el, esc } = U;
@@ -46,10 +51,27 @@ const Docs = (() => {
   const prevOf = blocks => { const t = plainOf(blocks).replace(/\s+/g, ' ').trim(); if (t) return t.slice(0, 160); const top = blocks || []; return top.some(b => b.type === 'image') ? '(그림)' : top.some(b => b.type === 'table') ? '(표)' : ''; };
   // 편집기의 save — 본문은 bodies 칸에(기다리지 않음: 저장소가 느리거나 끊겨도 글쓰기를 막지 않게, 실패만 알림) · 위젯의 첫머리 · 글자 수는 화면 자료에(되돌리기 칸 X)
   const seenAt = new Map();   // id → 이 화면이 마지막으로 읽거나 쓴 위젯 at — 그보다 새 at이면 다른 기기가 고친 것(본문을 다시 읽음)
+  // v3.3 저장 문 — 넘겨준 글이면 막고 · 내 표를 다시 쓴 지 오래면(잠들었다 깸) 저장소에서 아직 내 것인지 본 뒤에
   function save(id, blocks, chars) {
+    if (typeof Live !== 'undefined') {
+      if (Live.isLost(id)) return Promise.resolve();
+      if (Live.late(id)) {
+        const s0 = [cur, live].find(x => x && x.id === id), ep = s0 ? s0.epoch || 0 : 0;
+        return Live.verify(id).then(async ok => {
+          if (!ok) { lostNow(id); return undefined; }
+          const ses = [cur, live].find(x => x && x.id === id && x.mode === 'edit');   // 표는 아직 내 것 — 그사이 다른 곳이 본문을 고쳤으면(넘겨받아 고치고 닫음) 이쪽 글로 덮지 않고 그 글로
+          if (ses && (await resync(id, ses) || (ses.epoch || 0) !== ep)) return undefined;   // 확인하는 사이 다른 길(화면이 다시 보임)이 그 글로 바꿨으면 이 저장은 옛 글
+          return put(id, blocks, chars);
+        });
+      }
+    }
+    return put(id, blocks, chars);
+  }
+  function put(id, blocks, chars, ack) {
     const v = { blocks: JSON.parse(JSON.stringify(blocks || [])), chars: chars || 0, at: Date.now() }, at = v.at;
     bodies.set(id, v); vers.set(id, (vers.get(id) || 0) + 1);
-    Store.putBody(id, { blocks: v.blocks, chars: v.chars, at }).catch(e => U.toast('문서를 저장소에 쓰지 못했어요 — ' + ((e && e.code) || '이 화면에는 남아 있어요'), 4500));
+    [cur, live].forEach(x => { if (x && x.id === id) { x.base = at; if (!ack) x.typed = true; } });   // v3.3 이 화면이 보고 있는 판 · 여기서 고친 적 있음
+    Store.putBody(id, { blocks: v.blocks, chars: v.chars, at, dev: typeof Live !== 'undefined' ? Live.dev : null }).catch(e => U.toast('문서를 저장소에 쓰지 못했어요 — ' + ((e && e.code) || '이 화면에는 남아 있어요'), 4500));
     const w = S.items[id];
     if (w && w.kind === 'text') { const t = plainOf(v.blocks).slice(0, 20000); if (w.body !== t || w.chars !== v.chars || !w.at) { Store.write('items', id, Object.assign({}, w, { body: t, chars: v.chars, at })); seenAt.set(id, at); } }   // v2.10 글 위젯 — 글만(body)은 예전 판 · 찾기용
     else if (w) { const prev = prevOf(v.blocks); if (w.prev !== prev || w.chars !== v.chars) { Store.write('items', id, Object.assign({}, w, { prev, chars: v.chars, at })); seenAt.set(id, at); } }
@@ -176,12 +198,12 @@ const Docs = (() => {
     if (has()) applyDeco(pv, w);
     more(pv.parentElement, pv);
     const sig = JSON.stringify([w.at || 0, w.styles || null, vers.get(w.id) || 0]); if (e.dataset.sig === sig) return; e.dataset.sig = sig;
-    if (bodies.has(w.id) && (w.at || 0) > (seenAt.get(w.id) || 0) && !(cur && cur.id === w.id)) bodies.delete(w.id);   // 다른 기기에서 고친 문서 — 본문을 다시 읽음
+    if (bodies.has(w.id) && (w.at || 0) !== (seenAt.get(w.id) || 0) && !(cur && cur.id === w.id)) bodies.delete(w.id);   // 다른 기기에서 고친 문서 — 본문을 다시 읽음(v3.3 ‘다르면’ — 기기 시계가 어긋나도)
     const empty = () => { pv.innerHTML = `<p class="vb-dnone">비어 있어요 — 누르면 문서 창에서 써요</p>`; more(pv.parentElement, pv); };
     if (!w.prev && !bodies.has(w.id)) { if (pv._ed) { try { pv._ed.destroy(); } catch (x) { /* */ } pv._ed = null; } empty(); return; }
     ready().then(() => bodyAt(w.id, w.at)).then(b => {
       if (!pv.isConnected || e.dataset.sig !== sig) return;
-      seenAt.set(w.id, Math.max(seenAt.get(w.id) || 0, w.at || 0));
+      seenAt.set(w.id, w.at || 0);
       if (pv._ed) { try { pv._ed.destroy(); } catch (x) { /* */ } pv._ed = null; }
       if (!b || !b.blocks || !b.blocks.length || !plainOf(b.blocks).trim() && !b.blocks.some(x => x.type === 'image' || x.type === 'table')) { empty(); return; }
       const top = pv.scrollTop; pv.innerHTML = ''; const host = el('<div class="ehost"></div>'); pv.appendChild(host);
@@ -218,31 +240,35 @@ const Docs = (() => {
     if (live && live.id === w.id) return;   // 고치는 중 — 편집기가 저장함
     const b0 = $('.wbw-b', e); if (!b0) return;
     dressText(b0, w);   // v3.1 꾸밈 · 문서 스타일(고른 것이 있을 때만)
+    mirror(b0, w.id);   // v3.3 다른 곳에서 고치는 중이면 점선
     const sig = JSON.stringify([w.at || 0, w.at ? '' : (w.body || ''), vers.get(w.id) || 0]); if (e.dataset.sig === sig) { tmore(b0); return; } e.dataset.sig = sig;
-    if (bodies.has(w.id) && (w.at || 0) > (seenAt.get(w.id) || 0)) bodies.delete(w.id);   // 다른 기기에서 고친 글
+    if (bodies.has(w.id) && (w.at || 0) !== (seenAt.get(w.id) || 0)) bodies.delete(w.id);   // 다른 기기에서 고친 글(v3.3 ‘다르면’)
     const host0 = $('.wbw-ed', b0); if (host0 && !host0._ed && host0.textContent !== (w.body || '')) host0.textContent = w.body || '';   // 편집기를 불러오기 전엔 글만
-    if (!w.at && !(w.body || '').trim()) { freshHost(e); tmore(b0); return; }   // 빈 글 위젯 — ‘누르면 여기에 써요’
+    if (!w.at && !(w.body || '').trim()) { freshHost(e); mirror(b0, w.id); tmore(b0); return; }   // 빈 글 위젯 — ‘누르면 여기에 써요’
     ready().then(() => tbody(w)).then(b => {
       if (!e.isConnected || e.dataset.sig !== sig || (live && live.id === w.id)) return;
-      seenAt.set(w.id, Math.max(seenAt.get(w.id) || 0, w.at || 0));
+      seenAt.set(w.id, w.at || 0);
       const top = b0.scrollTop; const host = freshHost(e); const wn = S.items[w.id] || w; dressText(b0, wn);   // 편집기를 막 불러왔으면 문서 스타일도
       const empty = !b.blocks.length || (!plainOf(b.blocks).trim() && !b.blocks.some(x => x.type === 'image' || x.type === 'table' || x.type === 'hr'));
       if (!empty) host._ed = Editor.mount(host, { doc: { id: w.id, name: w.name, styles: wn.styles || null, fmt: null }, readOnly: true, load: async () => ({ blocks: b.blocks, chars: b.chars }) });
+      mirror(b0, w.id);
       setTimeout(() => { if (!b0.isConnected) return; b0.scrollTop = top; tmore(b0); }, 60);
     }).catch(() => { /* 글만 보인 채로 */ });
   }
   // 누른 자리에서 고치기 — 작가 앱 startText: 편집기를 불러온 뒤 누른 자리에 커서(못 찾으면 맨 끝)
-  function startText(id, cx, cy) {
+  function startText(id, cx, cy, took) {
     const w0 = S.items[id]; if (!w0 || w0.kind !== 'text') return;
     if (live && live.id === id) return;
+    if (!took && typeof Live !== 'undefined' && Live.other(id)) { takeText(id, cx, cy); return; }   // v3.3 다른 곳이 고치는 중 — 넘겨받고 나서
     stopText(); const tok = { id }; starting = tok;
     ready().then(() => tbody(S.items[id] || w0)).then(b => {
       if (starting !== tok) return; starting = null;
       const e = typeof Canvas !== 'undefined' && Canvas.elOf(id), w = S.items[id]; if (!e || !w) return;
       const b0 = $('.wbw-b', e); const top = b0.scrollTop; const host = freshHost(e);
-      dressText(b0, w);
+      dressText(b0, w); b0.classList.remove('vb-mirror');
       const ed = Editor.mount(host, { doc: { id, name: w.name, styles: w.styles || null, fmt: null }, load: async () => ({ blocks: JSON.parse(JSON.stringify(b.blocks)), chars: b.chars }), save: (blocks, chars) => save(id, blocks, chars), docs: docList, onGoDoc: did => { stopText(); open(did); } });
-      const L = { id, el: e, ed }; live = L; e.classList.add('editing'); if (Canvas.V) Canvas.V.editing = id; b0.scrollTop = top;
+      const L = { id, el: e, ed, mode: 'edit', base: b.at || 0, typed: false, key: null }; live = L; e.classList.add('editing'); if (Canvas.V) Canvas.V.editing = id; b0.scrollTop = top;
+      if (typeof Live !== 'undefined') { Live.hold(id); L.unwatch = Store.watchBody(id, (bd, meta) => onBody(id, L, bd, meta)); }   // v3.3 고치는 동안 내 표 · 다른 곳의 저장을 지켜봄
       L.out = ev => { const t = ev.target; if (e.contains(t) || (t.closest && t.closest('.menu, .pick, .bubble, .bpop, .slash, .dlg, .backdrop, .selbar, .bselbar, .toast, .lightbox, .vb-lb'))) return; stopText(); };
       document.addEventListener('pointerdown', L.out, true);
       // / 메뉴 · @ 문서 찾기는 편집기가 글 칸 안에 띄움 — 작은 위젯이면 잘리므로 같은 자리 그대로 화면 맨 위 층으로 꺼냄(아래가 모자라면 그 줄 위로)
@@ -274,8 +300,89 @@ const Docs = (() => {
     document.removeEventListener('pointerdown', L.out, true); if (L.mo) L.mo.disconnect();
     try { await L.ed.flush(); } catch (er) { /* */ }
     try { L.ed.destroy(); } catch (er) { /* */ }
+    unwatch(L); if (typeof Live !== 'undefined') Live.drop(L.id);   // v3.3 저장이 끝난 뒤 내 표를 지움(넘겨준 뒤면 이미 손을 뗌)
     L.el.classList.remove('editing'); if (typeof Canvas !== 'undefined' && Canvas.V && Canvas.V.editing === L.id) Canvas.V.editing = null;
     const w = S.items[L.id]; if (w && L.el.isConnected) { L.el.dataset.sig = ''; paintText(L.el, w); }
+  }
+
+  /* ---------- v3.3 함께 편집(live.js) — 비춤 · 넘겨받기 · 넘겨주기 ---------- */
+  const clone = x => JSON.parse(JSON.stringify(x));
+  function unwatch(ses) { if (ses && ses.unwatch) { try { ses.unwatch(); } catch (e) { /* */ } ses.unwatch = null; } }
+  // 판의 글 위젯 몸 — 다른 곳이 고치는 중이면 작가 앱 비춤 점선(.edoc.ed-mirror — 편집기를 아직 안 얹은 빈 몸은 .vb-mirror)
+  function mirror(b0, id) {
+    const on = typeof Live !== 'undefined' && Live.other(id) && !(live && live.id === id);
+    if (b0.classList.contains('vb-mirror') !== on) b0.classList.toggle('vb-mirror', on);
+    const h = $('.wbw-ed', b0); if (h && h.classList.contains('ed-mirror') !== on) h.classList.toggle('ed-mirror', on);
+  }
+  // 저장소에서 본문을 다시(넘겨받을 때 · 잠들었다 깬 쪽) — 끊겼으면 가진 것
+  async function freshBody(id) {
+    let v = null;
+    try { const b = await Store.getBody(id); if (b && Array.isArray(b.blocks)) { v = { blocks: b.blocks, chars: b.chars || 0, at: b.at || 0 }; bodies.set(id, v); vers.set(id, (vers.get(id) || 0) + 1); } } catch (e) { v = null; }
+    if (v) return v;
+    const w = S.items[id]; return w && w.kind === 'text' ? tbody(w) : body(id);
+  }
+  // 넘겨받기 — 내 표를 쓰고(그쪽이 보고 남은 글을 저장한 뒤 비춤으로) · 그 저장(넘겨줌)이 오거나 1.5초 뒤 · 저장소에서 다시 읽음
+  async function takeOver(id, ses) {
+    const was = Live.state(id); Live.hold(id);
+    if (was === 'other') await new Promise(res => { let t = 0; const done = () => { clearTimeout(t); ses.ack = null; res(); }; t = setTimeout(done, 1500); ses.ack = () => { clearTimeout(t); t = setTimeout(done, 120); }; });
+    return freshBody(id);
+  }
+  const taking = new Set();
+  async function takeText(id, cx, cy) {
+    if (taking.has(id)) return; taking.add(id);
+    U.toast('다른 곳에서 고치던 글을 넘겨받는 중…', 1800);
+    const ses = { key: null };
+    ses.unwatch = Store.watchBody(id, bd => { const k = bd ? `${bd.at || 0}|${bd.dev || ''}` : ''; const first = ses.key === null; ses.key = k; if (!first && bd && bd.dev !== Live.dev && ses.ack) ses.ack(); });
+    try { await takeOver(id, ses); } finally { unwatch(ses); taking.delete(id); }
+    const w = S.items[id]; if (!w || w.trashed) { Live.drop(id); return; }
+    startText(id, cx, cy, true);
+  }
+  // 다른 곳의 본문을 이 편집기에(고치는 쪽) — woke: 자리를 비운 사이 고친 글이라 알림
+  function adopt(id, ses, b, woke) {
+    const v = { blocks: b.blocks, chars: b.chars || 0, at: b.at || 0 };
+    bodies.set(id, v); vers.set(id, (vers.get(id) || 0) + 1); ses.base = v.at; ses.typed = false; ses.epoch = (ses.epoch || 0) + 1;
+    try { ses.ed.reset(clone(v.blocks)); } catch (e) { /* */ }
+    setTimeout(() => { const st = ses.el && $('#st-dsave', ses.el); if (st && cur === ses && ses.mode === 'edit') st.textContent = `저장됨 · ${v.chars.toLocaleString('ko-KR')}자`; }, 0);
+    scheduleRender();
+    if (woke) U.toast('자리를 비운 사이 다른 곳에서 고친 글이 있어 그 글로 바꿨어요 — 방금 친 것은 저장하지 않았어요', 4800);
+  }
+  // 깬 뒤 — 저장소의 본문이 이쪽이 보던 판과 다르고 다른 곳이 쓴 것이면 그 글로(true)
+  async function resync(id, ses) {
+    let b = null; try { b = await Store.getBody(id); } catch (e) { return false; }
+    if (!b || !Array.isArray(b.blocks) || (b.dev && b.dev === Live.dev) || (b.at || 0) === (ses.base || 0)) return false;
+    if (ses.mode !== 'edit' || !ses.ed || ses.losing || ses.taking || !([cur, live].includes(ses))) return false;
+    adopt(id, ses, b, true); return true;
+  }
+  // 다른 곳이 저장함(본문 지켜보기) — 내 저장의 메아리는 지나감. 비춤이면 새 글로 · 고치는 쪽이면: 여기서 아직 안 고쳤거나 막 깼으면 그 글로, 고쳤으면 이쪽 글로 다시(표를 쥔 쪽이 이김)
+  function onBody(id, ses, b) {
+    if (!b || !Array.isArray(b.blocks)) return;
+    const key = `${b.at || 0}|${b.dev || ''}`; if (ses.key === key) return;
+    const first = ses.key === null; ses.key = key;
+    if (b.dev && b.dev === Live.dev) return;
+    if (!first && ses.ack) ses.ack();
+    if (ses.taking || ses.losing || (b.at || 0) === (ses.base || 0)) return;
+    const v = { blocks: b.blocks, chars: b.chars || 0, at: b.at || 0 };
+    if (ses.mode === 'mirror') { bodies.set(id, v); vers.set(id, (vers.get(id) || 0) + 1); ses.base = v.at; try { ses.ed.reset(clone(v.blocks)); } catch (e) { /* */ } mirrorNote(ses, v.chars); scheduleRender(); return; }
+    if (ses.mode !== 'edit' || !ses.ed) return;
+    if (!ses.typed && !ses.ed.dirty && !ses.ed.saving) { adopt(id, ses, v, false); return; }
+    if (Live.gapped(id) || Live.late(id)) { adopt(id, ses, v, true); return; }   // 막 깸 — 그사이 다른 곳이 넘겨받아 고친 글(이쪽이 덮지 않음)
+    if (Live.holds(id) && !Live.isLost(id) && Live.state(id) !== 'other') put(id, ses.ed.blocks, ses.ed.count ? ses.ed.count() : ses.ed.chars);
+  }
+  const mirrorNote = (ses, n) => { const st = ses && ses.el && $('#st-dsave', ses.el); if (st) st.textContent = `${(n != null ? n : (ses.ed && ses.ed.chars) || 0).toLocaleString('ko-KR')}자 · 다른 곳에서 고치는 중`; };   // 작가 앱 mirrorNote 그대로
+  // 다른 곳이 넘겨받음(판에서 고치던 글) — 깨어 있었으면 남은 글을 저장(넘겨줌)하고 · 읽기로
+  async function loseText(L, alive) {
+    if (L.losing) return; L.losing = true;
+    if (alive) { try { await L.ed.flush(); } catch (e) { /* */ } put(L.id, L.ed.blocks, L.ed.count ? L.ed.count() : L.ed.chars, true); }
+    Live.lose(L.id);
+    if (!alive) await freshBody(L.id);
+    if (live === L) await stopText();
+    U.toast('다른 곳에서 이 글을 고치기 시작했어요 — 여기는 읽기만(누르면 다시 여기서 고쳐요)', 4200);
+  }
+  // 저장 문에서 잃은 것을 알았을 때(잠들었다 깸)
+  function lostNow(id) {
+    if (cur && cur.id === id && cur.mode === 'edit') loseWin(cur, false);
+    else if (live && live.id === id) loseText(live, false);
+    else Live.lose(id);
   }
 
   /* ---------- 문서 창 ---------- */
@@ -318,17 +425,83 @@ const Docs = (() => {
     $('[data-a="close"]', p).addEventListener('click', () => close());
     if (isT) { $('.dtitle .tile', p).innerHTML = ic('type'); p.classList.add('vb-dtext'); $('[data-a="deco"]', p).title = '글 위젯 꾸미기 — 내지 · 선 색 · 진하기 · 블록 사이 · 문서 스타일(판의 글 위젯에도)'; }   // 글 위젯 창 — 머리 그림은 글 위젯 그림 · v3.1 꾸미기도(작가 12/8 23:49)
     $('[data-a="deco"]', p).addEventListener('click', ev => openDeco(id, ev.currentTarget));
-    const ed = Editor.mount($('.ehost', p), { doc: { id, name: w2.name, styles: w2.styles || null, fmt: null }, statusEl: $('#st-dsave', p),
-      load: () => (isT ? tbody(S.items[id] || w2) : body(id)), save: (blocks, chars) => save(id, blocks, chars), docs: docList, onGoDoc: did => { if (did !== id) open(did); }, onStyle: () => openStyle(id) });
-    cur = { id, el: p, ed, scrim, text: isT, st: JSON.stringify(w2.styles || null) };
+    cur = { id, el: p, ed: null, scrim, text: isT, st: JSON.stringify(w2.styles || null), mode: null, base: 0, typed: false, key: null };
+    const mirrored = typeof Live !== 'undefined' && Live.other(id);   // v3.3 다른 곳이 고치는 중이면 비춤으로
+    mountWin(mirrored ? 'mirror' : 'edit');
+    if (!mirrored && typeof Live !== 'undefined') Live.hold(id);
+    cur.unwatch = Store.watchBody(id, (bd, meta) => { const c = cur; if (c && c.id === id) onBody(id, c, bd, meta); });
     // 다른 곳에서 지우면 닫고 · 이름을 바꾸면 제목도(고치는 중이 아닐 때)
     cur.off = Store.onChange(() => { if (!cur || cur.id !== id) return; const cw = S.items[id]; if (!cw || cw.trashed) { close(); return; } const h = $('#st-dtitle', p), nm = cw.name || (isT ? '글 위젯' : '문서'); if (h && document.activeElement !== h && h.textContent !== nm) h.textContent = nm; applyDeco(db, cw); const st = JSON.stringify(cw.styles || null); if (st !== cur.st) { cur.st = st; DocStyle.apply(db, cw); } });   // 꾸밈 · 문서 스타일 되돌리기 · 다른 기기도
     document.body.classList.add('vb-docopen');
     return cur;
   }
+  // v3.3 창의 편집기를 고치는 쪽(edit) · 비춤(mirror)으로 다시 얹음 — 새 자리(.ehost)에(앞 편집기의 손잡이가 남지 않게) · 굴린 자리 그대로
+  function mountWin(mode, o = {}) {
+    const c = cur; if (!c) return; const id = c.id, isT = c.text, w = S.items[id]; if (!w) return;
+    const db = $('#st-dbody', c.el), top = db.scrollTop;
+    if (c.ed) { try { c.ed.destroy(); } catch (e) { /* */ } c.ed = null; }
+    const old = $('.ehost', db), host = el('<div class="ehost"></div>'); if (old) old.replaceWith(host); else db.appendChild(host);
+    c.mode = mode; c.typed = false; c.key = c.key || null;
+    const src = o.body ? () => Promise.resolve(o.body) : () => (isT ? tbody(S.items[id] || w) : body(id));
+    const load = () => src().then(b => { if (cur === c) { c.base = (b && b.at) || 0; if (mode === 'mirror') setTimeout(() => { if (cur === c && c.mode === 'mirror') mirrorNote(c); }, 0); } return b ? { blocks: clone(b.blocks || []), chars: b.chars || 0 } : b; });
+    const head = { id, name: w.name, styles: w.styles || null, fmt: null };
+    if (mode === 'mirror') {
+      c.ed = Editor.mount(host, { doc: head, statusEl: $('#st-dsave', c.el), readOnly: true, load, docs: docList, onGoDoc: did => { if (did !== id) open(did); } });
+      host.classList.add('ed-mirror');
+      host.addEventListener('pointerdown', ev => { if (ev.target.closest('a[href], .r.lk, .r.dl, .bmw a')) return; if (ev.pointerType === 'mouse' && ev.button !== 0) return; takeWin(ev.clientX, ev.clientY); }, true);   // 작가 앱처럼 누르면 이쪽이 고치는 쪽
+    } else {
+      c.ed = Editor.mount(host, { doc: head, statusEl: $('#st-dsave', c.el), load, save: (blocks, chars) => save(id, blocks, chars), docs: docList, onGoDoc: did => { if (did !== id) open(did); }, onStyle: () => openStyle(id) });
+      if (o.x != null) caretAt(host, c.ed, o.x, o.y, () => cur === c && c.mode === 'edit');
+    }
+    requestAnimationFrame(() => { db.scrollTop = top; });
+  }
+  // 누른 자리에 커서(편집기가 다 그려진 뒤 — 못 찾으면 맨 끝)
+  function caretAt(host, ed, x, y, still) {
+    let n = 0; const go = () => { if (!still()) return; if (!host.querySelector('.bt')) { if (n++ < 40) setTimeout(go, 30); return; }
+      let r = null; try { r = document.caretRangeFromPoint ? document.caretRangeFromPoint(x, y) : null; } catch (e) { r = null; }
+      const bn = r && r.startContainer && (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement), bt = bn && bn.closest ? bn.closest('.bt') : null;
+      if (bt && host.contains(bt) && bt.isContentEditable) { bt.focus({ preventScroll: true }); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); } else ed.focusEnd(); };
+    setTimeout(go, 0);
+  }
+  // 비춤을 누름 → 넘겨받아 이쪽이 고치는 쪽(auto = 고치던 쪽이 닫아서 이어받음)
+  async function takeWin(x, y, auto) {
+    const c = cur; if (!c || c.mode !== 'mirror' || c.taking || typeof Live === 'undefined') return;
+    c.taking = true; const st = $('#st-dsave', c.el); if (st) st.textContent = '넘겨받는 중…';
+    let b = null; try { b = await takeOver(c.id, c); } catch (e) { b = null; }
+    c.taking = false; if (cur !== c) { if (!(live && live.id === c.id)) Live.drop(c.id); return; }
+    mountWin('edit', { body: b || undefined, x: auto ? null : x, y });
+    U.toast(auto ? '다른 곳에서 닫았어요 — 이제 여기서 고쳐요' : '여기서 고쳐요 — 다른 곳은 읽기만이 됐어요', 2400);
+  }
+  // 다른 곳이 넘겨받음(창) — 깨어 있었으면 남은 글을 저장(넘겨줌)하고 비춤으로 · 잠들었다 깬 쪽이면 저장하지 않고 저장소의 글로
+  async function loseWin(c, alive) {
+    if (!c || c.mode !== 'edit' || c.losing) return; c.losing = true;
+    if (alive) { try { await c.ed.flush(); } catch (e) { /* */ } if (cur === c) put(c.id, c.ed.blocks, c.ed.count ? c.ed.count() : c.ed.chars, true); }
+    Live.lose(c.id);
+    const b = alive ? null : await freshBody(c.id);
+    c.losing = false; if (cur !== c) return;
+    mountWin('mirror', b ? { body: b } : {});
+    U.toast('다른 곳에서 이 글을 고치기 시작했어요 — 여기는 읽기만(바뀌면 새 글로 · 누르면 다시 여기서)', 4200);
+  }
+  // 표가 바뀔 때마다 — 쥔 것을 잃었는지 · 비춤이 이어받을 때인지 · 판의 점선
+  if (typeof Live !== 'undefined') Live.sub(() => {
+    const c = cur;
+    if (c && !c.taking && !c.losing && c.ed) {
+      const st = Live.state(c.id);
+      if (c.mode === 'edit' && Live.holds(c.id) && st === 'other') loseWin(c, Live.alive(c.id));
+      else if (c.mode === 'mirror' && st === 'free' && !document.hidden) takeWin(null, null, true);
+      else if (c.mode === 'edit' && Live.holds(c.id) && Live.gapAt(c.id) && c.gap !== Live.gapAt(c.id)) { c.gap = Live.gapAt(c.id); resync(c.id, c); }   // 깸 — 그사이 고친 글이 있으면 그 글로
+    }
+    const L = live;
+    if (L && !L.losing && Live.holds(L.id) && Live.state(L.id) === 'other') loseText(L, Live.alive(L.id));
+    else if (L && !L.losing && Live.holds(L.id) && Live.gapAt(L.id) && L.gap !== Live.gapAt(L.id)) { L.gap = Live.gapAt(L.id); resync(L.id, L); }
+    scheduleRender();
+  });
+
   function close() {
     opening = null; closeDeco();
     if (!cur) return; const c = cur; cur = null; if (c.off) c.off();
+    unwatch(c);
+    if (typeof Live !== 'undefined' && Live.holds(c.id)) { const fin = c.ed && c.ed.dirty ? c.ed.flush() : null; Promise.resolve(fin).catch(() => {}).then(() => { if (!(cur && cur.id === c.id) && !(live && live.id === c.id)) Live.drop(c.id); }); }   // v3.3 저장이 끝난 뒤 내 표를 지움(그사이 다시 열었으면 그대로)
     try { c.ed.destroy(); } catch (e) { /* */ }
     if (typeof DocStyle !== 'undefined' && DocStyle.isOpen()) DocStyle.close();
     c.el.remove(); if (c.scrim) c.scrim.remove(); document.body.classList.remove('vb-docopen'); scheduleRender();
@@ -375,5 +548,5 @@ const Docs = (() => {
 
   // v3.2 복사해 붙인 문서 · 글 위젯 — 새 본문을 이 화면에 바로(저장소에는 clip.js가 따로 씀)
   function seed(id, v) { if (!id || !v || !Array.isArray(v.blocks)) return; bodies.set(id, { blocks: v.blocks, chars: v.chars || 0, at: v.at || 0 }); seenAt.set(id, v.at || 0); }
-  return { W, H, ready, body, save, seed, forget, fillDoc, paintDoc, fillText, paintText, startText, stopText, get textLive() { return live ? live.id : null; }, open, close, isOpen, create, docList, decoOf, openDeco: id => { const b = cur && cur.id === id && $('[data-a="deco"]', cur.el); if (b) openDeco(id, b); }, closeDeco, get current() { return cur ? cur.id : null; }, get editor() { return cur ? cur.ed : null; } };
+  return { W, H, ready, body, save, seed, forget, get mode() { return cur ? cur.mode : null; }, fillDoc, paintDoc, fillText, paintText, startText, stopText, get textLive() { return live ? live.id : null; }, open, close, isOpen, create, docList, decoOf, openDeco: id => { const b = cur && cur.id === id && $('[data-a="deco"]', cur.el); if (b) openDeco(id, b); }, closeDeco, get current() { return cur ? cur.id : null; }, get editor() { return cur ? cur.ed : null; } };
 })();

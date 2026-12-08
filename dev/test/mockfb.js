@@ -12,14 +12,21 @@ const FB = (() => {
   function resolve() { if (boxId) return boxId; let id = idFromHash(); let saved = null; try { saved = localStorage.getItem(KEY); } catch (e) { /* */ } if (!okId(id)) id = okId(saved) ? saved : null; if (!id) { id = newId(); fresh = true; } try { localStorage.setItem(KEY, id); } catch (e) { /* */ } if (idFromHash() !== id) { try { history.replaceState(null, '', location.pathname + location.search + '#b=' + id); } catch (e) { /* */ } } boxId = id; return id; }
   const link = () => location.origin + location.pathname + '#b=' + resolve();
   const emit = c => { if (!store[c]) store[c] = {}; const snap = { docs: Object.keys(store[c]).map(id => ({ id, exists: true, data: () => JSON.parse(JSON.stringify(store[c][id])) })), metadata: { fromCache: false, pending: false } }; (subs[c] || []).forEach(cb => cb(snap)); };
+  // v3.3 문서 하나 지켜보기(watch) — set · delete · __fbRemote 때 그 길의 지켜보는 이에게. 처음 한 번은 지금 모습
+  const dsubs = {};
+  const demit = path => { const [c, id] = path.split('/'); const d = store[c] && store[c][id]; (dsubs[path] || []).slice().forEach(cb => cb(d ? JSON.parse(JSON.stringify(d)) : null, { fromCache: false, pending: false })); };
+  // 다른 기기가 쓴 것처럼(시험용) — 이 화면의 Store를 거치지 않고 저장소에 바로 쓰고 알림
+  window.__fbRemote = (c, id, body) => { if (!store[c]) store[c] = {}; if (body) store[c][id] = JSON.parse(JSON.stringify(body)); else delete store[c][id]; persist(); emit(c); demit(c + '/' + id); };
+  window.__fbWatchers = () => Object.fromEntries(Object.entries(dsubs).filter(([, v]) => v.length).map(([k, v]) => [k, v.length]));
   async function open() {
     resolve(); await new Promise(r => setTimeout(r, 60));
     const db = {
       collection: c => ({ onSnapshot: (cb, err) => { (subs[c] = subs[c] || []).push(cb); setTimeout(() => emit(c), 30); return () => {}; } }),
       doc: path => { const [c, id] = path.split('/'); return {
-        set: async body => { await new Promise(r => setTimeout(r, 20)); if (window.__fbFail) { const e = new Error('fail'); e.code = window.__fbFail; throw e; } (store[c] = store[c] || {})[id] = JSON.parse(JSON.stringify(body)); persist(); emit(c); },
-        delete: async () => { await new Promise(r => setTimeout(r, 20)); if (window.__fbFail) { const e = new Error('fail'); e.code = window.__fbFail; throw e; } if (store[c]) delete store[c][id]; persist(); emit(c); },
-        get: async () => { await new Promise(r => setTimeout(r, 20)); window.__fbGets = (window.__fbGets || 0) + 1; const d = store[c] && store[c][id]; return d ? JSON.parse(JSON.stringify(d)) : null; } }; }
+        set: async body => { await new Promise(r => setTimeout(r, 20)); if (window.__fbFail) { const e = new Error('fail'); e.code = window.__fbFail; throw e; } (store[c] = store[c] || {})[id] = JSON.parse(JSON.stringify(body)); persist(); emit(c); demit(path); },
+        delete: async () => { await new Promise(r => setTimeout(r, 20)); if (window.__fbFail) { const e = new Error('fail'); e.code = window.__fbFail; throw e; } if (store[c]) delete store[c][id]; persist(); emit(c); demit(path); },
+        get: async () => { await new Promise(r => setTimeout(r, 20)); window.__fbGets = (window.__fbGets || 0) + 1; if (window.__fbGetFail) { const e = new Error('fail'); e.code = window.__fbGetFail; throw e; } const d = store[c] && store[c][id]; return d ? JSON.parse(JSON.stringify(d)) : null; },
+        watch: cb => { (dsubs[path] = dsubs[path] || []).push(cb); setTimeout(() => { if ((dsubs[path] || []).includes(cb)) { const d = store[c] && store[c][id]; cb(d ? JSON.parse(JSON.stringify(d)) : null, { fromCache: false, pending: false }); } }, 30); return () => { dsubs[path] = (dsubs[path] || []).filter(x => x !== cb); }; } }; }
     };
     // v2.7 가짜 파일 저장소 — 조금씩 오르는 척(onProg)하고 받는 주소 https://files.test/<boxId>/<rel>?… 를 돌려준다.
     // window.__fbFiles 로 들여다보고 · window.__fbFileFail = 'unauthorized' 로 실패 · window.__fbFileSlow = ms(한 칸) 로 느리게

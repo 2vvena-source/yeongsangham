@@ -2,7 +2,7 @@
    fb.js · 공유 저장소 — Firebase Firestore(프로젝트 vbox-yeongsangham, 서울)
      함(box) 하나 = 긴 비밀 글자열(boxId) 하나. 주소 끝의 #b=… 가 그 열쇠다.
      링크를 아는 사람은 누구나(로그인 없이) 같은 함을 보고 고친다 — 규칙: /boxes/{boxId}/** 는 boxId가 20자 이상이면 읽고 쓸 수 있음.
-     store.js가 쓰는 모양(db.collection(c).onSnapshot · db.doc(path).set · delete · get · v2.7 db.putFile · delFile)만 내놓는다 — 화면 쪽은 저장소가 무엇인지 모른다.
+     store.js가 쓰는 모양(db.collection(c).onSnapshot · db.doc(path).set · delete · get · v2.7 db.putFile · delFile · v3.3 db.doc(path).watch)만 내놓는다 — 화면 쪽은 저장소가 무엇인지 모른다.
    ============================================================ */
 const FB = (() => {
   const CFG = {
@@ -70,7 +70,8 @@ const FB = (() => {
       doc: path => {
         const [c, id] = String(path).split('/'); const ref = F.doc(fs, 'boxes', boxId, c, id);
         return { set: async body => { try { await F.setDoc(ref, body); } catch (e) { throw norm(e); } }, delete: async () => { try { await F.deleteDoc(ref); } catch (e) { throw norm(e); } },
-          get: async () => { try { const d = await F.getDoc(ref); return d.exists() ? d.data() : null; } catch (e) { throw norm(e); } } };   // v2.6 그림(blobs)은 볼 때 하나씩
+          get: async () => { try { const d = await F.getDoc(ref); return d.exists() ? d.data() : null; } catch (e) { throw norm(e); } },   // v2.6 그림(blobs)은 볼 때 하나씩
+          watch: (cb, err) => F.onSnapshot(ref, d => cb(d.exists() ? d.data() : null, { fromCache: !!d.metadata.fromCache, pending: !!d.metadata.hasPendingWrites }), e => { if (err) err(norm(e)); }) };   // v3.3 함께 편집 — 여는 문서 · 글 위젯의 본문 하나를 지켜봄(끄는 함수를 돌려줌)
       },
       putFile, delFile   // v2.7 파일
     };
