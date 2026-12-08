@@ -5,6 +5,7 @@
      v2.4 보기 셋(주소 줄 [탭 | 이어보기 | 전체] — UI.view, 이 기기만): 탭 = 지금 탭의 구역 띠들 · 이어보기 = 이 소분류의 탭을 위아래로 이어서(탭 머리 줄 › 그 탭의 구역 띠들,
        탭 줄은 화면 맨 위 탭을 따라감 · 탭을 누르면 그 자리로 굴러감) · 전체 = 이 소분류의 영상 전부를 띠 없이 썸네일 격자로(카드 = 썸네일 · 제목 · 탭 › 구역 꼬리표, 누르면 작업대의 그 자리로).
      v2.5 미리보기 칸(왼쪽 기둥 — 탭마다 작은 그림)은 preview.js. 여기서는 탭 메뉴를 내주고(tabMenu), 지금 탭이 바뀌면 그 테를 옮김(adoptTab → Preview.mark).
+     v2.6 스크랩존(위 띠 둘째 탭 — 같은 판, 따로 쓰는 차례): 링크 · 그림 위젯과 붙여넣기 · 끌어 놓기 읽기는 scrap.js. 여기서는 그리기 · 메뉴 · 놓기(placeScrap)를 잇는다.
    ============================================================ */
 const Canvas = (() => {
   const { $, $$, el, esc } = U;
@@ -16,13 +17,13 @@ const Canvas = (() => {
   const view = () => (VIEWS.includes(UI.view) ? UI.view : 'tab');
   const canvasEl = () => $('#st-canvas');
   const reduceMo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const KIND = { video: { n: '영상', icon: null }, text: { n: '글', icon: 'type' } };
+  const KIND = { video: { n: '영상', icon: null }, text: { n: '글', icon: 'type' }, link: { n: '링크', icon: 'link' }, image: { n: '그림', icon: 'image' } };   // v2.6 링크 · 그림은 스크랩존(scrap.js)
   const snap = v => Math.max(0, Math.round(v / GRID) * GRID);
   const innerEl = () => $('#st-inner');
   const wNow = id => { const w = S.items[id]; return w && !w.trashed ? w : null; };
 
   /* ---------- 지금 보는 곳 ---------- */
-  function curPage() { let p = S.pages[UI.page]; if (!p) { p = M.pages()[0] || null; UI.page = p ? p.id : null; } return p; }
+  function curPage() { let p = S.pages[UI.page]; if (!p || M.pageSpace(p) !== M.space()) { p = M.pages()[0] || null; UI.page = p ? p.id : null; } return p; }
   function curTab(page) { if (!page) return null; const tabs = M.tabsOf(page.id); let t = S.tabs[UI.tab]; if (!t || t.page !== page.id) { t = tabs[0] || null; UI.tab = t ? t.id : null; } return t; }
   function curZone() { const p = curPage(), t = curTab(p); if (!t) return null; const zs = M.zonesOf(t.id).filter(z => !z.off); let z = S.zones[UI.zone[t.id]]; if (!z || z.tab !== t.id || z.off) z = zs[0] || null; return z; }
   function setZone(zoneId) { const z = S.zones[zoneId]; if (!z) return; if (view() === 'stream' && z.tab !== UI.tab) adoptTab(z.tab); UI.zone[z.tab] = z.id; saveUI(); paintLabs(); if (typeof Layers !== 'undefined') Layers.render(); }
@@ -32,7 +33,7 @@ const Canvas = (() => {
     const inner = innerEl(); if (!inner) return;
     const page = curPage(); const mode = view();
     paintSeg(mode);
-    if (!V.spy) { const cv = canvasEl(); if (cv) { V.spy = true; cv.addEventListener('scroll', onScroll, { passive: true }); } }
+    if (!V.spy) { const cv = canvasEl(); if (cv) { V.spy = true; cv.addEventListener('scroll', onScroll, { passive: true }); wireDrop(cv); } }
     let cb = $(':scope > .carband.carpage.wbdesk', inner);
     if (!page) { inner.innerHTML = ''; inner.appendChild(emptyPage()); V.lastPage = null; return; }
     $$(':scope > .vb-nopage', inner).forEach(x => x.remove());
@@ -55,7 +56,7 @@ const Canvas = (() => {
     $('.cnm', head).textContent = page.name;
     { const list = M.pagesInToc(), i = list.findIndex(p => p.id === page.id); const nb = $$('.carnav', head); nb[0].disabled = i <= 0; nb[1].disabled = i < 0 || i >= list.length - 1; nb[0].title = i > 0 ? `앞 소분류 — ${list[i - 1].name}` : '앞 소분류 없음'; nb[1].title = i >= 0 && i < list.length - 1 ? `다음 소분류 — ${list[i + 1].name}` : '다음 소분류 없음'; }
     if (mode === 'stream') { const zs = tabs.reduce((n, t) => n + M.zonesOf(t.id).filter(z => !z.off).length, 0), ws = tabs.reduce((n, t) => n + M.countTab(t.id), 0); $('.cstat', head).textContent = `이어보기 · 탭 ${tabs.length} · 구역 ${zs} · 위젯 ${ws}`; }
-    else if (mode === 'all') $('.cstat', head).textContent = `전체 · 탭 ${tabs.length} · 영상 ${allVideos(page).length}`;
+    else if (mode === 'all') $('.cstat', head).textContent = `전체 · 탭 ${tabs.length} · ${M.space() === 'scrap' ? '카드' : '영상'} ${allVideos(page).length}`;
     else $('.cstat', head).textContent = `작업대 · 탭 ${tabs.length} · 구역 ${zones.length} · 위젯 ${nW}`;
     cb.style.setProperty('--vb-headh', head.offsetHeight + 'px');   // 탭 줄은 머리 바로 아래에 붙는다(굴려도)
     // 탭 줄
@@ -204,7 +205,8 @@ const Canvas = (() => {
   function allVideos(page) {
     const out = [];
     M.tabsOf(page.id).forEach(t => M.zonesOf(t.id).filter(z => !z.off).forEach(z => {
-      const ws = M.itemsOf(z.id).filter(w => w.kind === 'video' && !w.hidden && !w.trashed).sort((a, b) => (a.y || 0) - (b.y || 0));
+      const kinds = M.space() === 'scrap' ? ['video', 'link', 'image'] : ['video'];
+      const ws = M.itemsOf(z.id).filter(w => kinds.includes(w.kind) && !w.hidden && !w.trashed).sort((a, b) => (a.y || 0) - (b.y || 0));
       const rows = []; ws.forEach(w => { const r = rows[rows.length - 1]; if (r && Math.abs((w.y || 0) - r.y) < 80) r.list.push(w); else rows.push({ y: w.y || 0, list: [w] }); });
       rows.forEach(r => r.list.sort((a, b) => (a.x || 0) - (b.x || 0)).forEach(w => out.push({ w, t, z })));
     }));
@@ -218,22 +220,27 @@ const Canvas = (() => {
     list.forEach(({ w, t, z }) => { let c = keep.get(w.id); keep.delete(w.id); if (!c) c = cardEl(w.id); if (after ? after.nextElementSibling !== c : wrap.firstElementChild !== c) { if (after) after.after(c); else wrap.prepend(c); } after = c; paintCard(c, w, t, z); });
     keep.forEach(c => c.remove());
     let em = $(':scope > .vb-allempty', cb);
-    if (!list.length) { if (!em) { em = el(`<div class="vb-allempty">${PLAY}<p>이 소분류에는 아직 영상이 없어요.<br>유튜브 링크를 복사해 붙여넣으면(Ctrl+V) 지금 구역에 담겨요.</p></div>`); cb.appendChild(em); } }
+    if (!list.length) { if (!em) { em = el(`<div class="vb-allempty">${PLAY}<p></p></div>`); cb.appendChild(em); } $('p', em).innerHTML = M.space() === 'scrap' ? '이 소분류에는 아직 링크 · 그림 · 영상이 없어요.<br>주소나 그림을 복사해 붙여넣으면(Ctrl+V) 지금 구역에 담겨요.' : '이 소분류에는 아직 영상이 없어요.<br>유튜브 링크를 복사해 붙여넣으면(Ctrl+V) 지금 구역에 담겨요.'; }
     else if (em) em.remove();
   }
   function cardEl(id) {
-    const c = el(`<div class="vb-card" role="listitem" data-card="${esc(id)}"><a class="vb-th" target="_blank" rel="noopener" draggable="false" title="유튜브에서 보기(새 탭)"></a><button type="button" class="vb-cbody" title="작업대의 이 자리로"><span class="vb-ct"></span><span class="vb-cm"></span><span class="vb-cw">${ic('folder')}<span></span></span></button></div>`);
+    const c = el(`<div class="vb-card" role="listitem" data-card="${esc(id)}"><a class="vb-th" target="_blank" rel="noopener" draggable="false" title="열기(새 탭)"></a><button type="button" class="vb-cbody" title="작업대의 이 자리로"><span class="vb-ct"></span><span class="vb-cm"></span><span class="vb-cw">${ic('folder')}<span></span></span></button></div>`);
     $('.vb-cbody', c).addEventListener('click', () => goTo(id));
     $('.vb-th', c).addEventListener('dragstart', ev => ev.preventDefault());
+    $('.vb-th', c).addEventListener('click', ev => { const w = S.items[id]; if (w && w.kind === 'image') { ev.preventDefault(); Scrap.view(id); } });   // 그림 카드는 크게 보기
     c.addEventListener('contextmenu', ev => { ev.preventDefault(); cardMenu(id, ev.clientX, ev.clientY); });
     U.longPress(c, ev => cardMenu(id, ev.clientX, ev.clientY));
     return c;
   }
   function paintCard(c, w, t, z) {
-    const sig = JSON.stringify([w.title, w.vid, w.dur, w.kind2, M.thumbSrc(w), w.memo, w.url, w.channel, t.name, z.name]); if (c.dataset.sig === sig) return; c.dataset.sig = sig;
-    const th = $('.vb-th', c); th.href = w.url || `https://www.youtube.com/watch?v=${w.vid}`; th.innerHTML = thumbInner(w) + `<span class="vb-play" aria-hidden="true">${PLAY}</span>`; th.classList.toggle('none', !M.thumbSrc(w)); tint(th, w);
+    const sig = JSON.stringify([w.kind, w.title, w.name, w.vid, w.dur, w.kind2, M.thumbSrc(w), w.memo, w.url, w.channel, w.image, w.blob, t.name, z.name]); if (c.dataset.sig === sig) return; c.dataset.sig = sig;
+    const th = $('.vb-th', c); c.classList.toggle('k-link', w.kind === 'link'); c.classList.toggle('k-image', w.kind === 'image');
+    if (w.kind === 'link') { th.href = w.url || '#'; th.title = '열기(새 탭)'; th.classList.remove('none'); th.innerHTML = Scrap.lthHtml(w); Scrap.wireLth(th, w); }
+    else if (w.kind === 'image') { th.removeAttribute('href'); th.title = '크게 보기'; th.classList.remove('none'); const d = Scrap.cached(w.blob); th.innerHTML = d ? `<img src="${d}" alt="">` : ''; if (!d) Scrap.blob(w.blob).then(x => { if (x && th.isConnected) th.innerHTML = `<img src="${x}" alt="">`; }); }
+    else { th.href = w.url || `https://www.youtube.com/watch?v=${w.vid}`; th.title = '유튜브에서 보기(새 탭)'; th.innerHTML = thumbInner(w) + `<span class="vb-play" aria-hidden="true">${PLAY}</span>`; th.classList.toggle('none', !M.thumbSrc(w)); tint(th, w); }
     $('.vb-ct', c).textContent = title(w);
-    const m = $('.vb-cm', c); const memo = (w.memo || '').split('\n').map(x => x.trim()).find(Boolean) || ''; m.textContent = memo || w.channel || ''; m.hidden = !(memo || w.channel); m.classList.toggle('ch', !memo);
+    const sub2 = w.kind === 'link' ? Scrap.hostOf(w.url || '') : w.kind === 'image' ? '그림' : w.channel || '';
+    const m = $('.vb-cm', c); const memo = (w.memo || '').split('\n').map(x => x.trim()).find(Boolean) || ''; m.textContent = memo || sub2; m.hidden = !(memo || sub2); m.classList.toggle('ch', !memo);
     $('.vb-cw span', c).textContent = `${t.name} › ${z.name}`;
     c.setAttribute('aria-label', `${title(w)} — ${t.name} › ${z.name}`);
   }
@@ -255,9 +262,10 @@ const Canvas = (() => {
   function flash(e) { if (!e) return; e.classList.remove('vb-flash'); void e.offsetWidth; e.classList.add('vb-flash'); setTimeout(() => e.classList.remove('vb-flash'), 1700); }
   async function cardMenu(id, x, y) {
     const w = wNow(id); if (!w) return;
-    const r = await U.menu([{ header: title(w) }, { id: 'go', label: '작업대의 이 자리로', icon: 'move' }, { id: 'yt', label: '유튜브에서 보기', icon: 'tabnew' }, { id: 'rename', label: '제목 바꾸기', icon: 'edit' }, 'sep', { id: 'close', label: '닫기 — 눈 끄기', icon: 'eyeoff' }], x, y);
+    const open = w.kind === 'image' ? { id: 'yt', label: '크게 보기', icon: 'full' } : { id: 'yt', label: w.kind === 'link' ? '열기(새 탭)' : '유튜브에서 보기', icon: 'tabnew' };
+    const r = await U.menu([{ header: title(w) }, { id: 'go', label: '작업대의 이 자리로', icon: 'move' }, open, { id: 'rename', label: w.kind === 'image' ? '이름 바꾸기' : '제목 바꾸기', icon: 'edit' }, 'sep', { id: 'close', label: '닫기 — 눈 끄기', icon: 'eyeoff' }], x, y);
     if (r === 'go') goTo(id);
-    else if (r === 'yt') { const cw = S.items[id]; if (cw) window.open(cw.url || `https://www.youtube.com/watch?v=${cw.vid}`, '_blank', 'noopener'); }
+    else if (r === 'yt') { const cw = S.items[id]; if (!cw) return; if (cw.kind === 'image') Scrap.view(id); else window.open(cw.url || `https://www.youtube.com/watch?v=${cw.vid}`, '_blank', 'noopener'); }
     else if (r === 'rename') renameWidget(id);
     else if (r === 'close') closeWidget(id);
   }
@@ -301,9 +309,10 @@ const Canvas = (() => {
   function paintLabs() { const z = curZone(); $$('#st-inner .secband').forEach(b => b.classList.toggle('cur', !!z && b.dataset.sec === z.id)); }
 
   /* ---------- 위젯 ---------- */
-  const title = w => w.kind === 'video' ? (w.title || `제목 없음 · ${w.vid}`) : (w.name || KIND.text.n);
+  const title = w => w.kind === 'video' ? (w.title || `제목 없음 · ${w.vid}`) : w.kind === 'link' ? Scrap.title(w) : w.kind === 'image' ? (w.name || KIND.image.n) : (w.name || KIND.text.n);
   function widgetEl(w) {
-    const e = el(`<div class="wbw k-${esc(w.kind)}" data-wb="${esc(w.id)}" role="group"><div class="wbw-h fhead" title="끌어서 옮기기 · 두 번 누르면 이름 · 우클릭 메뉴"><span class="wbw-ic">${w.kind === 'video' ? PLAY : ic(KIND.text.icon)}</span><b class="wbw-t fname"></b><button type="button" class="wbw-x fbtn" title="닫기 — 눈 끄기 (지우기는 레이어 창에서)" aria-label="닫기">${ic('x', '')}</button></div><div class="wbw-b"></div><span class="wbw-rz" aria-hidden="true" title="끌어서 크기"></span></div>`);
+    const isL = w.kind === 'link';   // v2.6 링크: 사이트 그림 · 주소(한 줄 모양) · 열기 단추 — 이름표는 마우스를 올리면(scrap.js)
+    const e = el(`<div class="wbw k-${esc(w.kind)}" data-wb="${esc(w.id)}" role="group"><div class="wbw-h fhead"${isL ? '' : ' title="끌어서 옮기기 · 두 번 누르면 이름 · 우클릭 메뉴"'}><span class="wbw-ic">${w.kind === 'video' ? PLAY : isL ? Scrap.iconHtml(w) : ic((KIND[w.kind] || KIND.text).icon)}</span><b class="wbw-t fname"></b>${isL ? `<span class="vb-lhost"></span><button type="button" class="wbw-o fbtn" title="열기(새 탭)" aria-label="열기">${ic('tabnew', '')}</button>` : ''}<button type="button" class="wbw-x fbtn" title="닫기 — 눈 끄기 (지우기는 레이어 창에서)" aria-label="닫기">${ic('x', '')}</button></div><div class="wbw-b"></div><span class="wbw-rz" aria-hidden="true" title="끌어서 크기"></span></div>`);
     place(e, w); wire(e, w.id); fillBody(e, w);
     return e;
   }
@@ -313,6 +322,8 @@ const Canvas = (() => {
     e.classList.toggle('sel', V.sel === w.id);
     e.setAttribute('aria-label', `${title(w)} — ${(KIND[w.kind] || KIND.text).n} 위젯`);
     const t = $('.wbw-t', e); if (t && !t.classList.contains('editing')) t.textContent = title(w);
+    if (w.kind === 'link') { Scrap.paintLink(e, w); return; }
+    if (w.kind === 'image') { Scrap.paintImage(e, w); return; }
     if (e.dataset.sig === sig) return; e.dataset.sig = sig;
     if (w.kind === 'video') {
       const th = $('.vb-th', e); if (th) { th.href = w.url || `https://www.youtube.com/watch?v=${w.vid}`; th.innerHTML = thumbInner(w); th.classList.toggle('none', !M.thumbSrc(w)); tint(th, w); }
@@ -326,6 +337,8 @@ const Canvas = (() => {
   const thumbInner = w => { const src = M.thumbSrc(w); const k = w.kind2 && w.kind2 !== 'video' ? `<span class="vb-kind">${esc(YT.kindLabel(w.kind2))}</span>` : ''; const d = w.dur ? `<span class="vb-dur">${esc(w.dur)}</span>` : ''; return (src ? `<img src="${esc(src)}" alt="" decoding="async">` : `${PLAY}<small>${esc(w.vid || '')}</small>`) + k + d; };
   const tint = (e, w) => { if (e) e.style.setProperty('--vh', String(hue(w.vid))); };
   function fillBody(e, w) {
+    if (w.kind === 'link') { Scrap.fillLink(e, w, wireText); return; }
+    if (w.kind === 'image') { Scrap.fillImage(e, w, wireText); return; }
     const body = $('.wbw-b', e); body.innerHTML = '';
     if (w.kind === 'video') {
       const th = el(`<a class="vb-th ${M.thumbSrc(w) ? '' : 'none'}" href="${esc(w.url || '')}" target="_blank" rel="noopener" title="유튜브에서 보기(새 탭)" draggable="false">${thumbInner(w)}</a>`); tint(th, w); body.appendChild(th);
@@ -354,15 +367,17 @@ const Canvas = (() => {
     const head = $('.wbw-h', e), rz = $('.wbw-rz', e);
     e.addEventListener('pointerdown', ev => { if (ev.button !== 0 && ev.pointerType === 'mouse') return; select(id, false); raise(id); const w = wNow(id); if (w) setZone(w.zone); }, true);
     $('.wbw-x', e).addEventListener('click', ev => { ev.stopPropagation(); closeWidget(id); });
+    const ob = $('.wbw-o', e); if (ob) ob.addEventListener('click', ev => { ev.stopPropagation(); const w = wNow(id); if (w && w.url) window.open(w.url, '_blank', 'noopener'); });
+    if (e.classList.contains('k-link')) { Scrap.wireIcon(e); Scrap.wireTip(e, id); }
     head.addEventListener('contextmenu', ev => { ev.preventDefault(); ev.stopPropagation(); widgetMenu(id, ev.clientX, ev.clientY); });
     U.longPress(head, ev => widgetMenu(id, ev.clientX, ev.clientY));
-    head.addEventListener('dblclick', ev => { if (ev.target.closest('.wbw-x')) return; renameWidget(id); });
+    head.addEventListener('dblclick', ev => { if (ev.target.closest('.wbw-x, .wbw-o')) return; renameWidget(id); });
     $('.wbw-b', e).addEventListener('contextmenu', ev => { if (ev.target.closest('[contenteditable]')) return; ev.preventDefault(); ev.stopPropagation(); widgetMenu(id, ev.clientX, ev.clientY); });
     let s0 = null, down = null;
     head.addEventListener('pointerdown', ev => { down = { x: ev.clientX, y: ev.clientY }; });   // v2.4 누른 자리부터 셈 — 처음 7px만큼 손보다 늦게 따라오던 것(위젯이 손에 붙어 움직임)
     rz.addEventListener('pointerdown', ev => { down = { x: ev.clientX, y: ev.clientY }; });
     U.drag(head, {
-      skip: ev => !!ev.target.closest('.wbw-x') || $('.wbw-t', e).classList.contains('editing'),
+      skip: ev => !!ev.target.closest('.wbw-x, .wbw-o') || $('.wbw-t', e).classList.contains('editing'),
       onStart: mv => { const w = wNow(id), band = e.closest('.secband'); if (!w || !band) return; s0 = { x: w.x || 0, y: w.y || 0, cx: down ? down.x : mv.clientX, cy: down ? down.y : mv.clientY, band }; V.drag = { id }; e.classList.add('moving'); },
       onMove: mv => { if (!s0) return; const nx = Math.max(0, s0.x + mv.clientX - s0.cx), ny = Math.max(0, s0.y + mv.clientY - s0.cy); e.style.left = nx + 'px'; e.style.top = ny + 'px'; const need = ny + e.offsetHeight + 36; if (need > s0.band.offsetHeight) s0.band.style.height = need + 'px'; },
       onEnd: () => { e.classList.remove('moving'); const st = s0; s0 = null; V.drag = null; if (!st) return; const w = wNow(id); if (!w) return; const nx = snap(parseFloat(e.style.left) || 0), ny = snap(parseFloat(e.style.top) || 0); if (nx === (w.x || 0) && ny === (w.y || 0)) { place(e, w); fitBand(st.band); return; } tx('위젯 옮기기', put => put('items', id, Object.assign({}, w, { x: nx, y: ny })), { quiet: true }); }
@@ -370,7 +385,7 @@ const Canvas = (() => {
     let r0 = null;
     U.drag(rz, {
       onStart: mv => { if (!wNow(id)) return; r0 = { w: e.offsetWidth, h: e.offsetHeight, cx: down ? down.x : mv.clientX, cy: down ? down.y : mv.clientY, band: e.closest('.secband') }; e.classList.add('sizing'); },
-      onMove: mv => { if (!r0) return; e.style.width = Math.max(MIN.w, Math.round((r0.w + mv.clientX - r0.cx) / GRID) * GRID) + 'px'; e.style.height = Math.max(MIN.h, Math.round((r0.h + mv.clientY - r0.cy) / GRID) * GRID) + 'px'; },
+      onMove: mv => { if (!r0) return; const isL = e.classList.contains('k-link'); e.style.width = Math.max(MIN.w, Math.round((r0.w + mv.clientX - r0.cx) / GRID) * GRID) + 'px'; e.style.height = Math.max(isL ? 40 : MIN.h, Math.round((r0.h + mv.clientY - r0.cy) / GRID) * GRID) + 'px'; if (isL) Scrap.reform(e, e.offsetHeight); },   // v2.6 링크는 한 줄(44)까지 줄고, 크기에 따라 한 줄 · 메모 · 카드
       onEnd: () => { e.classList.remove('sizing'); const st = r0; r0 = null; if (!st) return; const w = wNow(id); if (!w) return; const nw = e.offsetWidth, nh = e.offsetHeight; if (nw === w.w && nh === w.h) return; tx('위젯 크기', put => put('items', id, Object.assign({}, w, { w: nw, h: nh })), { quiet: true }); }
     });
   }
@@ -387,29 +402,46 @@ const Canvas = (() => {
   function removeWidget(id) { const w = S.items[id]; if (!w) return; tx(`‘${title(w)}’을 지웠어요`, (put, del) => del('items', id)); if (V.sel === id) select(null); }
   async function renameWidget(id) {
     const w = wNow(id); if (!w) return;
-    const v = await U.prompt(w.kind === 'video' ? '영상 제목' : '글 위젯 이름', '이름', w.kind === 'video' ? (w.title || '') : (w.name || ''));
+    const K = { video: ['영상 제목', 'title'], link: ['링크 제목', 'title'], image: ['그림 이름', 'name'] }[w.kind] || ['글 위젯 이름', 'name'];
+    const v = await U.prompt(K[0], '이름', w.kind === 'link' ? Scrap.title(w) : (w[K[1]] || ''));
     if (v == null) return; const cur = wNow(id); if (!cur) return;
-    tx('이름 바꾸기', put => put('items', id, Object.assign({}, cur, w.kind === 'video' ? { title: v } : { name: v })), { quiet: true });
+    tx('이름 바꾸기', put => put('items', id, Object.assign({}, cur, { [K[1]]: v })), { quiet: true });
   }
   async function widgetMenu(id, x, y) {
     const w = wNow(id); if (!w) return;
     const items = [{ header: title(w) }];
     if (w.kind === 'video') items.push({ id: 'memo', label: '메모 쓰기', svg: 'memo' }, { id: 'rename', label: '제목 바꾸기', icon: 'edit' });
+    else if (w.kind === 'link') items.push({ id: 'open', label: '열기(새 탭)', icon: 'tabnew' }, { id: 'memo', label: '메모 쓰기', svg: 'memo' }, { id: 'rename', label: '제목 바꾸기', icon: 'edit' }, { id: 'copy', label: '주소 복사', icon: 'copy' });
+    else if (w.kind === 'image') items.push({ id: 'view', label: '크게 보기', icon: 'full' }, { id: 'memo', label: '메모 쓰기', svg: 'memo' }, { id: 'rename', label: '이름 바꾸기', icon: 'edit' });
     else items.push({ id: 'rename', label: '이름 바꾸기', icon: 'edit' });
     items.push('sep', { id: 'close', label: '닫기 — 눈 끄기', icon: 'eyeoff', hint: 'X' }, { id: 'layers', label: '레이어 창에서 보기', icon: 'layers', dim: true, hint: '지우기는 거기서' });
     const r = await U.menu(items, x, y);
-    if (r === 'memo') { const e = elOf(id); const m = e && $('.vb-memo', e); if (m) { m.focus(); const sel = window.getSelection(); if (sel && m.lastChild) { sel.selectAllChildren(m); sel.collapseToEnd(); } } }
+    if (r === 'memo') {
+      const cur = wNow(id); if (cur && cur.kind === 'link' && (cur.h || 0) < 64) { tx('메모 칸 열기', put => put('items', id, Object.assign({}, cur, { h: 120 })), { quiet: true }); render(); }   // 한 줄이면 메모가 보이는 높이로
+      requestAnimationFrame(() => { const e = elOf(id); const m = e && $('.vb-memo', e); if (m) { m.focus(); const sel = window.getSelection(); if (sel && m.lastChild) { sel.selectAllChildren(m); sel.collapseToEnd(); } } });
+    }
+    else if (r === 'open') window.open(w.url, '_blank', 'noopener');
+    else if (r === 'copy') { try { await navigator.clipboard.writeText(w.url); U.toast('주소를 복사했어요'); } catch (e) { U.prompt('주소', '주소', w.url); } }
+    else if (r === 'view') Scrap.view(id);
     else if (r === 'rename') renameWidget(id);
     else if (r === 'close') closeWidget(id);
     else if (r === 'layers') { Layers.open(true); select(id); }
   }
 
   /* ---------- 새 위젯 · 놓기 ---------- */
-  function freeSpot(zone, w, h) {   // 구역 안 빈 자리(왼쪽 위부터 줄맞춰)
-    const live = M.liveOf(zone); const taken = live.map(i => ({ x: i.x || 0, y: i.y || 0, w: i.w || 300, h: i.h || 180 }));
+  function freeSpot(zone, w, h, extra = []) {   // 구역 안 빈 자리(왼쪽 위부터 줄맞춰) · extra = 아직 저장 전인 새 자리들
+    const live = M.liveOf(zone); const taken = live.map(i => ({ x: i.x || 0, y: i.y || 0, w: i.w || 300, h: i.h || 180 })).concat(extra);
     const hit = (x, y) => taken.some(t => x < t.x + t.w + 8 && x + w + 8 > t.x && y < t.y + t.h + 8 && y + h + 8 > t.y);
     for (let y = 40; y < 4000; y += 16) for (let x = 24; x < 1200; x += 16) if (!hit(x, y)) return { x: snap(x), y: snap(y) };
     return { x: 24, y: 40 };
+  }
+  // v2.6 손 자리(pos)에서 가까운 빈 자리 — 그 칸에서 아래로 먼저(640px 안), 다음은 옆 칸들. 없으면 왼쪽 위부터(freeSpot). 위젯끼리 겹치지 않게
+  function freeNear(zone, w, h, pos, extra = []) {
+    if (!pos) return freeSpot(zone, w, h, extra);
+    const taken = M.liveOf(zone).map(i => ({ x: i.x || 0, y: i.y || 0, w: i.w || 300, h: i.h || 180 })).concat(extra);
+    const hit = (x, y) => taken.some(t => x < t.x + t.w + 8 && x + w + 8 > t.x && y < t.y + t.h + 8 && y + h + 8 > t.y);
+    for (let dx = 0; dx <= 948; dx += 316) for (let dy = 0; dy <= 640; dy += 8) { const x = snap(Math.max(0, pos.x + dx)), y = snap(Math.max(36, pos.y + dy)); if (!hit(x, y)) return { x, y }; }
+    return freeSpot(zone, w, h, extra);
   }
   function newVideo(entry, zone, pos) {   // entry: {vid, kind, url?, title, channel, dur, th} → 위젯 문서
     const url = entry.url || YT.url({ vid: entry.vid, kind: entry.kind || 'video', t: entry.t || '' });
@@ -438,6 +470,10 @@ const Canvas = (() => {
     const entries = YT.read(text); if (!entries.length) return false;
     const d = lastP.x >= 0 ? dropAt(lastP.x, lastP.y) : null; const z = d ? S.zones[d.zone] : curZone(); if (!z) return false;
     const pos = d ? { x: d.x, y: d.y } : null;
+    putVideosAt(entries, z, pos);
+    return true;
+  }
+  function putVideosAt(entries, z, pos) {
     const land = ents => {
       const r = putEntries(ents, z.id, pos, null); if (r.added.length) setZone(z.id);
       const parts = []; if (r.added.length) parts.push(`영상 ${r.added.length}개를 ‘${z.name}’에 놓았어요`); if (r.filled.length) parts.push(r.added.length ? `${r.filled.length}개는 이미 있어 채우기만` : (r.filled.length === 1 ? '이미 있는 영상이에요 — 제목 · 채널 · 길이만 채워요' : `이미 있는 영상 ${r.filled.length}개 — 채우기만`));
@@ -447,7 +483,57 @@ const Canvas = (() => {
     const lists = entries.filter(e => e.kind === 'playlist' && typeof YTAPI !== 'undefined' && YTAPI.ok());
     const now = entries.filter(e => !lists.includes(e)); if (now.length) land(now);
     if (lists.length) { U.toast(lists.length === 1 ? '재생목록을 읽는 중…' : `재생목록 ${lists.length}개를 읽는 중…`, 2500); YT.expand(lists).then(x => { if (x.entries.length) land(x.entries); x.lists.filter(l => l.failed).forEach(() => U.toast('재생목록을 읽지 못했어요 — 비공개 목록이면 ‘일부 공개’로 바꾸거나 담기 단추로', 4500)); }); }
+  }
+  /* ---------- v2.6 스크랩존: 붙여넣기 · 끌어 놓기 · 그림 올리기 ---------- */
+  // 읽은 것(Scrap.read) → 구역에. 링크는 손 자리부터 세로로(대표 그림이 있으면 카드로 옆에) · 링크 없는 글은 메모 · 영상은 영상 위젯 · 그림은 줄여 저장
+  function placeScrap(r, zoneId, pos) {
+    const z = S.zones[zoneId]; if (!z) return false;
+    const added = [], dup = [];
+    const links = r.links.filter(l => { const ex = M.findUrl(l.url); if (ex) { dup.push(ex.id); return false; } return true; });
+    let cur = pos ? { x: pos.x, y: pos.y } : null;   // 다음 놓을 자리(한 줄 링크는 아래로 · 카드는 옆으로) — 있는 위젯과 겹치지 않게(freeNear)
+    if (links.length || r.text) tx(null, put => {
+      links.forEach(l => {
+        const big = !!(l.image && Scrap.okUrl(l.image)), W = 300, H = big ? 268 : Scrap.ROW_H;
+        const p = freeNear(zoneId, W, H, cur);
+        const id = uid('w'); put('items', id, Scrap.newLink(l, zoneId, p, freeSpot)); added.push(id);
+        if (cur) cur = big ? { x: p.x + W + 16, y: p.y } : { x: p.x, y: p.y + H + 8 };
+      });
+      if (r.text) { const p = freeNear(zoneId, 300, 180, cur); const id = uid('w'); put('items', id, { kind: 'text', zone: zoneId, x: p.x, y: p.y, w: 300, h: 180, z: M.topZ(zoneId) + 1, hidden: false, name: '', body: r.text.slice(0, 20000), createdAt: Date.now(), by: Store.uid || null }); added.push(id); if (cur) cur = { x: p.x, y: p.y + 188 }; }
+    }, { quiet: true });
+    if (r.yt.length) putVideosAt(r.yt, z, freeNear(zoneId, 300, 268, cur || (pos ? pos : null)));
+    if (added.length || dup.length) {
+      const nl = added.length - (r.text ? 1 : 0);
+      const parts = []; if (nl > 0) parts.push(`링크 ${nl}개`); if (r.text) parts.push('메모');
+      const msg = parts.length ? `${parts.join(' · ')}를 ‘${z.name}’에 놓았어요` : '';
+      U.toast([msg, dup.length ? (msg ? `이미 있는 링크 ${dup.length}개는 건너뜀` : (dup.length === 1 ? '이미 있는 링크예요' : `이미 있는 링크 ${dup.length}개`)) : ''].filter(Boolean).join(' · '), 3200, added.length ? { label: '되돌리기', fn: undo } : null);
+      if (added.length) { setZone(z.id); requestAnimationFrame(() => select(added[added.length - 1])); } else if (dup.length) requestAnimationFrame(() => { select(dup[0]); flash(elOf(dup[0])); });
+    }
+    if (r.files.length) { const c0 = cur || pos; Scrap.addImages(r.files, zoneId, null, (zz, W, H, extra) => freeNear(zz, W, H, c0, extra), docs => putImages(docs, z)); }
     return true;
+  }
+  function putImages(docs, z) {
+    const ids = []; tx(docs.length === 1 ? `그림을 ‘${z.name}’에 놓았어요` : `그림 ${docs.length}개를 ‘${z.name}’에 놓았어요`, put => docs.forEach(doc => { const id = uid('w'); put('items', id, doc); ids.push(id); }));
+    if (ids.length) { setZone(z.id); requestAnimationFrame(() => select(ids[ids.length - 1])); }
+  }
+  // 붙여넣기(스크랩존 · 글 칸 밖) — 마우스가 구역 띠 위면 그 자리, 아니면 지금 구역. 놓을 것이 없거나 구역이 없으면 false
+  function pasteClip(dt) {
+    if (UI.guide || M.space() !== 'scrap') return false;
+    const r = Scrap.read(dt); if (!r.files.length && !r.links.length && !r.yt.length && !r.text) return false;
+    const d = lastP.x >= 0 ? dropAt(lastP.x, lastP.y) : null; const z = d ? S.zones[d.zone] : curZone(); if (!z) return false;
+    return placeScrap(r, z.id, d ? { x: d.x, y: d.y } : null);
+  }
+  // 끌어 놓기(스크랩존) — 그림 파일 · 주소창의 주소 · 웹 페이지의 링크 · 글을 구역 띠에
+  function wireDrop(cv) {
+    const ok = ev => M.space() === 'scrap' && !UI.guide && view() !== 'all' && ev.dataTransfer && [...ev.dataTransfer.types].some(t => t === 'Files' || t === 'text/uri-list' || t === 'text/plain' || t === 'text/html');
+    cv.addEventListener('dragover', ev => { if (!ok(ev)) return; const d = dropAt(ev.clientX, ev.clientY); if (!d) { markDrop(null); return; } ev.preventDefault(); ev.dataTransfer.dropEffect = 'copy'; markDrop(d.band); });
+    cv.addEventListener('dragleave', ev => { if (!ev.relatedTarget || !cv.contains(ev.relatedTarget)) markDrop(null); });
+    cv.addEventListener('drop', ev => { if (!ok(ev)) return; const d = dropAt(ev.clientX, ev.clientY); markDrop(null); if (!d) return; ev.preventDefault(); const r = Scrap.read(ev.dataTransfer); if (!r.files.length && !r.links.length && !r.yt.length && !r.text) return; placeScrap(r, d.zone, { x: d.x, y: d.y }); });
+  }
+  function pickImages(zoneId) {
+    const z = S.zones[zoneId]; if (!z) return;
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
+    inp.addEventListener('change', () => { if (inp.files && inp.files.length) Scrap.addImages(inp.files, zoneId, null, (zz, W, H, extra) => freeSpot(zz, W, H, extra), docs => putImages(docs, z)); });
+    inp.click();
   }
   // 담을 것들을 구역에 놓는다(이미 있는 영상은 새로 만들지 않고 제목 · 썸네일만 채움). → { added, filled }
   function putEntries(entries, zone, pos, label) {
@@ -511,5 +597,5 @@ const Canvas = (() => {
   async function renamePage() { const p = curPage(); if (!p) return; const v = await U.prompt('소분류 이름', '이름', p.name); if (!v) return; tx('소분류 이름', put => put('pages', p.id, Object.assign({}, S.pages[p.id], { name: v })), { quiet: true }); }
   async function pageMenu(x, y) { const r = await U.menu([{ id: 'rename', label: '이름 바꾸기', icon: 'edit' }], x, y); if (r === 'rename') renamePage(); }
 
-  return { V, view, setView, goTo, jump, adoptTab, render, curPage, curTab, curZone, setZone, select, elOf, closeWidget, showWidget, removeWidget, renameWidget, widgetMenu, dropAt, markDrop, putEntries, pasteAt, addText, newVideo, pickTab, addTab, tabMenu, addZone, renameZone, renameTab, stepPage, title, fitBand, PLAY };
+  return { V, view, setView, goTo, jump, adoptTab, render, curPage, curTab, curZone, setZone, select, elOf, closeWidget, showWidget, removeWidget, renameWidget, widgetMenu, dropAt, markDrop, putEntries, pasteAt, pasteClip, placeScrap, pickImages, addText, newVideo, pickTab, addTab, tabMenu, addZone, renameZone, renameTab, stepPage, title, fitBand, PLAY };
 })();

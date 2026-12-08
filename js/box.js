@@ -28,7 +28,11 @@ const Box = (() => {
       const t = ev.target; if (t === ta) return;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
       if (document.querySelector('.backdrop')) return;
-      const text = (ev.clipboardData || window.clipboardData).getData('text'); if (!YT.read(text).length) return;
+      const dt = ev.clipboardData || window.clipboardData;
+      if (M.space() === 'scrap' && typeof Canvas !== 'undefined' && Canvas.pasteClip && Canvas.pasteClip(dt)) { ev.preventDefault(); return; }   // v2.6 스크랩존: 주소 · 그림 · 글 · 유튜브 → 판에 바로
+      const text = dt.getData('text');
+      const pl0 = YT.parsePayload(text); if (pl0 && pl0.page && !pl0.items.length) { ev.preventDefault(); U.toast('사이트 꾸러미예요 — 위 띠의 ‘스크랩존’에서 붙여넣어 주세요', 3800); return; }
+      if (!YT.read(text).length) return;
       ev.preventDefault();
       if (typeof Canvas !== 'undefined' && Canvas.pasteAt && Canvas.pasteAt(text)) return;
       ingest(text, 'paste');

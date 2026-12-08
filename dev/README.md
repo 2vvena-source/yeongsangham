@@ -1,4 +1,19 @@
-# 영상함 — 개발 README (v2.5 — 웹판 v1.4 + v2.1 뒤로 · 앞으로 + v2.2 끌어 차례 + v2.3 Ctrl+V는 캔버스에 바로 + v2.4 새 소분류 창(미니 차례) · 이어보기 · 전체 + v2.5 미리보기 칸)
+# 영상함 — 개발 README (v2.6 — 웹판 v1.4 + v2.1~v2.5(뒤로 · 끌어 차례 · Ctrl+V 캔버스 · 새 소분류 창 · 이어보기 · 전체 · 미리보기 칸) + v2.6 스크랩존)
+
+## v2.6 (12/8 오후 — v2.5 검수 통과(‘질문은 잘 하셨습니다. 마음에 듭니다’ — 미리보기 칸 끌어서 차례 그대로) 뒤 작가 건의 = 스크랩존 · 물음 8 답(8-1 한 판 좋음 · 링크는 호버하면 풀 사이트명 + 메모 · 8-2 ③ · 8-3 ① 먼저(②는 Blaze 뒤) · 8-4 ② 문서는 다음 판 — ‘문서도 서식 기능 작동해야 함’))
+- 분야 둘(위 띠 탭 [영상함 | 스크랩존 | 안내]): UI.space 'video' | 'scrap' · 분야마다 보던 소분류 · 탭 기억(UI.mem) · 대분류 · 소분류에 space(없으면 영상함). M.cats() · M.pages()는 지금 분야의 것만(catsAll · pagesAll이 전부) — 차례 · 새 소분류 창 · 고르기 · 뒤로가 저절로 따름. M.findVid · M.findUrl은 같은 분야 안에서만. 스크랩존을 처음 열면 ‘스크랩 › 열어 둔 창(window) › 기본 › 기본’. 주소 줄 첫 칸 = 분야 이름. 톱니 메뉴 맨 위 ‘스크랩존으로 · 영상함으로’(위 띠 탭이 숨는 폰에서도). body.vb-scrap.
+- js/scrap.js 새 파일(Scrap):
+  - 링크 위젯(kind 'link' — url · title · desc · image · icon · memo): 높이로 모양 — 64 아래 한 줄(f-row: 머리만 — 사이트 그림 · 제목 · 주소 · ↗ 열기 · X) · 168 아래 메모(f-memo) · 그 위 카드(f-card: 대표 그림 또는 사이트 색 바탕 + 사이트 그림 · 이름). 크기를 끄는 동안에도 모양이 바뀜(reform). 한 줄은 40까지 줄어듦.
+  - 사이트 그림 = 담기 단추가 가져온 icon 또는 https://사이트/favicon.ico, 안 열리면 첫 글자 표(사이트마다 색). 구글 문서 · 시트 · 슬라이드 · 설문 · 드라이브 파일 · 폴더 · PDF는 종류 표(DOC · XLS · PPT · FRM · FILE · DIR · PDF)와 이름(구글 문서 …). 제목이 없으면 주소의 마지막 조각 — 사이트(titleOf).
+  - 마우스를 올리면 이름표(.vb-tip — 전체 제목 · 설명 · 전체 주소 · 메모 · 손놀림 안내, 0.38초 뒤 · 누르거나 나가면 사라짐). 머리의 title 글은 링크에서는 뺌(겹치지 않게).
+  - 메뉴: 열기 · 메모 쓰기(한 줄이면 높이 120으로 열고 커서) · 제목 바꾸기 · 주소 복사. 두 번 누르면 제목.
+  - 그림 위젯(kind 'image' — blob · iw · ih · ow · oh · name · memo): 붙여넣기 · 끌어 놓기 · ＋ 위젯 › 그림 올리기. 긴 변 1600px 안 · JPEG(흰 바탕) · 0.9MB 넘으면 품질 → 크기 줄임(shrink). 저장은 함의 ‘blobs’ 칸(문서 하나 = 그림 하나 — Store.putBlob/getBlob, fb.js doc.get). S · 이 브라우저 사본에는 넣지 않고 볼 때 불러옴(메모리 캐시). 저장소가 열린 뒤에 불러옴(Store.ready). 누르면 크게 보기(.vb-lb · Esc).
+  - 읽기(read · readText): 그림 파일 · 담기 단추 꾸러미(page — 제목 · 설명 · 대표 그림 · 사이트 그림) · html의 <a>(글자가 제목) · text/uri-list · [제목](주소) · 윗줄이 제목인 주소 · 같은 줄의 글 · 그냥 주소 · 유튜브 주소(→ 영상 항목). 링크가 없는 글 → 메모(글 위젯).
+- canvas.js: placeScrap(읽은 것 → 구역 — 한 줄 링크는 손 자리부터 아래로 · 카드는 옆으로 · freeNear로 있는 위젯과 겹치지 않게 · 이미 있는 링크는 건너뛰고 알림 · 영상은 putVideosAt · 그림은 putImages), pasteClip(스크랩존 붙여넣기 — box.js document paste가 먼저 부름), wireDrop(스크랩존 끌어 놓기 — 파일 · 주소 · 링크 · 글), pickImages. 전체 보기: 스크랩존은 링크 · 그림 · 영상 카드(‘카드 n’ · 그림 카드는 크게 보기). 위젯 메뉴 · 이름 바꾸기 · 카드 메뉴가 종류마다.
+- layers.js(링크 = 사이트 그림 · 그림 = 작은 그림) · preview.js(카드 모양 링크 · 그림은 그림 자리) · app.js(＋ 위젯 › 링크 넣기… · 글 위젯(메모) · 그림 올리기… · linkDialog) · box.js(영상함에 사이트 꾸러미를 붙이면 ‘스크랩존에서’ 알림).
+- 담기 단추(yt.js): 유튜브가 아닌 사이트에서 누르면 그 페이지의 og:title(없으면 제목) · og:description · og:image · 사이트 그림을 꾸러미(v3 · page)로 복사. parsePayload가 page를 돌려줌. % · # 없음(bm.py가 예시 사이트에서도 시험). 작가는 안내에서 단추를 다시 끌어 즐겨찾기를 바꿔야 새 기능이 들어감.
+- 안내 ‘스크랩존’ 줄 · 담기 단추 절에 아무 사이트 한 줄. vbox.css 맨 아래 v2.6 묶음. 시험: dev/test/v26.py(37가지) · bm.py(사이트 꾸러미) · mockfb.js(아무 칸 · get).
+- 남은 스크랩존: 문서(스킬트리 앱 편집기 · 서식 — 다음 판, 작가 ‘서식 기능 작동해야 함’) · 파일 직접 올리기(Firebase 저장소 — Blaze 요금제 뒤, 무료 한도는 미국 지역 저장소만) · 폰의 상자에서 사이트 주소 받기(지금 상자는 유튜브만).
 
 ## v2.5 (12/8 — v2.4 검수 통과(작가 ‘좋네요. 아주 잘 만드셨습니다. 검수 1~4 전부 완료’) 뒤 ‘진행해주세요’ = 미리보기 칸)
 - 미리보기 칸(js/preview.js 새 파일 — Preview.render · mark · toggle): 작업실 견본 ‘라 미리보기 칸’(wb.js pane · thumb · markZone · wireNav)을 그대로 탭에. 설계서 층 표 ‘탭 — 캔버스 위 탭 줄, 왼쪽 미리보기 칸’(작업실 견본에서는 구역이 탭이었고 영상함에서는 탭이 한 층 위).
@@ -69,6 +84,7 @@
 - js/sort.js — v2.2 끌어 차례(VSort.attach — 탭 줄 · 차례 타일 · 대분류 묶음이 함께 씀).
 - js/newpage.js — v2.4 새 소분류 창(미니 차례에서 놓일 자리 짚기 · NewPage.open).
 - js/preview.js — v2.5 미리보기 칸(왼쪽 기둥 · 탭마다 작은 그림 — Preview.render · mark · toggle).
+- js/scrap.js — v2.6 스크랩존의 링크 · 그림 위젯 · 이름표 · 크게 보기 · 붙여넣기 읽기(Scrap).
 - js/yt.js — 유튜브 링크 읽기 · 꾸러미(YTBOX1) · 재생목록 펼치기(expand) · 담기 단추(북마클릿) 코드.
 - js/ytapi.js — YouTube Data API(videos · playlist · fillSoon).
 - js/fb.js — Firebase Firestore 감싸기(resolve · open · link · switchTo).
@@ -99,8 +115,9 @@
 - 담기 단추(북마클릿) 코드에는 % · # 를 쓰지 않는다 — 즐겨찾기 주소는 %XX를 글자로 풀어 버려(s%3600 → s600) 문법이 깨진다(v1.2에서 작가가 붙여 준 코드로 확인). dev/test/bm.py가 검사하고, 진짜 javascript: 주소(앵커 클릭)로도 돌려 본다.
 - PC · 폰 앱 설치: PWA(beforeinstallprompt). 주소창의 설치 아이콘으로도 된다.
 
-## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py`)
+## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py`)
 - dev/test/harness.py — 저장소 폴더를 127.0.0.1:8765로 내고, js/fb.js를 mockfb.js(메모리 + localStorage '__mockfb')로, googleapis.com/youtube/v3를 가짜 응답(VIDEOS · PLAYLISTS)으로, i.ytimg.com을 작은 PNG로 바꾼다. 진짜 Firestore · 유튜브는 이 환경에서 닿지 않으므로 발행 뒤 작가 크롬에서 확인한다.
+- dev/test/v26.py — v2.6: 스크랩존(분야 바꾸기 · 기억 · 기본 소분류 · 새 소분류 창 · 붙여넣기 여러 가지 · 겹치지 않게 · 한 줄/메모/카드 · 이름표 · 열기 · 종류 표 · 그림 저장/크게 보기/새로고침 · 꾸러미 카드 · 끌어 놓기 · 전체 · 레이어 · 미리보기 칸 · 되돌리기 · 영상함은 그대로 · 톱니 메뉴).
 - dev/test/v25.py — v2.5: 미리보기 칸(단추로 열고 닫기 · 캔버스 비켜 줌 · 기억 · 그림 — 띠 · 상자 · 썸네일 · 수 · 테 · 누르기 · 이어보기 굴림 · 따라감 · 우클릭 메뉴 · 전체에서 닫힘 · 끌어서 차례 · 되돌리기 · 위젯을 옮기면 그림도 · ＋ 탭 · 새로고침 · 다른 소분류 · 폰).
 - dev/test/v24.py — v2.4: 새 소분류 창(미니 차례 · 손 올림 줄 · 누르기 · 끌기 · ↑↓ · 새 대분류 · 가운데 자리 저장 · 되돌리기 한 번 · 구분선 메뉴) · 이어보기(탭마다 · sticky 탭 줄 · 탭 누르면 굴러감 · 맨 위 탭 따라감 · 다른 탭 위젯 · 끌기 · 붙여넣기 · ＋구역 · ＋탭 · 탭 보기로) · 전체(차례 · 빠지는 것 · 카드 · 메뉴 · 붙여넣기 · 그 자리로(탭 · 이어보기) · 글 위젯 · 새로고침 기억 · 다른 소분류).
 - dev/test/v23.py — v2.3: 대분류 내림 목록(새 대분류… → 이름 칸) · 구분선 메뉴 ‘여기에 소분류 더하기’ · Ctrl+V → 마우스 아래 구역 · 지금 구역 · 이미 있는 영상 · 재생목록 · 되돌리기 · 상자 칸은 상자 · 글 칸은 글 · 안내 탭에서는 상자.

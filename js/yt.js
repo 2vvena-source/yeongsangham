@@ -38,11 +38,12 @@ const YT = (() => {
     return out;
   }
   const okThumb = th => typeof th === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(th) && th.length < 60000;
-  function parsePayload(text) {   // 담기 단추가 복사한 꾸러미 → { src, items:[{vid, kind, title, channel, dur, th}] } · null
+  function parsePayload(text) {   // 담기 단추가 복사한 꾸러미 → { src, page, items:[{vid, kind, title, channel, dur, th}] } · null (page = 유튜브 밖 사이트 — v2.6)
     const s = String(text || '').trim(); const i = s.indexOf(TAG); if (i < 0) return null;
     try {
       const j = JSON.parse(s.slice(i + TAG.length)); if (!j || !Array.isArray(j.items)) return null;
-      return { src: String(j.src || '').slice(0, 200), items: j.items.filter(it => it && /^[\w-]{11,34}$/.test(String(it.id || ''))).map(it => ({ vid: String(it.id), kind: it.k === 'short' ? 'short' : it.k === 'playlist' ? 'playlist' : 'video', title: String(it.t || '').slice(0, 300), channel: String(it.c || '').slice(0, 120), dur: String(it.d || '').slice(0, 12), th: okThumb(it.th) ? it.th : null })) };
+      const pg = j.page && typeof j.page.u === 'string' && /^https?:\/\//.test(j.page.u) ? { url: j.page.u.slice(0, 2000), title: String(j.page.t || '').slice(0, 300), desc: String(j.page.d || '').slice(0, 500), image: String(j.page.i || '').slice(0, 2000), icon: String(j.page.f || '').slice(0, 2000) } : null;   // v2.6 아무 사이트 한 쪽(스크랩존)
+      return { src: String(j.src || '').slice(0, 200), page: pg, items: j.items.filter(it => it && /^[\w-]{11,34}$/.test(String(it.id || ''))).map(it => ({ vid: String(it.id), kind: it.k === 'short' ? 'short' : it.k === 'playlist' ? 'playlist' : 'video', title: String(it.t || '').slice(0, 300), channel: String(it.c || '').slice(0, 120), dur: String(it.d || '').slice(0, 12), th: okThumb(it.th) ? it.th : null })) };
     } catch (e) { return null; }
   }
   // 붙여넣은 글 → 담을 것 목록(꾸러미면 꾸러미, 아니면 링크만)
@@ -78,7 +79,14 @@ function panel(){if(box)return;box=document.createElement('div');box.id='ytbox-s
 function say(m,p){panel();msg.textContent=m;var oldTa=box.querySelector('textarea');if(oldTa){oldTa.remove();var ob=box.querySelector('[data-copy]');if(ob)ob.remove()}if(p){var ta=document.createElement('textarea');ta.value=p;ta.readOnly=true;ta.style.cssText='width:220px;height:34px;font-size:11px;border-radius:6px;border:0';box.insertBefore(ta,box.lastChild);var c=document.createElement('button');c.textContent='복사';c.setAttribute('data-copy','1');c.style.cssText='font:inherit;padding:6px 12px;border-radius:8px;border:0;background:rgb(255,255,255);color:rgb(17,17,17);cursor:pointer';c.onclick=function(){ta.focus();ta.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(p).then(function(){msg.textContent='복사했어요 — 영상함에서 Ctrl+V'},function(){});if(ok)msg.textContent='복사했어요 — 영상함에서 Ctrl+V'};box.insertBefore(c,box.lastChild)}else{setTimeout(function(){if(box&&!box.querySelector('textarea')){box.remove();box=null}},4500)}}
 try{
 panel();
-if(!/youtube\\.com$|youtu\\.be$/.test(location.hostname)){say('유튜브 페이지에서 눌러 주세요 (지금: '+location.hostname+')');return}
+if(!/youtube\\.com$|youtu\\.be$/.test(location.hostname)){
+var mt=function(q){var e=document.querySelector(q);return e?(e.getAttribute('content')||e.getAttribute('href')||''):''};
+var ab=function(u){try{return u?new URL(u,location.href).href:''}catch(e){return ''}};
+var pg={u:location.href,t:(mt('meta[property="og:title"]')||document.title||'').replace(/\\s+/g,' ').trim().slice(0,300),d:(mt('meta[property="og:description"]')||mt('meta[name="description"]')||'').replace(/\\s+/g,' ').trim().slice(0,400),i:ab(mt('meta[property="og:image"]')||mt('meta[name="twitter:image"]')),f:ab(mt('link[rel~="icon"]')||mt('link[rel="shortcut icon"]'))};
+var pp=T+JSON.stringify({v:3,src:pg.t,page:pg,items:[]}),dn=false;
+try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(pp);dn=true}}catch(e){}
+if(dn)say('이 페이지를 복사했어요 — 영상함 스크랩존에서 붙여넣기(Ctrl+V)');else say('이 페이지 — ‘복사’를 눌러 주세요',pp);
+return}
 var idOf=function(u){try{var x=new URL(u,location.href);if(x.hostname==='youtu.be')return x.pathname.slice(1).split('/')[0];var m=x.pathname.match(/\\/(shorts|embed|live)\\/([\\w-]{11})/);if(m)return m[2];var v=x.searchParams.get('v');return v&&/^[\\w-]{11}$/.test(v)?v:null}catch(e){return null}};
 var th=function(id){return new Promise(function(r){var im=new Image();im.crossOrigin='anonymous';var t=setTimeout(function(){r(null)},6000);im.onload=function(){clearTimeout(t);try{var c=document.createElement('canvas');c.width=256;c.height=144;c.getContext('2d').drawImage(im,0,0,256,144);r(c.toDataURL('image/jpeg',.74))}catch(e){r(null)}};im.onerror=function(){clearTimeout(t);r(null)};im.src='https://i.ytimg.com/vi/'+id+'/mqdefault.jpg'})};
 var txt=function(s){return (s||'').replace(/\\s+/g,' ').trim()};

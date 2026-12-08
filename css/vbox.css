@@ -338,3 +338,58 @@ body.vb-dragging,body.vb-dragging *{cursor:grabbing!important;user-select:none;-
 @media (prefers-reduced-motion:reduce){.wbpv.sorting button{transition:none}}
 /* 폰(≤760px)은 v7 모바일에서 — 칸 · 단추를 걷고 캔버스는 제자리 */
 @media (max-width:760px){#cstage > .wbpv{display:none}.cstage.wbd.wbpv-on > .canvas{margin-left:0}#pvbtn{display:none}}
+
+/* ---------- v2.6 스크랩존 — 링크 위젯(한 줄 · 메모 · 카드) · 그림 위젯 · 이름표 · 크게 보기. 틀 · 머리 · 메모 줄은 영상 위젯 그대로 ---------- */
+.wbw.k-link .wbw-b,.wbw.k-image .wbw-b{padding:0;display:flex;flex-direction:column;cursor:default}
+.wbw.k-link .wbw-ic,.wbw.k-image .wbw-ic{display:inline-flex;align-items:center}
+.wbw.k-link .vb-lhost{display:none;margin-left:auto;padding-left:8px;max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-3);font-size:12px;font-family:var(--font-body);font-weight:400;flex:0 1 auto}
+.wbw.k-link .wbw-o{margin-left:2px}
+.wbw.k-link.f-row .vb-lhost{display:block}
+.wbw.k-link.f-row .wbw-h{flex:1 1 auto;height:auto;min-height:32px;border-bottom-color:transparent}
+.wbw.k-link.f-row .wbw-b{display:none}
+.wbw.k-link.f-row .wbw-rz{opacity:.6}
+.wbw.k-link .vb-lth{display:none}
+.wbw.k-link.f-card .vb-lth{display:block;flex:1 1 auto;min-height:60px;aspect-ratio:auto}
+.wbw.k-link .vb-note{flex:1;min-height:0}
+.wbw.k-link.f-card .vb-note{flex:none}
+.vb-lth{position:relative;overflow:hidden;background:var(--paper-3);text-decoration:none;color:var(--ink-2);cursor:pointer}
+.vb-lth > img{display:block;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none;user-select:none;pointer-events:none}
+.vb-lth:hover > img{filter:brightness(1.05)}
+.vb-lban{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:color-mix(in srgb,hsl(var(--vh,30) 46% 72%) 24%,var(--paper-3));color:var(--ink-2)}
+[data-theme="dark"] .vb-lban{background:color-mix(in srgb,hsl(var(--vh,30) 35% 40%) 30%,var(--paper-3))}
+.vb-lban b{font:600 13px/1.3 var(--font-body);max-width:86%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vb-lban .vb-fav,.vb-lban .vb-fbadge{transform:scale(1.9);margin-bottom:6px}
+/* 사이트 그림(없으면 첫 글자 — 사이트마다 색) · 파일 종류 표 */
+.vb-fav{position:relative;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:4px;overflow:hidden;flex:none}
+.vb-fav img{width:16px;height:16px;object-fit:contain}
+.vb-fav.none{background:hsl(var(--fh,30) 48% 52%)}
+.vb-fav.none::before{content:attr(data-l);color:#fff;font:700 10px/1 var(--font-body)}
+.vb-fbadge{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:16px;padding:0 3px;border-radius:3px;background:var(--fc,#5F6368);color:#fff;font:700 7.5px/1 var(--font-body);letter-spacing:.02em;flex:none}
+/* 그림 위젯 */
+.vb-ith{position:relative;flex:1 1 auto;min-height:60px;display:block;width:100%;padding:0;border:0;background:var(--paper-3);cursor:zoom-in;overflow:hidden}
+.vb-ith img{display:block;width:100%;height:100%;object-fit:contain;-webkit-user-drag:none;user-select:none;pointer-events:none}
+.vb-iload{position:absolute;inset:0;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;color:var(--ink-3)}
+.vb-iload .ic{width:26px;height:26px;opacity:.7}
+.vb-iload small{font-size:11.5px}
+.wbw.k-image .vb-note{flex:none}
+/* 마우스를 올리면 이름표 — 전체 제목 · 주소 · 메모(작가 12/8 ‘호버했을 때 풀 사이트명’) */
+.vb-tip{position:fixed;z-index:9000;left:0;top:0;padding:10px 13px 9px;border-radius:12px;background:var(--paper);border:1px solid var(--line-2);box-shadow:var(--shadow-2);font:400 12.5px/1.5 var(--font-body);color:var(--ink-2);display:flex;flex-direction:column;gap:4px;opacity:0;transform:translateY(-3px);pointer-events:none;transition:opacity .14s ease,transform .14s ease}
+.vb-tip.on{opacity:1;transform:none}
+.vb-tip b{font:600 14px/1.4 var(--font-body);color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.vb-tip p{margin:0;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.vb-tip .u{color:var(--ink-3);font-size:12px;word-break:break-all}
+.vb-tip .m{white-space:pre-wrap;padding-top:4px;border-top:1px solid var(--line);color:var(--ink)}
+.vb-tip .h{font-size:11px;color:var(--ink-3);padding-top:2px}
+@media (prefers-reduced-motion:reduce){.vb-tip{transition:none}}
+/* 그림 크게 보기 */
+.vb-lb{position:fixed;inset:0;z-index:9500;display:flex;align-items:center;justify-content:center;padding:28px;background:rgba(20,18,14,.74);cursor:zoom-out}
+.vb-lb-in{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:100%;max-height:100%;cursor:default}
+.vb-lb-in img{max-width:min(1600px,92vw);max-height:calc(100vh - 120px);object-fit:contain;border-radius:8px;box-shadow:0 18px 50px -20px rgba(0,0,0,.6);background:var(--paper)}
+.vb-lb-c{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 14px;border-radius:12px;background:var(--paper);color:var(--ink);font-size:13px;max-width:92vw}
+.vb-lb-c b{font-weight:600}
+.vb-lb-c span{color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 레이어 창 · 전체 카드 */
+.wbl-r .kd.vb-kfav{display:inline-flex;align-items:center;justify-content:center}
+.vb-card.k-link .vb-th,.vb-card.k-image .vb-th{aspect-ratio:16/9;display:block;position:relative;background:var(--paper-3)}
+.vb-card.k-image .vb-th{cursor:zoom-in}
+.vb-card.k-image .vb-th img{width:100%;height:100%;object-fit:cover}

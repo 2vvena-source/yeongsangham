@@ -9,7 +9,7 @@ const HAS_FB = typeof FB !== 'undefined' && !!FB && typeof FB.open === 'function
 let renderQueued = false;
 function scheduleRender() { if (renderQueued) return; renderQueued = true; requestAnimationFrame(() => { renderQueued = false; if (typeof App !== 'undefined' && App.render) App.render(); }); }
 
-const UI = Object.assign({ page: null, tab: null, zone: {}, box: false, layers: false, lw: null, toc: true, tabrow: true, pv: false, theme: 'auto', guide: false, sel: null }, (() => { try { return JSON.parse(localStorage.getItem('vbox.ui') || '{}'); } catch (e) { return {}; } })());
+const UI = Object.assign({ page: null, tab: null, zone: {}, box: false, layers: false, lw: null, toc: true, tabrow: true, pv: false, space: 'video', mem: {}, theme: 'auto', guide: false, sel: null }, (() => { try { return JSON.parse(localStorage.getItem('vbox.ui') || '{}'); } catch (e) { return {}; } })());
 function saveUI() { try { localStorage.setItem('vbox.ui', JSON.stringify(UI)); } catch (e) { /* 없어도 됨 */ } }
 
 const Store = {
@@ -20,12 +20,13 @@ const Store = {
   saveLocal() { try { const o = { savedAt: Date.now() }; COLLS.forEach(c => { o[c] = S[c]; }); localStorage.setItem(this.KEY, JSON.stringify(o)); } catch (e) { /* 용량 초과 등 */ } },
   setStatus(s) { this.status = s; if (this.onStatus) this.onStatus(s); },
   async init() {
+    let done = () => {}; this.ready = new Promise(r => { done = r; });   // v2.6 그림(blobs)은 저장소가 열린 뒤에 불러온다
     if (HAS_FB) { this.boxId = FB.resolve(); this.KEY = 'vbox.v1:' + this.boxId; }
     this.loadLocal();
-    if (!HAS_FB) { this.setStatus('local'); return; }
+    if (!HAS_FB) { this.setStatus('local'); done(false); return; }
     let r = null;
-    try { r = await FB.open(); } catch (e) { console.warn('공유 저장소를 열지 못했어요', e); this.setStatus('local'); return; }
-    this.db = r.db; this.fresh = !!r.fresh; this.mode = 'db'; this.setStatus('wait');
+    try { r = await FB.open(); } catch (e) { console.warn('공유 저장소를 열지 못했어요', e); this.setStatus('local'); done(false); return; }
+    this.db = r.db; this.fresh = !!r.fresh; this.mode = 'db'; this.setStatus('wait'); done(true);
     const localSnapshot = JSON.parse(JSON.stringify(S));
     this.loadT = setTimeout(() => { if (!this.synced) this.setStatus('slow'); }, 10000);
     COLLS.forEach(c => {
@@ -80,7 +81,10 @@ const Store = {
     else if (code === 'quota_exceeded') U.toast('공유 저장소가 가득 찼어요 — 안 보는 영상을 지우거나 백업 뒤 정리해 주세요', 4000);
     else if (code !== 'invalid_argument' && code !== 'permission_denied') { this.setStatus('slow'); U.toast('저장소에 쓰지 못했어요 — 이 기기에는 남아 있어요', 3000); }
   },
-  thumbToAsset() { /* 웹판: 썸네일은 i.ytimg.com에서 바로 — 창고가 없다 */ }
+  thumbToAsset() { /* 웹판: 썸네일은 i.ytimg.com에서 바로 — 창고가 없다 */ },
+  // v2.6 스크랩존 그림 — 공유 저장소의 ‘blobs’ 칸(문서 하나 = 그림 하나 · 1MB 안). 화면 자료(S)와 이 브라우저 사본에는 넣지 않고 볼 때 불러온다
+  async putBlob(id, body) { if (this.mode !== 'db' || !this.db) throw new Error('local'); await this.db.doc('blobs/' + id).set(body); },
+  async getBlob(id) { if (this.ready) await this.ready; if (this.mode !== 'db' || !this.db || !this.db.doc('blobs/' + id).get) return null; return this.db.doc('blobs/' + id).get(); }
 };
 const needFill = (ex, e) => (e.title && (!ex.title || (ex.tguess && !e.tguess))) || (e.channel && !ex.channel) || (e.dur && !ex.dur);
 const mergeIn = (ex, e) => Object.assign({}, ex, { title: (ex.title && !(ex.tguess && e.title && !e.tguess)) ? ex.title : (e.title || ex.title || ''), tguess: (ex.title && !(ex.tguess && e.title && !e.tguess)) ? !!ex.tguess : !!(e.tguess && !ex.title), channel: ex.channel || e.channel || '', dur: ex.dur || e.dur || '', thumb: ex.thumb && ex.thumb.k === 'url' ? ex.thumb : null });
@@ -108,8 +112,15 @@ function undo() {
 /* ---------- 모양(읽기 도우미) ---------- */
 const M = {
   byOrder: (a, b) => (a.order || 0) - (b.order || 0) || (a.createdAt || 0) - (b.createdAt || 0),
-  cats: () => Object.values(S.cats).sort(M.byOrder),
-  pages: () => Object.values(S.pages).sort(M.byOrder),
+  // v2.6 분야(위 띠 탭): 'video' = 영상함 · 'scrap' = 스크랩존. 대분류 · 소분류에 space를 적고(없으면 영상함), 차례 · 고르기는 지금 분야의 것만
+  space: () => (UI.space === 'scrap' ? 'scrap' : 'video'),
+  catSpace: c => (c && c.space === 'scrap' ? 'scrap' : 'video'),
+  pageSpace: p => (!p ? 'video' : p.space === 'scrap' || p.space === 'video' ? p.space : M.catSpace(S.cats[p.cat])),
+  itemSpace: it => { const z = it && S.zones[it.zone]; const t = z && S.tabs[z.tab]; return M.pageSpace(t && S.pages[t.page]); },
+  catsAll: () => Object.values(S.cats).sort(M.byOrder),
+  pagesAll: () => Object.values(S.pages).sort(M.byOrder),
+  cats: () => M.catsAll().filter(c => M.catSpace(c) === M.space()),
+  pages: () => M.pagesAll().filter(p => M.pageSpace(p) === M.space()),
   pagesOf: cat => Object.values(S.pages).filter(p => p.cat === cat).sort(M.byOrder),
   pagesInToc: () => { const out = []; const seen = new Set(); M.cats().forEach(c => M.pagesOf(c.id).forEach(p => { out.push(p); seen.add(p.id); })); M.pages().forEach(p => { if (!seen.has(p.id)) out.push(p); }); return out; },   // 차례에 보이는 차례대로(대분류 › 소분류, 대분류 없는 것은 뒤에)
   tabsOf: page => Object.values(S.tabs).filter(t => t.page === page).sort(M.byOrder),
@@ -119,7 +130,8 @@ const M = {
   boxRows: () => Object.values(S.box).sort((a, b) => (b.at || 0) - (a.at || 0)),
   nextOrder: list => (list.length ? Math.max(...list.map(x => x.order || 0)) : 0) + 1024,
   topZ: zone => Math.max(0, ...M.itemsOf(zone).map(i => i.z || 0)),
-  findVid: vid => Object.values(S.items).find(i => i.kind && i.zone && i.vid === vid && !i.trashed) || null,
+  findVid: vid => Object.values(S.items).find(i => i.kind && i.zone && i.vid === vid && !i.trashed && M.itemSpace(i) === M.space()) || null,   // v2.6 같은 분야 안에서만(영상함의 영상을 스크랩존에도 둘 수 있게)
+  findUrl: url => Object.values(S.items).find(i => i.kind === 'link' && i.url === url && !i.trashed && M.itemSpace(i) === M.space()) || null,
   boxVid: vid => Object.values(S.box).find(b => b.vid === vid) || null,
   pageOfTab: tab => { const t = S.tabs[tab]; return t ? S.pages[t.page] : null; },
   countTab: tab => M.zonesOf(tab).reduce((n, z) => n + M.itemsOf(z.id).length, 0),

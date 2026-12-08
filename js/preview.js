@@ -12,7 +12,7 @@ const Preview = (() => {
   const W = 124, H = 72, BAND_MIN = 248, HEAD = 32;
   let P = null, first = true, seen = null;
   const isOpen = () => UI.pv === true;
-  const hOf = w => w.h || (w.kind === 'text' ? 180 : 268);
+  const hOf = w => w.h || (w.kind === 'text' ? 180 : w.kind === 'link' ? 44 : 268);
 
   // 탭 하나의 작은 그림: 구역 띠를 판에서처럼 위아래로 쌓고(띠 높이 = 위젯 아래 끝 + 36, 적어도 248 — canvas.js fitBand와 같음), 띠 사이에 옅은 줄
   function thumb(t) {
@@ -29,7 +29,12 @@ const Preview = (() => {
       b.ws.forEach(w => {
         const x = w.x || 0, y = y0 + (w.y || 0), ww = w.w || 300, hh = hOf(w);
         s += `<rect class="w" x="${f(x)}" y="${f(y)}" width="${g(ww)}" height="${g(hh)}" rx="1.5"/><line class="wh" x1="${f(x)}" y1="${f(y + HEAD)}" x2="${f(x + ww)}" y2="${f(y + HEAD)}"/>`;
-        if (w.kind === 'video') {   // 영상은 머리 아래 16:9 썸네일 자리(그림이 없거나 늦으면 옅은 면)
+        if (w.kind === 'image' || (w.kind === 'link' && hh >= 168)) {   // v2.6 그림 · 카드 모양 링크는 머리 아래 그림 자리
+          const src = w.kind === 'image' ? (typeof Scrap !== 'undefined' ? Scrap.cached(w.blob) : null) : (w.image || '');
+          const gh = Math.max(0, hh - HEAD - (w.kind === 'image' ? 58 : 76));
+          s += `<rect class="d" x="${f(x)}" y="${f(y + HEAD)}" width="${g(ww)}" height="${g(gh)}"/>`;
+          if (src) s += `<image href="${esc(src)}" x="${f(x)}" y="${f(y + HEAD)}" width="${g(ww)}" height="${g(gh)}" preserveAspectRatio="xMidYMid slice"/>`;
+        } else if (w.kind === 'video') {   // 영상은 머리 아래 16:9 썸네일 자리(그림이 없거나 늦으면 옅은 면)
           const th = Math.min(ww * 9 / 16, Math.max(0, hh - HEAD)), src = M.thumbSrc(w);
           s += `<rect class="d" x="${f(x)}" y="${f(y + HEAD)}" width="${g(ww)}" height="${g(th)}"/>`;
           if (src) s += `<image href="${esc(src)}" x="${f(x)}" y="${f(y + HEAD)}" width="${g(ww)}" height="${g(th)}" preserveAspectRatio="xMidYMid slice"/>`;

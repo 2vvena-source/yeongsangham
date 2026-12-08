@@ -25,6 +25,7 @@ with sync_playwright() as pw:
         elif u.startswith('https://www.youtube.com/playlist'): r.fulfill(status=200, content_type='text/html; charset=utf-8', body=LIST)
         elif u.startswith('https://www.youtube.com/oembed'): r.fulfill(status=200, content_type='application/json', body=json.dumps({'title': 'oEmbed 제목', 'author_name': 'oEmbed 채널'}))
         elif u.startswith('https://i.ytimg.com/'): r.fulfill(status=200, content_type='image/jpeg', body=jpg(), headers={'Access-Control-Allow-Origin': '*'})
+        elif u.startswith('https://example.org/x'): r.fulfill(status=200, content_type='text/html; charset=utf-8', body='<!DOCTYPE html><html><head><title>예시 사이트</title><meta property="og:title" content="연재 공지 — 예시"><meta property="og:description" content="설명 한 줄"><meta property="og:image" content="/img/og.jpg"><link rel="icon" href="/fav.png"></head><body>본문</body></html>')
         else: r.fulfill(status=404, body='')
     ctx.route('**/*', route)
     # 북마클릿 코드 얻기
@@ -50,8 +51,13 @@ with sync_playwright() as pw:
     page.evaluate(code); page.wait_for_timeout(2500)
     print('panel:', page.evaluate("document.getElementById('ytbox-say') && document.getElementById('ytbox-say').textContent"))
     clip = page.evaluate("navigator.clipboard.readText()"); items = page.evaluate("(t) => YT.parsePayload(t)", clip); print('parsed', [(i['vid'], i['title'], i['channel'], i['dur'], i['kind'], bool(i['th'])) for i in items['items']])
-    # 유튜브가 아닌 곳
-    page.goto('https://example.org/x'); page.wait_for_timeout(200); page.evaluate(code); page.wait_for_timeout(300)
+    # 유튜브가 아닌 곳 — v2.6 그 페이지의 제목 · 설명 · 대표 그림 · 사이트 그림을 꾸러미로(스크랩존)
+    ctx.grant_permissions(['clipboard-read', 'clipboard-write'], origin='https://example.org')
+    page.goto('https://example.org/x'); page.wait_for_timeout(200); page.add_script_tag(content=src); page.evaluate(code); page.wait_for_timeout(500)
     print('elsewhere panel:', page.evaluate("document.getElementById('ytbox-say') && document.getElementById('ytbox-say').textContent"))
+    clip = page.evaluate("navigator.clipboard.readText()"); pg = page.evaluate("(t) => YT.parsePayload(t)", clip)
+    print('page payload', pg and pg['page'])
+    assert pg and pg['page'] and pg['page']['title'] == '연재 공지 — 예시' and pg['page']['desc'] == '설명 한 줄' and pg['page']['image'] == 'https://example.org/img/og.jpg' and pg['page']['icon'] == 'https://example.org/fav.png' and pg['items'] == [], pg
+    print('page package: ok')
     print('errors', errs)
     b.close()

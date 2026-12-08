@@ -1,7 +1,7 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v2.5';
+const VERSION = 'v2.6';
 const Picker = { open() { U.toast('색 고르기는 다음 판에'); }, close() {} };   // util.js의 대화상자가 찾는 색 고르기 창 — 영상함 v1에는 없음
 const App = (() => {
   const { $, $$, el, esc } = U;
@@ -16,7 +16,7 @@ const App = (() => {
     note() { if (this.lock) return; const h = this.here(); if (!h.guide && !h.page) return; if (this.same(this.list[this.i], h)) return; this.list = this.list.slice(0, this.i + 1); this.list.push(h); if (this.list.length > 100) this.list.shift(); this.i = this.list.length - 1; this.save(); this.paint(); },
     go(d) { let j = this.i + d; while (this.list[j] && !this.list[j].guide && !S.pages[this.list[j].page]) j += d;   // 지워진 소분류는 건너뜀
       const e = this.list[j]; if (!e) { this.paint(); return; } this.i = j; this.lock = true;
-      try { if (e.guide) Guide.open(true); else { if (UI.guide) { UI.guide = false; $('#guide').hidden = true; } UI.page = e.page; const t = S.tabs[e.tab]; UI.tab = t && t.page === e.page ? e.tab : ((M.tabsOf(e.page)[0] || {}).id || null); saveUI(); Canvas.select(null); render(); } }
+      try { if (e.guide) Guide.open(true); else { if (UI.guide) { UI.guide = false; $('#guide').hidden = true; } const ep = S.pages[e.page]; if (ep && M.pageSpace(ep) !== M.space()) { UI.mem[M.space()] = { page: UI.page, tab: UI.tab }; UI.space = M.pageSpace(ep); } UI.page = e.page; const t = S.tabs[e.tab]; UI.tab = t && t.page === e.page ? e.tab : ((M.tabsOf(e.page)[0] || {}).id || null); saveUI(); Canvas.select(null); render(); } }
       finally { this.lock = false; this.save(); this.paint(); } },
     paint() { const b = $('#nav-back'), f = $('#nav-fwd'); if (!b) return; const back = this.list.slice(0, this.i).some(e => e.guide || S.pages[e.page]), fwd = this.list.slice(this.i + 1).some(e => e.guide || S.pages[e.page]); b.disabled = !back; f.disabled = !fwd; b.title = back ? '뒤로 — 조금 전에 보던 곳 (Alt+←)' : '뒤로 갈 곳 없음'; f.title = fwd ? '앞으로 (Alt+→)' : '앞으로 갈 곳 없음'; }
   };
@@ -47,10 +47,10 @@ const App = (() => {
   }
   function ensureDefaults() {
     if (M.pages().length || !Store.canWrite) return;
-    const c = uid('c'), p = uid('p'), t = uid('t'), z = uid('z');
+    const c = uid('c'), p = uid('p'), t = uid('t'), z = uid('z'), sc = M.space() === 'scrap';   // v2.6 스크랩존을 처음 열면 ‘스크랩 › 열어 둔 창’
     tx(null, put => {
-      put('cats', c, { name: '주제', order: 1024, createdAt: Date.now() });
-      put('pages', p, { cat: c, name: '지금 볼 것', icon: 'flame', order: 1024, createdAt: Date.now() });
+      put('cats', c, sc ? { name: '스크랩', space: 'scrap', order: 1024, createdAt: Date.now() } : { name: '주제', order: 1024, createdAt: Date.now() });
+      put('pages', p, sc ? { cat: c, space: 'scrap', name: '열어 둔 창', icon: 'window', order: 1024, createdAt: Date.now() } : { cat: c, name: '지금 볼 것', icon: 'flame', order: 1024, createdAt: Date.now() });
       put('tabs', t, { page: p, name: '기본', order: 1024, createdAt: Date.now() });
       put('zones', z, { tab: t, name: '기본', order: 1024, createdAt: Date.now() });
     }, { quiet: true });
@@ -67,9 +67,11 @@ const App = (() => {
       const r = ev.currentTarget.getBoundingClientRect();
       const items = [{ id: 'link', label: '이 영상함 링크 복사 — 다른 기기 · 다른 사람', icon: 'link', dim: typeof FB === 'undefined' }, { id: 'theme', label: '테마', icon: 'palette', hint: { light: '밝게', dark: '어둡게' }[UI.theme] || '자동', kids: [{ id: 'theme-auto', label: '자동', on: UI.theme !== 'light' && UI.theme !== 'dark' }, { id: 'theme-light', label: '밝게', on: UI.theme === 'light' }, { id: 'theme-dark', label: '어둡게', on: UI.theme === 'dark' }] }, { id: 'guide', label: '안내 — 쓰는 법 · 링크 · 폰 · 앱', icon: 'help' }];
       if (desk.prompt) items.push({ id: 'install', label: narrow() ? '홈 화면에 앱으로 설치' : 'PC 앱으로 설치 — 제 창 · 아이콘', icon: 'download' });
+      items.unshift({ id: 'space', label: M.space() === 'scrap' ? '영상함으로' : '스크랩존으로', ...(M.space() === 'scrap' ? { svg: 'drawer' } : { icon: 'bookmark' }), hint: '위 띠 탭' }, 'sep');   // v2.6 폰(위 띠 탭이 숨는 폭)에서도 분야를 바꿀 수 있게
       items.push('sep', { id: 'export', label: '내보내기(백업 파일)', icon: 'download' }, { id: 'import', label: '가져오기(백업 파일)', icon: 'upload' }, 'sep', { id: 'undo', label: '되돌리기', icon: 'restore', hint: 'Ctrl+Z' });
       const pick = await U.menu(items, r.right - 220, r.bottom + 6);
       if (pick && pick.startsWith('theme-')) { UI.theme = pick.slice(6); saveUI(); applyTheme(); }
+      else if (pick === 'space') setSpace(M.space() === 'scrap' ? 'video' : 'scrap');
       else if (pick === 'guide') Guide.open(true);
       else if (pick === 'undo') undo();
       else if (pick === 'link') copyLink();
@@ -96,6 +98,11 @@ const App = (() => {
     });
     $('#wbadd').addEventListener('click', async ev => {
       const r = ev.currentTarget.getBoundingClientRect(); const z = Canvas.curZone();
+      if (M.space() === 'scrap') {   // v2.6 스크랩존: 링크 · 글 · 그림
+        const pk = await U.menu([{ header: z ? `‘${z.name}’ 구역에` : '구역이 없어요' }, { id: 'link', label: '링크 넣기…', icon: 'link', dim: !z, hint: 'Ctrl+V' }, { id: 'text', label: '글 위젯(메모)', icon: 'type', dim: !z }, { id: 'image', label: '그림 올리기…', icon: 'image', dim: !z }], r.left, r.bottom + 6);
+        if (pk === 'link' && z) linkDialog(z.id); else if (pk === 'text' && z) Canvas.addText(z.id); else if (pk === 'image' && z) Canvas.pickImages(z.id);
+        return;
+      }
       const pick = await U.menu([{ header: z ? `‘${z.name}’ 구역에` : '구역이 없어요' }, { id: 'text', label: '글 위젯', icon: 'type', dim: !z }, { id: 'paste', label: '영상 링크 붙여넣기…', icon: 'clip', dim: !z }, 'sep', { id: 'box', label: '상자 열기', svg: 'drawer', hint: String(M.boxRows().length || '') }], r.left, r.bottom + 6);
       if (pick === 'text' && z) Canvas.addText(z.id);
       else if (pick === 'paste' && z) pasteDialog(z.id);
@@ -151,7 +158,7 @@ const App = (() => {
       tx(label, put => ids.forEach((pid, i) => put('pages', pid, Object.assign({}, S.pages[pid], { cat, order: (i + 1) * 1024 }))));
     } });
   }
-  function goPage(id) { const p = S.pages[id]; if (!p) return; $('#toc').classList.remove('open'); Guide.open(false); UI.page = id; const t = M.tabsOf(id); UI.tab = (t.find(x => x.id === UI.tab) || t[0] || {}).id || null; saveUI(); Canvas.select(null); render(); }
+  function goPage(id) { const p = S.pages[id]; if (!p) return; $('#toc').classList.remove('open'); Guide.open(false); if (M.pageSpace(p) !== M.space()) { UI.mem[M.space()] = { page: UI.page, tab: UI.tab }; UI.space = M.pageSpace(p); } UI.page = id; const t = M.tabsOf(id); UI.tab = (t.find(x => x.id === UI.tab) || t[0] || {}).id || null; saveUI(); Canvas.select(null); render(); }
   // v2.4 새 소분류 창(js/newpage.js — 작가 건의 12/7 23:05 ‘드롭다운 말고 직관적으로’): 미니 차례에서 새 타일이 놓일 자리를 바로 짚는다.
   //      대분류 · 자리(그 대분류 안 몇 번째)까지 한 번에. 새 대분류는 그 자리에서 이름. 한 번의 되돌리기로 대분류 · 소분류 · 차례가 함께 돌아감.
   //      preset = 구분선 메뉴 ‘여기에 소분류 더하기’로 온 대분류(그 묶음 맨 아래에서 시작)
@@ -160,14 +167,25 @@ const App = (() => {
     const p = uid('p'), t = uid('t'), z = uid('z'), now = Date.now();
     let cat = r.cat && S.cats[r.cat] ? r.cat : null;
     tx(`‘${r.name}’ 소분류를 만들었어요`, put => {
-      if (!cat) { cat = uid('c'); put('cats', cat, { name: r.catName || '주제', order: M.nextOrder(M.cats()), createdAt: now }); }
+      if (!cat) { cat = uid('c'); put('cats', cat, { name: r.catName || '주제', space: M.space(), order: M.nextOrder(M.cats()), createdAt: now }); }
       const sibs = M.pagesOf(cat).map(x => x.id); const i = Math.max(0, Math.min(r.index || 0, sibs.length));
-      const doc = { cat, name: r.name, icon: r.icon || 'guide', createdAt: now };
+      const doc = { cat, space: M.space(), name: r.name, icon: r.icon || 'guide', createdAt: now };
       if (i >= sibs.length) put('pages', p, Object.assign(doc, { order: M.nextOrder(M.pagesOf(cat)) }));
       else { const ids = sibs.slice(); ids.splice(i, 0, p); ids.forEach((id, k) => put('pages', id, id === p ? Object.assign(doc, { order: (k + 1) * 1024 }) : Object.assign({}, S.pages[id], { order: (k + 1) * 1024 }))); }
       put('tabs', t, { page: p, name: '기본', order: 1024, createdAt: now }); put('zones', z, { tab: t, name: '기본', order: 1024, createdAt: now });
     }, { quiet: true });
     goPage(p);
+  }
+  // v2.6 분야(위 띠 탭) 바꾸기 — 분야마다 보던 소분류 · 탭을 기억(UI.mem). 스크랩존을 처음 열면 기본 소분류를 하나 만든다
+  function setSpace(sp) {
+    sp = sp === 'scrap' ? 'scrap' : 'video';
+    if (sp === M.space()) { Guide.open(false); render(); return; }
+    UI.mem[M.space()] = { page: UI.page, tab: UI.tab };
+    UI.space = sp; const m = UI.mem[sp] || {};
+    const p = S.pages[m.page]; UI.page = p && M.pageSpace(p) === sp ? p.id : null;
+    const t = S.tabs[m.tab]; UI.tab = UI.page && t && t.page === UI.page ? t.id : null;
+    if (!UI.page) { ensureDefaults(); const f = M.pages()[0]; UI.page = f ? f.id : null; UI.tab = f ? ((M.tabsOf(f.id)[0] || {}).id || null) : null; }
+    saveUI(); Guide.open(false); Canvas.select(null); Canvas.V.lastPage = null; render();
   }
   async function renamePage(id) { const p = S.pages[id]; if (!p) return; const v = await U.prompt('소분류 이름', '이름', p.name); if (!v) return; tx('소분류 이름', put => put('pages', id, Object.assign({}, S.pages[id], { name: v })), { quiet: true }); }
   async function pageMenu(id, x, y) {
@@ -192,15 +210,25 @@ const App = (() => {
   /* ---------- 주소 줄 · 위 띠 탭 ---------- */
   function renderPath() {
     const page = Canvas.curPage(), tab = Canvas.curTab(page);
-    const segs = [`<button type="button" class="pseg early" data-home>영상함</button>`];
+    const segs = [`<button type="button" class="pseg early" data-home>${M.space() === 'scrap' ? '스크랩존' : '영상함'}</button>`];
     if (UI.guide) segs.push(`<i>›</i><button type="button" class="pseg cur">안내</button>`);
     else if (page) { segs.push(`<i>›</i><button type="button" class="pseg ${tab ? '' : 'cur'}" data-page="${esc(page.id)}">${esc(page.name)}</button>`); if (tab) segs.push(`<i>›</i><button type="button" class="pseg cur">${esc(tab.name)}</button>`); }
     const ps = $('#psegs'); ps.innerHTML = segs.join('');
     const home = $('[data-home]', ps); if (home) home.addEventListener('click', () => { Guide.open(false); const p = M.pages()[0]; if (p) goPage(p.id); });
     const pb = $('[data-page]', ps); if (pb) pb.addEventListener('click', () => goPage(pb.dataset.page));
-    const tx2 = $('#tabsx'); tx2.innerHTML = `<div class="tscr"><button type="button" class="ttab ${UI.guide ? '' : 'on'}" data-t="main">${Icons.svg('drawer', 'ic')}<span class="t"><b>영상함</b></span></button><button type="button" class="ttab ${UI.guide ? 'on' : ''}" data-t="guide">${ic('help')}<span class="t"><b>안내</b></span></button></div>`;
-    $$('.ttab', tx2).forEach(b => b.addEventListener('click', () => { if (b.dataset.t === 'guide') Guide.open(true); else { Guide.open(false); render(); } }));
+    const sp = M.space();
+    const tx2 = $('#tabsx'); tx2.innerHTML = `<div class="tscr"><button type="button" class="ttab ${!UI.guide && sp === 'video' ? 'on' : ''}" data-t="main">${Icons.svg('drawer', 'ic')}<span class="t"><b>영상함</b></span></button><button type="button" class="ttab ${!UI.guide && sp === 'scrap' ? 'on' : ''}" data-t="scrap" title="스크랩존 — 인터넷 링크 · 메모 · 유튜브 · 그림">${ic('bookmark')}<span class="t"><b>스크랩존</b></span></button><button type="button" class="ttab ${UI.guide ? 'on' : ''}" data-t="guide">${ic('help')}<span class="t"><b>안내</b></span></button></div>`;
+    $$('.ttab', tx2).forEach(b => b.addEventListener('click', () => { if (b.dataset.t === 'guide') Guide.open(true); else setSpace(b.dataset.t === 'scrap' ? 'scrap' : 'video'); }));
+    document.body.classList.toggle('vb-scrap', sp === 'scrap');
     $('#stage').hidden = !!UI.guide; $('#libbar').classList.toggle('vb-dim', !!UI.guide);
+  }
+  // v2.6 스크랩존 ＋ 위젯 › 링크 넣기 — 주소(여러 줄 · [제목](주소) · 윗줄이 제목)를 붙여넣으면 링크 위젯(유튜브 주소는 영상 위젯)
+  async function linkDialog(zoneId) {
+    const z = S.zones[zoneId]; if (!z) return;
+    const v = await U.dialog({ title: `‘${z.name}’에 링크 넣기`, text: '주소를 붙여넣으세요 — 여러 줄도 한 번에. 윗줄에 적은 글은 그 링크의 제목이 돼요.', fields: [{ id: 't', label: '주소', type: 'textarea', rows: 6, placeholder: 'https://…' }], ok: '넣기' });
+    if (!v || !v.t.trim()) return;
+    const r = Scrap.readText(v.t, '', ''); if (!r.links.length && !r.yt.length) { U.toast('주소가 없어요 — https:// 로 시작하는 주소를 넣어 주세요'); return; }
+    Canvas.placeScrap(r, zoneId, null);
   }
   async function pasteDialog(zoneId) {
     const z = S.zones[zoneId]; if (!z) return;
@@ -258,6 +286,6 @@ const App = (() => {
   }
 
   function render() { renderToc(); renderPath(); Canvas.render(); Preview.render(); Box.render(); Layers.render(); Nav.note(); Nav.paint(); }
-  return { boot, render, afterSync, addPage, goPage, pasteDialog, renderPath, applyTheme, copyLink, exportData, importData, Nav };
+  return { boot, render, afterSync, addPage, goPage, setSpace, pasteDialog, linkDialog, renderPath, applyTheme, copyLink, exportData, importData, Nav };
 })();
 document.addEventListener('DOMContentLoaded', () => App.boot());

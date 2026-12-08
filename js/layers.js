@@ -50,7 +50,12 @@ const Layers = (() => {
     host().hidden = !UI.layers; const b = $('#layersbtn'); if (b) b.setAttribute('aria-pressed', UI.layers ? 'true' : 'false');
     if (UI.layers) { place(); render(); }
   }
-  const kdOf = w => { if (w.kind === 'video') { const src = M.thumbSrc(w); return src ? `<span class="kd vb-kth"><img src="${esc(src)}" alt=""></span>` : `<span class="kd vb-kth vb-kph">${Canvas.PLAY}</span>`; } return `<span class="kd">${ic('type')}</span>`; };
+  const kdOf = w => {
+    if (w.kind === 'video') { const src = M.thumbSrc(w); return src ? `<span class="kd vb-kth"><img src="${esc(src)}" alt=""></span>` : `<span class="kd vb-kth vb-kph">${Canvas.PLAY}</span>`; }
+    if (w.kind === 'link') return `<span class="kd vb-kfav">${Scrap.iconHtml(w)}</span>`;   // v2.6 스크랩존
+    if (w.kind === 'image') { const d = Scrap.cached(w.blob); return d ? `<span class="kd vb-kth"><img src="${d}" alt=""></span>` : `<span class="kd">${ic('image')}</span>`; }
+    return `<span class="kd">${ic('type')}</span>`;
+  };
   function render() {
     const h = host(); if (!h || h.hidden) return; build();
     const page = Canvas.curPage(), tab = Canvas.curTab(page), zone = Canvas.curZone();
@@ -69,6 +74,7 @@ const Layers = (() => {
     });
     if (!zones.length) html = '<div class="wbl-empty">구역이 없어요 — 머리의 ‘+ 구역’.</div>';
     list.innerHTML = html;
+    if (typeof Scrap !== 'undefined') Scrap.wireIcon(list);
   }
   function paintSel() { const h = host(); if (!h || h.hidden) return; $$('.wbl-r', h).forEach(r => r.classList.toggle('sel', r.dataset.id === Canvas.V.sel)); }
   return { build, open, render, paintSel };
