@@ -5,7 +5,7 @@
 #   ④ 레이어 창 — 그룹 줄(색 네모 · 수 · 안의 줄 들여씀 · › 접기) · 줄 끌기로 넣기 · 빼기 · 차례(= 겹침) · 그룹 휴지통(상자만) · 위젯 메뉴 ‘그룹에서 빼기’
 #   ⑤ 상자 위에 붙여넣기(영상 · 스크랩존 링크) → 그 안으로 · 전체 · 미리보기 칸 · 백업 · 가져오기 · 새로고침
 #   ⑥ 구역 끄기 · 켜기 — 이어보기 이름표 끝 눈 · 레이어 창 구역 줄 눈 · 구역 메뉴 · 접힌 띠 40 · 전체에서 빠짐 · 탭 보기는 그대로 · 꺼 둔 구역에 놓으면 함께 켬(되돌리기 한 번)
-#   ⑦ 글 위젯 ‘창으로 크게 쓰기’ — 위젯 메뉴 · 문서 창(제목 ‘글 위젯’ · 꾸미기 없음) · 창에서 쓴 글이 위젯에 · 창이 열린 동안 판에서는 안 고침
+#   ⑦ 글 위젯 ‘창으로 크게 쓰기’ — 위젯 메뉴 · 문서 창(제목 ‘글 위젯’ · v3.1부터 꾸미기 있음) · 창에서 쓴 글이 위젯에 · 창이 열린 동안 판에서는 안 고침
 import os, sys, json
 sys.path.insert(0, os.path.dirname(__file__))
 from harness import launch, URL, paste
@@ -289,7 +289,7 @@ with sync_playwright() as pw:
     check('글 위젯 메뉴 — ‘창으로 크게 쓰기’', W("document.querySelector('body > .menu').textContent.includes('창으로 크게 쓰기')"))
     menu_pick('창으로 크게 쓰기'); page.wait_for_timeout(1500)
     st = W("(() => { const d = document.querySelector('.vb-doc'); return d ? [d.querySelector('#st-dtitle').textContent, !!d.querySelector('[data-a=\"deco\"]'), !!d.querySelector('[data-a=\"focus\"]'), d.querySelector('.ehost').innerText.trim().replace(/\\n+/g, '/')] : null; })()")
-    check('문서 창처럼 크게 — 제목 ‘글 위젯’ · 집중모드 · 꾸미기 없음 · 같은 글', st == ['글 위젯', False, True, '첫 줄/둘째 줄'], st)
+    check('문서 창처럼 크게 — 제목 ‘글 위젯’ · 집중모드 · 꾸미기(v3.1부터 있음) · 같은 글', st == ['글 위젯', True, True, '첫 줄/둘째 줄'], st)
     page.click('.vb-doc .ehost .bt >> nth=1'); page.keyboard.press('End'); page.keyboard.press('Enter'); page.keyboard.type('창에서 쓴 줄'); page.wait_for_timeout(1800)
     check('창에서 쓴 글이 그 글 위젯에 저장', W("S.items.wtx.body") == '첫 줄\n둘째 줄\n창에서 쓴 줄', W("S.items.wtx.body.replace(/\\n/g, ' / ')"))
     check('판의 글 위젯도 바로 따라감', '창에서 쓴 줄' in W(f"document.querySelector('{WB('wtx')}').innerText"))

@@ -447,3 +447,39 @@ body.vb-dragging,body.vb-dragging *{cursor:grabbing!important;user-select:none;-
 .carpage.wbdesk .secband.wbz-off,.carpage.wbdesk .secband.wbz-anim{min-height:0}   /* 영상함 띠의 적어도 248(v1)이 접힌 띠(40)를 막지 않게 */
 .carpage.wbdesk .secband.wbz-off > .lab{cursor:pointer}
 .vb-doc.vb-dtext .dtitle .tile .ic{width:20px;height:20px}
+
+/* ---------- v3.1 글 위젯 꾸미기(작가 12/8 23:49) — 고른 내지 · 꾸밈 · 문서 스타일을 판의 글 위젯 몸에도(문서 위젯 .vb-dpv와 같은 결).
+   줄 간격 = 글 위젯 22px(작가 wb.css .wbw-ed.edoc) · 문서 스타일을 고르면 그 줄 간격(DocStyle이 --lp를 몸에 적음). 줄은 글 줄 칸의 맨 아래(몸 위 여백 8 — 글자가 줄 위에 앉게) ---------- */
+.wbw.k-text .wbw-b{--lp:22px;--pl:color-mix(in srgb,var(--paper-ink,var(--line-2)) var(--paper-o,60%),transparent);background-attachment:local}
+.wbw.k-text .wbw-b.lined{background-image:repeating-linear-gradient(to bottom,transparent 0 calc(var(--lp) - 1px),var(--pl) calc(var(--lp) - 1px) var(--lp));background-position:0 8px}
+.wbw.k-text .wbw-b.gridp{background-image:linear-gradient(var(--pl) 1px,transparent 1px),linear-gradient(90deg,var(--pl) 1px,transparent 1px);background-size:24px 24px}
+.wbw.k-text .wbw-b.staff{background-image:linear-gradient(to bottom,var(--pl) 0 1px,transparent 1px 8px,var(--pl) 8px 9px,transparent 9px 16px,var(--pl) 16px 17px,transparent 17px 24px,var(--pl) 24px 25px,transparent 25px 32px,var(--pl) 32px 33px,transparent 33px 100%);background-size:100% 56px}
+
+/* ---------- v3.1 구역끼리 끌어 옮기기 — 건너간 띠는 작가 캔버스의 ‘놓을 구역’(.secband.drop · app.css) + 이름표 옆 알약(작가 .wbin) · 건너갈 자리 점선 줄 ---------- */
+.carpage.wbdesk .secband > .vb-hopln{position:absolute;left:14px;right:14px;height:0;border-top:1.5px dashed color-mix(in srgb,var(--accent) 60%,transparent);z-index:880;pointer-events:none}
+.carpage.wbdesk .secband > .vb-hopln > span{position:absolute;left:50%;top:0;transform:translate(-50%,-55%);font-family:var(--font-body);font-size:11.5px;line-height:1.8;padding:0 10px;border-radius:999px;background:var(--paper);color:var(--accent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent);white-space:nowrap}
+
+/* ---------- v3.1 옮기기 창(movepick.js) — 작가 ‘보낼 곳을 그림으로 고르는 창’(.dpk-dlg · .dpk-lab · .dpk-sec · .dpk-ghost · .dpk-to · app.css 그대로)에
+   영상함의 제 모습: 작은 차례(새 소분류 창 .vb-npr과 같은 모양) · 작업대 탭 줄(.wbn-a) · 구역 판 타일(영상은 썸네일 · 그룹은 그 색 테) ---------- */
+.dlg.vb-mvd{width:min(780px,100%)}
+.vb-mv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 20px;align-items:start}
+.vb-mvl,.vb-mvm{display:flex;flex-direction:column;gap:7px;min-width:0}
+.vb-mvr.toc{position:relative;z-index:0;width:132px;max-height:min(400px,calc(100vh - 300px));box-sizing:border-box;border:1px solid var(--line);border-radius:14px;padding:8px 6px 12px;background:var(--paper);transform:none;box-shadow:0 1px 0 color-mix(in srgb,var(--ink) 4%,transparent)}
+.vb-mvr .tsep{cursor:default}
+.vb-mvr .tsep:hover{background:transparent}
+.vb-mvr .tsep span{max-width:84px}
+.vb-mvr .tb.vb-mvp{cursor:pointer;outline:0}
+.vb-mvr .tb.vb-mvp[aria-disabled="true"]{opacity:.42;cursor:default}
+.vb-mvr .tb.vb-mvp:focus-visible .tile{box-shadow:0 0 0 2px var(--accent)}
+.vb-mvd .wbn-a.vb-mvtabs{position:static;top:auto;padding:0 6px;border:1px solid var(--line);border-radius:10px;flex-wrap:wrap;overflow:visible}
+.vb-mvd .wbn-a.vb-mvtabs button[aria-disabled="true"]{opacity:.42;cursor:default}
+.vb-mvd .vb-mvsecs{max-height:min(300px,calc(100vh - 380px));overflow:auto;padding:2px}
+.vb-mvd .dpk-sec{flex:1 1 220px;max-width:340px}
+.vb-mvd .dpk-doc.vb-mvv{width:36px;padding:0;overflow:hidden;background:var(--paper-3)}
+.vb-mvd .dpk-doc.vb-mvv img{width:100%;height:100%;object-fit:cover;display:block}
+.vb-mvd .dpk-doc.vb-mvv svg{width:12px;height:12px}
+.vb-mvd .dpk-ghost.vb-mvv img{opacity:.7}
+.vb-mvd .dpk-doc.vb-mvg:not(.dpk-ghost){border-color:var(--fh);color:var(--fh);background:color-mix(in srgb,var(--fh) 8%,var(--paper))}
+.vb-mvd .dpk-here.vb-mvoff{color:var(--ink-3)}
+.vb-mvnone{font-size:12.5px;color:var(--ink-3);padding:8px 4px}
+@media (max-width:640px){.vb-mv{grid-template-columns:minmax(0,1fr);gap:10px}.vb-mvr.toc{width:auto;max-height:180px}}

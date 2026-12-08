@@ -111,12 +111,34 @@ const Groups = (() => {
   function wireMove(fe, id) {
     const head = $('.fhead', fe); let s0 = null, down = null;
     head.addEventListener('pointerdown', ev => { down = { x: ev.clientX, y: ev.clientY }; });   // 누른 자리부터 셈(U.drag 7px 문턱만큼 늦게 따라오지 않게)
+    // v3.1 구역끼리(Canvas.hopMove — 위젯과 같은 길): 손이 머무는 띠로 상자째 건너가고, 놓으면 그 구역으로(안의 위젯도 함께 · 되돌리기 한 번 · 알림)
+    const moveTo = (cx, cy) => { if (!s0) return; const m = Canvas.hopMove(s0.H, fe, cx, cy, s0.gx, s0.gy, TOP, s8); s0.band = m.band; };
     U.drag(head, { skip: ev => !!ev.target.closest('.fbtn'),
-      onStart: mv => { const g = gNow(id); if (!g) return; s0 = { x: g.x || 0, y: g.y || 0, cx: down ? down.x : mv.clientX, cy: down ? down.y : mv.clientY, band: fe.closest('.secband') }; fe.classList.add('moving'); if (typeof Scrap !== 'undefined' && Scrap.hideTip) Scrap.hideTip(); },
-      onMove: mv => { if (!s0) return; const x = s8(s0.x + mv.clientX - s0.cx), y = Math.max(TOP, s8(s0.y + mv.clientY - s0.cy)); fe.style.left = x + 'px'; fe.style.top = y + 'px'; const need = y + fe.offsetHeight + 36; if (s0.band && need > s0.band.offsetHeight) s0.band.style.height = need + 'px'; },
-      onEnd: () => { fe.classList.remove('moving'); const st = s0; s0 = null; if (!st) return; const g = gNow(id); if (!g) return; const x = parseFloat(fe.style.left) || 0, y = parseFloat(fe.style.top) || 0;
+      onStart: mv => { const g = gNow(id), band = fe.closest('.secband'); if (!g || !band) return; const r = fe.getBoundingClientRect(), cx = down ? down.x : mv.clientX, cy = down ? down.y : mv.clientY;
+        s0 = { x: g.x || 0, y: g.y || 0, cx, cy, gx: cx - r.left, gy: cy - r.top, band, H: Canvas.hopStart(band) }; fe.classList.add('moving'); if (typeof Scrap !== 'undefined' && Scrap.hideTip) Scrap.hideTip(); },
+      onMove: mv => { if (!s0) return; moveTo(mv.clientX, mv.clientY); Canvas.hopEdge(s0.H, mv.clientX, mv.clientY, moveTo); },
+      onEnd: () => { fe.classList.remove('moving'); const st = s0; s0 = null; if (!st) return; Canvas.hopEnd(st.H); const g = gNow(id); if (!g) return; const x = parseFloat(fe.style.left) || 0, y = parseFloat(fe.style.top) || 0;
+        const nz = st.band && st.band.dataset.sec; if (nz && nz !== g.zone && S.zones[nz]) { toZone(id, nz, x, y); return; }   // v3.1 다른 구역에 놓음
         if (x === (g.x || 0) && y === (g.y || 0)) { if (st.band) Canvas.fitBand(st.band); return; }
         tx('그룹 옮기기', put => put('groups', id, Object.assign({}, g, { x, y })), { quiet: true }); } });
+  }
+  // v3.1 옮기기 창(movepick.js) — 고른 구역의 빈 자리로(판 폭 안) · 안의 것도 함께 · 알림(가서 보기 · 되돌리기)
+  async function moveBox(id) {
+    const g = gNow(id); if (!g || typeof MovePick === 'undefined') return;
+    const r = await MovePick.open({ title: `‘${nameOf(g)}’ 그룹 옮기기`, text: '고른 구역의 빈 자리로 가요 — 안의 것도 함께. 판에서 상자 이름 줄을 끌어 다른 구역에 놓아도 돼요.', from: g.zone, g });
+    const cg = gNow(id); if (!r || !cg || r.zone === cg.zone || !S.zones[r.zone]) return;
+    const b = box(cg), p = Canvas.freeSpot(r.zone, b.w, b.h, [], true), n = M.membersOf(id).length;
+    if (!toZone(id, r.zone, p.x, Math.max(TOP, p.y), { quietToast: true })) return;
+    const z = S.zones[r.zone], tb = S.tabs[z.tab];
+    U.toast(`‘${nameOf(cg)}’ 그룹 → ${tb.name} › ${z.name}의 빈 자리로${n ? ` — 안의 ${n}개도 함께` : ''}`, 8000, [{ label: '가서 보기', fn: () => Canvas.goTo(id) }, { label: '되돌리기', fn: undo }]);
+  }
+  // v3.1 상자를 다른 구역으로(끌어 놓기 · 옮기기 창) — 안의 위젯도 그 구역으로(지운 것까지 · 자리는 상자 안 그대로) · 그 구역의 맨 위 · 되돌리기 한 번 · 알림
+  function toZone(id, nz, x, y, o = {}) {
+    const g = gNow(id), z = S.zones[nz]; if (!g || !z || g.zone === nz) return false;
+    const kids = Object.values(S.items).filter(i => i.group === id && i.zone === g.zone), n = kids.filter(i => !i.trashed).length;
+    tx(o.label || '그룹을 다른 구역으로', put => { put('groups', id, Object.assign({}, g, { zone: nz, x, y, z: M.topZ(nz) + 1 })); kids.forEach(w => put('items', w.id, Object.assign({}, w, { zone: nz }))); }, { quiet: true });
+    if (!o.quietToast) { Canvas.setZone(nz); U.toast(`‘${nameOf(g)}’ 그룹 → ‘${z.name}’${n ? ` — 안의 ${n}개도 함께` : ''}`, 2600, { label: '되돌리기', fn: undo }); }
+    return true;
   }
   function wireResize(fe, h, id) {
     const kind = h.classList.contains('br') ? 'br' : h.classList.contains('r') ? 'r' : 'b'; let w0 = 0, h0 = 0, sx = 0, sy = 0, raf = 0, down = null;
@@ -225,7 +247,7 @@ const Groups = (() => {
   async function menu(gid, x, y, pos) {
     const g = gNow(gid); if (!g) return; const n = countIn(gid);
     const r = await U.menu([{ header: `${nameOf(g)} — 그룹 · ${n}개` }, ...(pos && !g.folded ? [{ id: 'text', label: '여기에 글 위젯', icon: 'type' }, 'sep'] : []),
-      { id: 'rename', label: '이름 바꾸기', icon: 'edit' }, { id: 'color', label: '색…', icon: 'palette' }, { id: 'fold', label: g.folded ? '펴기' : '접기 (이름표만 남김)', icon: 'chevron' }, { id: 'full', label: '전체보기', icon: 'full' }, 'sep',
+      { id: 'rename', label: '이름 바꾸기', icon: 'edit' }, { id: 'color', label: '색…', icon: 'palette' }, { id: 'fold', label: g.folded ? '펴기' : '접기 (이름표만 남김)', icon: 'chevron' }, { id: 'full', label: '전체보기', icon: 'full' }, { id: 'move', label: '다른 구역으로…', icon: 'fwd', hint: '탭 · 소분류도' }, 'sep',
       { id: 'ungroup', label: '그룹 풀기 (안의 것은 그 자리에)', icon: 'ungroup' }, { id: 'close', label: '닫기 (눈 끄기)', icon: 'x' }, 'sep', { label: '지우기는 레이어 창에서', dim: true }], x, y);
     if (!r) return;
     if (r === 'text') Canvas.addText(g.zone, { x: s8(pos.x - 24), y: s8(pos.y - 16) }, gid);
@@ -233,6 +255,7 @@ const Groups = (() => {
     else if (r === 'color') color(gid);
     else if (r === 'fold') toggleFold(gid);
     else if (r === 'full') openFull(gid);
+    else if (r === 'move') moveBox(gid);   // v3.1 옮기기 창
     else if (r === 'ungroup') ungroup(gid);
     else if (r === 'close') close(gid);
   }
@@ -359,5 +382,5 @@ const Groups = (() => {
   const closeFull = () => { if (fz) fz.close(true); };
   const fullOpen = () => !!fz;
 
-  return { F, TOP, HUES, hueCss, hexOf, make, place, paint, layout, overflow, visibleBody, elOf, hostOf, bodyOf, box, menu, color, rename, toggleFold, openFull, closeFull, fullOpen, create, close, show, ungroup, remove, fitGroup, groupSpot, placeIn, nextToBox, intoOps, outOps, outOf, flash, mem };
+  return { F, TOP, HUES, hueCss, hexOf, make, place, paint, layout, overflow, visibleBody, elOf, hostOf, bodyOf, box, menu, color, rename, toggleFold, openFull, closeFull, fullOpen, create, close, show, ungroup, remove, fitGroup, groupSpot, placeIn, nextToBox, intoOps, outOps, outOf, flash, mem, toZone, moveBox };
 })();
