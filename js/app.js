@@ -1,8 +1,10 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v2.8';
+const VERSION = 'v2.9';
 // v2.8 색 고르기 창(Picker)은 작가 앱 picker.js 그대로(js/ed/picker.js — index.html에서 먼저) — util.js 대화상자 · 편집기가 함께 씀
+// v2.9 ↗(새 탭으로 열기) — 작가 12/8 ‘X 옆 박스 아이콘을 써 주신 화살표로(영상함도 전부)’. icons.js는 그대로 두고 영상함이 그림 하나를 더 얹는다
+Icons.UI.out = '<path d="M7 17 17 7"/><path d="M9.5 7H17v7.5"/>';
 const App = (() => {
   const { $, $$, el, esc } = U;
   const ic = (k, c = 'ic') => Icons.ui(k, c);
@@ -251,13 +253,15 @@ const App = (() => {
     if (ok) { U.toast('링크를 복사했어요 — 폰 · 다른 PC · 다른 사람에게 붙여넣으면 같은 영상함', 4000); return; }
     U.dialog({ title: '이 영상함 링크', text: '이 링크를 아는 사람은 누구나 같은 자료를 보고 고쳐요. 복사해 두세요.', body: `<div class="vb-code"><textarea readonly spellcheck="false" aria-label="링크">${esc(link)}</textarea></div>`, cancel: false, ok: '닫기', onMount: d => { const ta = $('textarea', d); setTimeout(() => { ta.focus(); ta.select(); }, 30); } });
   }
-  function exportData() {
+  async function exportData() {
     const data = {}; DATA_COLLS.forEach(c => { data[c] = S[c]; });
     const o = { app: '영상함', v: 1, at: new Date().toISOString(), box: Store.boxId || null, data };
+    // v2.9 문서 본문(bodies)도 — 위젯만 있고 본문이 빠지지 않게(그림 · 파일 원본은 받는 주소만)
+    const docs = Object.values(S.items).filter(i => i.kind === 'doc'); if (docs.length) { U.toast(`문서 ${docs.length}개의 본문을 모으는 중…`, 8000); o.bodies = {}; for (const d of docs) { try { const b = await Docs.body(d.id); if (b) o.bodies[d.id] = { blocks: b.blocks, chars: b.chars || 0 }; } catch (e) { /* 그 문서만 빠짐 */ } } }
     const blob = new Blob([JSON.stringify(o)], { type: 'application/json' }); const a = document.createElement('a');
     const d = new Date(), pad = n => String(n).padStart(2, '0'); a.download = `영상함 백업 ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}${pad(d.getMinutes())}.json`;
     a.href = URL.createObjectURL(blob); document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
-    const n = DATA_COLLS.reduce((k, c) => k + Object.keys(S[c]).length, 0); U.toast(`백업 파일로 내보냈어요 — 문서 ${n}개`, 3000);
+    const n = DATA_COLLS.reduce((k, c) => k + Object.keys(S[c]).length, 0); U.toast(`백업 파일로 내보냈어요 — 문서 ${n}개${o.bodies ? ` · 문서 본문 ${Object.keys(o.bodies).length}개` : ''}`, 3000);
   }
   function importDialog() {
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
@@ -283,6 +287,8 @@ const App = (() => {
       }));
     }, { quiet: true });
     if (typeof YTAPI !== 'undefined') YTAPI.fillSoon();
+    // v2.9 문서 본문(백업 파일의 bodies) — 위젯이 함께 들어온 것만
+    if (j.bodies && typeof j.bodies === 'object') Object.entries(j.bodies).forEach(([id, bd]) => { if (!bd || !Array.isArray(bd.blocks) || !/^[\w-]{1,64}$/.test(id) || !S.items[id] || S.items[id].kind !== 'doc') return; Store.putBody(id, { blocks: bd.blocks, chars: bd.chars || 0, at: Date.now() }).catch(() => {}); if (typeof Docs !== 'undefined') Docs.forget(id, bd); });
     render();
     return { n, added, over };
   }

@@ -37,34 +37,124 @@ const Docs = (() => {
   const plainOf = blocks => { try { return Editor.plain(blocks || []); } catch (e) { return ''; } };
   const prevOf = blocks => { const t = plainOf(blocks).replace(/\s+/g, ' ').trim(); if (t) return t.slice(0, 160); const top = blocks || []; return top.some(b => b.type === 'image') ? '(그림)' : top.some(b => b.type === 'table') ? '(표)' : ''; };
   // 편집기의 save — 본문은 bodies 칸에(기다리지 않음: 저장소가 느리거나 끊겨도 글쓰기를 막지 않게, 실패만 알림) · 위젯의 첫머리 · 글자 수는 화면 자료에(되돌리기 칸 X)
+  const seenAt = new Map();   // id → 이 화면이 마지막으로 읽거나 쓴 위젯 at — 그보다 새 at이면 다른 기기가 고친 것(본문을 다시 읽음)
   function save(id, blocks, chars) {
-    const v = { blocks: JSON.parse(JSON.stringify(blocks || [])), chars: chars || 0 };
+    const v = { blocks: JSON.parse(JSON.stringify(blocks || [])), chars: chars || 0 }, at = Date.now();
     bodies.set(id, v); vers.set(id, (vers.get(id) || 0) + 1);
-    Store.putBody(id, { blocks: v.blocks, chars: v.chars, at: Date.now() }).catch(e => U.toast('문서를 저장소에 쓰지 못했어요 — ' + ((e && e.code) || '이 화면에는 남아 있어요'), 4500));
-    const w = S.items[id]; if (w) { const prev = prevOf(v.blocks); if (w.prev !== prev || w.chars !== v.chars) Store.write('items', id, Object.assign({}, w, { prev, chars: v.chars, at: Date.now() })); }
+    Store.putBody(id, { blocks: v.blocks, chars: v.chars, at }).catch(e => U.toast('문서를 저장소에 쓰지 못했어요 — ' + ((e && e.code) || '이 화면에는 남아 있어요'), 4500));
+    const w = S.items[id]; if (w) { const prev = prevOf(v.blocks); if (w.prev !== prev || w.chars !== v.chars) { Store.write('items', id, Object.assign({}, w, { prev, chars: v.chars, at })); seenAt.set(id, at); } }
     scheduleRender();
     return Promise.resolve();
   }
+  // 백업 가져오기(app.js importData) — 들여온 본문으로 바꿔 둠
+  function forget(id, bd) { if (bd && Array.isArray(bd.blocks)) bodies.set(id, { blocks: bd.blocks, chars: bd.chars || 0 }); else bodies.delete(id); vers.set(id, (vers.get(id) || 0) + 1); }
+
+  /* ---------- 꾸미기(v2.9 — 작가 12/8 ‘문서 꾸미기 기능도 가져와 주세요 · 내지 선택 등’): 작가 앱 설정 ‘내지와 격자’(내지 · 선 색 · 선 진하기) · ‘블록 사이 띄우기’를 문서마다 ----------
+     위젯 deco { bg: plain|lined|gridp|staff, ink: pencil|ink|accent|#rrggbb, opa: 5~100, gap: 0|25|50|75|100 } — 고른 것만 적고, 없는 것은 함의 기본값(conf 설정 docbg · docbgInk · docbgOpacity · blockGap — ‘모든 문서 기본값’) */
+  const BGS = [['plain', '무지'], ['lined', '줄'], ['gridp', '격자'], ['staff', '오선지']];
+  const INKS = [['pencil', '연필'], ['ink', '잉크'], ['accent', '포인트 색']];
+  const INK = { pencil: 'var(--line-2)', ink: 'var(--ink-2)', accent: 'var(--accent)' };
+  const GAPS = [0, 25, 50, 75, 100];
+  const gapOf = v => (typeof v === 'number' ? v : v === 'half' ? 50 : v === 'line' ? 100 : /^\d+$/.test(String(v || '')) ? +v : 0);
+  function decoOf(w) {
+    const s = typeof Store.settings === 'function' ? Store.settings() : {}; const d = (w && w.deco) || {};
+    const bg = d.bg || s.docbg || 'lined', ink = d.ink || s.docbgInk || 'pencil';
+    const opa = Math.max(5, Math.min(100, +(d.opa != null ? d.opa : s.docbgOpacity != null ? s.docbgOpacity : 60) || 60));
+    const gap = Math.max(0, Math.min(100, gapOf(d.gap != null ? d.gap : s.blockGap)));
+    return { bg: BGS.some(x => x[0] === bg) ? bg : 'lined', ink, opa, gap };
+  }
+  function applyDeco(host, w, over) {
+    const d = Object.assign(decoOf(w), over || {});
+    BGS.forEach(([k]) => host.classList.toggle(k, k !== 'plain' && k === d.bg));
+    host.style.setProperty('--paper-ink', INK[d.ink] || (/^#[0-9a-fA-F]{6}$/.test(d.ink) ? d.ink : INK.pencil));
+    host.style.setProperty('--paper-o', d.opa + '%');
+    host.style.setProperty('--blkgap', Math.round(28 * d.gap / 100) + 'px'); host.style.setProperty('--blkgapon', d.gap > 0 ? '1' : '0');
+  }
+  let deco = null;   // { id, el, off }
+  function closeDeco() { if (!deco) return; const d = deco; deco = null; d.off(); d.el.remove(); const b = cur && $('[data-a="deco"]', cur.el); if (b) b.classList.remove('on'); }
+  function openDeco(id, btn) {
+    if (deco) { const same = deco.id === id; closeDeco(); if (same) return; }
+    const w = S.items[id]; if (!w || !cur) return;
+    const ln = '<i class="vb-pvl"></i><i class="vb-pvl s"></i><i class="vb-pvl"></i>';
+    const box = el(`<div class="pick spk vb-deco" role="dialog" aria-label="문서 꾸미기">
+      <div class="sp-tplh"><b class="vb-dk-t">문서 꾸미기</b><span class="spacer"></span><button class="ibtn" type="button" data-a="x" title="닫기 (Esc)" aria-label="닫기">${ic('x')}</button></div>
+      <p class="fm-l">내지</p>
+      <div class="sp-strip vb-dk-bg">${BGS.map(([k, n]) => `<button type="button" class="tcs" data-v="${k}" title="${n}"><span class="tcs-pv vb-ppv ${k === 'plain' ? '' : k}">${ln}</span><span class="tcs-n">${n}</span></button>`).join('')}</div>
+      <div class="row vb-dk-r"><span class="lb">내지 선 색</span><div class="opts vb-dk-ink">${INKS.map(([k, n]) => `<button type="button" data-v="${k}">${n}</button>`).join('')}<input type="color" class="colorin" title="직접 고르기" aria-label="내지 선 색 직접 고르기"></div></div>
+      <div class="row vb-dk-r"><label>내지 선 진하기</label><div class="rng"><input type="range" min="5" max="100" step="5" aria-label="내지 선 진하기"><output></output></div></div>
+      <div class="row vb-dk-r"><span class="lb">블록 사이 띄우기</span><div class="opts vb-dk-gap">${GAPS.map(g => `<button type="button" data-v="${g}">${g}%</button>`).join('')}</div></div>
+      <div class="vb-dk-f"><button class="ibtn" type="button" data-a="style" title="글꼴 · 크기 · 색 · 줄 간격 — 블록 종류마다">${ic('type')}<span>문서 스타일…</span></button><span class="spacer"></span><button class="ibtn" type="button" data-a="reset" title="이 문서만 고른 꾸밈을 지우고 기본값을 따름">${ic('restore')}<span>기본값으로</span></button><button class="ibtn" type="button" data-a="def" title="지금 꾸밈을 새 문서 · 따로 꾸미지 않은 문서의 기본값으로">${ic('check')}<span>모든 문서 기본값</span></button></div>
+    </div>`);
+    document.body.appendChild(box);
+    const r = btn.getBoundingClientRect(); const bw = Math.min(440, innerWidth - 16);
+    box.style.left = Math.max(8, Math.min(innerWidth - bw - 8, r.right - bw)) + 'px'; box.style.top = Math.min(innerHeight - 340, r.bottom + 6) + 'px';
+    const dbody = () => cur && $('#st-dbody', cur.el);
+    const paint = () => {
+      const cw = S.items[id]; if (!cw) return; const d = decoOf(cw);
+      $$('.vb-dk-bg .tcs', box).forEach(b => b.classList.toggle('on', b.dataset.v === d.bg));
+      $$('.vb-dk-ink button', box).forEach(b => b.classList.toggle('on', b.dataset.v === d.ink));
+      const kc = $('.colorin', box); kc.classList.toggle('on', /^#/.test(d.ink)); if (/^#/.test(d.ink) && document.activeElement !== kc) kc.value = d.ink;
+      const rg = $('input[type=range]', box); if (document.activeElement !== rg) rg.value = d.opa; $('output', box).textContent = d.opa + '%';
+      $$('.vb-dk-gap button', box).forEach(b => b.classList.toggle('on', +b.dataset.v === d.gap));
+      $$('.vb-ppv', box).forEach(pv => applyDeco(pv, cw, { bg: pv.parentElement.dataset.v, gap: 0 }));
+      const db = dbody(); if (db) applyDeco(db, cw);
+    };
+    const set = (patch, label) => {
+      const cw = S.items[id]; if (!cw) return;
+      const nd = Object.assign({}, cw.deco || {}, patch); Object.keys(nd).forEach(k => { if (nd[k] === null || nd[k] === undefined) delete nd[k]; });
+      tx(label || '문서 꾸미기', put => put('items', id, Object.assign({}, cw, { deco: Object.keys(nd).length ? nd : null })), { quiet: true });
+      paint();
+    };
+    $$('.vb-dk-bg .tcs', box).forEach(b => b.addEventListener('click', () => set({ bg: b.dataset.v }, '내지 바꾸기')));
+    $$('.vb-dk-ink button', box).forEach(b => b.addEventListener('click', () => set({ ink: b.dataset.v }, '내지 선 색')));
+    const kc = $('.colorin', box);
+    kc.addEventListener('input', () => { const db = dbody(); if (db) applyDeco(db, S.items[id], { ink: kc.value }); });
+    kc.addEventListener('change', () => set({ ink: kc.value }, '내지 선 색'));
+    const rg = $('input[type=range]', box);
+    rg.addEventListener('input', () => { $('output', box).textContent = rg.value + '%'; const db = dbody(); if (db) applyDeco(db, S.items[id], { opa: +rg.value }); });
+    rg.addEventListener('change', () => set({ opa: +rg.value }, '내지 선 진하기'));
+    $$('.vb-dk-gap button', box).forEach(b => b.addEventListener('click', () => set({ gap: +b.dataset.v }, '블록 사이 띄우기')));
+    $('[data-a="x"]', box).addEventListener('click', () => closeDeco());
+    $('[data-a="style"]', box).addEventListener('click', () => { closeDeco(); openStyle(id); });
+    $('[data-a="reset"]', box).addEventListener('click', () => { const cw = S.items[id]; if (!cw || !cw.deco) { U.toast('이 문서는 이미 기본값이에요'); return; } tx('꾸밈을 기본값으로', put => put('items', id, Object.assign({}, cw, { deco: null }))); paint(); });
+    $('[data-a="def"]', box).addEventListener('click', () => { const d = decoOf(S.items[id]); Store.saveSettings({ docbg: d.bg, docbgInk: d.ink, docbgOpacity: d.opa, blockGap: d.gap }); U.toast('모든 문서의 기본 꾸밈으로 정했어요 — 따로 꾸민 문서는 그대로', 3200); paint(); });
+    // Esc · 바깥 누르기 = 닫기(색 고르기 창 · 문서 스타일 창 안은 빼고)
+    const onKey = e => { if (e.key === 'Escape' && deco) { e.preventDefault(); e.stopPropagation(); closeDeco(); } };
+    const onDown = e => { if (deco && !box.contains(e.target) && !e.target.closest('[data-a="deco"]')) closeDeco(); };
+    document.addEventListener('keydown', onKey, true); document.addEventListener('pointerdown', onDown, true);
+    deco = { id, el: box, off: () => { document.removeEventListener('keydown', onKey, true); document.removeEventListener('pointerdown', onDown, true); } };
+    btn.classList.add('on'); paint();
+  }
 
   /* ---------- 문서 위젯 — 머리(문서 그림 · 이름 · ‘문서’ 표 · X) + 몸(본문 첫머리, 읽기만 — 누르면 문서 창) ---------- */
+  // v2.9(작가 12/8 ‘핸들로 조절한 크기를 넘어가면 투명 스크롤로 내려볼 수 있게’): 몸에 본문 전부 · 넘치면 안에서 굴림(막대는 보이지 않음 — 작가 앱 규칙) ·
+  //   더 있는 쪽 끝만 흐림(작가 앱 util.js fadeOne과 같은 셈 — .sf-s 위 · .sf-e 아래)
+  const more = (body0, pv) => { const max = pv.scrollHeight - pv.clientHeight, a = pv.scrollTop; const s = max > 2 && a > 2, en = max > 2 && a < max - 2; if (pv.classList.contains('sf-s') !== s) pv.classList.toggle('sf-s', s); if (pv.classList.contains('sf-e') !== en) pv.classList.toggle('sf-e', en); };
   function fillDoc(e, w) {
     const body0 = $('.wbw-b', e); body0.innerHTML = '';
-    const pv = el(`<div class="vb-dpv" role="button" tabindex="-1" title="누르면 문서 창"></div>`); body0.appendChild(pv);
-    body0.addEventListener('click', ev => { if (ev.target.closest('a[href], .r.lk, .r.dl')) return; ev.stopPropagation(); open(w.id); });
+    const pv = el(`<div class="vb-dpv" role="button" tabindex="-1" title="누르면 문서 창 · 굴려서 더 보기"></div>`); body0.appendChild(pv);
+    body0.addEventListener('click', ev => { if (ev.target.closest('a[href], .r.lk, .r.dl')) return; if (ev.target === pv && ev.offsetX > pv.clientWidth) return; ev.stopPropagation(); open(w.id); });   // 굴림 막대를 누른 것은 빼고
+    pv.addEventListener('scroll', () => more(body0, pv), { passive: true });
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => more(body0, pv)).observe(pv);   // 손잡이로 크기를 바꾸면
     e.dataset.sig = '';
   }
   function paintDoc(e, w) {
-    const sig = JSON.stringify([w.at || 0, w.styles || null, vers.get(w.id) || 0]); if (e.dataset.sig === sig) return; e.dataset.sig = sig;
     const pv = $('.vb-dpv', e); if (!pv) return;
-    const empty = () => { pv.innerHTML = `<p class="vb-dnone">비어 있어요 — 누르면 문서 창에서 써요</p>`; };
+    if (has()) applyDeco(pv, w);
+    more(pv.parentElement, pv);
+    const sig = JSON.stringify([w.at || 0, w.styles || null, vers.get(w.id) || 0]); if (e.dataset.sig === sig) return; e.dataset.sig = sig;
+    if (bodies.has(w.id) && (w.at || 0) > (seenAt.get(w.id) || 0) && !(cur && cur.id === w.id)) bodies.delete(w.id);   // 다른 기기에서 고친 문서 — 본문을 다시 읽음
+    const empty = () => { pv.innerHTML = `<p class="vb-dnone">비어 있어요 — 누르면 문서 창에서 써요</p>`; more(pv.parentElement, pv); };
     if (!w.prev && !bodies.has(w.id)) { if (pv._ed) { try { pv._ed.destroy(); } catch (x) { /* */ } pv._ed = null; } empty(); return; }
     ready().then(() => body(w.id)).then(b => {
       if (!pv.isConnected || e.dataset.sig !== sig) return;
+      seenAt.set(w.id, Math.max(seenAt.get(w.id) || 0, w.at || 0));
       if (pv._ed) { try { pv._ed.destroy(); } catch (x) { /* */ } pv._ed = null; }
       if (!b || !b.blocks || !b.blocks.length || !plainOf(b.blocks).trim() && !b.blocks.some(x => x.type === 'image' || x.type === 'table')) { empty(); return; }
-      pv.innerHTML = ''; const host = el('<div class="ehost"></div>'); pv.appendChild(host);
-      DocStyle.apply(pv, w);
-      pv._ed = Editor.mount(host, { doc: { id: w.id, name: w.name, styles: w.styles || null, fmt: null }, readOnly: true, load: async () => ({ blocks: b.blocks.slice(0, 12), chars: b.chars }) });
+      const top = pv.scrollTop; pv.innerHTML = ''; const host = el('<div class="ehost"></div>'); pv.appendChild(host);
+      DocStyle.apply(pv, w); applyDeco(pv, w);
+      pv._ed = Editor.mount(host, { doc: { id: w.id, name: w.name, styles: w.styles || null, fmt: null }, readOnly: true, load: async () => ({ blocks: b.blocks, chars: b.chars }) });
+      setTimeout(() => { if (!pv.isConnected) return; pv.scrollTop = top; more(pv.parentElement, pv); }, 60);
     }).catch(() => { if (pv.isConnected) pv.innerHTML = `<p class="vb-dnone">문서를 불러오지 못했어요</p>`; });
   }
 
@@ -73,33 +163,48 @@ const Docs = (() => {
   const isOpen = () => !!cur;
   const where = w => { const z = S.zones[w.zone]; const t = z && S.tabs[z.tab]; const p = t && S.pages[t.page]; return p ? `스크랩존 › ${p.name}${t ? ' › ' + t.name : ''}` : '스크랩존'; };
   const docList = () => Object.values(S.items).filter(i => i.kind === 'doc' && !i.trashed && M.itemSpace(i) === 'scrap').map(i => ({ id: i.id, name: i.name || '문서', icon: 'doc', where: where(i) }));
-  async function open(id) {
-    const w = S.items[id]; if (!w || w.kind !== 'doc') return;
-    if (cur && cur.id === id) return;
+  // 여는 중(편집기 파일을 처음 불러오는 사이)에 또 열면 같은 약속을 돌려준다 — 창이 둘 겹쳐 하나가 안 닫히던 것(작가 12/8 ‘문서 창이 안 닫힘’)
+  let opening = null;   // { id, p }
+  function open(id) {
+    const w = S.items[id]; if (!w || w.kind !== 'doc') return Promise.resolve(null);
+    if (cur && cur.id === id) return Promise.resolve(cur);
+    if (opening && opening.id === id) return opening.p;
     close();
-    try { await ready(); } catch (e) { return; }
-    const w2 = S.items[id]; const cst = $('#cstage'); if (!w2 || !cst) return;
+    const p = build(id); opening = { id, p };
+    p.then(() => { if (opening && opening.p === p) opening = null; }, () => { if (opening && opening.p === p) opening = null; });
+    return p;
+  }
+  async function build(id) {
+    try { await ready(); } catch (e) { return null; }
+    if (!opening || opening.id !== id || cur) return null;   // 그사이 닫았거나 다른 문서를 열었음
+    const w2 = S.items[id]; const cst = $('#cstage'); if (!w2 || !cst) return null;
     const p = el(`<aside class="doc popup vb-doc" role="dialog" aria-label="문서"><div class="dwrap">
-      <div class="dtools"><span id="st-dpath"></span><span class="dsave" id="st-dsave"></span><span class="spacer"></span><button class="ibtn" type="button" data-a="close" title="닫기 (Esc)" aria-label="닫기">${ic('x')}</button></div>
+      <div class="dtools"><span id="st-dpath"></span><span class="dsave" id="st-dsave"></span><span class="spacer"></span><button class="ibtn" type="button" data-a="deco" title="문서 꾸미기 — 내지 · 선 색 · 진하기 · 블록 사이 · 문서 스타일">${ic('palette')}<span>꾸미기</span></button><button class="ibtn vb-dfocus" type="button" data-a="focus" aria-pressed="false" title="집중모드 — 켜면 문서 창 뒤가 어두워져요(누를 때마다 켬 · 끔)">${Icons.svg('moon', 'ic')}<span>집중모드</span></button><button class="ibtn" type="button" data-a="close" title="닫기 (Esc)" aria-label="닫기">${ic('x')}</button></div>
       <div class="dhead"><div class="dtitle"><span class="tile">${Icons.svg('doc')}</span><h1 id="st-dtitle"></h1></div></div>
       <div class="dbody" id="st-dbody"><div class="ehost"></div></div></div></aside>`);
-    const scrim = el('<div class="scrim on vb-dscrim" title="누르면 문서 창 닫기"></div>'); scrim.addEventListener('click', () => close());   // 작가 앱 ‘창으로 보기’의 어두운 바탕(.scrim) 그대로 — 누르면 닫힘
+    const scrim = el('<div class="scrim vb-dscrim" title="누르면 문서 창 닫기"></div>'); scrim.addEventListener('click', () => close());   // 작가 앱 ‘창으로 보기’의 어두운 바탕(.scrim) — 집중모드일 때만(.on), 누르면 닫힘
     cst.appendChild(scrim); cst.appendChild(p);
+    const focusBtn = $('[data-a="focus"]', p);
+    const paintFocus = () => { const on = UI.dfocus !== false; scrim.classList.toggle('on', on); focusBtn.classList.toggle('on', on); focusBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); };
+    focusBtn.addEventListener('click', () => { UI.dfocus = UI.dfocus === false; saveUI(); paintFocus(); U.toast(UI.dfocus ? '집중모드 켬 — 뒤가 어두워져요' : '집중모드 끔 — 판을 보면서 써요', 1800); });
+    paintFocus();
     $('#st-dpath', p).textContent = where(w2);
-    const dbg = Store.settings().docbg; const db = $('#st-dbody', p); db.className = 'dbody ' + (dbg && dbg !== 'plain' ? dbg : '');
+    const db = $('#st-dbody', p); db.className = 'dbody'; applyDeco(db, w2);
     DocStyle.apply(db, w2);
     wireTitle($('#st-dtitle', p), id);
     $('[data-a="close"]', p).addEventListener('click', () => close());
+    $('[data-a="deco"]', p).addEventListener('click', ev => openDeco(id, ev.currentTarget));
     const ed = Editor.mount($('.ehost', p), { doc: { id, name: w2.name, styles: w2.styles || null, fmt: null }, statusEl: $('#st-dsave', p),
       load: () => body(id), save: (blocks, chars) => save(id, blocks, chars),
       onStyle: () => openStyle(id), docs: docList, onGoDoc: did => open(did) });
     cur = { id, el: p, ed, scrim };
     // 다른 곳에서 지우면 닫고 · 이름을 바꾸면 제목도(고치는 중이 아닐 때)
-    cur.off = Store.onChange(() => { if (!cur || cur.id !== id) return; const cw = S.items[id]; if (!cw || cw.trashed) { close(); return; } const h = $('#st-dtitle', p); if (h && document.activeElement !== h && h.textContent !== (cw.name || '문서')) h.textContent = cw.name || '문서'; });
+    cur.off = Store.onChange(() => { if (!cur || cur.id !== id) return; const cw = S.items[id]; if (!cw || cw.trashed) { close(); return; } const h = $('#st-dtitle', p); if (h && document.activeElement !== h && h.textContent !== (cw.name || '문서')) h.textContent = cw.name || '문서'; applyDeco(db, cw); });   // 꾸밈 되돌리기 · 다른 기기도
     document.body.classList.add('vb-docopen');
     return cur;
   }
   function close() {
+    opening = null; closeDeco();
     if (!cur) return; const c = cur; cur = null; if (c.off) c.off();
     try { c.ed.destroy(); } catch (e) { /* */ }
     if (typeof DocStyle !== 'undefined' && DocStyle.isOpen()) DocStyle.close();
@@ -144,5 +249,5 @@ const Docs = (() => {
     e.preventDefault(); close();
   });
 
-  return { W, H, ready, body, save, fillDoc, paintDoc, open, close, isOpen, create, docList, get current() { return cur ? cur.id : null; }, get editor() { return cur ? cur.ed : null; } };
+  return { W, H, ready, body, save, forget, fillDoc, paintDoc, open, close, isOpen, create, docList, decoOf, openDeco: id => { const b = cur && cur.id === id && $('[data-a="deco"]', cur.el); if (b) openDeco(id, b); }, closeDeco, get current() { return cur ? cur.id : null; }, get editor() { return cur ? cur.ed : null; } };
 })();

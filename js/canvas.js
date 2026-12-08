@@ -265,7 +265,7 @@ const Canvas = (() => {
   function flash(e) { if (!e) return; e.classList.remove('vb-flash'); void e.offsetWidth; e.classList.add('vb-flash'); setTimeout(() => e.classList.remove('vb-flash'), 1700); }
   async function cardMenu(id, x, y) {
     const w = wNow(id); if (!w) return;
-    const open = w.kind === 'image' ? { id: 'yt', label: '크게 보기', icon: 'full' } : w.kind === 'doc' ? { id: 'yt', label: '문서 창으로 열기', icon: 'full' } : { id: 'yt', label: w.kind === 'link' || w.kind === 'file' ? '열기(새 탭)' : '유튜브에서 보기', icon: 'tabnew', dim: w.kind === 'file' && Scrap.fileState(w) !== 'ok' };
+    const open = w.kind === 'image' ? { id: 'yt', label: '크게 보기', icon: 'full' } : w.kind === 'doc' ? { id: 'yt', label: '문서 창으로 열기', icon: 'full' } : { id: 'yt', label: w.kind === 'link' || w.kind === 'file' ? '열기(새 탭)' : '유튜브에서 보기', icon: 'out', dim: w.kind === 'file' && Scrap.fileState(w) !== 'ok' };
     const r = await U.menu([{ header: title(w) }, { id: 'go', label: '작업대의 이 자리로', icon: 'move' }, open, { id: 'rename', label: w.kind === 'image' || w.kind === 'file' || w.kind === 'doc' ? '이름 바꾸기' : '제목 바꾸기', icon: 'edit' }, 'sep', { id: 'close', label: '닫기 — 눈 끄기', icon: 'eyeoff' }], x, y);
     if (r === 'go') goTo(id);
     else if (r === 'yt') { const cw = S.items[id]; if (!cw) return; if (cw.kind === 'image') Scrap.view(id); else if (cw.kind === 'doc') Docs.open(id); else if (cw.kind === 'file') { if (Scrap.fileState(cw) === 'ok') window.open(cw.url, '_blank', 'noopener'); } else window.open(cw.url || `https://www.youtube.com/watch?v=${cw.vid}`, '_blank', 'noopener'); }
@@ -315,7 +315,7 @@ const Canvas = (() => {
   const title = w => w.kind === 'video' ? (w.title || `제목 없음 · ${w.vid}`) : w.kind === 'link' ? Scrap.title(w) : w.kind === 'image' ? (w.name || KIND.image.n) : w.kind === 'file' ? (w.name || KIND.file.n) : w.kind === 'doc' ? (w.name || KIND.doc.n) : (w.name || KIND.text.n);
   function widgetEl(w) {
     const isF = w.kind === 'file', isL = w.kind === 'link' || isF;   // v2.6 링크: 사이트 그림 · 주소(한 줄 모양) · 열기 단추 — 이름표는 마우스를 올리면(scrap.js). v2.7 파일도 같은 모양(.k-link를 같이) — 종류 표 · 크기
-    const e = el(`<div class="wbw k-${esc(w.kind)}${isF ? ' k-link' : ''}" data-wb="${esc(w.id)}" role="group"><div class="wbw-h fhead"${isL ? '' : ' title="끌어서 옮기기 · 두 번 누르면 이름 · 우클릭 메뉴"'}><span class="wbw-ic">${w.kind === 'video' ? PLAY : isF ? Scrap.fileBadge(w) : isL ? Scrap.iconHtml(w) : w.kind === 'doc' ? Icons.svg('doc', 'ic') : ic((KIND[w.kind] || KIND.text).icon)}</span><b class="wbw-t fname"></b>${w.kind === 'doc' ? '<span class="vb-dchip">문서</span>' : ''}${isL ? `<span class="vb-lhost"></span><button type="button" class="wbw-o fbtn" title="열기(새 탭)" aria-label="열기">${ic('tabnew', '')}</button>` : ''}<button type="button" class="wbw-x fbtn" title="닫기 — 눈 끄기 (지우기는 레이어 창에서)" aria-label="닫기">${ic('x', '')}</button></div><div class="wbw-b"></div><span class="wbw-rz" aria-hidden="true" title="끌어서 크기"></span></div>`);
+    const e = el(`<div class="wbw k-${esc(w.kind)}${isF ? ' k-link' : ''}" data-wb="${esc(w.id)}" role="group"><div class="wbw-h fhead"${isL ? '' : ' title="끌어서 옮기기 · 두 번 누르면 이름 · 우클릭 메뉴"'}><span class="wbw-ic">${w.kind === 'video' ? PLAY : isF ? Scrap.fileBadge(w) : isL ? Scrap.iconHtml(w) : w.kind === 'doc' ? Icons.svg('doc', 'ic') : ic((KIND[w.kind] || KIND.text).icon)}</span><b class="wbw-t fname"></b>${w.kind === 'doc' ? '<span class="vb-dchip">문서</span>' : ''}${isL ? `<span class="vb-lhost"></span><button type="button" class="wbw-o fbtn" title="열기(새 탭)" aria-label="열기">${ic('out', '')}</button>` : w.kind === 'video' ? `<button type="button" class="wbw-o fbtn" title="유튜브에서 보기(새 탭)" aria-label="유튜브에서 보기">${ic('out', '')}</button>` : ''}<button type="button" class="wbw-x fbtn" title="닫기 — 눈 끄기 (지우기는 레이어 창에서)" aria-label="닫기">${ic('x', '')}</button></div><div class="wbw-b"></div><span class="wbw-rz" aria-hidden="true" title="끌어서 크기"></span></div>`);
     place(e, w); wire(e, w.id); fillBody(e, w);
     return e;
   }
@@ -374,7 +374,7 @@ const Canvas = (() => {
     const head = $('.wbw-h', e), rz = $('.wbw-rz', e);
     e.addEventListener('pointerdown', ev => { if (ev.button !== 0 && ev.pointerType === 'mouse') return; select(id, false); raise(id); const w = wNow(id); if (w) setZone(w.zone); }, true);
     $('.wbw-x', e).addEventListener('click', ev => { ev.stopPropagation(); closeWidget(id); });
-    const ob = $('.wbw-o', e); if (ob) ob.addEventListener('click', ev => { ev.stopPropagation(); const w = wNow(id); if (w && w.url && (w.kind !== 'file' || Scrap.fileState(w) === 'ok')) window.open(w.url, '_blank', 'noopener'); });
+    const ob = $('.wbw-o', e); if (ob) ob.addEventListener('click', ev => { ev.stopPropagation(); const w = wNow(id); if (!w) return; if (w.kind === 'video') { window.open(w.url || `https://www.youtube.com/watch?v=${w.vid}`, '_blank', 'noopener'); return; } if (w.url && (w.kind !== 'file' || Scrap.fileState(w) === 'ok')) window.open(w.url, '_blank', 'noopener'); });   // v2.9 영상 위젯도 ↗(유튜브)
     if (e.classList.contains('k-link')) { Scrap.wireIcon(e); Scrap.wireTip(e, id); }
     head.addEventListener('contextmenu', ev => { ev.preventDefault(); ev.stopPropagation(); widgetMenu(id, ev.clientX, ev.clientY); });
     U.longPress(head, ev => widgetMenu(id, ev.clientX, ev.clientY));
@@ -418,10 +418,10 @@ const Canvas = (() => {
     const w = wNow(id); if (!w) return;
     const items = [{ header: title(w) }];
     if (w.kind === 'video') items.push({ id: 'memo', label: '메모 쓰기', svg: 'memo' }, { id: 'rename', label: '제목 바꾸기', icon: 'edit' });
-    else if (w.kind === 'link') items.push({ id: 'open', label: '열기(새 탭)', icon: 'tabnew' }, { id: 'memo', label: '메모 쓰기', svg: 'memo' }, { id: 'rename', label: '제목 바꾸기', icon: 'edit' }, { id: 'copy', label: '주소 복사', icon: 'copy' });
+    else if (w.kind === 'link') items.push({ id: 'open', label: '열기(새 탭)', icon: 'out' }, { id: 'memo', label: '메모 쓰기', svg: 'memo' }, { id: 'rename', label: '제목 바꾸기', icon: 'edit' }, { id: 'copy', label: '주소 복사', icon: 'copy' });
     else if (w.kind === 'image') items.push({ id: 'view', label: '크게 보기', icon: 'full' }, { id: 'memo', label: '메모 쓰기', svg: 'memo' }, { id: 'rename', label: '이름 바꾸기', icon: 'edit' });
     else if (w.kind === 'doc') items.push({ id: 'opendoc', label: '문서 창으로 열기', icon: 'full' }, { id: 'rename', label: '이름 바꾸기', icon: 'edit' });
-    else if (w.kind === 'file') { const ok = Scrap.fileState(w) === 'ok'; items.push({ id: 'open', label: '열기(새 탭)', icon: 'tabnew', dim: !ok }, { id: 'memo', label: '메모 쓰기', svg: 'memo' }, { id: 'rename', label: '이름 바꾸기', icon: 'edit' }, { id: 'copy', label: '받는 주소 복사', icon: 'copy', dim: !ok }); }
+    else if (w.kind === 'file') { const ok = Scrap.fileState(w) === 'ok'; items.push({ id: 'open', label: '열기(새 탭)', icon: 'out', dim: !ok }, { id: 'memo', label: '메모 쓰기', svg: 'memo' }, { id: 'rename', label: '이름 바꾸기', icon: 'edit' }, { id: 'copy', label: '받는 주소 복사', icon: 'copy', dim: !ok }); }
     else items.push({ id: 'rename', label: '이름 바꾸기', icon: 'edit' });
     items.push('sep', { id: 'close', label: '닫기 — 눈 끄기', icon: 'eyeoff', hint: 'X' }, { id: 'layers', label: '레이어 창에서 보기', icon: 'layers', dim: true, hint: '지우기는 거기서' });
     const r = await U.menu(items, x, y);
@@ -545,9 +545,15 @@ const Canvas = (() => {
   // 끌어 놓기(스크랩존) — 그림 · 파일(v2.7) · 주소창의 주소 · 웹 페이지의 링크 · 글을 구역 띠에
   function wireDrop(cv) {
     const ok = ev => M.space() === 'scrap' && !UI.guide && view() !== 'all' && ev.dataTransfer && [...ev.dataTransfer.types].some(t => t === 'Files' || t === 'text/uri-list' || t === 'text/plain' || t === 'text/html');
-    cv.addEventListener('dragover', ev => { if (!ok(ev)) return; const d = dropAt(ev.clientX, ev.clientY); if (!d) { markDrop(null); return; } ev.preventDefault(); ev.dataTransfer.dropEffect = 'copy'; markDrop(d.band); });
+    // v2.9(작가 12/8 ‘파일을 끌어 놓으면 그냥 열려 버림’): 판 어디에 놓아도 받는다 — 구역 띠 위면 그 자리, 아니면 지금 구역의 빈 자리(띠에 불이 들어옴)
+    const curBand = () => { const z = curZone(); return z ? $(`#st-inner .secband[data-sec="${CSS.escape(z.id)}"]`) : null; };
+    cv.addEventListener('dragover', ev => { if (!ok(ev)) return; ev.preventDefault(); ev.dataTransfer.dropEffect = 'copy'; const d = dropAt(ev.clientX, ev.clientY); markDrop(d ? d.band : curBand()); });
     cv.addEventListener('dragleave', ev => { if (!ev.relatedTarget || !cv.contains(ev.relatedTarget)) markDrop(null); });
-    cv.addEventListener('drop', ev => { if (!ok(ev)) return; const d = dropAt(ev.clientX, ev.clientY); markDrop(null); if (!d) return; ev.preventDefault(); const r = Scrap.read(ev.dataTransfer); if (!r.files.length && !r.uploads.length && !r.dirs && !r.links.length && !r.yt.length && !r.text) return; placeScrap(r, d.zone, { x: d.x, y: d.y }); });
+    // 판 밖(차례 · 상자 · 영상함 판 …)에 파일을 떨어뜨려도 브라우저가 그 파일을 열어 앱을 떠나지 않게 — 받는 곳(판 · 문서 창 편집기)이 먼저 받으면 그대로
+    const hasFiles = ev => !!ev.dataTransfer && [...ev.dataTransfer.types].includes('Files');
+    document.addEventListener('dragover', ev => { if (!hasFiles(ev) || ev.defaultPrevented) return; ev.preventDefault(); ev.dataTransfer.dropEffect = 'none'; });
+    document.addEventListener('drop', ev => { if (!hasFiles(ev) || ev.defaultPrevented) return; ev.preventDefault(); markDrop(null); U.toast(M.space() === 'scrap' ? '파일은 판 위에 놓아 주세요' : '파일은 스크랩존 판에 놓아 주세요 — 위 띠의 ‘스크랩존’', 3200); });
+    cv.addEventListener('drop', ev => { if (!ok(ev)) return; ev.preventDefault(); const d = dropAt(ev.clientX, ev.clientY); markDrop(null); const z = d ? S.zones[d.zone] : curZone(); if (!z) { U.toast('놓을 구역이 없어요 — 구역을 먼저 만들어 주세요'); return; } const r = Scrap.read(ev.dataTransfer); if (!r.files.length && !r.uploads.length && !r.dirs && !r.links.length && !r.yt.length && !r.text) return; placeScrap(r, z.id, d ? { x: d.x, y: d.y } : null); });
   }
   function pickImages(zoneId) {
     const z = S.zones[zoneId]; if (!z) return;

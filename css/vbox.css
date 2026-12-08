@@ -409,9 +409,8 @@ body.vb-dragging,body.vb-dragging *{cursor:grabbing!important;user-select:none;-
 .wbw.k-doc .wbw-ic svg{width:16px;height:16px}
 .vb-dchip{flex:none;margin-left:6px;padding:0 8px;border-radius:999px;background:var(--paper-3);color:var(--ink-3);font:500 11px/20px var(--font-body)}
 .wbw.k-doc .wbw-b{padding:0;position:relative;overflow:hidden;cursor:pointer}
-.wbw.k-doc .vb-dpv{height:100%;overflow:hidden;padding:10px 16px 12px}
+.wbw.k-doc .vb-dpv{height:100%;overflow:hidden auto;padding:10px 16px 12px;overscroll-behavior:contain;background-attachment:local}   /* v2.9 투명 스크롤 — 막대 없이 굴림(작가 앱 규칙 *{scrollbar-width:none}), 더 있는 쪽 끝은 작가 앱 .sf-s · .sf-e 흐림(docs.js가 붙임) */
 .wbw.k-doc .vb-dpv .edoc{pointer-events:none}
-.wbw.k-doc .wbw-b::after{content:"";position:absolute;left:0;right:0;bottom:0;height:36px;background:linear-gradient(to bottom,transparent,var(--paper));pointer-events:none}
 .wbw.k-doc:hover .wbw-b{background:color-mix(in srgb,var(--accent) 3%,transparent)}
 .vb-dnone{margin:0;color:var(--ink-3);font-size:13px;line-height:1.6}
 #cstage > .doc.vb-doc{z-index:40}
@@ -420,3 +419,23 @@ body.vb-dragging,body.vb-dragging *{cursor:grabbing!important;user-select:none;-
 .vb-dpage{position:absolute;inset:10px 14px;display:flex;flex-direction:column;gap:6px;text-align:left;color:var(--ink-2);overflow:hidden}
 .vb-dpage b{font:600 14px/1.35 var(--font-title);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vb-dpage span{font-size:12.5px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+
+/* ---------- v2.9 문서 꾸미기(내지 · 선 색 · 진하기 · 블록 사이 — 문서마다) · 집중모드 단추 · 위젯 몸에도 내지 ---------- */
+.vb-dpv,.vb-ppv{--pl:color-mix(in srgb,var(--paper-ink) var(--paper-o),transparent)}
+.vb-dpv.lined{background-image:repeating-linear-gradient(to bottom,transparent 0 calc(var(--lp,28px) - 1px),var(--pl) calc(var(--lp,28px) - 1px) var(--lp,28px));background-position:0 15px}   /* 작가 .dbody.lined(위 여백 18 · 줄 23)와 같은 어긋남 — 위 여백 10 + 5 */
+.vb-dpv.gridp{background-image:linear-gradient(var(--pl) 1px,transparent 1px),linear-gradient(90deg,var(--pl) 1px,transparent 1px);background-size:24px 24px}
+.vb-dpv.staff{background-image:linear-gradient(to bottom,var(--pl) 0 1px,transparent 1px 8px,var(--pl) 8px 9px,transparent 9px 16px,var(--pl) 16px 17px,transparent 17px 24px,var(--pl) 24px 25px,transparent 25px 32px,var(--pl) 32px 33px,transparent 33px 100%);background-size:100% 56px}
+.vb-deco{width:min(440px,calc(100vw - 16px))}
+.vb-deco .vb-dk-t{font:600 15px/1.3 var(--font-title);color:var(--ink)}
+.vb-deco .sp-strip{gap:8px}
+.vb-deco .tcs{width:88px}
+.vb-ppv{height:48px;background-color:var(--paper);padding:6px 8px 0}
+.vb-ppv.lined{background-image:repeating-linear-gradient(to bottom,transparent 0 9px,var(--pl) 9px 10px);background-position:0 3px}
+.vb-ppv.gridp{background-image:linear-gradient(var(--pl) 1px,transparent 1px),linear-gradient(90deg,var(--pl) 1px,transparent 1px);background-size:8px 8px}
+.vb-ppv.staff{background-image:linear-gradient(to bottom,var(--pl) 0 1px,transparent 1px 3px,var(--pl) 3px 4px,transparent 4px 6px,var(--pl) 6px 7px,transparent 7px 9px,var(--pl) 9px 10px,transparent 10px 12px,var(--pl) 12px 13px,transparent 13px 100%);background-size:100% 22px;background-position:0 4px}
+.vb-pvl{display:block;height:3px;width:78%;margin:0 0 7px;border-radius:2px;background:var(--ink-3);opacity:.45}
+.vb-pvl.s{width:52%}
+.vb-deco .opts .colorin.on{box-shadow:0 0 0 2px var(--paper),0 0 0 3px var(--ink)}
+.vb-deco .vb-dk-f{display:flex;align-items:center;gap:4px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px;margin-top:2px}
+.vb-doc .dtools .vb-dfocus span,.vb-doc .dtools [data-a="deco"] span{font-size:12px}
+.wbw.k-video .wbw-o{margin-left:auto}
