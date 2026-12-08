@@ -18,6 +18,7 @@ const Clip = (() => {
   let forced = null;   // 메뉴에서 잡을 때 — execCommand('copy')가 부른 copy 사건에 이 글을 적음(사용자 손짓 안이라 시스템 클립보드에 바로)
   const mine = new Set();   // 이 화면이 시스템 클립보드에 적은 글들 — 붙여넣을 때 받은 글이 이것이면 예전 것(적기가 막혔던 때)이라 지금 클립을 붙임
   const ic = k => Icons.ui(k, 'ic');
+  const touch = () => { try { return matchMedia('(hover: none) and (pointer: coarse)').matches; } catch (e) { return false; } };
   const short = (t, n = 24) => { t = String(t || ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
   const norm = t => String(t || '').replace(/\r\n?/g, '\n').trim();
   const gNow = id => S.groups[id] || null;
@@ -62,7 +63,8 @@ const Clip = (() => {
       if (!done && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(sig).catch(() => { /* */ });
     }
     paint();
-    U.toast(mode === 'cut' ? '잘라 뒀어요 — 옮길 곳에서 Ctrl+V(또는 우클릭 › 붙여넣기)' : '복사했어요 — 붙일 곳에서 Ctrl+V(또는 우클릭 › 붙여넣기)', 3200);   // 이름은 아래 막대에(조사 없이 짧게)
+    const how = touch() ? '구역 이름표 · 탭을 길게 눌러 › 붙여넣기(또는 아래 막대)' : 'Ctrl+V(또는 우클릭 › 붙여넣기)';   // v3.3.1 폰 · 태블릿은 길게 누르기
+    U.toast(mode === 'cut' ? `잘라 뒀어요 — 옮길 곳에서 ${how}` : `복사했어요 — 붙일 곳에서 ${how}`, 3200);   // 이름은 아래 막대에(조사 없이 짧게)
     return true;
   }
   function cancel(quiet) { const had = !!get(); clip = null; save(); paint(); if (had && !quiet) U.toast('클립을 비웠어요', 1600); }

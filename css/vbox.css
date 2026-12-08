@@ -494,6 +494,8 @@ body:has(#vb-clipbar) .toast{bottom:84px}   /* 막대가 있으면 알림은 그
 .vb-clipbar .vb-clipic .ic{width:15px;height:15px}
 .vb-clipbar .vb-clipt{max-width:min(300px,40vw);overflow:hidden;text-overflow:ellipsis;color:var(--ink-2);padding-right:4px}
 .vb-clipbar button[disabled]{opacity:.4;cursor:default}
+.vb-clipbar>*{flex:none}   /* v3.3.1 좁은 화면에서 단추가 줄어 글자가 겹치던 것 */
+@media (max-width:560px){.vb-clipbar .vb-clipt,.vb-clipbar>.sep{display:none}}   /* 폰 — 이름은 빼고 그림 · ‘잘라 둔 것’ · 단추만 */
 
 /* ---------- v3.3 함께 편집(live.js) — 다른 곳에서 고치는 중이면 작가 앱 편집기 비춤(.edoc.ed-mirror::before 점선 ‘다른 곳에서 고치는 중 — 누르면 여기서 고쳐요’) 그대로.
    문서 창 · 편집기를 얹은 글 위젯은 작가 app.css가 그림 · 편집기를 아직 안 얹은 빈 글 위젯 몸만 같은 모양으로 ---------- */
