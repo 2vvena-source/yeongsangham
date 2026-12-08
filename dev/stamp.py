@@ -8,13 +8,13 @@ def version():
     m = re.search(r"const VERSION = '([^']+)'", s); return m.group(1)
 def stamp(write=True):
     v = version(); p = os.path.join(ROOT, 'index.html'); s = open(p, encoding='utf-8').read()
-    pat = re.compile(r'((?:href|src)=")((?:css|js)/[\w.-]+\.(?:css|js))(\?v=[^"]*)?(")')
+    pat = re.compile(r'((?:href|src)=")((?:css|js)/[\w./-]+\.(?:css|js))(\?v=[^"]*)?(")')   # v2.9 js/ed/picker.js처럼 속 폴더도
     out, n = pat.subn(lambda m: f'{m.group(1)}{m.group(2)}?v={v}{m.group(4)}', s)
     if write and out != s: open(p, 'w', encoding='utf-8').write(out)
     return v, n, out
 def check():
     v = version(); s = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
-    tags = re.findall(r'(?:href|src)="((?:css|js)/[\w.-]+\.(?:css|js))(\?v=[^"]*)?"', s)
+    tags = re.findall(r'(?:href|src)="((?:css|js)/[\w./-]+\.(?:css|js))(\?v=[^"]*)?"', s)
     bad = [t for t, q in tags if q != f'?v={v}']
     return v, len(tags), bad
 if __name__ == '__main__':
