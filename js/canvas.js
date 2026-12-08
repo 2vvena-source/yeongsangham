@@ -329,13 +329,12 @@ const Canvas = (() => {
     if (w.kind === 'image') { Scrap.paintImage(e, w); return; }
     if (w.kind === 'file') { Scrap.paintFile(e, w); return; }
     if (w.kind === 'doc') { Docs.paintDoc(e, w); return; }
+    if (w.kind === 'text') { Docs.paintText(e, w); return; }
     if (e.dataset.sig === sig) return; e.dataset.sig = sig;
     if (w.kind === 'video') {
       const th = $('.vb-th', e); if (th) { th.href = w.url || `https://www.youtube.com/watch?v=${w.vid}`; th.innerHTML = thumbInner(w); th.classList.toggle('none', !M.thumbSrc(w)); tint(th, w); }
       const ch = $('.vb-ch', e); if (ch) { ch.textContent = w.channel || ''; ch.hidden = !w.channel; }
       const memo = $('.vb-memo', e); if (memo && !memo.matches(':focus') && memo.textContent !== (w.memo || '')) memo.textContent = w.memo || '';
-    } else {
-      const ed = $('.wbw-ed', e); if (ed && !ed.matches(':focus') && ed.textContent !== (w.body || '')) ed.textContent = w.body || '';
     }
   }
   const hue = s => { let h = 0; for (const c of String(s || '')) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -346,6 +345,7 @@ const Canvas = (() => {
     if (w.kind === 'image') { Scrap.fillImage(e, w, wireText); return; }
     if (w.kind === 'file') { Scrap.fillFile(e, w, wireText); return; }
     if (w.kind === 'doc') { Docs.fillDoc(e, w); return; }
+    if (w.kind === 'text') { Docs.fillText(e, w); return; }   // v2.10 글 위젯 = 작가 앱 편집기(docs.js)
     const body = $('.wbw-b', e); body.innerHTML = '';
     if (w.kind === 'video') {
       const th = el(`<a class="vb-th ${M.thumbSrc(w) ? '' : 'none'}" href="${esc(w.url || '')}" target="_blank" rel="noopener" title="유튜브에서 보기(새 탭)" draggable="false">${thumbInner(w)}</a>`); tint(th, w); body.appendChild(th);
@@ -353,9 +353,6 @@ const Canvas = (() => {
       body.appendChild(note);
       const memo = $('.vb-memo', note); memo.textContent = w.memo || '';
       wireText(e, memo, w.id, 'memo');
-    } else {
-      const ed = el('<div class="wbw-ed" contenteditable="plaintext-only" spellcheck="false" aria-label="글"></div>'); ed.textContent = w.body || ''; body.appendChild(ed);
-      wireText(e, ed, w.id, 'body');
     }
     e.dataset.sig = '';
   }
@@ -463,7 +460,7 @@ const Canvas = (() => {
     if (view() === 'all') setView(UI.view0 === 'stream' ? 'stream' : 'tab');   // 전체(영상 격자)에는 글 위젯이 안 보이므로 작업대로
     const w = 300, h = 180; const p = pos || freeSpot(zone, w, h); const id = uid('w');
     tx('글 위젯 더하기', put => put('items', id, { kind: 'text', zone, x: p.x, y: p.y, w, h, z: M.topZ(zone) + 1, hidden: false, name: '', body: '', createdAt: Date.now(), by: Store.uid || null }), { quiet: true });
-    requestAnimationFrame(() => { const e = elOf(id); const ed = e && $('.wbw-ed', e); if (ed) ed.focus(); select(id); });
+    requestAnimationFrame(() => { select(id); Docs.startText(id); });   // v2.10 막 만든 글 위젯은 바로 편집기로(작가 앱처럼)
     return id;
   }
   // 손 자리 아래의 구역 띠 → { zone, x, y } (위젯이 손 아래 가운데 오게)

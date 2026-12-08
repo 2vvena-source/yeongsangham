@@ -1,7 +1,7 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v2.9';
+const VERSION = 'v2.10';
 // v2.8 색 고르기 창(Picker)은 작가 앱 picker.js 그대로(js/ed/picker.js — index.html에서 먼저) — util.js 대화상자 · 편집기가 함께 씀
 // v2.9 ↗(새 탭으로 열기) — 작가 12/8 ‘X 옆 박스 아이콘을 써 주신 화살표로(영상함도 전부)’. icons.js는 그대로 두고 영상함이 그림 하나를 더 얹는다
 Icons.UI.out = '<path d="M7 17 17 7"/><path d="M9.5 7H17v7.5"/>';
@@ -67,7 +67,7 @@ const App = (() => {
     $('#brand').addEventListener('click', () => { Guide.open(false); const p = M.pages()[0]; if (p) goPage(p.id); });
     $('#gear').addEventListener('click', async ev => {
       const r = ev.currentTarget.getBoundingClientRect();
-      const items = [{ id: 'link', label: '이 영상함 링크 복사 — 다른 기기 · 다른 사람', icon: 'link', dim: typeof FB === 'undefined' }, { id: 'theme', label: '테마', icon: 'palette', hint: { light: '밝게', dark: '어둡게' }[UI.theme] || '자동', kids: [{ id: 'theme-auto', label: '자동', on: UI.theme !== 'light' && UI.theme !== 'dark' }, { id: 'theme-light', label: '밝게', on: UI.theme === 'light' }, { id: 'theme-dark', label: '어둡게', on: UI.theme === 'dark' }] }, { id: 'guide', label: '안내 — 쓰는 법 · 링크 · 폰 · 앱', icon: 'help' }];
+      const items = [{ id: 'link', label: '이 영상함 링크 복사 — 다른 기기 · 다른 사람', icon: 'copy', dim: typeof FB === 'undefined' }, { id: 'theme', label: '테마', icon: 'palette', hint: { light: '밝게', dark: '어둡게' }[UI.theme] || '자동', kids: [{ id: 'theme-auto', label: '자동', on: UI.theme !== 'light' && UI.theme !== 'dark' }, { id: 'theme-light', label: '밝게', on: UI.theme === 'light' }, { id: 'theme-dark', label: '어둡게', on: UI.theme === 'dark' }] }, { id: 'guide', label: '안내 — 쓰는 법 · 링크 · 폰 · 앱', icon: 'help' }];
       if (desk.prompt) items.push({ id: 'install', label: narrow() ? '홈 화면에 앱으로 설치' : 'PC 앱으로 설치 — 제 창 · 아이콘', icon: 'download' });
       items.unshift({ id: 'space', label: M.space() === 'scrap' ? '영상함으로' : '스크랩존으로', ...(M.space() === 'scrap' ? { svg: 'drawer' } : { icon: 'bookmark' }), hint: '위 띠 탭' }, 'sep');   // v2.6 폰(위 띠 탭이 숨는 폭)에서도 분야를 바꿀 수 있게
       items.push('sep', { id: 'export', label: '내보내기(백업 파일)', icon: 'download' }, { id: 'import', label: '가져오기(백업 파일)', icon: 'upload' }, 'sep', { id: 'undo', label: '되돌리기', icon: 'restore', hint: 'Ctrl+Z' });
@@ -257,11 +257,11 @@ const App = (() => {
     const data = {}; DATA_COLLS.forEach(c => { data[c] = S[c]; });
     const o = { app: '영상함', v: 1, at: new Date().toISOString(), box: Store.boxId || null, data };
     // v2.9 문서 본문(bodies)도 — 위젯만 있고 본문이 빠지지 않게(그림 · 파일 원본은 받는 주소만)
-    const docs = Object.values(S.items).filter(i => i.kind === 'doc'); if (docs.length) { U.toast(`문서 ${docs.length}개의 본문을 모으는 중…`, 8000); o.bodies = {}; for (const d of docs) { try { const b = await Docs.body(d.id); if (b) o.bodies[d.id] = { blocks: b.blocks, chars: b.chars || 0 }; } catch (e) { /* 그 문서만 빠짐 */ } } }
+    const docs = Object.values(S.items).filter(i => i.kind === 'doc' || (i.kind === 'text' && i.at)); if (docs.length) { U.toast(`문서 · 글 ${docs.length}개의 본문을 모으는 중…`, 8000); o.bodies = {}; for (const d of docs) { try { const b = await Docs.body(d.id); if (b) o.bodies[d.id] = { blocks: b.blocks, chars: b.chars || 0 }; } catch (e) { /* 그 문서만 빠짐 */ } } }
     const blob = new Blob([JSON.stringify(o)], { type: 'application/json' }); const a = document.createElement('a');
     const d = new Date(), pad = n => String(n).padStart(2, '0'); a.download = `영상함 백업 ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}${pad(d.getMinutes())}.json`;
     a.href = URL.createObjectURL(blob); document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
-    const n = DATA_COLLS.reduce((k, c) => k + Object.keys(S[c]).length, 0); U.toast(`백업 파일로 내보냈어요 — 문서 ${n}개${o.bodies ? ` · 문서 본문 ${Object.keys(o.bodies).length}개` : ''}`, 3000);
+    const n = DATA_COLLS.reduce((k, c) => k + Object.keys(S[c]).length, 0); U.toast(`백업 파일로 내보냈어요 — 문서 ${n}개${o.bodies ? ` · 본문 ${Object.keys(o.bodies).length}개(문서 · 글 위젯)` : ''}`, 3000);
   }
   function importDialog() {
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
@@ -288,7 +288,7 @@ const App = (() => {
     }, { quiet: true });
     if (typeof YTAPI !== 'undefined') YTAPI.fillSoon();
     // v2.9 문서 본문(백업 파일의 bodies) — 위젯이 함께 들어온 것만
-    if (j.bodies && typeof j.bodies === 'object') Object.entries(j.bodies).forEach(([id, bd]) => { if (!bd || !Array.isArray(bd.blocks) || !/^[\w-]{1,64}$/.test(id) || !S.items[id] || S.items[id].kind !== 'doc') return; Store.putBody(id, { blocks: bd.blocks, chars: bd.chars || 0, at: Date.now() }).catch(() => {}); if (typeof Docs !== 'undefined') Docs.forget(id, bd); });
+    if (j.bodies && typeof j.bodies === 'object') Object.entries(j.bodies).forEach(([id, bd]) => { if (!bd || !Array.isArray(bd.blocks) || !/^[\w-]{1,64}$/.test(id) || !S.items[id] || (S.items[id].kind !== 'doc' && S.items[id].kind !== 'text')) return; Store.putBody(id, { blocks: bd.blocks, chars: bd.chars || 0, at: Date.now() }).catch(() => {}); if (typeof Docs !== 'undefined') Docs.forget(id, bd); });
     render();
     return { n, added, over };
   }

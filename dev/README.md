@@ -1,4 +1,17 @@
-# 영상함 — 개발 README (v2.9 — 웹판 v1.4 + v2.1~v2.5(뒤로 · 끌어 차례 · Ctrl+V 캔버스 · 새 소분류 창 · 이어보기 · 전체 · 미리보기 칸) + v2.6 스크랩존 + v2.7 파일 올리기 + v2.8 문서 + v2.9 문서 꾸미기 · 집중모드)
+# 영상함 — 개발 README (v2.10 — 웹판 v1.4 + v2.1~v2.5(뒤로 · 끌어 차례 · Ctrl+V 캔버스 · 새 소분류 창 · 이어보기 · 전체 · 미리보기 칸) + v2.6 스크랩존 + v2.7 파일 올리기 + v2.8 문서 + v2.9 문서 꾸미기 · 집중모드 + v2.10 글 위젯 편집기)
+
+## v2.10 (12/8 밤 — v2.9 검수(1 · 2 · 3 · 5 · 6 · 7 통과 — ‘문서마다 따로도 너무 좋습니다’) 뒤 작가 4 · 5 + ‘영상함 글 위젯도 문서 편집기로 · 그 외에 맞출 게 있으면 맞춰 주세요’)
+- 집중모드(검수 4 ‘좀더 까맣게’): 문서 창 바탕 .scrim.vb-dscrim = rgba(28,24,16,.55)(작가 .scrim .22 그대로의 색 — 진하기만).
+- 꾸미기 색(검수 5 ‘색상선택 창은 제 앱(스킬트리)의 색상선택창을 따르게’): 내지 선 색의 브라우저 색 칸(input type=color — 작가 settings.js도 이것) → 작가 앱 색 줄의 표준 자리(stylepal · editor swrow)처럼 줄 끝 ‘…’(.swb.more) = Picker.open(작가 picker.js — 색 면 · 색상 띠 · HEX · 스포이트, 투명도 없이 · 처음 값 = 지금 색). 끄는 동안 문서 · 고르기 카드에 바로(onPreview) · 적용 = 이 문서 deco.ink(#rrggbb 소문자 · tx quiet) · 취소 · 바깥 · Esc = 원래대로(Esc는 색 창만 — 꾸미기 · 문서 창은 그대로). 고른 색이 있으면 ‘지금 색’ 동그라미(연필 · 잉크 · 포인트 색을 고르면 걷힘 — 작가 색 줄과 같게). 꾸미기 창이 닫히면 색 창도.
+- 글 위젯 = 작가 앱 편집기(작가 ‘영상함 글 위젯도 문서 편집기로’): 작업실 견본 wb.js의 작업대 글 위젯(fillBody · startText · stopEdit) 그대로 — docs.js fillText · paintText · startText · stopText.
+  - 읽을 때 = 읽기만 편집기(서식 그대로 · 작가 wb.css .wbw-ed.edoc 13.5px/22px) · 몸을 누르면 그 자리에 커서로 편집기(caretRangeFromPoint · 못 찾으면 끝) · 한 번에 하나 · 바깥(.menu · .pick · .bubble · .bpop · .slash · .dlg · .backdrop · .selbar · .toast · .lightbox · .vb-lb 빼고)을 누르면 flush → 읽기로 · 다른 글 위젯을 누르면 앞 것 저장 뒤 그것 · Esc는 작가 앱처럼 편집기 밖에 초점이 있을 때만. ＋ 위젯 › 글 위젯은 만들자마자 편집기.
+  - 본문 = 문서와 같은 bodies 칸(Docs.save — 글 위젯이면 위젯 body(글만, 2만 자) · chars · at도: 예전 판 · 이름표용). 편집기로 한 번도 안 고친 예전 글 위젯(at 없음)은 body 글을 줄마다 문단으로 읽음(저장소에 묻지 않음) — 고치면 그때 본문으로.
+  - / 메뉴 · @ 문서 찾기(.slash)는 편집기가 글 칸 안에 띄워 작은 위젯이면 잘림 → 고치는 동안 MutationObserver로 같은 자리 그대로 body로 꺼냄(.slash.vb-lift fixed · 아래가 모자라면 그 줄 위로 · 항목 수가 바뀌면 다시 자리). 꾸밈 막대는 편집기가 스스로 띄움(.bubble.float — 작가 editor.js가 .wbw 안이면).
+  - 넘치면 위젯 안에서 굴림 · 더 있는 쪽 끝 흐림(문서 위젯과 같은 .sf-s · .sf-e). 다른 기기가 고친 것: 위젯 at > 이 화면이 본 at이면 본문을 다시 · 위젯이 본문보다 먼저 오면(본문 at < 위젯 at) 1.2초 뒤 한 번 더(bodyAt — 문서 위젯도).
+  - 정리 표: 편집기로 고친 글 위젯(at 있음)을 지우면 d:<id>(하루 뒤 bodies에서 지움). 백업: 문서 · 고친 글 위젯 본문 모두 bodies에(가져오기도 글 위젯 받음). 알림 ‘본문 n개(문서 · 글 위젯)’.
+  - canvas.js: fillBody · paint의 글 위젯 길을 Docs로(예전 contenteditable 칸 · wireText 글 위젯 몫 걷음 — 영상 메모 · 링크 · 그림 · 파일 메모는 그대로) · addText → Docs.startText. vbox.css 예전 .wbw-ed 글 칸 규칙은 :not(.edoc)(편집기 전 · 빈 글 위젯 ‘누르면 여기에 써요’).
+- 맞춘 것(작가 ‘그 외에 맞출게 있다면’): 톱니 메뉴 ‘이 영상함 링크 복사’ 그림이 빈칸이던 것(작가 icons.js에 'link' 없음) → 'copy'. 안내 ‘글 위젯’ 줄 · ‘꾸미기’ 줄에 ‘…’.
+- 시험: dev/test/v210.py(25가지) · v29.py ⑤ 꾸미기 창 검사를 ‘…’로.
 
 ## v2.9 (12/8 저녁 — v2.7 · v2.8 검수(2 통과 · 말하지 않은 것은 문제없음) 뒤 작가 고칠 것 1 · 3 · 4 + 건의(집중모드 · 문서 꾸미기 내지 · 문서 위젯 투명 스크롤))
 - 끌어 놓기(검수 1 ‘파일이 그냥 열려 버림’): 구역 띠 위에서만 놓기를 받던 것 → 판 어디에 놓아도 받음(띠 위면 그 자리, 아니면 지금 구역의 빈 자리 — 끄는 동안 그 띠에 불). 판 밖(위 띠 · 차례 · 상자 · 영상함 판)에 파일을 떨어뜨리면 브라우저가 파일을 열어 앱을 떠나지 않게 document에서 막고 알림(‘파일은 판 위에 놓아 주세요’ · 영상함이면 ‘스크랩존 판에 놓아 주세요’). 받는 곳(판 · 문서 창 편집기)이 먼저 받으면(defaultPrevented) 그대로.
@@ -151,8 +164,9 @@
 - 담기 단추(북마클릿) 코드에는 % · # 를 쓰지 않는다 — 즐겨찾기 주소는 %XX를 글자로 풀어 버려(s%3600 → s600) 문법이 깨진다(v1.2에서 작가가 붙여 준 코드로 확인). dev/test/bm.py가 검사하고, 진짜 javascript: 주소(앵커 클릭)로도 돌려 본다.
 - PC · 폰 앱 설치: PWA(beforeinstallprompt). 주소창의 설치 아이콘으로도 된다.
 
-## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py && python3 v27.py && python3 v28.py && python3 v29.py`)
+## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py && python3 v27.py && python3 v28.py && python3 v29.py && python3 v210.py`)
 - dev/test/harness.py — 저장소 폴더를 127.0.0.1:8765로 내고, js/fb.js를 mockfb.js(메모리 + localStorage '__mockfb')로, googleapis.com/youtube/v3를 가짜 응답(VIDEOS · PLAYLISTS)으로, i.ytimg.com을 작은 PNG로 바꾼다. 진짜 Firestore · 유튜브는 이 환경에서 닿지 않으므로 발행 뒤 작가 크롬에서 확인한다.
+- dev/test/v210.py — v2.10: 집중모드 진하기 · 꾸미기 ‘…’ = 작가 색 고르기 창(끄는 동안 · 적용 · Esc · 지금 색) · 글 위젯 편집기(예전 글 · 바로 편집기 · 마크다운 · / 메뉴 꺼냄 · 인용 · Ctrl+Z · 붙여넣기 · Delete · 바깥 저장 · 다시 누름 · 다른 위젯 · 새로고침 · 다른 기기 · 백업 · 정리 표 · 스크랩존 메모).
 - dev/test/v29.py — v2.9: 끌어 놓기(판 어디든 · 판 밖은 막고 알림) · ↗(링크 · 파일 · 영상 · 메뉴) · 문서 창 두 번 열기 · 닫힘 · 집중모드 · 꾸미기(내지 · 선 색 · 진하기 · 블록 사이 · 기본값) · 되돌리기 · 위젯 투명 스크롤 · 흐림 · 백업 본문.
 - dev/test/v28.py — v2.8: 문서(＋ 위젯 › 문서 · 늦게 불러오기 · 문서 창 짜임 · 제목 · 마크다운 단축 · 굵게 · 기울임 · 꾸밈 막대 · 색 · / 메뉴 · 인용 · 저절로 저장 · 편집기 안 Ctrl+Z · 붙여넣기 · 손잡이 메뉴 문서 스타일 → 템플릿 · 바탕으로 닫기 · 위젯 첫머리 서식 · 다시 열기 · 제목 Esc · Esc 닫기 · 전체 카드 · 레이어 · 설정 conf · 정리 표(본문) · 새 문서 되돌리기 · picker · 새로고침 · 영상함 그대로).
 - dev/test/v27.py — v2.7: 파일(＋ 위젯 › 파일 올리기 — 그림은 그림 위젯 · 끌어 놓기 · 붙여넣기 · 올리는 중 막대 · % · 차례 기다림 · 받는 주소 · 크기 · 종류 표 · 저장소에 이름 · 이름표 · 열기 · 같은 파일 · 겹치지 않게 · 실패 · 올리는 중 되돌리기 · 100MB · heic · 메모/카드 · 그림 파일 카드 · 메뉴 · 전체 · 레이어 · 미리보기 · 정리 표(파일 · 그림 — 하루 뒤) · 끊김 · 폴더 · 이 기기만 · 백업 칸 · 새로고침).

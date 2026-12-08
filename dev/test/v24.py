@@ -201,8 +201,11 @@ with sync_playwright() as pw:
     # 전체에서 ＋ 위젯 › 글 위젯 → 작업대로 돌아가 글 위젯
     page.click('#viewseg [data-view="all"]'); page.wait_for_timeout(400)
     page.click('#wbadd'); page.wait_for_timeout(250); page.click('.menu button:has-text("글 위젯")'); page.wait_for_timeout(600)
-    check('전체에서 글 위젯 더하기 → 이어보기(전체 전 보기)로 돌아가 글 위젯', page.evaluate("Canvas.view()") == 'stream' and page.evaluate("document.activeElement && document.activeElement.classList.contains('wbw-ed')"))
-    page.keyboard.press('Escape'); page.keyboard.press('Control+z'); page.wait_for_timeout(300)
+    for _ in range(20):   # v2.10 글 위젯 = 작가 편집기(처음엔 편집기 파일을 불러옴)
+        if page.evaluate("!!Docs.textLive"): break
+        page.wait_for_timeout(200)
+    check('전체에서 글 위젯 더하기 → 이어보기(전체 전 보기)로 돌아가 글 위젯(편집기에 커서)', page.evaluate("Canvas.view()") == 'stream' and page.evaluate("!!(document.activeElement && document.activeElement.closest('.wbw-ed'))"))
+    page.evaluate("Docs.stopText()"); page.wait_for_timeout(400); page.evaluate("document.activeElement && document.activeElement.blur()"); page.keyboard.press('Control+z'); page.wait_for_timeout(300)
     # 기억 — 새로고침해도 이어보기
     page.reload(); page.wait_for_timeout(1500)
     check('새로고침 → 보기(이어보기) 그대로', page.evaluate("Canvas.view()") == 'stream' and page.evaluate("document.querySelectorAll('#st-inner .vb-tsec').length") == 3)

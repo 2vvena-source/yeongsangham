@@ -270,7 +270,7 @@ const Scrap = (() => {
     scheduleRender(); next();
   }
   // 위젯을 쓸 때마다(Store.write) — 지운 그림 · 파일은 정리 표에, 되돌리면 표에서 지움. 올리는 중에 지우면 멈춤
-  const refOf = w => (!w || w.trashed) ? null : (w.kind === 'file' && w.path && w.url) ? 'f:' + w.path : (w.kind === 'image' && w.blob) ? 'b:' + w.blob : (w.kind === 'doc' && w.id) ? 'd:' + w.id : null;   // v2.8 문서 = 본문(bodies)
+  const refOf = w => (!w || w.trashed) ? null : (w.kind === 'file' && w.path && w.url) ? 'f:' + w.path : (w.kind === 'image' && w.blob) ? 'b:' + w.blob : (w.kind === 'doc' && w.id) ? 'd:' + w.id : (w.kind === 'text' && w.at && w.id) ? 'd:' + w.id : null;   // v2.8 문서 = 본문(bodies) · v2.10 편집기로 고친 글 위젯도
   function onItemWrite(id, prev, body) {
     if (prev && prev.kind === 'file' && !body && ups.has(id)) { const c = ups.get(id).ctl; if (c && c.cancel) c.cancel(); }
     const a = refOf(prev), b = refOf(body);

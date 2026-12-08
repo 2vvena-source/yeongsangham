@@ -93,8 +93,8 @@ with sync_playwright() as pw:
 
     # ⑤ 꾸미기
     page.click('.vb-doc [data-a="deco"]'); page.wait_for_timeout(400)
-    st = page.evaluate("(() => { const d = document.querySelector('.vb-deco'); return d ? [[...d.querySelectorAll('.vb-dk-bg .tcs')].map(b => b.dataset.v + (b.classList.contains('on') ? '*' : '')), [...d.querySelectorAll('.vb-dk-ink button')].map(b => b.textContent), !!d.querySelector('.colorin'), !!d.querySelector('input[type=range]'), [...d.querySelectorAll('.vb-dk-gap button')].length] : null; })()")
-    check('꾸미기 창 — 내지 넷(줄이 기본) · 선 색 · 직접 색 · 진하기 · 블록 사이', st == [['plain', 'lined*', 'gridp', 'staff'], ['연필', '잉크', '포인트 색'], True, True, 5], st)
+    st = page.evaluate("(() => { const d = document.querySelector('.vb-deco'); return d ? [[...d.querySelectorAll('.vb-dk-bg .tcs')].map(b => b.dataset.v + (b.classList.contains('on') ? '*' : '')), [...d.querySelectorAll('.vb-dk-ink > button[data-v]')].map(b => b.textContent), !!d.querySelector('.vb-dk-sw .swb.more') && !d.querySelector('input[type=color]'), !!d.querySelector('input[type=range]'), [...d.querySelectorAll('.vb-dk-gap button')].length] : null; })()")
+    check('꾸미기 창 — 내지 넷(줄이 기본) · 선 색 · 다른 색…(v2.10 작가 색 고르기 창) · 진하기 · 블록 사이', st == [['plain', 'lined*', 'gridp', 'staff'], ['연필', '잉크', '포인트 색'], True, True, 5], st)
     page.click('.vb-deco .vb-dk-bg .tcs[data-v="staff"]'); page.wait_for_timeout(200)
     page.click('.vb-deco .vb-dk-ink button[data-v="accent"]'); page.wait_for_timeout(200)
     page.evaluate("(() => { const r = document.querySelector('.vb-deco input[type=range]'); r.value = 35; r.dispatchEvent(new Event('input')); r.dispatchEvent(new Event('change')); })()"); page.wait_for_timeout(200)
