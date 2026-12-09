@@ -718,3 +718,14 @@ html.tdragging .trl-dlg.vb .vb-ins{display:none}
 .dlg.vb-find .drow.vb-fmore:hover{color:var(--ink);background:var(--paper-2)}
 /* 폰 — 소분류 이름이 한 글자씩 세로로 서지 않게(한 줄 · 넘치면 …) · 찾기는 그림만 */
 @media (max-width:760px){.carpage .carhead{gap:4px}.carpage .carhead .ibtn{margin-left:2px}.carpage .carhead button.cnm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}.carpage .carhead .ibtn.vb-hfind{padding:3px 6px}.carpage .carhead .ibtn.vb-hfind span{display:none}}
+/* v4.5.1 옮긴 적 없는 레이어 창의 처음 자리 — 위는 소분류 이름 줄 바로 아래(layers.js homeTop) · 오른쪽은 상자가 열려 있으면 상자 왼쪽(272 + 16) · 상자와 같은 결로 미끄러짐 — 이름 줄 오른쪽 끝 ‘찾기’를 가리지 않게(폰은 위 @media의 !important 그대로) */
+#wbl.vb-home{right:16px;transition:right .3s cubic-bezier(.3,.7,.2,1)}
+.cstage.vbx-on #wbl.vb-home{right:288px}
+/* v4.5.1 좁은 PC 창(상자를 연 1000px 아래 · 아이패드 세로) — 머리 줄 칸이 모자라면 두 줄로 서지 않게: ‘작업대 · 탭 · 구역 · 위젯’ 글부터 빼고 · 소분류 이름은 한 줄(정말 모자랄 때만 …) · 더 좁으면 찾기는 돋보기만(폰은 위 @media 그대로) */
+@media (min-width:761px){
+  .carpage .carhead{container-type:inline-size}
+  .carpage .carhead button.cnm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 0 auto;max-width:40%}
+  .carpage .carhead .cstat{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+  @container (max-width:548px){.carpage .carhead .cstat{display:none}.carpage .carhead button.cnm{flex:0 1 auto;min-width:3.5em;max-width:none}}
+  @container (max-width:440px){.carpage .carhead .ibtn.vb-hfind{padding:3px 6px}.carpage .carhead .ibtn.vb-hfind span{display:none}}
+}

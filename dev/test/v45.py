@@ -55,6 +55,25 @@ with sync_playwright() as pw:
     # ① 단추(소분류 머리 줄 오른쪽 끝) → 창 · 빈 칸 = 최근에 담은 것
     hb = W("(() => { const h = document.querySelector('.carhead'), b = h && h.querySelector('[data-find]'); if (!b) return null; const r = b.getBoundingClientRect(), q = h.getBoundingClientRect(); return [h.lastElementChild === b, Math.round(q.right - r.right), Math.round(Math.abs((r.top + r.height / 2) - (q.top + q.height / 2))), getComputedStyle(b).opacity, b.textContent.trim()]; })()")
     check('찾기 단추 = 소분류 머리 줄 오른쪽 끝(늘 보임) · 머리 맨 위 줄에는 없음', bool(hb) and hb[0] and hb[1] <= 20 and hb[2] <= 3 and hb[3] == '1' and hb[4] == '찾기' and not W("!!document.querySelector('#findbtn')"), hb)
+    # ①-2 (v4.5.1) 옮긴 적 없는 레이어 창 = 이름 줄 바로 아래 · 상자를 열면 상자 왼쪽 — 찾기 단추를 가리지 않음 · 옮긴 창은 옮긴 자리 그대로
+    st0 = W("[!!UI.layers, !!UI.box]")
+    cover = lambda: W("(() => { const b = document.querySelector('.carhead [data-find]'), r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), l = document.querySelector('#wbl'), lr = l.getBoundingClientRect(), x = document.querySelector('.vbx'), on = document.querySelector('#cstage').classList.contains('vbx-on'), h = document.querySelector('.carhead').getBoundingClientRect(); return [!!e && b.contains(e), Math.round(lr.top - h.bottom), on ? Math.round(x.getBoundingClientRect().left - lr.right) : null, l.classList.contains('vb-home')]; })()")
+    W("Box.open(false); Layers.open(true)"); page.wait_for_timeout(450); c1 = cover()
+    W("Box.open(true)"); page.wait_for_timeout(450); c2 = cover()
+    check('레이어 창(옮긴 적 없음)이 찾기 단추를 가리지 않음 — 이름 줄 바로 아래 · 상자를 열면 상자 왼쪽', c1[0] and 6 <= c1[1] <= 14 and c1[3] and c2[0] and 6 <= c2[1] <= 14 and c2[2] is not None and c2[2] >= 10, [c1, c2])
+    W("UI.lw = { x: 40, y: 220 }; Layers.open(true)"); page.wait_for_timeout(200)
+    mv = W("(() => { const l = document.querySelector('#wbl'); return [l.offsetLeft, l.offsetTop, l.classList.contains('vb-home')]; })()")
+    check('옮겨 둔 레이어 창은 옮긴 자리 그대로', mv == [40, 220, False], mv)
+    W(f"delete UI.lw; saveUI(); Layers.open({'true' if st0[0] else 'false'}); Box.open({'true' if st0[1] else 'false'})"); page.wait_for_timeout(450)
+    # ①-3 (v4.5.1) 좁은 PC 창 + 상자 — 머리 줄은 한 줄(두 줄로 서지 않음): 1000 = 다 보임 · 900 = ‘작업대 · 탭 …’ 글만 빠짐 · 820 = 찾기는 돋보기만 · 이름은 안 잘림
+    hd = lambda: W("(() => { const h = document.querySelector('.carhead'), n = h.querySelector('.cnm'), s = h.querySelector('.cstat'), b = h.querySelector('[data-find]'), q = b.getBoundingClientRect(), e = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return [Math.round(h.getBoundingClientRect().height), n.scrollWidth > n.clientWidth, getComputedStyle(s).display, getComputedStyle(b.querySelector('span')).display, b.contains(e), Math.round(h.getBoundingClientRect().right - q.right), h.scrollWidth > h.clientWidth]; })()")
+    W("Box.open(true)"); nh = {}
+    for wd in (1000, 900, 820):
+        page.set_viewport_size({'width': wd, 'height': 900}); page.wait_for_timeout(450); nh[wd] = hd()
+    page.set_viewport_size({'width': 1360, 'height': 1000}); page.wait_for_timeout(300)
+    W(f"Box.open({'true' if st0[1] else 'false'})"); page.wait_for_timeout(450)
+    one = lambda v: v[0] <= 50 and not v[1] and v[4] and v[5] <= 20 and not v[6]
+    check('좁은 PC 창 + 상자 — 머리 줄 한 줄 · 이름 안 잘림 · 찾기 오른쪽 끝(1000 다 · 900 상태 글 빠짐 · 820 돋보기만)', one(nh[1000]) and nh[1000][2] != 'none' and nh[1000][3] != 'none' and one(nh[900]) and nh[900][2] == 'none' and nh[900][3] != 'none' and one(nh[820]) and nh[820][2] == 'none' and nh[820][3] == 'none', nh)
     page.click('.carhead [data-find]'); page.wait_for_timeout(500)
     check('누르면 찾기 창 · 칸에 초점', fwin() and W("document.activeElement && document.activeElement.id === 'f-q'"))
     r0 = rows()

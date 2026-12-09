@@ -21,7 +21,7 @@ const Layers = (() => {
     const head = $('.wbl-h', h); let s0 = null;
     U.drag(head, { skip: ev => !!ev.target.closest('button'),
       onStart: mv => { s0 = { x: h.offsetLeft, y: h.offsetTop, cx: mv.clientX, cy: mv.clientY }; h.classList.add('moving'); },
-      onMove: mv => { if (!s0) return; const st = $('#cstage'); const x = Math.max(0, Math.min(st.clientWidth - 80, s0.x + mv.clientX - s0.cx)), y = Math.max(0, Math.min(st.clientHeight - 42, s0.y + mv.clientY - s0.cy)); h.style.left = x + 'px'; h.style.top = y + 'px'; h.style.right = 'auto'; },
+      onMove: mv => { if (!s0) return; const st = $('#cstage'); const x = Math.max(0, Math.min(st.clientWidth - 80, s0.x + mv.clientX - s0.cx)), y = Math.max(0, Math.min(st.clientHeight - 42, s0.y + mv.clientY - s0.cy)); h.style.left = x + 'px'; h.style.top = y + 'px'; h.style.right = 'auto'; h.classList.remove('vb-home'); },
       onEnd: () => { h.classList.remove('moving'); if (!s0) return; s0 = null; UI.lw = Object.assign({}, UI.lw || {}, { x: h.offsetLeft, y: h.offsetTop }); saveUI(); } });
     let r0 = null;
     U.drag($('.wbl-rz', h), { onStart: mv => { r0 = { w: h.offsetWidth, hh: h.offsetHeight, cx: mv.clientX, cy: mv.clientY }; h.classList.remove('fit'); },
@@ -64,9 +64,17 @@ const Layers = (() => {
     const h = host(); const lw = UI.lw || {};
     if (lw.w) { h.style.width = lw.w + 'px'; h.classList.remove('fit'); } else h.style.width = '292px';
     if (lw.h) h.style.height = lw.h + 'px';
-    if (lw.x != null) { h.style.left = lw.x + 'px'; h.style.top = (lw.y || 14) + 'px'; h.style.right = 'auto'; } else { h.style.right = '16px'; h.style.top = '14px'; h.style.left = 'auto'; }
+    if (lw.x != null) { h.classList.remove('vb-home'); h.style.left = lw.x + 'px'; h.style.top = (lw.y || 14) + 'px'; h.style.right = 'auto'; } else { h.classList.add('vb-home'); h.style.right = ''; h.style.left = 'auto'; h.style.top = homeTop() + 'px'; }
     h.classList.toggle('folded', !!UI.lwfold);
   }
+  // v4.5.1 옮긴 적 없는 레이어 창의 처음 자리 = 소분류 이름 줄 바로 아래 · 상자가 열려 있으면 상자 왼쪽(vbox.css .vb-home) — 이름 줄 오른쪽 끝 ‘찾기’를 가리지 않게
+  function homeTop() {
+    const h = host(), op = (h && h.offsetParent) || $('#cstage'); if (!op) return 14;
+    const o = op.getBoundingClientRect(), ch = $$('.carpage .carhead', op).find(e => { const r = e.getBoundingClientRect(); return r.height > 0 && r.right > o.left && r.left < o.right; });
+    if (!ch) return 14; const b = Math.round(ch.getBoundingClientRect().bottom - o.top + 10);
+    return b > 14 && b < 160 ? b : 14;
+  }
+  function home() { const h = host(); if (!h || h.hidden || !h.classList.contains('vb-home')) return; const t = homeTop() + 'px'; if (h.style.top !== t) h.style.top = t; }
   function open(on) {
     build(); if (on == null) on = !UI.layers; UI.layers = !!on; saveUI();
     host().hidden = !UI.layers; const b = $('#layersbtn'); if (b) b.setAttribute('aria-pressed', UI.layers ? 'true' : 'false');
@@ -105,7 +113,7 @@ const Layers = (() => {
     return `<div class="wbl-r g${g.hidden ? ' off' : ''}${Canvas.V.sel === g.id ? ' sel' : ''}" role="listitem" data-id="${esc(g.id)}" data-k="g" tabindex="0" title="${esc(nm)}">${grip(nm)}<button type="button" class="cv${open ? ' open' : ''}" aria-label="${open ? '안의 줄 접기' : '안의 줄 펴기'}" title="${open ? '안의 줄 접기' : '안의 줄 펴기'}">${ic('chevron')}</button><button type="button" class="ey" aria-pressed="${!g.hidden}" title="${g.hidden ? '다시 켜기 — 상자째' : '닫기 — 상자째 눈 끄기'}">${ic(g.hidden ? 'eyeoff' : 'eye')}</button><button type="button" class="kd sw" style="--fh:${esc(Groups.hueCss(g.hue))}" aria-label="‘${esc(nm)}’ 색 바꾸기" title="색 바꾸기"><i></i></button><span class="nm">${esc(nm)}</span><span class="ct">${n}</span><button type="button" class="tr" title="그룹 지우기 — 상자만(안의 것은 그 자리에)">${ic('trash')}</button></div>`;
   }
   function render() {
-    const h = host(); if (!h || h.hidden) return; build();
+    const h = host(); if (!h || h.hidden) return; build(); home();
     const page = Canvas.curPage(), tab = Canvas.curTab(page), zone = Canvas.curZone();
     $('.wbl-zn', h).textContent = tab ? tab.name : '';
     const list = $('.wbl-list', h); if (list.querySelector('.sorting')) return;   // 줄을 끄는 동안에는 다시 그리지 않음
