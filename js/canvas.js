@@ -678,7 +678,7 @@ const Canvas = (() => {
   function removeWidget(id) {   // v4 타래를 지우면 안의 장도 함께(되돌리기 한 번)
     const w = S.items[id]; if (!w) return; const pgs = w.kind === 'tarae' && typeof Tarae !== 'undefined' ? Tarae.raw(id) : [];
     if (pgs.length && typeof Docs !== 'undefined' && Docs.textLive && pgs.some(p => p.id === Docs.textLive)) Docs.stopText();   // v4.1 쓰던 메모 장
-    const ct = pgs.length ? Tarae.countText(pgs) : '';   // v4.1 ‘안의 3장 · 메모 2도’
+    const ct = pgs.length ? Tarae.countOf(id) : '';   // v4.1 ‘안의 3장 · 메모 2도’ · v4.4 ‘안의 3장 · 갈래 1도’(갈래의 장도 함께)
     tx(`‘${title(w)}’${eulOf(title(w))} 지웠어요${ct ? ` — 안의 ${ct}도` : ''}`, (put, del) => { pgs.forEach(p => del('items', p.id)); del('items', id); }); if (V.sel === id) select(null);
   }
   async function renameWidget(id) {

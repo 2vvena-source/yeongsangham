@@ -106,7 +106,7 @@ with sync_playwright() as pw:
     page.keyboard.type('엔딩 후보'); page.wait_for_timeout(200)
     page.click(f'.trl-dlg .trl-pg[data-pg="{m3}"] .vb-mmore'); page.wait_for_timeout(300)
     ml = W("[...document.querySelectorAll('body > .menu button')].map(b => b.querySelector('span').textContent.trim())")
-    check('메모 ⋯ — 판으로 꺼내기 · 메모 지우기(머리 = 메모 · 첫 줄)', ml == ['판으로 꺼내기', '메모 지우기'] and W("document.querySelector('body > .menu .mh').textContent").startswith('메모 · 엔딩'), [ml, W("document.querySelector('body > .menu .mh').textContent")])
+    check('메모 ⋯ — (v4.4 뒤 장이 있으면 여기서 갈래 치기…) · 판으로 꺼내기 · 메모 지우기(머리 = 메모 · 첫 줄)', ml == ['여기서 갈래 치기…', '판으로 꺼내기', '메모 지우기'] and W("document.querySelector('body > .menu .mh').textContent").startswith('메모 · 엔딩'), [ml, W("document.querySelector('body > .menu .mh').textContent")])
 
     # ⑥ 판으로 꺼내기 → 글 위젯
     menu('판으로 꺼내기'); page.wait_for_timeout(1500)

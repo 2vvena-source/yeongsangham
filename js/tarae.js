@@ -1,13 +1,19 @@
 /* ============================================================
    tarae.js · 타래(v4 — 작가 12/9 13:00 ‘장 판으로 꺼내기 필요합니다 · 정말 필요한 기능이었어요’ · ‘나머지 이어서 진행해 주세요’)
-     영상 여럿을 차례대로 이어 둔 한 줄. 작가 앱 메모판의 타래(tarae.js — 장 · 매듭 · 이어 쓰기 · 장 옮기기)를 영상함에 옮김 — 장 = 영상 하나.
-     갈래(한 장에서 두 길)는 다음 판(v4.1) · 장 상태 칩은 v5.
+     영상 여럿을 차례대로 이어 둔 한 줄. 작가 앱 메모판의 타래(tarae.js — 장 · 매듭 · 이어 쓰기 · 장 옮기기 · 갈래)를 영상함에 옮김 — 장 = 영상 하나.
+     장 상태 칩은 v5.
    자료(items 그대로 — 새 칸 없음):
      타래 위젯 = { kind: 'tarae', zone, x, y, w, h, z, hidden, group?, name } — 판의 위젯과 같게 끌고 · 겹치고 · 그룹에 넣고 · 잘라 붙임.
      장 = { kind: 'video', tarae: 타래 id, prev: 앞 장 id | null, o, vid · url · title · channel · dur · thumb · memo … } — zone이 없어 판(구역)에는 서지 않음
        (M.itemsOf · 구역 · 탭 수 · 같은 영상 찾기가 건너뜀 · 제목 채우기는 그대로 — ytapi.js). 판으로 꺼내면 같은 문서가 다시 영상 위젯(메모 그대로).
      장 차례(line): 첫 장(prev 없음)부터 prev를 따라감. 같은 앞 장을 가진 장이 둘이면(두 기기에서 동시에 이어 붙임) o 차례로 뒤에 붙여 보임 — 어느 장도 잃지 않음.
-       장을 더하고 · 옮기고 · 빼고 · 지울 때마다 보이는 차례대로 prev를 다시 적음(relink) — 엉킨 것도 그때 풀림.
+       장을 더하고 · 옮기고 · 빼고 · 지울 때마다 줄마다 보이는 차례대로 prev를 다시 적음(settle) — 엉킨 것도 그때 풀림.
+   v4.4 갈래(작가 12/9 23:43 ‘1~3 적어주신대로 · 4는 ★ 본줄만 보이고 ‘갈래 n’으로 갈래 수만’ — 물음 그림 v44-question):
+     장 = { …, branch?: 갈래 이름 } — 이름이 있는 장 = 그 앞 장에서 갈라진 갈래의 첫 장(머리). 같은 앞 장의 이름 없는 장 = 이어지는 줄(작가 앱 타래 그대로).
+     창 = 보는 길(갈림목마다 이 기기에 고른 길 — UI.trsel) · 갈림목 칩(길마다 남은 장 수) · 갈래 머리 ‘갈래 — 이름’ · 갈래 길은 점선 · 번호는 보는 길대로 · 맨 아래 ‘다음 장’은 보는 길 끝에(‘이 갈래에 이어져요’).
+     장 ⋯ ‘여기서 갈래 치기…’(뒤 장이 있을 때 — 이름, 비우면 ‘갈래 n’ → 빈 메모 한 장이 갈래 머리 · 바로 씀) · ‘갈래 이름 바꾸기…’(머리).
+     지우기 · 꺼내기 = 뒤 장은 앞 장에(갈래 머리면 다음 장이 이름을 이어받음 · 첫 장이면 다음 장이 첫 장) · 끼우기 · 옮기기 = 보는 길의 다음 장 앞에(갈래 머리 자리면 이름을 이어받음).
+     판의 타래 위젯 · 레이어 창 · 전체 카드 · 복사 글 = 본줄만 + ‘갈래 n’(★) · 판에서 끌어 놓기 = 본줄 끝에 · 복사해 붙이기 = 갈래까지 그대로.
    만들기: 영상 위젯 메뉴 ‘타래로 이어 붙이기’(그 영상이 그 자리에서 1장 — 타래 위젯이 그 자리에) · 영상 위젯을 타래 위젯 위에 끌어 놓으면 마지막 장(canvas.js).
    타래 창(U.dialog — 작가 앱 타래 창 .trl-* 그대로, 물음 그림 v4-question): 머리 = 이름(그 자리에서 고침) · n장 · 길이 합 · 사는 곳.
      장 = 썸네일(왼쪽 작게 — 누르면 유튜브) · 제목(두 번 누르면 바꾸기) · 메모(그 자리에서 씀 — 영상 위젯 메모와 같은 칸) · 채널 · 매듭(끌어서 차례) · ⋯(유튜브 · 제목 · 판으로 꺼내기 · 장 지우기).
@@ -57,27 +63,116 @@ const Tarae = (() => {
   const sigOf = p => isVid(p) ? [p.vid, p.dur, p.kind2, M.thumbSrc(p)] : p.kind === 'image' ? [p.blob, !!Scrap.cached(p.blob), p.ow, p.iw, p.ih] : p.kind === 'link' ? [p.url, p.image, p.icon] : p.kind === 'file' ? [p.url, Scrap.fileState(p), p.ext, p.type, p.size] : p.kind === 'doc' ? [p.dprev, p.chars] : [];
   const docPage = p => `<span class="vb-dpage"><b>${esc((p && p.name) || '문서')}</b><span>${esc((p && p.dprev) || '비어 있어요')}</span></span>`;
 
-  /* ---------- 장 차례 ---------- */
+  /* ---------- 장 차례 · v4.4 갈래(작가 앱 타래 view() 그대로 — 작가 12/9 23:43 ‘1~3 적어주신대로 · 4는 ★ 본줄만 보이고 갈래 n’) ----------
+     장 = { prev, o, branch? } — 같은 앞 장의 아이 가운데 이름(branch) 없는 장 = 이어지는 줄 · 이름 있는 장 = 그 장에서 갈라진 갈래의 머리.
+     줄(lin) = 머리에서 이름 없는 아이를 따라감 — 엉킴(이름 없는 형제 둘 · 두 기기에서 동시에)은 줄 끝에 o 차례로 이어 붙여 잃지 않음(v4 그대로).
+     본줄 = 첫 장의 줄(앞 장이 없는 장이 여럿이면 o 차례로 본줄 끝에) · 갈래 줄 = 갈래 머리의 줄 · 어디에도 못 든 장(고리)은 본줄 끝에.
+     보는 길(path) = 본줄에서 시작해 갈림목마다 이 기기에 고른 길(UI.trsel — 작가 결정 ⓔ ‘이 기기만’), 없으면 이어지는 줄. */
   function raw(tid) { return Object.values(S.items).filter(i => i.tarae === tid && isPage(i)); }
-  function line(tid) {
-    const L = raw(tid); if (!L.length) return [];
-    const ids = new Set(L.map(p => p.id)), by = new Map();
+  function viewOf(L) {
+    const ids = new Set(L.map(p => p.id)), byId = new Map(L.map(p => [p.id, p])), by = new Map();
     L.forEach(p => { const k = p.prev && p.prev !== p.id && ids.has(p.prev) ? p.prev : ''; if (!by.has(k)) by.set(k, []); by.get(k).push(p); });   // 앞 장이 없는(지워진 · 다른 타래) 장은 첫 장 자리로
     by.forEach(a => a.sort(byO));
-    const out = [], seen = new Set();
-    const walk = s => { let c = s; while (c && !seen.has(c.id)) { seen.add(c.id); out.push(c); c = (by.get(c.id) || []).find(k => !seen.has(k.id)) || null; } };
-    walk((by.get('') || [])[0]);
-    while (out.length < L.length) {   // 남은 장(같은 앞 장의 둘째 · 고리) — 앞 장을 이미 본 장부터 o 차례로 이어서
-      const rest = L.filter(p => !seen.has(p.id)), heads = rest.filter(p => !p.prev || !ids.has(p.prev) || seen.has(p.prev));
-      walk((heads.length ? heads : rest).sort(byO)[0]);
+    const kids = id => by.get(id || '') || [];
+    const nb = id => kids(id).filter(k => !id || !k.branch);   // 이어지는 아이(첫 장 자리는 이름이 있어도 이어짐)
+    const bk = id => (id ? kids(id).filter(k => k.branch) : []);   // 그 장에서 갈라진 갈래 머리
+    const seen = new Set();
+    const lin = h => { const out = []; const walk = s => { let c = s; while (c && !seen.has(c.id)) { seen.add(c.id); out.push(c); c = nb(c.id).find(k => !seen.has(k.id)) || null; } };
+      walk(h); for (;;) { const ex = out.flatMap(q => nb(q.id)).filter(k => !seen.has(k.id)).sort(byO); if (!ex.length) break; walk(ex[0]); } return out; };
+    const main = []; nb('').forEach(r => { if (!seen.has(r.id)) main.push(...lin(r)); });
+    const lines = new Map(), lineOf = new Map(main.map(q => [q.id, '']));
+    const grow = from => { for (let q = from.slice(), i = 0; i < q.length; i++) for (const h of bk(q[i].id)) { if (seen.has(h.id)) continue; const ln = lin(h); lines.set(h.id, ln); ln.forEach(x => lineOf.set(x.id, h.id)); q.push(...ln); } };   // 갈래 머리마다 그 줄(갈래의 갈래도)
+    grow(main);
+    for (const x of L.slice().sort((a, b) => (!!a.branch - !!b.branch) || byO(a, b))) if (!seen.has(x.id)) { const ln = lin(x); ln.forEach(y => lineOf.set(y.id, '')); main.push(...ln); grow(ln); }   // 고리(서로를 앞 장으로) — 본줄 끝에 · 어느 장도 잃지 않음
+    const lineAt = id => { const h = lineOf.get(id); return h ? (lines.get(h) || main) : main; };
+    const forks = id => bk(id).filter(h => lines.has(h.id));   // 이 장에서 갈라진 갈래(머리 o 차례)
+    return { L, byId, kids, main, lines, lineOf, lineAt, forks, brN: lines.size, mainIds: new Set(main.map(q => q.id)) };
+  }
+  const tree = tid => viewOf(raw(tid));
+  const line = tid => tree(tid).main;   // 본줄(판의 위젯 · 레이어 창 · 전체 · 복사 글 — 작가 ④ ★본줄만)
+  const selOf = tid => { const a = (UI.trsel || {})[tid]; return a && typeof a === 'object' ? a : {}; };
+  function setSel(tid, at, kid) { const all = Object.assign({}, UI.trsel || {}), s = Object.assign({}, all[tid] || {}); if (kid) s[at] = kid; else delete s[at]; if (Object.keys(s).length) all[tid] = s; else delete all[tid]; UI.trsel = all; saveUI(); }
+  function toward(V, at, t) { const seen = new Set(); let x = V.byId.get(t); while (x && !seen.has(x.id)) { seen.add(x.id); if (x.prev === at) return x; x = x.prev ? V.byId.get(x.prev) : null; } return null; }   // 고른 장이 더는 바로 다음이 아니면 그 장이 든 길로(작가 toward)
+  function pathOf(V, sel) {
+    const out = [], done = new Set(); let ln = V.main, i = 0;
+    while (i < ln.length) {
+      const x = ln[i]; if (done.has(x.id)) break; done.add(x.id); out.push(x);
+      const fk = V.forks(x.id);
+      if (fk.length) {
+        const cont = ln[i + 1] || null, opts = cont ? [cont, ...fk] : fk, s = sel && sel[x.id];
+        let pick = s ? opts.find(o => o.id === s) || null : null;
+        if (!pick && s) { const t = toward(V, x.id, s); pick = t && opts.includes(t) ? t : null; }
+        pick = pick || opts[0];
+        if (pick !== cont) { ln = V.lines.get(pick.id) || [pick]; i = 0; continue; }
+      }
+      i++;
     }
     return out;
   }
-  // 보이는 차례(ids)대로 prev를 다시 적음 — 바뀐 장만
-  function relink(put, ids) { ids.forEach((id, i) => { const cur = S.items[id]; if (!cur) return; const want = i ? ids[i - 1] : null; if ((cur.prev || null) !== want) put('items', id, Object.assign({}, cur, { prev: want })); }); }
-  const vids = tid => line(tid).filter(isVid);   // v4.1 영상 장만(메모 빼고)
-  const pages = tid => line(tid).filter(isNum);   // v4.3 번호 붙는 장(메모 빼고 — 영상 · 링크 · 그림 · 문서 · 파일)
+  const pathIn = tid => pathOf(tree(tid), selOf(tid));
+  // 그 장이 보이는 길로 — 그 장까지 가는 갈림목마다 그쪽을 고름(이 기기)
+  function reveal(tid, pid) {
+    const V = tree(tid); if (!V.byId.has(pid)) return; const s = Object.assign({}, selOf(tid)); let x = V.byId.get(pid); const seen = new Set();
+    if (pathOf(V, s).some(q => q.id === pid)) return;   // 이미 보임 — 고른 길 그대로(되돌려도 그 길)
+    // 없어진 장의 갈림목 고름은 남겨 둠(되돌리기로 그 장이 돌아오면 다시 그 길) — 이 기기의 작은 칸
+    while (x && !seen.has(x.id)) {
+      seen.add(x.id); const ln = V.lineAt(x.id), j = ln.indexOf(x);
+      for (let k = 0; k < j; k++) if (V.forks(ln[k].id).length) delete s[ln[k].id];   // 같은 줄의 앞 갈림목은 이어지는 쪽(고른 것 없음 = 이어지는 쪽)
+      const h = V.lineOf.get(x.id); if (!h) break;
+      const head = V.byId.get(h), F = head && head.prev ? V.byId.get(head.prev) : null; if (!F) break;
+      const fl = V.lineAt(F.id), fj = fl.indexOf(F), opts = [fl[fj + 1], ...V.forks(F.id)].filter(Boolean);
+      if (opts[0] === head) delete s[F.id]; else s[F.id] = pid;   // 그 장을 적어 둠 — 머리가 바뀌어도(끼우기 · 되돌리기) 그 장이 든 길로(작가 toward)
+      x = F;
+    }
+    const all = Object.assign({}, UI.trsel || {}); if (Object.keys(s).length) all[tid] = s; else delete all[tid]; UI.trsel = all; saveUI();
+  }
+  /* 장 손놀림의 밑 — 고칠 장의 사본(m)에서 떼고 · 끼우고 · 잇고 → 줄마다 사슬을 하나로(settle — 예전 relink, 갈래 머리는 그대로) → 바뀐 장만 씀 */
+  const wcopy = tid => { const m = new Map(); raw(tid).forEach(q => m.set(q.id, Object.assign({}, q))); return m; };
+  function settle(m) {
+    const V = viewOf([...m.values()]);
+    const chain = (ln, head) => ln.forEach((q, i) => { const c = m.get(q.id); if (!c) return; if (i) { c.prev = ln[i - 1].id; delete c.branch; } else if (!head) { c.prev = null; delete c.branch; } });
+    chain(V.main, false); V.lines.forEach(ln => chain(ln, true));
+  }
+  // 바뀐 장만 씀(새 장 · 모양이 바뀐 장(force — 위젯이 장이 됨)은 통째로)
+  function flush(put, m, force) { m.forEach((c, id) => { const a = S.items[id]; if (!a || (force && force.has(id)) || (a.prev || null) !== (c.prev || null) || (a.o || 0) !== (c.o || 0) || (a.branch || '') !== (c.branch || '')) put('items', id, c); }); }
+  // 작가 결정 ⓗ ⓘ — 장을 떼면 뒤 장은 앞 장에 · 갈래 머리였으면 이어지던 장이 그 이름을 이어받음 · 첫 장이면 이어지던 장이 첫 장
+  function detach(m, pid) {
+    const X = m.get(pid); if (!X) return null;
+    const kids = [...m.values()].filter(k => k.id !== pid && k.prev === pid).sort((a, b) => (!!a.branch - !!b.branch) || byO(a, b));
+    const un = kids.find(k => !k.branch) || null, isRoot = !X.prev || !m.has(X.prev) || X.prev === pid;
+    if (isRoot) { const k0 = un || kids[0]; if (k0) { k0.prev = null; delete k0.branch; kids.forEach(k => { if (k !== k0) k.prev = k0.id; }); } }
+    else { kids.forEach(k => { k.prev = X.prev; }); if (X.branch && un) { un.branch = X.branch; un.o = X.o || 0; } }
+    m.delete(pid);
+    return { X, un };
+  }
+  // 놓을 자리(at 뒤 · null = 맨 앞)의 다음 장 — 보는 길(Q)에서 at 다음 장(아직 at의 아이면) · 아니면 at의 이어지는 아이
+  function folOf(m, Q, at) {
+    const i = at ? Q.findIndex(q => q.id === at) : -1, nx = at ? (i >= 0 ? Q[i + 1] : null) : Q[0], c = nx ? m.get(nx.id) : null;
+    if (c && (c.prev || null) === (at || null)) return c;
+    return [...m.values()].filter(k => (k.prev || null) === (at || null) && !k.branch).sort(byO)[0] || null;
+  }
+  // 작가 결정 ⓚ — at 뒤 · 그 자리 다음 장(f) 앞에 끼움(f가 갈래 머리면 새 장이 머리 — 이름을 이어받음)
+  function insertAt(m, nd, at, f) {
+    nd.prev = at || null; delete nd.branch;
+    if (f && f !== nd) { nd.o = f.o || 0; if (f.branch) { nd.branch = f.branch; delete f.branch; } f.prev = nd.id; }
+    m.set(nd.id, nd);
+  }
+  // 새 장들을 tail 뒤에 차례로(보는 길의 끝 · 본줄 끝) — list = [[id, 문서], …]
+  function chainNew(m, tail, list) { let pv = tail || null; list.forEach(([id, d]) => { d.id = id; d.prev = pv; delete d.branch; m.set(id, d); pv = id; }); }
+  const tailOf = tid => { const P = pathIn(tid); return P.length ? P[P.length - 1].id : null; };   // 보는 길의 끝(창 맨 아래 ‘다음 장’ — 갈래를 보면 그 갈래에)
+  const mainTail = tid => { const L = line(tid); return L.length ? L[L.length - 1].id : null; };   // 본줄 끝(판에서 끌어 놓기 — 판은 본줄만 보임)
+  // 이 장이 어디 있나 — 보는 길이면 ‘3장’ · 본줄이면 ‘본줄 5장’ · 갈래면 ‘갈래 ‘이름’’(알림 · 메뉴 머리)
+  function whereIn(tid, pid, V = tree(tid)) {
+    const P = pathOf(V, selOf(tid)); if (P.some(q => q.id === pid)) return `${numOf(P, pid)}장`;
+    if (V.mainIds.has(pid)) return `본줄 ${numOf(V.main, pid)}장`;
+    const h = V.byId.get(V.lineOf.get(pid)); return `갈래 ‘${short((h && h.branch) || '', 14)}’`;
+  }
+  const dupSaid = (tid, pid, V) => { const w = whereIn(tid, pid, V); return /장$/.test(w) ? `이미 이 타래의 ${w}이에요` : `이미 이 타래의 ${w}에 있어요`; };
+  const brOf = (V, pid) => { const h = V.byId.get(V.lineOf.get(pid)); return h ? h.branch || '' : ''; };   // 그 장이 든 갈래 이름(본줄이면 '')
+  const vids = tid => line(tid).filter(isVid);   // v4.1 영상 장만(메모 빼고 — 본줄)
+  const pages = tid => line(tid).filter(isNum);   // v4.3 번호 붙는 장(메모 빼고 — 영상 · 링크 · 그림 · 문서 · 파일 — 본줄)
   const coverOf = tid => { const P = pages(tid); return P.length ? srcOf(P[0]) : null; };   // v4.3 첫 장의 그림(판의 미리보기 칸) — 없으면(사이트 띠 · 문서 · 파일) 빈 면
+  const countOf = tid => { const V = tree(tid), n = V.main.filter(isNum).length, mm = V.main.filter(isMemo).length; return [n ? `${n}장` : '', V.brN ? `갈래 ${V.brN}` : '', mm ? `메모 ${mm}` : ''].filter(Boolean).join(' · '); };   // v4.4 ‘3장 · 갈래 1 · 메모 2’(본줄 + 갈래 수)
   // 길이 합(‘1:02:18’ · ‘41:20’) — 한 장이라도 길이를 모르면 빈 글
   const secs = d => { const m = /^(?:(\d+):)?(\d+):(\d\d)$/.exec(String(d || '').trim()); return m ? (+m[1] || 0) * 3600 + (+m[2]) * 60 + (+m[3]) : null; };
   const hms = s => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
@@ -88,7 +183,7 @@ const Tarae = (() => {
   const PAGE_DROP = ['zone', 'x', 'y', 'z', 'hidden', 'group'];   // 위젯 → 장: 판 자리를 뺌(크기 w · h는 둠 — 꺼낼 때 그 크기로)
   // v4.3 문서의 미리보기 글(prev)은 장인 동안 dprev에(타래의 prev = 앞 장) — 꺼내면 돌려놓음
   function asPage(w, tid, prev) { const p = Object.assign({}, w); PAGE_DROP.forEach(k => delete p[k]); delete p.id; if (p.kind === 'doc') p.dprev = typeof w.prev === 'string' ? w.prev : (p.dprev || ''); p.tarae = tid; p.prev = prev; p.o = Date.now(); return p; }
-  function asWidget(p, at) { const w = Object.assign({}, p); delete w.id; delete w.tarae; delete w.prev; delete w.o; if (w.kind === 'doc') { w.prev = w.dprev || ''; delete w.dprev; } Object.assign(w, { zone: at.zone, x: at.x, y: at.y, w: p.w || at.w || 300, h: p.h || at.h || 268, z: at.z, hidden: false }); if (at.group) w.group = at.group; else delete w.group; return w; }
+  function asWidget(p, at) { const w = Object.assign({}, p); delete w.id; delete w.tarae; delete w.prev; delete w.o; delete w.branch; if (w.kind === 'doc') { w.prev = w.dprev || ''; delete w.dprev; } Object.assign(w, { zone: at.zone, x: at.x, y: at.y, w: p.w || at.w || 300, h: p.h || at.h || 268, z: at.z, hidden: false }); if (at.group) w.group = at.group; else delete w.group; return w; }
   function pageOf(e, tid, prev, k) {   // 붙여넣은 링크 · 상자 줄 → 장
     const kind2 = e.kind || 'video';
     return { kind: 'video', tarae: tid, prev, o: Date.now() + (k || 0), vid: e.vid, kind2, url: e.url || YT.url({ vid: e.vid, kind: kind2, t: e.t || '' }), title: e.title || '', tguess: !!(e.tguess && e.title), channel: e.channel || '', dur: e.dur || '', thumb: e.thumb && e.thumb.k === 'url' ? e.thumb : null, memo: '', createdAt: Date.now(), by: Store.uid || null };
@@ -98,20 +193,23 @@ const Tarae = (() => {
     return { kind: 'link', tarae: tid, prev, o: Date.now() + (k || 0), w: 300, h: big ? 268 : Scrap.ROW_H, url: l.url, title: (l.title || '').slice(0, 300), desc: (l.desc || '').slice(0, 500), image: big ? l.image : '', icon: l.icon && Scrap.okUrl(l.icon) ? l.icon : '', memo: '', createdAt: Date.now(), by: Store.uid || null };
   }
   const isScrap = tid => { const tw = S.items[tid]; return !!tw && M.itemSpace(tw) === 'scrap'; };   // v4.3 스크랩존의 타래 — 창 맨 아래가 아무 링크 · 그림 · 파일 · 문서도 받음
-  // 잘라내기 · 복사(clip.js) — 타래를 복사해 붙이면 장도 새로(새 id · 같은 차례). v4.1 메모 장은 본문도 새 칸에(clip.js cloneW와 같게 — 기다리지 않음, 이 화면에는 Docs.seed로 바로)
+  // 잘라내기 · 복사(clip.js) — 타래를 복사해 붙이면 장도 새로(새 id · 같은 차례 · v4.4 갈래도 그대로). v4.1 메모 장은 본문도 새 칸에(clip.js cloneW와 같게 — 기다리지 않음, 이 화면에는 Docs.seed로 바로)
   async function clonePages(oldTid, newTid) {
-    const out = []; let prev = null; const t0 = Date.now(), L = line(oldTid);
+    const m = wcopy(oldTid);
+    [...m.values()].forEach(p => { if (p.kind === 'file' && p.state === 'up') detach(m, p.id); });   // v4.3 올리는 중인 파일 장은 빼고(판의 복사와 같게 — 뒤 장은 앞 장에)
+    settle(m);
+    const L = [...m.values()].sort(byO), ids = new Map(L.map(p => [p.id, uid('w')])), out = [], t0 = Date.now();
     for (let k = 0; k < L.length; k++) {
-      const p = L[k], id = uid('w'), doc = Object.assign({}, p); delete doc.id;
-      if (p.kind === 'file' && p.state === 'up') continue;   // v4.3 올리는 중인 파일 장은 빼고(판의 복사와 같게)
-      Object.assign(doc, { tarae: newTid, prev, o: t0 + k, createdAt: t0, by: Store.uid || null });
+      const p = L[k], id = ids.get(p.id), doc = Object.assign({}, p); delete doc.id;
+      Object.assign(doc, { tarae: newTid, prev: p.prev && ids.has(p.prev) ? ids.get(p.prev) : null, o: t0 + k, createdAt: t0, by: Store.uid || null });
+      if (!p.branch) delete doc.branch;
       if (((isMemo(p) && p.at) || p.kind === 'doc') && typeof Docs !== 'undefined') {   // v4.3 문서 장도 본문을 새 칸에(clip.js cloneW와 같게)
         let b = null; try { b = await Docs.body(p.id); } catch (e) { b = null; }
         if (b && Array.isArray(b.blocks)) { const at = Date.now(), v = { blocks: JSON.parse(JSON.stringify(b.blocks)), chars: b.chars || 0, at }; Docs.seed(id, v); Store.putBody(id, v).catch(() => U.toast(`${isMemo(p) ? '메모' : '문서'} 본문을 저장소에 쓰지 못했어요 — 이 화면에는 남아 있어요`, 4000)); doc.at = at; }
         else if (p.kind === 'doc') { doc.at = Date.now(); doc.dprev = doc.dprev || ''; }
         else delete doc.at;   // 본문을 못 읽으면 글(body)만 — 글 위젯처럼 줄마다 문단으로
       }
-      out.push({ id, doc }); prev = id;
+      out.push({ id, doc });
     }
     return out;
   }
@@ -133,12 +231,13 @@ const Tarae = (() => {
     return '';
   }
   function paintWidget(e, w) {
-    const L = line(w.id), N = L.filter(isNum), first = N[0] || null;
-    const sig = JSON.stringify([L.map(p => isNum(p) ? [p.id, p.kind, ptitle(p), sigOf(p)] : [p.id, 'm', L.length && !N.length ? memoName(p) : '']), M.itemSpace(w)]); if (e.dataset.sig === sig) return; e.dataset.sig = sig;
+    const V = tree(w.id), L = V.main, N = L.filter(isNum), first = N[0] || null, br = V.brN;   // v4.4 판에는 본줄만 + ‘갈래 n’(작가 12/9 23:43 ④ ★)
+    const sig = JSON.stringify([L.map(p => isNum(p) ? [p.id, p.kind, ptitle(p), sigOf(p)] : [p.id, 'm', L.length && !N.length ? memoName(p) : '']), br, M.itemSpace(w)]); if (e.dataset.sig === sig) return; e.dataset.sig = sig;
     const n = N.length, m = L.length - n, tt = total(L), b = $('.wbw-b', e), face = faceOf(first);
     const knots = L.slice(0, 9).map(p => isNum(p) ? '<i class="on"></i>' : '<i class="m"></i>').join('') + (L.length > 9 ? '<em>…</em>' : '');   // v4.1 메모는 작은 네모 매듭
+    const head = [n ? `${n}장` : m ? `메모 ${m}` : '', br ? `갈래 ${br}` : '', n && tt ? tt : ''].filter(Boolean).join(' · ');
     b.innerHTML = `<div class="vb-th${face ? '' : ' vb-trnone'}${first && !isVid(first) ? ` vb-tk-${first.kind}` : ''}">${face || sv('ic')}</div>`
-      + `<div class="vb-trh">${sv('ic')}<span>${n ? `타래 · ${n}장${tt ? ` · ${tt}` : ''}` : m ? `타래 · 메모 ${m}` : '빈 타래'}</span>${L.length ? `<span class="vb-knots" aria-hidden="true">${knots}</span>` : ''}</div>`
+      + `<div class="vb-trh">${sv('ic')}<span>${head ? `타래 · ${head}` : '빈 타래'}</span>${L.length ? `<span class="vb-knots" aria-hidden="true">${knots}</span>` : ''}</div>`
       + `<div class="vb-trb">${n ? N.map((p, i) => `${i + 1}장 ${esc(isVid(p) ? (p.title || p.vid || '') : ptitle(p))}`).join(' → ') : m ? esc(memoName(L[0])) : M.itemSpace(w) === 'scrap' ? '위젯을 여기에 끌어다 놓거나, 눌러서 링크 · 그림 · 문서를 이어 붙여요' : '영상 위젯을 여기에 끌어다 놓거나, 눌러서 링크를 이어 붙여요'}</div>`;
     const th = $('.vb-th', b);
     if (first && isVid(first)) th.style.setProperty('--vh', String(hue(first.vid)));
@@ -162,11 +261,11 @@ const Tarae = (() => {
   // 영상 위젯 → 그 타래의 마지막 장(되돌리기 한 번). 이미 그 타래에 있는 영상이면 제자리 + 알림의 ‘그래도 넣기’(false)
   function absorb(wid, tid, force) {   // v4.3 링크 · 그림 · 문서 · 파일 위젯도(같은 영상 알림은 영상만)
     const w = S.items[wid], tw = S.items[tid]; if (!canJoin(w) || !isTr(tw)) return false;
-    const L = line(tid), N = L.filter(isNum), dup = isVid(w) ? L.find(p => isVid(p) && p.vid === w.vid) : null;
-    if (dup && !force) { U.toast(`이미 이 타래의 ${numOf(L, dup.id)}장이에요`, 6000, { label: '그래도 넣기', fn: () => absorb(wid, tid, true) }); return false; }
+    const V = tree(tid), N = V.main.filter(isNum), dup = isVid(w) ? V.L.find(p => isVid(p) && p.vid === w.vid) : null;
+    if (dup && !force) { U.toast(dupSaid(tid, dup.id, V), 6000, { label: '그래도 넣기', fn: () => absorb(wid, tid, true) }); return false; }
     if (typeof Docs !== 'undefined' && Docs.textLive === wid) Docs.stopText();
-    const ids = L.map(p => p.id).concat(wid);
-    tx('타래에 이어 붙이기', put => { put('items', wid, asPage(w, tid, L.length ? L[L.length - 1].id : null)); relink(put, ids); }, { quiet: true });
+    const m = wcopy(tid); chainNew(m, mainTail(tid), [[wid, asPage(w, tid, null)]]); settle(m);   // v4.4 본줄 끝에(판에는 본줄만 보임)
+    tx('타래에 이어 붙이기', put => flush(put, m, new Set([wid])), { quiet: true });
     if (Canvas.V.sel === wid) Canvas.select(null);
     const nm = short(Canvas.title(w));
     U.toast(`‘${nm}’ → ‘${short(nameOf(tw), 14)}’ ${N.length + 1}장째`, 6000, [{ label: '타래 열기', fn: () => open(tid, wid) }, { label: '되돌리기', fn: undo }]);
@@ -191,18 +290,19 @@ const Tarae = (() => {
   // 같은 영상이 이미 이 타래에 있으면 알려 주고 건너뜀 — 알림의 ‘그래도 넣기’로 넣을 수는 있음(작가 12/9 13:51 ‘같은 영상이 이미 있으면 알려 주세요 · 확인 버튼 누르면 넣는 게 가능은 하게’)
   function addPages(tid, entries, o = {}) {
     const tw = S.items[tid]; if (!isTr(tw)) return null;
-    const L = line(tid), at = new Map(L.filter(isVid).map(p => [p.vid, numOf(L, p.id)])), ids = L.map(p => p.id), added = [], dupE = [], fresh = [], seen = new Set();   // 같은 영상은 영상 장끼리(v4.3 번호는 메모가 아닌 장 전부)
+    const V = tree(tid), at = new Map(V.L.filter(isVid).map(p => [p.vid, p.id])), added = [], dupE = [], fresh = [], seen = new Set();   // 같은 영상은 영상 장끼리 · 본줄 · 갈래 어디든(v4.4)
     entries.forEach(e => { if (!e) return; if (e.lk) { if (e.url) fresh.push(e); return; } if (!e.vid) return; if (!o.force && (at.has(e.vid) || seen.has(e.vid))) { dupE.push(e); return; } seen.add(e.vid); fresh.push(e); });   // v4.3 e.lk = 유튜브가 아닌 링크(스크랩존 타래)
     const boxIds = (o.boxIds || []).filter(b => S.box[b]);
     const again = dupE.length ? { label: '그래도 넣기', fn: () => addPages(tid, dupE, { force: true }) } : null;
-    const dupMsg = dupE.length === 1 ? (at.has(dupE[0].vid) ? `이미 이 타래의 ${at.get(dupE[0].vid)}장이에요` : '같은 영상이 두 번 들어 있어요') : `이미 이 타래에 있는 영상 ${dupE.length}개`;
+    const dupMsg = dupE.length === 1 ? (at.has(dupE[0].vid) ? dupSaid(tid, at.get(dupE[0].vid), V) : '같은 영상이 두 번 들어 있어요') : `이미 이 타래에 있는 영상 ${dupE.length}개`;
     if (!fresh.length && !boxIds.length) { if (again) U.toast(dupMsg, 6000, again); return null; }
+    const tail = tailOf(tid), br = tail ? brOf(V, tail) : '', m = wcopy(tid), list = fresh.map((e, k) => { const id = uid('w'); added.push(id); return [id, e.lk ? linkPage(e, tid, null, k) : pageOf(e, tid, null, k)]; });
+    chainNew(m, tail, list); settle(m);
     tx('타래에 이어 붙이기', (put, del) => {
-      fresh.forEach((e, k) => { const id = uid('w'), pv = ids.length ? ids[ids.length - 1] : null; put('items', id, e.lk ? linkPage(e, tid, pv, k) : pageOf(e, tid, pv, k)); ids.push(id); added.push(id); });
-      relink(put, ids);
+      flush(put, m);
       boxIds.forEach(b => del('box', b));   // 상자에서 고른 것은 상자에서 빠짐(같은 되돌리기)
     }, { quiet: true });
-    const parts = []; if (added.length) parts.push(`${added.length}장을 이어 붙였어요 — ‘${short(nameOf(tw), 14)}’`); if (again) parts.push(added.length ? `이미 있는 ${dupE.length}개는 건너뜀` : dupMsg);
+    const parts = []; if (added.length) parts.push(`${added.length}장을 이어 붙였어요 — ${br ? `갈래 ‘${short(br, 14)}’에` : `‘${short(nameOf(tw), 14)}’`}`); if (again) parts.push(added.length ? `이미 있는 ${dupE.length}개는 건너뜀` : dupMsg);
     const acts = [again, { label: '되돌리기', fn: undo }].filter(Boolean);
     U.toast(parts.join(' · ') || '상자에서 뺐어요', acts.length > 1 ? 8000 : 3200, acts.length > 1 ? acts : acts[0]);
     if (typeof YTAPI !== 'undefined' && added.length) YTAPI.fillSoon();
@@ -220,20 +320,29 @@ const Tarae = (() => {
       YT.expand(lists).then(x => { if (x.entries.length) addPages(tid, x.entries); x.lists.filter(l => l.failed).forEach(() => U.toast('재생목록을 읽지 못했어요 — 비공개 목록이면 ‘일부 공개’로 바꾸거나 담기 단추로', 4500)); });
     }
   }
-  function movePage(tid, pid, anchor) {   // anchor = 이 장 뒤에(null = 맨 앞)
-    const L = line(tid), ids = L.map(p => p.id).filter(id => id !== pid); const at = anchor ? ids.indexOf(anchor) + 1 : 0; if (anchor && at === 0) return;
-    ids.splice(at, 0, pid); if (ids.join() === L.map(p => p.id).join()) return;
-    const memo = isMemo(S.items[pid]);
-    tx(memo ? '메모 옮기기' : '장 옮기기', put => relink(put, ids), { quiet: true });
-    const n = ids.slice(0, at + 1).filter(id => isNum(S.items[id])).length;   // v4.1 메모는 번호 없음(v4.3 링크 · 그림 · 문서 · 파일 장은 셈)
+  // 장 옮기기(v4.4 작가 tarae.js movePage 그대로) — anchor = 보는 길에서 이 장 뒤에(null = 맨 앞). 뺀 자리는 지우기처럼(ⓗ ⓘ) · 놓은 자리는 끼우기처럼(ⓚ — 갈래 머리 자리면 그 이름을 이어받음)
+  function movePage(tid, pid, anchor) {
+    const p0 = S.items[pid]; if (!isPage(p0) || p0.tarae !== tid || pid === anchor) return;
+    if (anchor && !isPage(S.items[anchor])) return;
+    const P = pathIn(tid), i0 = P.findIndex(q => q.id === pid); if (i0 >= 0 && (anchor ? i0 > 0 && P[i0 - 1].id === anchor : i0 === 0)) return;   // 제자리
+    const Q = P.filter(q => q.id !== pid), m = wcopy(tid), d = detach(m, pid); if (!d) return;
+    insertAt(m, d.X, anchor, folOf(m, Q, anchor)); settle(m);
+    const memo = isMemo(p0);
+    tx(memo ? '메모 옮기기' : '장 옮기기', put => flush(put, m), { quiet: true });
+    setSel(tid, pid, null); reveal(tid, pid);   // 이 기기에 고른 길 — 옮긴 장이 보이게(작가 movePage의 고른 길 고침과 같은 뜻)
+    const n = numOf(pathIn(tid), pid);   // v4.1 메모는 번호 없음(v4.3 링크 · 그림 · 문서 · 파일 장은 셈)
     U.toast(memo ? '메모를 옮겼어요' : `장을 옮겼어요 — 이제 ${n}장`, 3200, { label: '되돌리기', fn: undo });
   }
+  // 장을 떼면(지우기 · 판으로 꺼내기) 보던 길이 그대로 이어지게 — 그 장 다음(없으면 앞) 장이 보이게
+  const nearOf = (P, pid) => { const i = P.findIndex(q => q.id === pid); return i < 0 ? null : (P[i + 1] || P[i - 1] || null); };
   async function removePage(pid) {
     const p0 = S.items[pid]; if (!isPage(p0)) return;
     if (typeof Docs !== 'undefined' && Docs.textLive === pid) await Docs.stopText();   // v4.1 쓰던 메모는 저장한 뒤에
-    const p = S.items[pid]; if (!isPage(p)) return; const L = line(p.tarae), ids = L.map(q => q.id).filter(id => id !== pid);
-    tx(isMemo(p) ? '메모 지우기' : '장 지우기', (put, del) => { del('items', pid); relink(put, ids); }, { quiet: true });
-    const nm = short(pname(p)); U.toast(isMemo(p) ? `${memoSaid(p)} 지웠어요` : `${numOf(L, pid)}장 ‘${nm}’${eulOf(nm)} 지웠어요`, 3600, { label: '되돌리기', fn: undo });
+    const p = S.items[pid]; if (!isPage(p)) return; const tid = p.tarae, P = pathIn(tid), near = nearOf(P, pid), lbl = whereIn(tid, pid);
+    const m = wcopy(tid); detach(m, pid); settle(m);   // 작가 결정 ⓗ ⓘ — 뒤 장은 앞 장에 · 갈래 머리면 다음 장이 그 이름 · 첫 장이면 다음 장이 첫 장
+    tx(isMemo(p) ? '메모 지우기' : '장 지우기', (put, del) => { del('items', pid); flush(put, m); }, { quiet: true });
+    if (near) reveal(tid, near.id);
+    const nm = short(pname(p)); U.toast(isMemo(p) ? `${memoSaid(p)} 지웠어요` : `${lbl} ‘${nm}’${eulOf(nm)} 지웠어요`, 3600, { label: '되돌리기', fn: undo });
   }
   const RN = { video: ['영상 제목', '제목', 'title'], link: ['링크 제목', '제목', 'title'], image: ['그림 이름', '이름', 'name'], file: ['파일 이름', '이름', 'name'], doc: ['문서 이름', '이름', 'name'] };   // v4.3 판의 이름 바꾸기와 같은 칸
   async function renamePage(pid) {
@@ -248,12 +357,14 @@ const Tarae = (() => {
     if (typeof Docs !== 'undefined' && Docs.textLive === pid) await Docs.stopText();   // v4.1 쓰던 메모는 저장한 뒤에
     const p = S.items[pid]; if (!isPage(p)) return; const tw = S.items[p.tarae]; if (!isTr(tw) || !S.zones[tw.zone]) return;
     const memo = isMemo(p);   // v4.1 메모 장 → 글 위젯(300 × 180 — ‘＋ 위젯 › 글 위젯’ 크기)
-    const L = line(p.tarae), ids = L.map(q => q.id).filter(id => id !== pid), ww = p.w || 300, wh = p.h || (memo ? 180 : 268), g = M.liveGroup(tw);
+    const P = pathIn(p.tarae), near = nearOf(P, pid), m = wcopy(p.tarae), ww = p.w || 300, wh = p.h || (memo ? 180 : 268), g = M.liveGroup(tw);
+    detach(m, pid); settle(m);   // 뺀 자리는 지우기와 같게(작가 결정 ⓗ ⓘ)
     let at, gp = null;
     if (g) { const sp = spotInGroup(g, tw, ww, wh); at = { zone: tw.zone, x: sp.x, y: sp.y, z: M.topZin(g.id) + 1, group: g.id }; if (sp.w !== (g.w || 0) || sp.h !== (g.h || 0)) gp = Object.assign({}, g, { w: sp.w, h: sp.h }); }
     else { const sp = nextTo(tw, ww, wh); at = { zone: tw.zone, x: sp.x, y: sp.y, z: M.topZ(tw.zone) + 1 }; }
     at.w = ww; at.h = wh;
-    tx('판으로 꺼내기', put => { put('items', pid, asWidget(p, at)); relink(put, ids); if (gp) put('groups', g.id, gp); }, { quiet: true });
+    tx('판으로 꺼내기', put => { put('items', pid, asWidget(p, at)); flush(put, m); if (gp) put('groups', g.id, gp); }, { quiet: true });
+    if (near) reveal(tw.id, near.id);
     const nm = short(ptitle(p));
     U.toast(memo ? `${memoSaid(p)} 글 위젯으로 꺼냈어요 — ‘${short(nameOf(tw), 14)}’ 옆` : `‘${nm}’${eulOf(nm)} 판으로 꺼냈어요 — ‘${short(nameOf(tw), 14)}’ 옆`, 8000, [{ label: '가서 보기', fn: () => { if (cur && !cur.closed) cur.done(null); Canvas.goTo(pid); } }, { label: '되돌리기', fn: undo }]);
   }
@@ -276,8 +387,8 @@ const Tarae = (() => {
   /* ---------- 장 메뉴(창 ⋯ · 창 우클릭 · 레이어 창 장 줄 · 전체 카드) ---------- */
   async function pageMenu(pid, x, y, from) {
     const p = S.items[pid]; if (!isPage(p)) return; if (isMemo(p)) return memoMenu(pid, x, y, from);
-    const tid = p.tarae, L = line(tid);
-    const items = [{ header: `${numOf(L, pid)}장 · ${short(ptitle(p), 22)}` }];
+    const tid = p.tarae, V = tree(tid), kids = V.kids(pid);
+    const items = [{ header: p.branch ? `갈래 — ${short(p.branch, 14)} · ${short(ptitle(p), 16)}` : `${whereIn(tid, pid, V)} · ${short(ptitle(p), 22)}` }];
     if (from !== 'win') items.push({ id: 'open', label: '타래 창에서 보기', svg: 'tarae' });
     if (from === 'card') items.push({ id: 'go', label: '작업대의 타래 자리로', icon: 'move' });
     const K = p.kind, fok = K !== 'file' || Scrap.fileState(p) === 'ok';   // v4.3 장마다 판의 그 위젯 메뉴와 같은 열기
@@ -286,7 +397,7 @@ const Tarae = (() => {
     else if (K === 'image') items.push({ id: 'view', label: '크게 보기', icon: 'full' });
     else if (K === 'file') items.push({ id: 'url', label: '열기(새 탭)', icon: 'out', dim: !fok }, { id: 'copy', label: '받는 주소 복사', icon: 'copy', dim: !fok });
     else if (K === 'doc') items.push({ id: 'doc', label: '문서 창으로 열기', icon: 'full' });
-    items.push({ id: 'rename', label: `${(RN[K] || RN.video)[1]} 바꾸기`, icon: 'edit' }, { id: 'memo', label: '아래에 메모 끼우기', svg: 'memo' }, { id: 'out', label: '판으로 꺼내기', icon: 'ungroup', hint: '타래 위젯 옆에' }, 'sep', { id: 'del', label: '장 지우기', icon: 'trash', danger: true });
+    items.push({ id: 'rename', label: `${(RN[K] || RN.video)[1]} 바꾸기`, icon: 'edit' }, { id: 'memo', label: '아래에 메모 끼우기', svg: 'memo' }, ...brItems(p, kids), { id: 'out', label: '판으로 꺼내기', icon: 'ungroup', hint: '타래 위젯 옆에' }, 'sep', { id: 'del', label: '장 지우기', icon: 'trash', danger: true });
     const r = await U.menu(items, x, y);
     if (r === 'open') open(tid, pid);
     else if (r === 'go') Canvas.goTo(tid);
@@ -297,32 +408,62 @@ const Tarae = (() => {
     else if (r === 'doc') openDoc(pid);
     else if (r === 'rename') renamePage(pid);
     else if (r === 'memo') addMemo(tid, pid);
+    else if (r === 'fork') forkAt(pid);
+    else if (r === 'brname') renameBranch(pid);
     else if (r === 'out') takeOut(pid);
     else if (r === 'del') removePage(pid);
   }
+  // v4.4 갈래 메뉴 줄(작가 pageMenu 그대로) — ‘여기서 갈래 치기…’는 뒤 장이 있을 때(끝 장은 ‘다음 장’이 곧 이어짐) · 갈래 머리면 ‘갈래 이름 바꾸기…’
+  const brItems = (p, kids) => [...(kids.length ? [{ id: 'fork', label: '여기서 갈래 치기…', svg: 'split' }] : []), ...(p.branch ? [{ id: 'brname', label: '갈래 이름 바꾸기…', icon: 'edit' }] : [])];
   // v4.1 메모 장 메뉴(창 ⋯ · 창 우클릭 · 레이어 창 줄) — 판으로 꺼내기(글 위젯) · 메모 지우기
   async function memoMenu(pid, x, y, from) {
-    const p = S.items[pid]; if (!isPage(p) || !isMemo(p)) return; const tid = p.tarae;
-    const items = [{ header: `메모 · ${short(memoName(p), 22)}` }];
+    const p = S.items[pid]; if (!isPage(p) || !isMemo(p)) return; const tid = p.tarae, kids = tree(tid).kids(pid);
+    const items = [{ header: p.branch ? `갈래 — ${short(p.branch, 14)} · 메모` : `메모 · ${short(memoName(p), 22)}` }];
     if (from !== 'win') items.push({ id: 'open', label: '타래 창에서 보기', svg: 'tarae' });
-    items.push({ id: 'out', label: '판으로 꺼내기', icon: 'ungroup', hint: '글 위젯으로' }, 'sep', { id: 'del', label: '메모 지우기', icon: 'trash', danger: true });
+    items.push(...brItems(p, kids), { id: 'out', label: '판으로 꺼내기', icon: 'ungroup', hint: '글 위젯으로' }, 'sep', { id: 'del', label: '메모 지우기', icon: 'trash', danger: true });
     const r = await U.menu(items, x, y);
     if (r === 'open') open(tid, pid);
+    else if (r === 'fork') forkAt(pid);
+    else if (r === 'brname') renameBranch(pid);
     else if (r === 'out') takeOut(pid);
     else if (r === 'del') removePage(pid);
   }
   // v4.1 메모 끼우기 — after = 이 장 뒤에(없으면 맨 끝). 되돌리기 한 번 · 창(없으면 열고)에서 바로 씀(판의 ‘글 위젯 더하기’처럼 알림 없음)
   function addMemo(tid, after) {
     const tw = S.items[tid]; if (!isTr(tw)) return null;
-    const L = line(tid), ids = L.map(p => p.id); let at = after ? ids.indexOf(after) + 1 : ids.length; if (at <= 0) at = ids.length;
-    const id = uid('w'), t0 = Date.now();
-    const doc = { kind: 'text', tarae: tid, prev: at ? ids[at - 1] : null, o: t0, name: '', body: '', createdAt: t0, by: Store.uid || null };
-    ids.splice(at, 0, id);
-    tx('메모 끼우기', put => { put('items', id, doc); relink(put, ids); }, { quiet: true });
+    const id = uid('w'), t0 = Date.now(), m = wcopy(tid);
+    const doc = { id, kind: 'text', tarae: tid, prev: null, o: t0, name: '', body: '', createdAt: t0, by: Store.uid || null };
+    if (after && m.has(after)) insertAt(m, doc, after, folOf(m, pathIn(tid), after));   // v4.4 작가 결정 ⓚ — 보는 길의 다음 장 앞에(갈래 머리 자리면 그 이름을 이어받음)
+    else chainNew(m, tailOf(tid), [[id, doc]]);   // 보는 길 끝(갈래를 보면 그 갈래에)
+    settle(m);
+    tx('메모 끼우기', put => flush(put, m), { quiet: true });
+    reveal(tid, id);
     if (!cur || cur.closed || cur.tid !== tid) open(tid);
     const W = cur; if (W && !W.closed) draw(W);
     requestAnimationFrame(() => { if (!W || W.closed) return; focusPage(W, id, true); if (typeof Docs !== 'undefined') Docs.startText(id); });
     return id;
+  }
+  // v4.4 여기서 갈래 치기(작가 pageMenu ‘fork’ 그대로 — 이름을 묻고, 비우면 ‘갈래 n’). 갈래의 첫 장 = 이 장에서 갈라진 빈 메모 · 이 기기는 그 길로 · 바로 씀
+  async function forkAt(pid) {
+    const p = S.items[pid]; if (!isPage(p)) return null; const tid = p.tarae, kids = tree(tid).kids(pid); if (!kids.length) return null;
+    const n = kids.filter(k => k.branch).length + 1;
+    const vv = await U.dialog({ title: '여기서 갈래 치기', text: '본줄은 그대로 두고, 이 장에서 다른 길을 하나 더 냅니다. 갈림목에서 어느 길을 볼지 고를 수 있어요.', fields: [{ id: 'n', label: '갈래 이름', value: '', placeholder: '예: IF — 그날 우산을 썼다면' }], ok: '갈래 치기' });
+    if (!vv || !isPage(S.items[pid]) || !isTr(S.items[tid])) return null;
+    const name = String(vv.n || '').replace(/\s+/g, ' ').trim().slice(0, 60) || `갈래 ${n}`, id = uid('w'), t0 = Date.now();
+    tx('갈래 치기', put => put('items', id, { kind: 'text', tarae: tid, prev: pid, o: t0, branch: name, name: '', body: '', createdAt: t0, by: Store.uid || null }), { quiet: true });
+    setSel(tid, pid, id);
+    if (!cur || cur.closed || cur.tid !== tid) open(tid);
+    const W = cur; if (W && !W.closed) draw(W);
+    requestAnimationFrame(() => { if (!W || W.closed) return; focusPage(W, id, true); if (typeof Docs !== 'undefined') Docs.startText(id); });
+    U.toast(`‘${short(name, 20)}’ 갈래를 쳤어요 — 첫 장은 메모 · 아래 ‘다음 장’은 이 갈래에 이어져요`, 4200, { label: '되돌리기', fn: undo });
+    return id;
+  }
+  async function renameBranch(pid) {
+    const p = S.items[pid]; if (!isPage(p) || !p.branch) return;
+    const vv = await U.dialog({ title: '갈래 이름', fields: [{ id: 'n', label: '이름', value: p.branch }], ok: '바꾸기' }); const name = vv && String(vv.n || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    const c = S.items[pid]; if (!name || !isPage(c) || !c.branch || name === c.branch) return;
+    tx('갈래 이름 바꾸기', put => put('items', pid, Object.assign({}, c, { branch: name })), { quiet: true });
+    U.toast('갈래 이름을 바꿨어요', 3200, { label: '되돌리기', fn: undo });
   }
   // v4.3 문서 장 — 타래 창을 닫고 문서 창(판 위 — 창이 겹치면 문서 창이 막 밑에 깔림) · 문서 창을 닫으면 타래 창의 그 장으로 돌아옴
   function openDoc(pid, fresh) {
@@ -333,10 +474,10 @@ const Tarae = (() => {
   // v4.3 ‘새 문서’(스크랩존 타래 창 맨 아래) — 맨 끝에 문서 장 하나 · 문서 창을 열어 제목부터(＋ 위젯 › 문서와 같게)
   function addDoc(tid) {
     const tw = S.items[tid]; if (!isTr(tw) || typeof Docs === 'undefined') return null;
-    const L = line(tid), ids = L.map(p => p.id), id = uid('w'), t0 = Date.now();
-    const doc = { kind: 'doc', tarae: tid, prev: ids.length ? ids[ids.length - 1] : null, o: t0, w: Docs.W, h: Docs.H, name: '새 문서', dprev: '', chars: 0, styles: null, at: t0, createdAt: t0, by: Store.uid || null };
-    ids.push(id);
-    tx('문서 장 더하기', put => { put('items', id, doc); relink(put, ids); }, { quiet: true });
+    const id = uid('w'), t0 = Date.now(), m = wcopy(tid);
+    const doc = { kind: 'doc', tarae: tid, prev: null, o: t0, w: Docs.W, h: Docs.H, name: '새 문서', dprev: '', chars: 0, styles: null, at: t0, createdAt: t0, by: Store.uid || null };
+    chainNew(m, tailOf(tid), [[id, doc]]); settle(m);   // v4.4 보는 길 끝(갈래를 보면 그 갈래에)
+    tx('문서 장 더하기', put => flush(put, m), { quiet: true });
     Docs.seed(id, { blocks: [], chars: 0, at: t0 });
     openDoc(id, true);
     return id;
@@ -347,9 +488,11 @@ const Tarae = (() => {
     const zone = tw.zone, imgs = list.filter(f => Scrap.isImg(f)), rest = list.filter(f => !Scrap.isImg(f));
     const land = (docs, label, what) => {   // docs: 위젯 문서(판 자리 0,0) → 장(되돌리기 한 번)
       const t2 = S.items[tid]; if (!isTr(t2) || !docs.length) return [];
-      const L = line(tid), ids = L.map(p => p.id), added = [], t0 = Date.now();
-      tx(label, put => { docs.forEach((d, k) => { const id = d.id || uid('w'), pg = asPage(d.doc || d, tid, ids.length ? ids[ids.length - 1] : null); pg.o = t0 + k; put('items', id, pg); ids.push(id); added.push(id); }); relink(put, ids); }, { quiet: true });
-      U.toast(`${what} ${added.length}장을 이어 붙였어요 — ‘${short(nameOf(t2), 14)}’`, 3600, { label: '되돌리기', fn: undo });
+      const tail = tailOf(tid), br = tail ? brOf(tree(tid), tail) : '', m = wcopy(tid), added = [], t0 = Date.now();
+      const list = docs.map((d, k) => { const id = d.id || uid('w'), pg = asPage(d.doc || d, tid, null); pg.o = t0 + k; added.push(id); return [id, pg]; });
+      chainNew(m, tail, list); settle(m);   // v4.4 보는 길 끝(갈래를 보면 그 갈래에)
+      tx(label, put => flush(put, m, new Set(added)), { quiet: true });
+      U.toast(`${what} ${added.length}장을 이어 붙였어요 — ${br ? `갈래 ‘${short(br, 14)}’에` : `‘${short(nameOf(t2), 14)}’`}`, 3600, { label: '되돌리기', fn: undo });
       if (cur && !cur.closed && cur.tid === tid) { const W = cur; requestAnimationFrame(() => requestAnimationFrame(() => { if (!W.closed && W.body) W.body.scrollTop = W.body.scrollHeight; })); }
       return added;
     };
@@ -363,6 +506,7 @@ const Tarae = (() => {
   function open(tid, focusPid, o = {}) {
     const tw = S.items[tid]; if (!isTr(tw)) return;
     if (cur && !cur.closed) { if (cur.tid === tid) { if (focusPid) focusPage(cur, focusPid); if (o.add) openAdd(cur, true); return; } cur.done(null); }
+    if (focusPid && isPage(S.items[focusPid])) reveal(tid, focusPid);   // v4.4 그 장이 든 갈래를 보는 길로(레이어 창 · 전체 카드 · 알림의 ‘타래 열기’)
     const W = { tid, d: null, done: null, root: null, body: null, line: null, closed: false, onPaste: null, onKey: null };
     cur = W;
     const body = `<div class="trl vb-trl" data-id="${esc(tid)}"><div class="trl-head"><span class="trl-badge">${sv('')}</span><div class="trl-ht"><div class="trl-name vb-trn" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="타래 이름" data-ph="이름 없는 타래"></div><div class="trl-meta"><span class="trl-cnt"></span><span class="trl-where"></span></div></div></div><div class="trl-body"><ol class="trl-line"></ol></div></div>`;
@@ -380,21 +524,52 @@ const Tarae = (() => {
     if (!W || W.closed || !W.line) return;
     const tw = S.items[W.tid]; if (!isTr(tw)) { W.done(null); return; }   // 타래가 없어졌으면(지움 · 만들기를 되돌림) 창도 닫음
     const nm = $('.vb-trn', W.root); if (document.activeElement !== nm && nm.textContent !== (tw.name || '')) nm.textContent = tw.name || '';
-    const L = line(W.tid), tt = total(L);
-    const nV = L.filter(isNum).length, nM = L.length - nV;   // v4.1 ‘n장 · 메모 m · 길이’(v4.3 n = 메모가 아닌 장 전부 · 길이는 영상 장만)
-    $('.trl-cnt', W.root).innerHTML = L.length ? `<b>${nV ? `${nV}장` : `메모 ${nM}`}</b>${nV && nM ? ` · 메모 ${nM}` : ''}${tt ? ` · ${esc(tt)}` : ''}` : '<b>빈 타래</b>';
+    const V = tree(W.tid), P = pathOf(V, selOf(W.tid)), tt = total(P), br = V.brN;   // v4.4 보는 길(갈림목마다 이 기기에 고른 길)
+    const nV = V.main.filter(isNum).length, nM = V.main.filter(isMemo).length;   // v4.1 ‘n장 · 메모 m · 길이’(v4.3 n = 메모가 아닌 장 전부 · 길이는 영상 장만) · v4.4 갈래가 있으면 ‘본줄 n장 · 갈래 m’(작가 그대로) · 길이는 보는 길
+    $('.trl-cnt', W.root).innerHTML = !V.L.length ? '<b>빈 타래</b>' : br ? `본줄 <b>${nV ? `${nV}장` : `메모 ${nM}`}</b> · 갈래 <b>${br}</b>${nV && nM ? ` · 메모 ${nM}` : ''}${tt ? ` · ${esc(tt)}` : ''}` : `<b>${nV ? `${nV}장` : `메모 ${nM}`}</b>${nV && nM ? ` · 메모 ${nM}` : ''}${tt ? ` · ${esc(tt)}` : ''}`;
     $('.trl-where', W.root).textContent = whereOf(tw);
     const keep = new Map(); $$(':scope > .trl-pg', W.line).forEach(li => keep.set(li.dataset.pg, li));
+    const fks = new Map(); $$(':scope > .trl-fork', W.line).forEach(li => fks.set(li.dataset.fk, li));
     let add = $(':scope > .trl-add', W.line); if (!add) { add = addRow(W); W.line.appendChild(add); }
-    let prev = null, vi = 0;   // vi = 장 번호(메모는 번호 없음)
-    L.forEach(p => {
+    const seq = []; let vi = 0, onBr = false;   // vi = 장 번호(보는 길대로 · 메모는 번호 없음)
+    P.forEach((p, i) => {
+      if (!V.mainIds.has(p.id)) onBr = true;   // 갈래 길에 들어선 뒤로는 점선(작가 그대로)
       let li = keep.get(p.id); keep.delete(p.id); if (li && (li.classList.contains('vb-tm') !== isMemo(p) || (!isMemo(p) && li.dataset.k !== p.kind))) { li.remove(); li = null; } if (!li) li = isMemo(p) ? memoEl(p.id) : pageEl(p.id, p.kind);
-      const want = prev ? prev.nextElementSibling : W.line.firstElementChild; if (want !== li) W.line.insertBefore(li, want);
-      if (isMemo(p)) paintMemo(li, p); else paintPage(li, p, vi++); prev = li;
+      if (isMemo(p)) paintMemo(li, p); else paintPage(li, p, vi++);
+      li.classList.toggle('onbr', onBr); brLabel(li, p); seq.push(li);
+      const nx = P[i + 1], fk = nx ? V.forks(p.id) : [];
+      if (fk.length) {   // 갈림목 — 이 장 다음 길이 둘 이상(이어지는 줄 + 갈래)
+        const ln = V.lineAt(p.id), j = ln.indexOf(p), cont = ln[j + 1] || null, opts = cont ? [cont, ...fk] : fk;
+        if (opts.length > 1) { let f = fks.get(p.id); fks.delete(p.id); if (!f) f = el('<li class="trl-fork"></li>'); paintFork(f, V, p, opts, nx, ln, j); seq.push(f); }
+      }
     });
-    keep.forEach(li => { if (typeof Docs !== 'undefined' && Docs.textLive === li.dataset.pg) Docs.stopText(); li.remove(); });   // v4.1 쓰던 메모가 빠지면(꺼냄 · 지움 · 되돌리기) 저장부터
-    if (add.nextElementSibling) W.line.appendChild(add);
+    add.classList.toggle('onbr', onBr); const ob = $('.vb-onbr', add); if (ob) ob.hidden = !onBr;   // 맨 아래 ‘다음 장’ — 갈래 길이면 ‘이 갈래에 이어져요’
+    seq.push(add);
+    let prev = null; seq.forEach(li => { const want = prev ? prev.nextElementSibling : W.line.firstElementChild; if (want !== li) W.line.insertBefore(li, want); prev = li; });
+    keep.forEach(li => { if (typeof Docs !== 'undefined' && Docs.textLive === li.dataset.pg) Docs.stopText(); li.remove(); });   // v4.1 쓰던 메모가 빠지면(꺼냄 · 지움 · 되돌리기 · 다른 길로) 저장부터
+    fks.forEach(li => li.remove());
     paintAdd(W);
+  }
+  // v4.4 갈림목(작가 forkHtml 그대로) — 매듭 = 갈래 그림 · ‘여기서 갈래’ + 길마다 칩(이어지는 줄은 ‘본줄’ — 갈래 안이면 ‘이어서’ · 갈래는 그 이름) · 칩의 ‘n장’ = 그 길의 남은 장 수(메모뿐이면 ‘메모 m’)
+  function paintFork(f, V, at, opts, nx, ln, j) {
+    const onMain = V.mainIds.has(at.id), cont = ln[j + 1] || null;
+    const chips = opts.map(o => { const L2 = o === cont ? ln.slice(j + 1) : (V.lines.get(o.id) || [o]), n = L2.filter(isNum).length; return [o.id, o === cont ? (onMain ? '본줄' : '이어서') : (o.branch || '갈래'), n ? `${n}장` : `메모 ${L2.filter(isMemo).length}`, o.id === nx.id]; });
+    f.dataset.fk = at.id; f.classList.toggle('onbr', nx !== cont || !onMain);
+    const sig = JSON.stringify(chips); if (f.dataset.sig === sig) return; f.dataset.sig = sig;
+    f.innerHTML = `<span class="trl-knot fork">${Icons.svg('split', '')}</span><div class="trl-fkb" role="group" aria-label="갈림목 — 볼 길 고르기"><span class="mut">여기서 갈래</span>${chips.map(([id, lab, n, on]) => `<button type="button" class="chip${on ? ' on' : ''}" data-a="fork" data-at="${esc(at.id)}" data-kid="${esc(id)}" aria-pressed="${on}" title="${on ? '지금 보는 길' : '이 길로 보기 — 이 기기만 기억해요'}">${esc(lab)}<span class="n">${esc(n)}</span></button>`).join('')}</div>`;
+  }
+  // 갈림목 칩 — 그 길로(이 기기만 · 작가 pickFork 그대로: 첫 길을 고르면 고른 것을 지움)
+  function pickFork(W, at, kid) {
+    const V = tree(W.tid), x = V.byId.get(at); if (!x || !V.byId.has(kid)) return;
+    const ln = V.lineAt(at), j = ln.indexOf(x), opts = [ln[j + 1], ...V.forks(at)].filter(Boolean);
+    setSel(W.tid, at, opts[0] && opts[0].id === kid ? null : kid); draw(W);
+  }
+  // v4.4 갈래 머리 — 종이 맨 위 ‘갈래 — 이름’(작가 .trl-brl 그대로 · 영상 · 링크 · 문서 장은 제목 위 · 그림 장은 그림 아래 · 메모는 글 위)
+  function brLabel(li, p) {
+    const sh = $(':scope > .trl-sheet', li); if (!sh) return; let b = $(':scope > .trl-brl', sh);
+    if (!p.branch) { if (b) b.remove(); sh.classList.remove('vb-hd'); return; }
+    if (!b) { b = el(`<div class="trl-brl">${Icons.svg('split', '')}<span></span></div>`); sh.insertBefore(b, $(':scope > .trl-sh, :scope > .vb-mb', sh)); }
+    const t = `갈래 — ${p.branch}`, sp = $('span', b); if (sp.textContent !== t) sp.textContent = t; sh.classList.add('vb-hd');
   }
   // 장 = 매듭(번호) + 종이(왼쪽 그림 칸 · 제목 · 메모 · 작은 줄). v4.3 링크 · 그림 · 문서 · 파일도 같은 종이 — 그림 칸만 그 위젯 얼굴(문서는 메모 칸 대신 첫 줄들이 그림 칸에)
   function pageEl(pid, kind = 'video') {
@@ -457,7 +632,7 @@ const Tarae = (() => {
   const readEnts = (tid, text) => { if (!isScrap(tid)) return YT.read(text); return mixEnts(Scrap.readText(text, '', '', null)); };
   function addRow(W) {
     const sc = isScrap(W.tid);   // v4.3 스크랩존 타래 — ‘다음 장’ · 아무 링크 · ‘그림 · 파일’ · ‘새 문서’
-    const li = el(`<li class="trl-add${sc ? ' vb-sc' : ''}"><span class="trl-knot add">${ic('plus')}</span><button type="button" class="trl-addb" data-a="add"${sc ? ' title="링크 칸 열기 — 창 어디서나 Ctrl+V로 붙여넣어도 돼요(유튜브는 영상 장)"' : ''}>${ic('plus')}<span>${sc ? '다음 장 — 링크 붙여넣기' : '다음 영상 이어 붙이기 — 링크 붙여넣기(Ctrl+V) · 상자에서 고르기'}</span></button><div class="vb-tradd" hidden><input class="vb-trin" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="${sc ? '링크를 붙여넣으세요 — 유튜브는 영상 장 · 여러 개도 한 번에' : '유튜브 링크를 붙여넣으세요 — 여러 개도 한 번에'}" aria-label="${sc ? '이어 붙일 링크' : '이어 붙일 유튜브 링크'}"><button type="button" class="ibtn" data-a="box">${Icons.svg('drawer', 'ic')}<span>상자에서 고르기</span><em class="n"></em></button></div>${sc ? `<button type="button" class="trl-addb vb-addx" data-a="up" title="그림은 그림 장 · 그 밖의 파일은 파일 장으로 맨 끝에 — 창에 바로 붙여넣어도(Ctrl+V)">${ic('image')}<span>그림 · 파일</span></button><button type="button" class="trl-addb vb-addx" data-a="doc" title="맨 끝에 새 문서 한 장 — 문서 창이 열려요">${Icons.svg('doc', 'ic')}<span>새 문서</span></button><input type="file" class="vb-trup" multiple hidden tabindex="-1" aria-hidden="true">` : ''}<button type="button" class="trl-addb vb-addm" data-a="memo" title="맨 아래에 메모 한 장">${Icons.svg('memo', 'ic')}<span>메모 이어 쓰기</span></button></li>`);   // v4.1 ‘메모 이어 쓰기’는 늘 맨 오른쪽(링크 칸을 열어도)
+    const li = el(`<li class="trl-add${sc ? ' vb-sc' : ''}"><span class="trl-knot add">${ic('plus')}</span><button type="button" class="trl-addb" data-a="add"${sc ? ' title="링크 칸 열기 — 창 어디서나 Ctrl+V로 붙여넣어도 돼요(유튜브는 영상 장)"' : ''}>${ic('plus')}<span>${sc ? '다음 장 — 링크 붙여넣기' : '다음 영상 이어 붙이기 — 링크 붙여넣기(Ctrl+V) · 상자에서 고르기'}</span></button><div class="vb-tradd" hidden><input class="vb-trin" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="${sc ? '링크를 붙여넣으세요 — 유튜브는 영상 장 · 여러 개도 한 번에' : '유튜브 링크를 붙여넣으세요 — 여러 개도 한 번에'}" aria-label="${sc ? '이어 붙일 링크' : '이어 붙일 유튜브 링크'}"><button type="button" class="ibtn" data-a="box">${Icons.svg('drawer', 'ic')}<span>상자에서 고르기</span><em class="n"></em></button></div>${sc ? `<button type="button" class="trl-addb vb-addx" data-a="up" title="그림은 그림 장 · 그 밖의 파일은 파일 장으로 맨 끝에 — 창에 바로 붙여넣어도(Ctrl+V)">${ic('image')}<span>그림 · 파일</span></button><button type="button" class="trl-addb vb-addx" data-a="doc" title="맨 끝에 새 문서 한 장 — 문서 창이 열려요">${Icons.svg('doc', 'ic')}<span>새 문서</span></button><input type="file" class="vb-trup" multiple hidden tabindex="-1" aria-hidden="true">` : ''}<span class="mut vb-onbr" hidden>이 갈래에 이어져요</span><button type="button" class="trl-addb vb-addm" data-a="memo" title="맨 아래에 메모 한 장">${Icons.svg('memo', 'ic')}<span>메모 이어 쓰기</span></button></li>`);   // v4.1 ‘메모 이어 쓰기’는 늘 맨 오른쪽(링크 칸을 열어도)
     const inp = $('.vb-trin', li);
     const take = text => { const ents = readEnts(W.tid, text); if (!ents.length) return false; addEntries(W.tid, ents); inp.value = ''; return true; };
     inp.addEventListener('paste', ev => { ev.stopPropagation(); const t = (ev.clipboardData || window.clipboardData).getData('text'); if (take(t)) ev.preventDefault(); });
@@ -495,7 +670,9 @@ const Tarae = (() => {
     addEntries(tid, ents, { boxIds: sel });
   }
   function focusPage(W, pid, soft) {   // soft(v4.1 막 끼운 메모) — 다 보이면 그대로, 가려졌으면 보이는 만큼만 굴림 · 반짝임 없음
-    const li = W.line && W.line.querySelector(`.trl-pg[data-pg="${CSS.escape(pid)}"]`); if (!li) return;
+    const q = () => W.line && W.line.querySelector(`.trl-pg[data-pg="${CSS.escape(pid)}"]`);
+    if (!q() && isPage(S.items[pid]) && S.items[pid].tarae === W.tid) { reveal(W.tid, pid); draw(W); }   // v4.4 다른 길(갈래)의 장이면 그 길로
+    const li = q(); if (!li) return;
     const br = W.body.getBoundingClientRect(), r = li.getBoundingClientRect();
     if (soft) { if (r.top < br.top + 8) W.body.scrollTop += r.top - br.top - 12; else if (r.bottom > br.bottom - 8) W.body.scrollTop += Math.min(r.bottom - br.bottom + 24, r.top - br.top - 12); return; }
     W.body.scrollTop += r.top - br.top - 12;
@@ -504,8 +681,9 @@ const Tarae = (() => {
   function wireWin(W) {
     W.line.addEventListener('click', ev => {
       const a = ev.target.closest('[data-a]');
-      if (a && W.line.contains(a) && /^(add|box|memo|ins|up|doc)$/.test(a.dataset.a || '')) {
-        const k = a.dataset.a; if (k === 'add') openAdd(W, true); else if (k === 'box') pickFromBox(W.tid); else if (k === 'memo') addMemo(W.tid);
+      if (a && W.line.contains(a) && /^(add|box|memo|ins|up|doc|fork)$/.test(a.dataset.a || '')) {
+        const k = a.dataset.a; if (k === 'fork') pickFork(W, a.dataset.at, a.dataset.kid);   // v4.4 갈림목 칩
+        else if (k === 'add') openAdd(W, true); else if (k === 'box') pickFromBox(W.tid); else if (k === 'memo') addMemo(W.tid);
         else if (k === 'up') { const fi = $('.vb-trup', W.line); if (fi) fi.click(); }   // v4.3 그림 · 파일
         else if (k === 'doc') addDoc(W.tid);   // v4.3 새 문서
         else { const li = a.closest('.trl-pg'); if (li) addMemo(W.tid, li.dataset.pg); }   // v4.1 장 사이 ＋ = 그 장 바로 아래에 메모
@@ -559,7 +737,7 @@ const Tarae = (() => {
   function wireMove(W) {
     W.line.addEventListener('pointerdown', ev => {
       const kn = ev.target.closest('.trl-knot'), li = kn && kn.closest('.trl-pg'); if (!li || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
-      const L = line(W.tid); if (L.length < 2) return;
+      const L = pathIn(W.tid); if (L.length < 2) return;   // v4.4 보는 길의 장 사이(갈래 길이면 그 갈래 — 작가 wireMove 그대로)
       const pid = li.dataset.pg, i0 = L.findIndex(q => q.id === pid); if (i0 < 0) return;
       ev.preventDefault();
       const Q = L.filter(q => q.id !== pid), sx = ev.clientX, sy = ev.clientY, pointer = ev.pointerId;
@@ -594,5 +772,5 @@ const Tarae = (() => {
   const isOpen = tid => !!(cur && !cur.closed && (!tid || cur.tid === tid));
   const close = () => { if (cur && !cur.closed) cur.done(null); };
   const fromVideo = fromWidget;   // v4 이름(예전 부름)
-  return { SIZE, isTr, isPage, isMemo, isNum, canJoin, memoName, countText, vids, pages, ptitle, nameOf, line, raw, total, coverOf, clonePages, addMemo, memoMenu, elOf, close, fillWidget, paintWidget, dropAt, markDrop, absorb, fromWidget, fromVideo, addPages, addEntries, addDoc, addFiles, openDoc, movePage, removePage, renamePage, takeOut, pageMenu, open, sync, isOpen, pickFromBox };
+  return { SIZE, isTr, isPage, isMemo, isNum, canJoin, memoName, countText, countOf, vids, pages, ptitle, nameOf, line, raw, tree, pathIn, selOf, reveal, total, coverOf, clonePages, addMemo, memoMenu, elOf, close, fillWidget, paintWidget, dropAt, markDrop, absorb, fromWidget, fromVideo, addPages, addEntries, addDoc, addFiles, openDoc, movePage, removePage, renamePage, takeOut, forkAt, renameBranch, pageMenu, open, sync, isOpen, pickFromBox };
 })();
