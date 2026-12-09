@@ -1,0 +1,145 @@
+/* ============================================================
+   find.js · 찾기(v4.5 — 작가 12/9 13:51 고른 추천 ★1 ‘제목 · 채널 · 메모로 영상함 전체 → 누르면 그 자리로 반짝’ · 물음 그림 v45-question)
+     창 = 작가 편집기 ‘문서 링크’ 창의 결(U.dialog — 찾기 칸 + 줄 .dlist · .drow, 작가 app.css) · 찾는 법 = 작가 Hangul.filter
+       (앞부분 · 낱말 앞 · 가운데 차례 · 초성만 쳐도 — ㅎㄱ → 회귀). 편집기 파일(js/ed/hangul.js)은 처음 열 때 불러오고, 그 사이에는 글자 그대로 찾음.
+     찾는 것: 영상함 · 스크랩존의 위젯(영상 · 링크 · 그림 · 파일 · 문서 · 글 위젯 · 텍스트 · 타래 · 이름 있는 그룹 상자) · 타래의 장(본줄 · 갈래 다) · 상자 줄.
+       이름 = 제목 · 이름(먼저) / 다른 칸 = 채널 · 사이트 · 메모 · 설명 · 문서 첫 줄들(미리보기 글) · 글 위젯과 메모의 글 · 갈래 이름.
+       문서 본문 전체는 찾지 않음(본문은 저장소에서 따로 불러야 함 — 미리보기 글까지).
+     줄 = 작은 그림(레이어 창 줄 그림 그대로 — Layers.kdOf) · 제목 · 맞은 글 한 줄 · 있는 곳(다른 공간이면 공간 이름부터 · 타래 장이면 ‘› 타래 ‘이름’’).
+       칸이 비었으면 최근에 담은 것 12개. 차례 = 맞는 정도(작가 Hangul) → 지금 보는 공간 → 다른 공간 → 상자 · 같으면 최근 것부터.
+     여는 길 = 머리 줄 ‘찾기’ 단추 · Ctrl+F(판에서 — 문서 창 · 편집기 · 글 칸에서는 브라우저 찾기 그대로). ↑ ↓ = 줄 고르기 · Enter = 고른 줄(처음엔 맨 위).
+     누르면 = 창을 닫고 그 자리로(Canvas.goTo — 공간이 다르면 공간부터) · 반짝. 타래 장 = 타래 창의 그 장(갈래면 그 길로) · 닫아 둔 위젯 = 레이어 창의 그 줄을 반짝 · 상자 줄 = 상자를 열고 그 줄을 반짝.
+   ============================================================ */
+const Find = (() => {
+  const { $, $$, esc } = U;
+  const short = (s, n = 40) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+  const SPN = { video: '영상함', scrap: '스크랩존' };
+  let cur = null;   // 열린 창 { d, done, rows, at }
+
+  /* ---------- 찾을 것 모으기 ---------- */
+  function placeOf(host) { const z = host && S.zones[host.zone], t = z && S.tabs[z.tab], p = t && S.pages[t.page]; return p ? { z, t, p, sp: M.pageSpace(p) } : null; }
+  function pool() {
+    const out = [];
+    for (const i of Object.values(S.items)) {
+      if (!i || i.trashed || !i.kind) continue;
+      const page = Tarae.isPage(i), host = page ? S.items[i.tarae] : i;
+      if (!host || host.trashed || !host.zone) continue;
+      const pl = placeOf(host); if (!pl) continue;
+      out.push(Object.assign({ id: i.id, i, host, page, at: i.createdAt || i.at || 0 }, pl));
+    }
+    for (const g of Object.values(S.groups || {})) {
+      if (!g || g.trashed || !String(g.name || '').trim()) continue;
+      const pl = placeOf(g); if (!pl) continue;
+      out.push(Object.assign({ id: g.id, g, at: g.createdAt || 0 }, pl));
+    }
+    for (const b of M.boxRows()) out.push({ id: b.id, b, box: true, at: b.at || 0 });
+    const here = M.space(), rank = r => (r.box ? 2 : r.sp === here ? 0 : 1);
+    return out.sort((a, b) => rank(a) - rank(b) || (b.at || 0) - (a.at || 0));
+  }
+  // 이름(먼저 맞춤) · 다른 칸
+  function namesOf(r) {
+    if (r.box) return { names: [r.b.title || ''], aliases: [r.b.channel || ''] };
+    if (r.g) return { names: [r.g.name || ''], aliases: [] };
+    const i = r.i, K = i.kind, br = i.branch ? [i.branch] : [];
+    if (K === 'video') return { names: [i.title || ''], aliases: [i.channel || '', i.memo || '', ...br] };
+    if (K === 'link') return { names: [Scrap.title(i)], aliases: [Scrap.hostOf(i.url || ''), i.desc || '', i.memo || '', ...br] };
+    if (K === 'image' || K === 'file') return { names: [i.name || ''], aliases: [i.memo || '', ...br] };
+    if (K === 'doc') return { names: [i.name || ''], aliases: [(r.page ? i.dprev : i.prev) || '', ...br] };
+    if (K === 'tarae') return { names: [i.name || ''], aliases: [] };
+    if (K === 'text') return { names: [i.name || first(i.body)], aliases: [i.body || '', ...br] };   // 글 위젯 · 텍스트 · 메모 장(이름이 없으면 첫 줄이 이름)
+    return { names: [Canvas.title(i)], aliases: [] };
+  }
+  const first = t => String(t || '').split('\n').map(x => x.trim()).find(Boolean) || '';
+  const titleOf = r => r.box ? (r.b.title || `제목 없음 · ${r.b.vid || ''}`) : r.g ? (r.g.name || '그룹') : r.page ? (Tarae.isMemo(r.i) ? Tarae.memoName(r.i) : Tarae.ptitle(r.i)) : r.i.kind === 'text' && !String(r.i.name || '').trim() && first(r.i.body) ? first(r.i.body) : Canvas.title(r.i);   // 이름 없는 글 위젯 · 텍스트 = 첫 줄
+  // 글자 그대로 찾기(작가 Hangul이 오기 전 — 띄어쓰기 · 대소문자 무시)
+  const flat = s => String(s || '').toLowerCase().replace(/\s+/g, '');
+  function plainFilter(q, items, get) {
+    const a = flat(q), out = [];
+    items.forEach((it, k) => { const g = get(it); let s = -1; g.names.forEach(n => { const i = flat(n).indexOf(a); if (i >= 0) s = s < 0 ? (i ? 1 : 0) : Math.min(s, i ? 1 : 0); }); if (s < 0) g.aliases.forEach(n => { if (flat(n).includes(a)) s = s < 0 ? 4 : s; }); if (s >= 0) out.push({ it, s, k }); });
+    return out.sort((x, y) => x.s - y.s || x.k - y.k).map(x => x.it);
+  }
+  const filter = (q, items) => (typeof Hangul !== 'undefined' && Hangul.filter ? Hangul.filter(q, items, namesOf) : plainFilter(q, items, namesOf));
+  // 맞은 글 한 줄 — 이름이 맞았으면 첫 다른 칸, 다른 칸이 맞았으면 그 칸의 맞은 곳 둘레(글자 그대로 맞을 때만 굵게)
+  function snipOf(r, q) {
+    const g = namesOf(r), a = flat(q), tt = String(titleOf(r)).replace(/\s+/g, ' ').trim();
+    const seq = g.aliases.map(x => { x = String(x || '').replace(/\s+/g, ' ').trim(); return tt && x.startsWith(tt) ? x.slice(tt.length).trim() : x; }).filter(Boolean);   // 메모 · 글은 첫 줄이 제목 — 그 뒤 글만
+    const hit = q && !g.names.some(n => flat(n).includes(a)) ? seq.find(x => flat(x).includes(a)) : null;
+    const t = hit || seq[0] || ''; if (!t) return '';
+    if (!hit || !q) return esc(short(t, 60));
+    const low = t.toLowerCase(), qq = String(q).trim().toLowerCase(), i = low.indexOf(qq);
+    if (i < 0) return esc(short(t, 60));
+    const s0 = Math.max(0, i - 18), s1 = Math.min(t.length, i + qq.length + 36);
+    return `${s0 ? '…' : ''}${esc(t.slice(s0, i))}<b>${esc(t.slice(i, i + qq.length))}</b>${esc(t.slice(i + qq.length, s1))}${s1 < t.length ? '…' : ''}`;
+  }
+  function whereOf(r) {
+    if (r.box) return '상자';
+    const host = r.g || r.host, gp = !r.g && M.liveGroup(host);
+    const sp = r.sp !== M.space() ? `${SPN[r.sp] || ''} › ` : '', at = `${r.p.name || ''} › ${r.t.name || ''}${M.zonesOf(r.t.id).length > 1 ? ` · ${r.z.name || ''}` : ''}${gp ? ` · ${gp.name || '그룹'}` : ''}`;
+    let s = sp + at;
+    if (r.page) { const V = Tarae.tree(r.host.id), h = V.lineOf.get(r.i.id), hd = h ? V.byId.get(h) : null; s = `${sp}타래 ‘${short(Tarae.nameOf(r.host), 12)}’${hd && hd.branch ? ` · 갈래 ‘${short(hd.branch, 10)}’` : ''} · ${at}`; }   // 타래의 장 — 타래 · 갈래 이름이 먼저(줄이 좁으면 뒤가 잘림)
+    if ((r.g && r.g.hidden) || (!r.g && (host.hidden || (gp && gp.hidden)))) s += ' · 닫혀 있음';
+    return s;
+  }
+  function iconOf(r) {
+    if (r.box) { const src = M.thumbSrc(r.b); return src ? `<span class="kd vb-kth"><img src="${esc(src)}" alt=""></span>` : `<span class="kd vb-kth vb-kph">${Canvas.PLAY}</span>`; }
+    if (r.g) return `<span class="kd">${Icons.ui('folder', 'ic')}</span>`;
+    if (r.page && Tarae.isMemo(r.i)) return `<span class="kd">${Icons.svg('memo', 'ic')}</span>`;
+    return Layers.kdOf(r.i);
+  }
+
+  /* ---------- 창 ---------- */
+  function rowsFor(q) {
+    const P = pool(); q = String(q || '').trim();
+    return q ? filter(q, P).slice(0, 60) : P.filter(r => !r.box).slice(0, 12);
+  }
+  function draw() {
+    if (!cur) return; const W = cur, inp = $('#f-q', W.d), list = $('.vb-fl', W.d), q = (inp && inp.value || '').trim();
+    W.rows = rowsFor(q); W.at = W.rows.length ? Math.min(W.at, W.rows.length - 1) : -1; if (W.at < 0 && W.rows.length) W.at = 0;
+    $('.vb-fhd', W.d).textContent = q ? (W.rows.length ? `찾은 것 ${W.rows.length >= 60 ? '60개 넘게' : `${W.rows.length}개`}` : '') : '최근에 담은 것';
+    list.innerHTML = W.rows.map((r, k) => `<button type="button" class="drow vb-frow${k === W.at ? ' on' : ''}" role="option" aria-selected="${k === W.at}" data-k="${k}">${iconOf(r)}<span class="vb-ft"><b>${esc(titleOf(r))}</b>${(() => { const s = snipOf(r, q); return s ? `<i>${s}</i>` : ''; })()}</span><small>${esc(whereOf(r))}</small></button>`).join('')
+      || `<div class="hint vb-fnone">${q ? '맞는 것이 없어요 — 다른 낱말로, 또는 초성(ㅎㄱ)으로 찾아보세요' : '아직 담은 것이 없어요'}</div>`;
+    if (typeof Scrap !== 'undefined' && Scrap.wireIcon) Scrap.wireIcon(list);   // 사이트 그림이 안 오면 글자 표로(레이어 창과 같게)
+    if (U.fades) U.fades();   // 넘치면 끝만 흐리게(작가 .dlist 그대로 — 스크롤 막대 없음)
+  }
+  function mark(k) {
+    if (!cur || !cur.rows.length) return; const W = cur; W.at = Math.max(0, Math.min(W.rows.length - 1, k));
+    $$('.vb-frow', W.d).forEach(b => { const on = +b.dataset.k === W.at; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); if (on) b.scrollIntoView({ block: 'nearest' }); });
+  }
+  function open() {
+    if (cur) { const i = $('#f-q', cur.d); if (i) { i.focus(); i.select(); } return; }
+    const W = { d: null, done: null, rows: [], at: 0 }; cur = W;
+    if (typeof Docs !== 'undefined' && Docs.ready && typeof Hangul === 'undefined') Docs.ready().then(() => { if (cur === W) draw(); }, () => {});   // 작가 Hangul(초성 · 낱말 앞) — 오면 다시 그림
+    U.dialog({ title: '찾기', text: '영상함 · 스크랩존 · 상자 전부에서 — 누르면 그 자리로 가서 반짝여요', cls: 'vb-find', fields: [{ id: 'q', label: '찾기', placeholder: '제목 · 채널 · 메모 · 이름 — 초성(ㅎㄱ)도 돼요' }], body: '<div class="vb-fhd"></div><div class="dlist vb-fl" role="listbox" aria-label="찾은 것"></div>', ok: '가서 보기', focus: false, onMount: (d, done) => {
+      W.d = d; W.done = done;
+      { const bd = $('.dlg-body', d), f = $('.dlg-f', d); if (bd && f) f.after(bd); }   // 찾기 칸이 위 · 줄은 그 아래(작가 wb.js 문서 고르는 창 그대로)
+      const inp = $('#f-q', d); inp.setAttribute('autocomplete', 'off'); inp.setAttribute('spellcheck', 'false');
+      inp.addEventListener('input', () => { W.at = 0; draw(); });
+      inp.addEventListener('keydown', ev => {
+        if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); ev.stopPropagation(); mark(W.at + (ev.key === 'ArrowDown' ? 1 : -1)); }
+        else if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); ev.stopPropagation(); const r = W.rows[W.at]; if (r) go(r); }
+      });
+      $('.vb-fl', d).addEventListener('click', ev => { const b = ev.target.closest('.vb-frow'); if (!b) return; const r = W.rows[+b.dataset.k]; if (r) go(r); });
+      draw(); setTimeout(() => { if (cur === W) inp.focus(); }, 0);
+    } }).then(v => { const was = cur === W; if (was) cur = null; if (v && was) { const r = W.rows[W.at]; if (r) go(r, true); } });
+  }
+  function close() { if (cur && cur.done) cur.done(null); cur = null; }
+  const flashRow = e => { if (!e) return; e.classList.remove('vb-fflash'); void e.offsetWidth; e.classList.add('vb-fflash'); setTimeout(() => e.classList.remove('vb-fflash'), 1800); e.scrollIntoView({ block: 'nearest' }); };
+  // 그 자리로 — 창을 닫고(이미 닫혔으면 그대로) 공간 → 소분류 · 탭 → 그 위젯 반짝
+  function go(r, closed) {
+    if (!closed) close();
+    if (r.box) { if (typeof Box === 'undefined' || !S.box[r.id]) return; Box.open(true); requestAnimationFrame(() => requestAnimationFrame(() => flashRow($(`#vbx .vbx-r[data-id="${CSS.escape(r.id)}"]`)))); return; }
+    const host = r.g ? S.groups[r.id] : r.page ? S.items[r.host.id] : S.items[r.id]; if (!host) return;
+    if (r.page && !Tarae.isPage(S.items[r.id])) return;
+    const pl = placeOf(host); if (!pl) return;
+    if (pl.sp !== M.space()) App.setSpace(pl.sp);   // 다른 공간이면 공간부터(그 공간이 기억한 자리 — 그다음 goTo가 그 탭으로)
+    const gp = !r.g && M.liveGroup(host), hidden = r.g ? !!host.hidden : !!(host.hidden || (gp && gp.hidden));
+    Canvas.goTo(r.id);
+    if (hidden) setTimeout(() => {   // 닫아 둔 것 — 레이어 창의 그 줄(눈을 누르면 다시 보임)
+      if (!UI.layers) Layers.open(true);
+      requestAnimationFrame(() => flashRow($(`#wbl .wbl-r[data-id="${CSS.escape(r.page ? r.host.id : (gp && gp.hidden ? gp.id : r.id))}"]`)));
+      U.toast(gp && gp.hidden ? '닫아 둔 그룹 안에 있어요 — 레이어 창에서 그룹 줄의 눈을 누르면 다시 보여요' : '닫아 둔 위젯이에요 — 레이어 창 줄의 눈을 누르면 다시 보여요', 3600);
+    }, 80);
+  }
+  const isOpen = () => !!cur;
+  return { open, close, isOpen, pool, rowsFor };
+})();
