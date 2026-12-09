@@ -17,6 +17,12 @@
      창에서 = 작은 매듭(메모 그림 — 번호 없음) + 종이 한 장. 누르면 그 자리에서 씀 · 창의 다른 곳을 누르거나 Esc면 저장하고 읽기로(창은 그대로).
      끼우기 = 장 사이 실 위의 ＋(손을 올리면) · 장 ⋯ ‘아래에 메모 끼우기’ · 맨 아래 ‘메모 이어 쓰기’. 메모 ⋯ = 판으로 꺼내기(글 위젯) · 메모 지우기. 매듭을 끌면 차례.
      ‘n장’ · 장 번호 · 길이 합 · 전체 카드 · 같은 영상 알림은 영상 장만 셈(메모는 ‘메모 m’).
+   v4.3 스크랩존 타래(작가 12/9 16:14 ‘스크랩존에는 타래 추가하실 계획?’ · 21:27 ‘스크랩존 타래도 확장해주세요’):
+     링크 · 그림 · 문서 · 파일 위젯도 장(영상 장과 같은 종이 — 왼쪽 그림 칸 = 판의 그 위젯 얼굴: 링크 대표 그림 · 사이트 띠, 그림, 문서 첫 줄, 파일 종류 띠).
+     번호 · ‘n장’ = 메모가 아닌 장 전부(영상 · 링크 · 그림 · 문서 · 파일) · 길이 합은 영상 장만 · 같은 영상 알림도 영상 장만.
+     만들기 = 그 위젯 우클릭 맨 위 알약 ‘타래로 이어 붙이기’ · 타래 위젯 위로 끌어 놓기 · 스크랩존 타래 창 맨 아래(아무 링크 — 유튜브는 영상 장 · ‘그림 · 파일’ · ‘새 문서’ · 창 어디서나 Ctrl+V).
+     문서 장의 미리보기 글은 dprev(문서 위젯의 prev는 타래에서 ‘앞 장’이라 — 장이 될 때 옮기고 꺼낼 때 돌려놓음, docs.js도 장이면 dprev에 씀).
+     그림 장은 누르면 크게 보기 · 문서 장은 타래 창을 닫고 문서 창 — 문서 창을 닫으면 타래 창의 그 장으로 돌아옴.
    ============================================================ */
 const Tarae = (() => {
   const { $, $$, el, esc } = U;
@@ -28,7 +34,7 @@ const Tarae = (() => {
   const isTr = w => !!w && w.kind === 'tarae' && !w.trashed;
   const isPage = p => !!p && !!p.tarae && !p.zone && !p.trashed;
   const nameOf = w => (w && String(w.name || '').trim()) || '이름 없는 타래';
-  const ptitle = p => (p && p.title) || `제목 없음 · ${(p && p.vid) || ''}`;
+  const ptitle = p => !p ? '' : (p.kind || 'video') === 'video' ? (p.title || `제목 없음 · ${p.vid || ''}`) : Canvas.title(p);   // v4.3 링크 · 그림 · 문서 · 파일 장은 판의 위젯 이름 그대로
   const hue = s => { let h = 0; for (const c of String(s || '')) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
   const byO = (a, b) => (a.o || 0) - (b.o || 0) || (a.createdAt || 0) - (b.createdAt || 0) || String(a.id).localeCompare(String(b.id));
   // v4.1 메모 장 — 이름 대신 첫 줄(비었으면 ‘빈 메모’)
@@ -38,8 +44,18 @@ const Tarae = (() => {
   const memoName = p => memoFirst(p) || '빈 메모';
   const memoSaid = p => { const f = memoFirst(p); if (!f) return '빈 메모를'; const s = short(f); return `메모 ‘${s}’${eulOf(s)}`; };   // 알림 — ‘메모 ‘…’를’ · ‘빈 메모를’
   const pname = p => isMemo(p) ? memoName(p) : ptitle(p);
-  const numOf = (L, pid) => { let n = 0; for (const q of L) { if (isVid(q)) n++; if (q.id === pid) return isVid(q) ? n : 0; } return 0; };   // 영상 장 번호(1부터 · 메모는 0)
-  const countText = L => { const n = L.filter(isVid).length, m = L.length - n; return [n ? `${n}장` : '', m ? `메모 ${m}` : ''].filter(Boolean).join(' · '); };
+  // v4.3 번호 붙는 장 = 메모가 아닌 장(영상 · 링크 · 그림 · 문서 · 파일). 판의 그 위젯들이 타래에 들어올 수 있음(canJoin)
+  const NUM_K = ['video', 'link', 'image', 'doc', 'file'];
+  const isNum = p => !!p && NUM_K.includes(p.kind);
+  const canJoin = w => !!w && isNum(w) && !!w.zone && !w.trashed && !w.tarae;
+  const kGa = k => ({ video: '이 영상이', link: '이 링크가', image: '이 그림이', doc: '이 문서가', file: '이 파일이' })[k] || '이 장이';
+  const numOf = (L, pid) => { let n = 0; for (const q of L) { if (isNum(q)) n++; if (q.id === pid) return isNum(q) ? n : 0; } return 0; };   // 장 번호(1부터 · 메모는 0)
+  const countText = L => { const n = L.filter(isNum).length, m = L.filter(isMemo).length; return [n ? `${n}장` : '', m ? `메모 ${m}` : ''].filter(Boolean).join(' · '); };
+  // v4.3 장 얼굴 — 작은 줄(채널 · 사이트 · 그림 크기 · 파일 종류와 크기 · 문서 글자 수)과 표지 그림(판의 미리보기 칸)
+  const metaOf = p => !p ? '' : isVid(p) ? (p.channel || '') : p.kind === 'link' ? Scrap.hostOf(p.url || '') : p.kind === 'image' ? `그림${p.ow ? ` · ${p.ow}×${p.oh}` : ''}` : p.kind === 'file' ? Scrap.metaText(p, Scrap.fileState(p)) : p.kind === 'doc' ? `문서 · ${(p.chars || 0).toLocaleString('ko-KR')}자` : '';
+  const srcOf = p => !p ? null : isVid(p) ? M.thumbSrc(p) : p.kind === 'image' ? Scrap.cached(p.blob) : p.kind === 'link' ? (p.image && Scrap.okUrl(p.image) ? p.image : null) : p.kind === 'file' ? (/^image\//.test(p.type || '') && p.url && p.state !== 'up' ? p.url : null) : null;
+  const sigOf = p => isVid(p) ? [p.vid, p.dur, p.kind2, M.thumbSrc(p)] : p.kind === 'image' ? [p.blob, !!Scrap.cached(p.blob), p.ow] : p.kind === 'link' ? [p.url, p.image, p.icon] : p.kind === 'file' ? [p.url, Scrap.fileState(p), p.ext, p.type, p.size] : p.kind === 'doc' ? [p.dprev, p.chars] : [];
+  const docPage = p => `<span class="vb-dpage"><b>${esc((p && p.name) || '문서')}</b><span>${esc((p && p.dprev) || '비어 있어요')}</span></span>`;
 
   /* ---------- 장 차례 ---------- */
   function raw(tid) { return Object.values(S.items).filter(i => i.tarae === tid && isPage(i)); }
@@ -60,7 +76,8 @@ const Tarae = (() => {
   // 보이는 차례(ids)대로 prev를 다시 적음 — 바뀐 장만
   function relink(put, ids) { ids.forEach((id, i) => { const cur = S.items[id]; if (!cur) return; const want = i ? ids[i - 1] : null; if ((cur.prev || null) !== want) put('items', id, Object.assign({}, cur, { prev: want })); }); }
   const vids = tid => line(tid).filter(isVid);   // v4.1 영상 장만(메모 빼고)
-  const coverOf = tid => { const V = vids(tid); return V[0] ? M.thumbSrc(V[0]) : null; };
+  const pages = tid => line(tid).filter(isNum);   // v4.3 번호 붙는 장(메모 빼고 — 영상 · 링크 · 그림 · 문서 · 파일)
+  const coverOf = tid => { const P = pages(tid); return P.length ? srcOf(P[0]) : null; };   // v4.3 첫 장의 그림(판의 미리보기 칸) — 없으면(사이트 띠 · 문서 · 파일) 빈 면
   // 길이 합(‘1:02:18’ · ‘41:20’) — 한 장이라도 길이를 모르면 빈 글
   const secs = d => { const m = /^(?:(\d+):)?(\d+):(\d\d)$/.exec(String(d || '').trim()); return m ? (+m[1] || 0) * 3600 + (+m[2]) * 60 + (+m[3]) : null; };
   const hms = s => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
@@ -69,21 +86,29 @@ const Tarae = (() => {
 
   /* ---------- 문서 모양 바꾸기 ---------- */
   const PAGE_DROP = ['zone', 'x', 'y', 'z', 'hidden', 'group'];   // 위젯 → 장: 판 자리를 뺌(크기 w · h는 둠 — 꺼낼 때 그 크기로)
-  function asPage(w, tid, prev) { const p = Object.assign({}, w); PAGE_DROP.forEach(k => delete p[k]); delete p.id; p.tarae = tid; p.prev = prev; p.o = Date.now(); return p; }
-  function asWidget(p, at) { const w = Object.assign({}, p); delete w.id; delete w.tarae; delete w.prev; delete w.o; Object.assign(w, { zone: at.zone, x: at.x, y: at.y, w: p.w || at.w || 300, h: p.h || at.h || 268, z: at.z, hidden: false }); if (at.group) w.group = at.group; else delete w.group; return w; }
+  // v4.3 문서의 미리보기 글(prev)은 장인 동안 dprev에(타래의 prev = 앞 장) — 꺼내면 돌려놓음
+  function asPage(w, tid, prev) { const p = Object.assign({}, w); PAGE_DROP.forEach(k => delete p[k]); delete p.id; if (p.kind === 'doc') p.dprev = typeof w.prev === 'string' ? w.prev : (p.dprev || ''); p.tarae = tid; p.prev = prev; p.o = Date.now(); return p; }
+  function asWidget(p, at) { const w = Object.assign({}, p); delete w.id; delete w.tarae; delete w.prev; delete w.o; if (w.kind === 'doc') { w.prev = w.dprev || ''; delete w.dprev; } Object.assign(w, { zone: at.zone, x: at.x, y: at.y, w: p.w || at.w || 300, h: p.h || at.h || 268, z: at.z, hidden: false }); if (at.group) w.group = at.group; else delete w.group; return w; }
   function pageOf(e, tid, prev, k) {   // 붙여넣은 링크 · 상자 줄 → 장
     const kind2 = e.kind || 'video';
     return { kind: 'video', tarae: tid, prev, o: Date.now() + (k || 0), vid: e.vid, kind2, url: e.url || YT.url({ vid: e.vid, kind: kind2, t: e.t || '' }), title: e.title || '', tguess: !!(e.tguess && e.title), channel: e.channel || '', dur: e.dur || '', thumb: e.thumb && e.thumb.k === 'url' ? e.thumb : null, memo: '', createdAt: Date.now(), by: Store.uid || null };
   }
+  function linkPage(l, tid, prev, k) {   // v4.3 붙여넣은 링크(유튜브 아닌 것) → 링크 장(판의 링크 위젯과 같은 문서 — 꺼내면 한 줄 · 카드 크기 그대로)
+    const big = !!(l.image && Scrap.okUrl(l.image));
+    return { kind: 'link', tarae: tid, prev, o: Date.now() + (k || 0), w: 300, h: big ? 268 : Scrap.ROW_H, url: l.url, title: (l.title || '').slice(0, 300), desc: (l.desc || '').slice(0, 500), image: big ? l.image : '', icon: l.icon && Scrap.okUrl(l.icon) ? l.icon : '', memo: '', createdAt: Date.now(), by: Store.uid || null };
+  }
+  const isScrap = tid => { const tw = S.items[tid]; return !!tw && M.itemSpace(tw) === 'scrap'; };   // v4.3 스크랩존의 타래 — 창 맨 아래가 아무 링크 · 그림 · 파일 · 문서도 받음
   // 잘라내기 · 복사(clip.js) — 타래를 복사해 붙이면 장도 새로(새 id · 같은 차례). v4.1 메모 장은 본문도 새 칸에(clip.js cloneW와 같게 — 기다리지 않음, 이 화면에는 Docs.seed로 바로)
   async function clonePages(oldTid, newTid) {
     const out = []; let prev = null; const t0 = Date.now(), L = line(oldTid);
     for (let k = 0; k < L.length; k++) {
       const p = L[k], id = uid('w'), doc = Object.assign({}, p); delete doc.id;
+      if (p.kind === 'file' && p.state === 'up') continue;   // v4.3 올리는 중인 파일 장은 빼고(판의 복사와 같게)
       Object.assign(doc, { tarae: newTid, prev, o: t0 + k, createdAt: t0, by: Store.uid || null });
-      if (isMemo(p) && p.at && typeof Docs !== 'undefined') {
+      if (((isMemo(p) && p.at) || p.kind === 'doc') && typeof Docs !== 'undefined') {   // v4.3 문서 장도 본문을 새 칸에(clip.js cloneW와 같게)
         let b = null; try { b = await Docs.body(p.id); } catch (e) { b = null; }
-        if (b && Array.isArray(b.blocks)) { const at = Date.now(), v = { blocks: JSON.parse(JSON.stringify(b.blocks)), chars: b.chars || 0, at }; Docs.seed(id, v); Store.putBody(id, v).catch(() => U.toast('메모 본문을 저장소에 쓰지 못했어요 — 이 화면에는 남아 있어요', 4000)); doc.at = at; }
+        if (b && Array.isArray(b.blocks)) { const at = Date.now(), v = { blocks: JSON.parse(JSON.stringify(b.blocks)), chars: b.chars || 0, at }; Docs.seed(id, v); Store.putBody(id, v).catch(() => U.toast(`${isMemo(p) ? '메모' : '문서'} 본문을 저장소에 쓰지 못했어요 — 이 화면에는 남아 있어요`, 4000)); doc.at = at; }
+        else if (p.kind === 'doc') { doc.at = Date.now(); doc.dprev = doc.dprev || ''; }
         else delete doc.at;   // 본문을 못 읽으면 글(body)만 — 글 위젯처럼 줄마다 문단으로
       }
       out.push({ id, doc }); prev = id;
@@ -97,15 +122,28 @@ const Tarae = (() => {
     b.addEventListener('click', ev => { if (ev.button || Canvas.V.drag) return; open(e.dataset.wb); });
     e.dataset.sig = ''; paintWidget(e, w);
   }
+  // v4.3 표지 = 첫 장의 얼굴(영상 썸네일 · 그림 · 링크 대표 그림이나 사이트 띠 · 파일 종류 띠 · 문서 첫 줄) — 판의 그 위젯 그림 칸과 같은 부품
+  function faceOf(p) {
+    if (!p) return '';
+    if (isVid(p)) { const s = M.thumbSrc(p); return s ? `<img src="${esc(s)}" alt="" decoding="async">` : ''; }
+    if (p.kind === 'image') { const d = Scrap.cached(p.blob); return d ? `<img src="${d}" alt="" decoding="async" draggable="false">` : `<span class="vb-iload">${ic('image')}</span>`; }
+    if (p.kind === 'link') return Scrap.lthHtml(p);
+    if (p.kind === 'file') return Scrap.fileBan(p);
+    if (p.kind === 'doc') return docPage(p);
+    return '';
+  }
   function paintWidget(e, w) {
-    const L = line(w.id), V = L.filter(isVid), first = V[0] || null, src = first ? M.thumbSrc(first) : null;
-    const sig = JSON.stringify([L.map(p => isVid(p) ? [p.id, p.title, p.vid, p.dur, M.thumbSrc(p)] : [p.id, 'm', L.length && !V.length ? memoName(p) : ''])]); if (e.dataset.sig === sig) return; e.dataset.sig = sig;
-    const n = V.length, m = L.length - n, tt = total(L), b = $('.wbw-b', e);
-    const knots = L.slice(0, 9).map(p => isVid(p) ? '<i class="on"></i>' : '<i class="m"></i>').join('') + (L.length > 9 ? '<em>…</em>' : '');   // v4.1 메모는 작은 네모 매듭
-    b.innerHTML = `<div class="vb-th${src ? '' : ' vb-trnone'}">${src ? `<img src="${esc(src)}" alt="" decoding="async">` : sv('ic')}</div>`
+    const L = line(w.id), N = L.filter(isNum), first = N[0] || null;
+    const sig = JSON.stringify([L.map(p => isNum(p) ? [p.id, p.kind, ptitle(p), sigOf(p)] : [p.id, 'm', L.length && !N.length ? memoName(p) : '']), M.itemSpace(w)]); if (e.dataset.sig === sig) return; e.dataset.sig = sig;
+    const n = N.length, m = L.length - n, tt = total(L), b = $('.wbw-b', e), face = faceOf(first);
+    const knots = L.slice(0, 9).map(p => isNum(p) ? '<i class="on"></i>' : '<i class="m"></i>').join('') + (L.length > 9 ? '<em>…</em>' : '');   // v4.1 메모는 작은 네모 매듭
+    b.innerHTML = `<div class="vb-th${face ? '' : ' vb-trnone'}${first && !isVid(first) ? ` vb-tk-${first.kind}` : ''}">${face || sv('ic')}</div>`
       + `<div class="vb-trh">${sv('ic')}<span>${n ? `타래 · ${n}장${tt ? ` · ${tt}` : ''}` : m ? `타래 · 메모 ${m}` : '빈 타래'}</span>${L.length ? `<span class="vb-knots" aria-hidden="true">${knots}</span>` : ''}</div>`
-      + `<div class="vb-trb">${n ? V.map((p, i) => `${i + 1}장 ${esc(p.title || p.vid || '')}`).join(' → ') : m ? esc(memoName(L[0])) : '영상 위젯을 여기에 끌어다 놓거나, 눌러서 링크를 이어 붙여요'}</div>`;
-    if (first) { const th = $('.vb-th', b); th.style.setProperty('--vh', String(hue(first.vid))); }
+      + `<div class="vb-trb">${n ? N.map((p, i) => `${i + 1}장 ${esc(isVid(p) ? (p.title || p.vid || '') : ptitle(p))}`).join(' → ') : m ? esc(memoName(L[0])) : M.itemSpace(w) === 'scrap' ? '위젯을 여기에 끌어다 놓거나, 눌러서 링크 · 그림 · 문서를 이어 붙여요' : '영상 위젯을 여기에 끌어다 놓거나, 눌러서 링크를 이어 붙여요'}</div>`;
+    const th = $('.vb-th', b);
+    if (first && isVid(first)) th.style.setProperty('--vh', String(hue(first.vid)));
+    else if (first && first.kind === 'link') Scrap.wireLth(th, first);   // 대표 그림이 안 오면 사이트 띠로
+    else if (first && first.kind === 'image' && !Scrap.cached(first.blob)) Scrap.blob(first.blob).then(d => { if (!d || !e.isConnected) return; const cw = S.items[w.id]; if (cw) { e.dataset.sig = ''; paintWidget(e, cw); } });
   }
 
   /* ---------- 끌어 놓기 — 영상 위젯을 타래 위젯 위에(canvas.js 끌기가 부름) ---------- */
@@ -122,29 +160,29 @@ const Tarae = (() => {
     pl.style.left = (r.left + r.width / 2 - q.left - band.clientLeft) + 'px'; pl.style.top = (r.top - q.top - band.clientTop) + 'px';
   }
   // 영상 위젯 → 그 타래의 마지막 장(되돌리기 한 번). 이미 그 타래에 있는 영상이면 제자리 + 알림의 ‘그래도 넣기’(false)
-  function absorb(wid, tid, force) {
-    const w = S.items[wid], tw = S.items[tid]; if (!w || w.kind !== 'video' || !w.zone || !isTr(tw)) return false;
-    const L = line(tid), V = L.filter(isVid), dupI = V.findIndex(p => p.vid === w.vid);
-    if (dupI >= 0 && !force) { U.toast(`이미 이 타래의 ${dupI + 1}장이에요`, 6000, { label: '그래도 넣기', fn: () => absorb(wid, tid, true) }); return false; }
+  function absorb(wid, tid, force) {   // v4.3 링크 · 그림 · 문서 · 파일 위젯도(같은 영상 알림은 영상만)
+    const w = S.items[wid], tw = S.items[tid]; if (!canJoin(w) || !isTr(tw)) return false;
+    const L = line(tid), N = L.filter(isNum), dup = isVid(w) ? L.find(p => isVid(p) && p.vid === w.vid) : null;
+    if (dup && !force) { U.toast(`이미 이 타래의 ${numOf(L, dup.id)}장이에요`, 6000, { label: '그래도 넣기', fn: () => absorb(wid, tid, true) }); return false; }
     if (typeof Docs !== 'undefined' && Docs.textLive === wid) Docs.stopText();
     const ids = L.map(p => p.id).concat(wid);
     tx('타래에 이어 붙이기', put => { put('items', wid, asPage(w, tid, L.length ? L[L.length - 1].id : null)); relink(put, ids); }, { quiet: true });
     if (Canvas.V.sel === wid) Canvas.select(null);
     const nm = short(Canvas.title(w));
-    U.toast(`‘${nm}’ → ‘${short(nameOf(tw), 14)}’ ${V.length + 1}장째`, 6000, [{ label: '타래 열기', fn: () => open(tid, wid) }, { label: '되돌리기', fn: undo }]);
+    U.toast(`‘${nm}’ → ‘${short(nameOf(tw), 14)}’ ${N.length + 1}장째`, 6000, [{ label: '타래 열기', fn: () => open(tid, wid) }, { label: '되돌리기', fn: undo }]);
     requestAnimationFrame(() => { const te = Canvas.elOf(tid); if (te) Canvas.flash(te); });
     return true;
   }
-  // 영상 위젯 메뉴 ‘타래로 이어 붙이기’ — 그 영상이 그 자리에서 1장 · 이름 = 그 영상 제목 · 창이 열리고 이어 붙이기 칸
-  function fromVideo(wid) {
-    const w = S.items[wid]; if (!w || w.kind !== 'video' || !w.zone) return null;
+  // 위젯 메뉴 ‘타래로 이어 붙이기’ — 그 위젯이 그 자리에서 1장 · 이름 = 그 위젯 제목 · 창이 열리고 이어 붙이기 칸(v4.3 링크 · 그림 · 문서 · 파일도)
+  function fromWidget(wid) {
+    const w = S.items[wid]; if (!canJoin(w)) return null;
     const tid = uid('w');
-    const T = { kind: 'tarae', zone: w.zone, x: w.x || 0, y: w.y || 0, w: Math.max(240, w.w || SIZE.w), h: SIZE.h, z: w.z || 0, hidden: !!w.hidden, name: String(w.title || '').slice(0, 200), createdAt: Date.now(), by: Store.uid || null };
+    const T = { kind: 'tarae', zone: w.zone, x: w.x || 0, y: w.y || 0, w: Math.max(240, w.w || SIZE.w), h: SIZE.h, z: w.z || 0, hidden: !!w.hidden, name: String(isVid(w) ? (w.title || '') : ptitle(w)).slice(0, 200), createdAt: Date.now(), by: Store.uid || null };
     if (w.group) T.group = w.group;
     tx('타래 만들기', put => { put('items', tid, T); put('items', wid, asPage(w, tid, null)); }, { quiet: true });
     if (Canvas.V.sel === wid) Canvas.V.sel = null;
     requestAnimationFrame(() => Canvas.select(tid, false));
-    U.toast('타래를 만들었어요 — 이 영상이 1장 · 다음 영상은 창 아래에서 이어 붙여요', 4200, { label: '되돌리기', fn: undo });
+    U.toast(isVid(w) ? '타래를 만들었어요 — 이 영상이 1장 · 다음 영상은 창 아래에서 이어 붙여요' : `타래를 만들었어요 — ${kGa(w.kind)} 1장 · 다음 장은 창 아래에서 이어 붙여요`, 4200, { label: '되돌리기', fn: undo });
     open(tid, null, { add: true });
     return tid;
   }
@@ -153,14 +191,14 @@ const Tarae = (() => {
   // 같은 영상이 이미 이 타래에 있으면 알려 주고 건너뜀 — 알림의 ‘그래도 넣기’로 넣을 수는 있음(작가 12/9 13:51 ‘같은 영상이 이미 있으면 알려 주세요 · 확인 버튼 누르면 넣는 게 가능은 하게’)
   function addPages(tid, entries, o = {}) {
     const tw = S.items[tid]; if (!isTr(tw)) return null;
-    const L = line(tid), at = new Map(L.filter(isVid).map((p, i) => [p.vid, i])), ids = L.map(p => p.id), added = [], dupE = [], fresh = [], seen = new Set();   // v4.1 같은 영상 · 장 번호는 영상 장만
-    entries.forEach(e => { if (!e || !e.vid) return; if (!o.force && (at.has(e.vid) || seen.has(e.vid))) { dupE.push(e); return; } seen.add(e.vid); fresh.push(e); });
+    const L = line(tid), at = new Map(L.filter(isVid).map(p => [p.vid, numOf(L, p.id)])), ids = L.map(p => p.id), added = [], dupE = [], fresh = [], seen = new Set();   // 같은 영상은 영상 장끼리(v4.3 번호는 메모가 아닌 장 전부)
+    entries.forEach(e => { if (!e) return; if (e.lk) { if (e.url) fresh.push(e); return; } if (!e.vid) return; if (!o.force && (at.has(e.vid) || seen.has(e.vid))) { dupE.push(e); return; } seen.add(e.vid); fresh.push(e); });   // v4.3 e.lk = 유튜브가 아닌 링크(스크랩존 타래)
     const boxIds = (o.boxIds || []).filter(b => S.box[b]);
     const again = dupE.length ? { label: '그래도 넣기', fn: () => addPages(tid, dupE, { force: true }) } : null;
-    const dupMsg = dupE.length === 1 ? (at.has(dupE[0].vid) ? `이미 이 타래의 ${at.get(dupE[0].vid) + 1}장이에요` : '같은 영상이 두 번 들어 있어요') : `이미 이 타래에 있는 영상 ${dupE.length}개`;
+    const dupMsg = dupE.length === 1 ? (at.has(dupE[0].vid) ? `이미 이 타래의 ${at.get(dupE[0].vid)}장이에요` : '같은 영상이 두 번 들어 있어요') : `이미 이 타래에 있는 영상 ${dupE.length}개`;
     if (!fresh.length && !boxIds.length) { if (again) U.toast(dupMsg, 6000, again); return null; }
     tx('타래에 이어 붙이기', (put, del) => {
-      fresh.forEach((e, k) => { const id = uid('w'); put('items', id, pageOf(e, tid, ids.length ? ids[ids.length - 1] : null, k)); ids.push(id); added.push(id); });
+      fresh.forEach((e, k) => { const id = uid('w'), pv = ids.length ? ids[ids.length - 1] : null; put('items', id, e.lk ? linkPage(e, tid, pv, k) : pageOf(e, tid, pv, k)); ids.push(id); added.push(id); });
       relink(put, ids);
       boxIds.forEach(b => del('box', b));   // 상자에서 고른 것은 상자에서 빠짐(같은 되돌리기)
     }, { quiet: true });
@@ -187,7 +225,7 @@ const Tarae = (() => {
     ids.splice(at, 0, pid); if (ids.join() === L.map(p => p.id).join()) return;
     const memo = isMemo(S.items[pid]);
     tx(memo ? '메모 옮기기' : '장 옮기기', put => relink(put, ids), { quiet: true });
-    const n = ids.slice(0, at + 1).filter(id => isVid(S.items[id])).length;   // v4.1 장 번호는 영상 장만 셈
+    const n = ids.slice(0, at + 1).filter(id => isNum(S.items[id])).length;   // v4.1 메모는 번호 없음(v4.3 링크 · 그림 · 문서 · 파일 장은 셈)
     U.toast(memo ? '메모를 옮겼어요' : `장을 옮겼어요 — 이제 ${n}장`, 3200, { label: '되돌리기', fn: undo });
   }
   async function removePage(pid) {
@@ -197,10 +235,12 @@ const Tarae = (() => {
     tx(isMemo(p) ? '메모 지우기' : '장 지우기', (put, del) => { del('items', pid); relink(put, ids); }, { quiet: true });
     const nm = short(pname(p)); U.toast(isMemo(p) ? `${memoSaid(p)} 지웠어요` : `${numOf(L, pid)}장 ‘${nm}’${eulOf(nm)} 지웠어요`, 3600, { label: '되돌리기', fn: undo });
   }
+  const RN = { video: ['영상 제목', '제목', 'title'], link: ['링크 제목', '제목', 'title'], image: ['그림 이름', '이름', 'name'], file: ['파일 이름', '이름', 'name'], doc: ['문서 이름', '이름', 'name'] };   // v4.3 판의 이름 바꾸기와 같은 칸
   async function renamePage(pid) {
-    const p = S.items[pid]; if (!isPage(p) || !isVid(p)) return; const v = await U.prompt('영상 제목', '제목', p.title || ''); if (v == null) return;
-    const c = S.items[pid]; if (!isPage(c) || v === (c.title || '')) return;
-    tx('장 제목 바꾸기', put => put('items', pid, Object.assign({}, c, { title: v, tguess: false })), { quiet: true });   // 비우면 유튜브 제목이 다시 채워짐
+    const p = S.items[pid]; if (!isPage(p) || !isNum(p)) return; const K = RN[p.kind];
+    const v = await U.prompt(K[0], K[1], p.kind === 'link' ? Scrap.title(p) : (p[K[2]] || '')); if (v == null) return;
+    const c = S.items[pid]; if (!isPage(c) || v === (c[K[2]] || '')) return;
+    tx(isVid(c) ? '장 제목 바꾸기' : `장 ${K[1]} 바꾸기`, put => put('items', pid, Object.assign({}, c, isVid(c) ? { title: v, tguess: false } : { [K[2]]: v })), { quiet: true });   // 영상은 비우면 유튜브 제목이 다시 채워짐
   }
   // 판으로 꺼내기 — 다시 영상 위젯(같은 문서 · 메모 그대로)으로 타래 위젯 옆에. 타래가 그룹 안이면 그 그룹 안 타래 옆(상자는 다 보이게 커짐)
   async function takeOut(pid) {
@@ -240,11 +280,21 @@ const Tarae = (() => {
     const items = [{ header: `${numOf(L, pid)}장 · ${short(ptitle(p), 22)}` }];
     if (from !== 'win') items.push({ id: 'open', label: '타래 창에서 보기', svg: 'tarae' });
     if (from === 'card') items.push({ id: 'go', label: '작업대의 타래 자리로', icon: 'move' });
-    items.push({ id: 'yt', label: '유튜브에서 보기', icon: 'out' }, { id: 'rename', label: '제목 바꾸기', icon: 'edit' }, { id: 'memo', label: '아래에 메모 끼우기', svg: 'memo' }, { id: 'out', label: '판으로 꺼내기', icon: 'ungroup', hint: '타래 위젯 옆에' }, 'sep', { id: 'del', label: '장 지우기', icon: 'trash', danger: true });
+    const K = p.kind, fok = K !== 'file' || Scrap.fileState(p) === 'ok';   // v4.3 장마다 판의 그 위젯 메뉴와 같은 열기
+    if (K === 'video') items.push({ id: 'yt', label: '유튜브에서 보기', icon: 'out' });
+    else if (K === 'link') items.push({ id: 'url', label: '열기(새 탭)', icon: 'out' }, { id: 'copy', label: '주소 복사', icon: 'copy' });
+    else if (K === 'image') items.push({ id: 'view', label: '크게 보기', icon: 'full' });
+    else if (K === 'file') items.push({ id: 'url', label: '열기(새 탭)', icon: 'out', dim: !fok }, { id: 'copy', label: '받는 주소 복사', icon: 'copy', dim: !fok });
+    else if (K === 'doc') items.push({ id: 'doc', label: '문서 창으로 열기', icon: 'full' });
+    items.push({ id: 'rename', label: `${(RN[K] || RN.video)[1]} 바꾸기`, icon: 'edit' }, { id: 'memo', label: '아래에 메모 끼우기', svg: 'memo' }, { id: 'out', label: '판으로 꺼내기', icon: 'ungroup', hint: '타래 위젯 옆에' }, 'sep', { id: 'del', label: '장 지우기', icon: 'trash', danger: true });
     const r = await U.menu(items, x, y);
     if (r === 'open') open(tid, pid);
     else if (r === 'go') Canvas.goTo(tid);
     else if (r === 'yt') { const c = S.items[pid]; if (c) window.open(c.url || `https://www.youtube.com/watch?v=${c.vid}`, '_blank', 'noopener'); }
+    else if (r === 'url') { const c = S.items[pid]; if (c && c.url && (c.kind !== 'file' || Scrap.fileState(c) === 'ok')) window.open(c.url, '_blank', 'noopener'); }
+    else if (r === 'copy') { const c = S.items[pid]; if (!c || !c.url || (c.kind === 'file' && Scrap.fileState(c) !== 'ok')) return; try { await navigator.clipboard.writeText(c.url); U.toast('주소를 복사했어요'); } catch (e) { U.prompt('주소', '주소', c.url); } }
+    else if (r === 'view') Scrap.view(pid);
+    else if (r === 'doc') openDoc(pid);
     else if (r === 'rename') renamePage(pid);
     else if (r === 'memo') addMemo(tid, pid);
     else if (r === 'out') takeOut(pid);
@@ -274,6 +324,39 @@ const Tarae = (() => {
     requestAnimationFrame(() => { if (!W || W.closed) return; focusPage(W, id, true); if (typeof Docs !== 'undefined') Docs.startText(id); });
     return id;
   }
+  // v4.3 문서 장 — 타래 창을 닫고 문서 창(판 위 — 창이 겹치면 문서 창이 막 밑에 깔림) · 문서 창을 닫으면 타래 창의 그 장으로 돌아옴
+  function openDoc(pid, fresh) {
+    const p = S.items[pid]; if (!isPage(p) || p.kind !== 'doc' || typeof Docs === 'undefined') return;
+    const tid = p.tarae; close();
+    Docs.open(pid, { title: !!fresh, onClose: () => { if (isTr(S.items[tid]) && !isOpen() && !Docs.isOpen()) open(tid, S.items[pid] && S.items[pid].tarae === tid ? pid : null); } });
+  }
+  // v4.3 ‘새 문서’(스크랩존 타래 창 맨 아래) — 맨 끝에 문서 장 하나 · 문서 창을 열어 제목부터(＋ 위젯 › 문서와 같게)
+  function addDoc(tid) {
+    const tw = S.items[tid]; if (!isTr(tw) || typeof Docs === 'undefined') return null;
+    const L = line(tid), ids = L.map(p => p.id), id = uid('w'), t0 = Date.now();
+    const doc = { kind: 'doc', tarae: tid, prev: ids.length ? ids[ids.length - 1] : null, o: t0, w: Docs.W, h: Docs.H, name: '새 문서', dprev: '', chars: 0, styles: null, at: t0, createdAt: t0, by: Store.uid || null };
+    ids.push(id);
+    tx('문서 장 더하기', put => { put('items', id, doc); relink(put, ids); }, { quiet: true });
+    Docs.seed(id, { blocks: [], chars: 0, at: t0 });
+    openDoc(id, true);
+    return id;
+  }
+  // v4.3 ‘그림 · 파일’ · 창에 붙여넣은 그림 · 파일 — 그림은 줄여서 그림 장, 그 밖의 것은 파일 장(올리는 중 막대 — 판의 파일 위젯과 같은 길) · 맨 끝에 차례대로
+  function addFiles(tid, files) {
+    const tw = S.items[tid]; if (!isTr(tw)) return; const list = [...(files || [])].filter(Boolean); if (!list.length) return;
+    const zone = tw.zone, imgs = list.filter(f => Scrap.isImg(f)), rest = list.filter(f => !Scrap.isImg(f));
+    const land = (docs, label, what) => {   // docs: 위젯 문서(판 자리 0,0) → 장(되돌리기 한 번)
+      const t2 = S.items[tid]; if (!isTr(t2) || !docs.length) return [];
+      const L = line(tid), ids = L.map(p => p.id), added = [], t0 = Date.now();
+      tx(label, put => { docs.forEach((d, k) => { const id = d.id || uid('w'), pg = asPage(d.doc || d, tid, ids.length ? ids[ids.length - 1] : null); pg.o = t0 + k; put('items', id, pg); ids.push(id); added.push(id); }); relink(put, ids); }, { quiet: true });
+      U.toast(`${what} ${added.length}장을 이어 붙였어요 — ‘${short(nameOf(t2), 14)}’`, 3600, { label: '되돌리기', fn: undo });
+      if (cur && !cur.closed && cur.tid === tid) { const W = cur; requestAnimationFrame(() => requestAnimationFrame(() => { if (!W.closed && W.body) W.body.scrollTop = W.body.scrollHeight; })); }
+      return added;
+    };
+    const up = fs => Scrap.addFiles(fs, zone, () => ({ x: 0, y: 0 }), (out, dup) => { if (out.length) land(out, '타래에 파일 더하기', '파일'); if (dup.length) U.toast(dup.length === 1 ? '이미 스크랩존에 있는 파일이에요 — 건너뜀' : `이미 있는 파일 ${dup.length}개는 건너뜀`, 3600); });
+    if (rest.length) up(rest);
+    if (imgs.length) Scrap.addImages(imgs, zone, { x: 0, y: 0 }, null, out => land(out, '타래에 그림 더하기', '그림'), bad => up(bad));   // 그림으로 못 읽은 것(heic 등)은 파일로
+  }
 
   /* ---------- 타래 창 ---------- */
   let cur = null;   // 열린 창 { tid, d, done, root, body, line, closed, onPaste }
@@ -298,14 +381,14 @@ const Tarae = (() => {
     const tw = S.items[W.tid]; if (!isTr(tw)) { W.done(null); return; }   // 타래가 없어졌으면(지움 · 만들기를 되돌림) 창도 닫음
     const nm = $('.vb-trn', W.root); if (document.activeElement !== nm && nm.textContent !== (tw.name || '')) nm.textContent = tw.name || '';
     const L = line(W.tid), tt = total(L);
-    const nV = L.filter(isVid).length, nM = L.length - nV;   // v4.1 ‘n장 · 메모 m · 길이’
+    const nV = L.filter(isNum).length, nM = L.length - nV;   // v4.1 ‘n장 · 메모 m · 길이’(v4.3 n = 메모가 아닌 장 전부 · 길이는 영상 장만)
     $('.trl-cnt', W.root).innerHTML = L.length ? `<b>${nV ? `${nV}장` : `메모 ${nM}`}</b>${nV && nM ? ` · 메모 ${nM}` : ''}${tt ? ` · ${esc(tt)}` : ''}` : '<b>빈 타래</b>';
     $('.trl-where', W.root).textContent = whereOf(tw);
     const keep = new Map(); $$(':scope > .trl-pg', W.line).forEach(li => keep.set(li.dataset.pg, li));
     let add = $(':scope > .trl-add', W.line); if (!add) { add = addRow(W); W.line.appendChild(add); }
-    let prev = null, vi = 0;   // vi = 영상 장 번호(메모는 번호 없음)
+    let prev = null, vi = 0;   // vi = 장 번호(메모는 번호 없음)
     L.forEach(p => {
-      let li = keep.get(p.id); keep.delete(p.id); if (li && li.classList.contains('vb-tm') !== isMemo(p)) { li.remove(); li = null; } if (!li) li = isMemo(p) ? memoEl(p.id) : pageEl(p.id);
+      let li = keep.get(p.id); keep.delete(p.id); if (li && (li.classList.contains('vb-tm') !== isMemo(p) || (!isMemo(p) && li.dataset.k !== p.kind))) { li.remove(); li = null; } if (!li) li = isMemo(p) ? memoEl(p.id) : pageEl(p.id, p.kind);
       const want = prev ? prev.nextElementSibling : W.line.firstElementChild; if (want !== li) W.line.insertBefore(li, want);
       if (isMemo(p)) paintMemo(li, p); else paintPage(li, p, vi++); prev = li;
     });
@@ -313,14 +396,18 @@ const Tarae = (() => {
     if (add.nextElementSibling) W.line.appendChild(add);
     paintAdd(W);
   }
-  function pageEl(pid) {
-    const li = el(`<li class="trl-pg" data-pg="${esc(pid)}"><span class="trl-knot" title="끌어서 차례 바꾸기"></span><article class="trl-sheet"><a class="trl-cover vb-th" target="_blank" rel="noopener" draggable="false" title="유튜브에서 보기(새 탭)"></a><div class="trl-sh"><div class="trl-title trl-tpv" title="두 번 누르면 제목 바꾸기"></div><button type="button" class="trl-more" aria-haspopup="menu">${ic('dots')}</button></div><div class="trl-ed trl-pv vb-tmemo" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="메모"></div><div class="vb-meta"><span class="vb-ch"></span></div></article></li>`);
-    const m = $('.vb-tmemo', li); let t = 0;   // 메모 — 영상 위젯 메모와 같은 칸(멈추면 · 나가면 저장 · 되돌리기 칸 없음)
-    const save = () => { clearTimeout(t); t = 0; const p = S.items[pid]; if (!isPage(p)) return; const v = m.textContent; if ((p.memo || '') === v) return; Store.write('items', pid, Object.assign({}, p, { memo: v })); };
-    m.addEventListener('input', () => { clearTimeout(t); t = setTimeout(save, 600); });
-    m.addEventListener('blur', save);
-    m.addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.preventDefault(); m.blur(); } ev.stopPropagation(); });   // Esc = 메모에서 나옴(창은 그대로) · Ctrl+Z는 글 칸 것
-    m.addEventListener('paste', ev => ev.stopPropagation());
+  // 장 = 매듭(번호) + 종이(왼쪽 그림 칸 · 제목 · 메모 · 작은 줄). v4.3 링크 · 그림 · 문서 · 파일도 같은 종이 — 그림 칸만 그 위젯 얼굴(문서는 메모 칸 대신 첫 줄들이 그림 칸에)
+  function pageEl(pid, kind = 'video') {
+    const nm = (RN[kind] || RN.video)[1], memo = kind !== 'doc';
+    const li = el(`<li class="trl-pg" data-pg="${esc(pid)}" data-k="${esc(kind)}"><span class="trl-knot" title="끌어서 차례 바꾸기"></span><article class="trl-sheet vb-k-${esc(kind)}"><a class="trl-cover vb-th" target="_blank" rel="noopener" draggable="false"></a><div class="trl-sh"><div class="trl-title trl-tpv" title="두 번 누르면 ${nm} 바꾸기"></div><button type="button" class="trl-more" aria-haspopup="menu">${ic('dots')}</button></div>${memo ? '<div class="trl-ed trl-pv vb-tmemo" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="메모"></div>' : ''}<div class="vb-meta"><span class="vb-ch"></span></div></article></li>`);
+    const m = $('.vb-tmemo', li); let t = 0;   // 메모 — 판의 그 위젯 메모와 같은 칸(멈추면 · 나가면 저장 · 되돌리기 칸 없음)
+    if (m) {
+      const save = () => { clearTimeout(t); t = 0; const p = S.items[pid]; if (!isPage(p)) return; const v = m.textContent; if ((p.memo || '') === v) return; Store.write('items', pid, Object.assign({}, p, { memo: v })); };
+      m.addEventListener('input', () => { clearTimeout(t); t = setTimeout(save, 600); });
+      m.addEventListener('blur', save);
+      m.addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.preventDefault(); m.blur(); } ev.stopPropagation(); });   // Esc = 메모에서 나옴(창은 그대로) · Ctrl+Z는 글 칸 것
+      m.addEventListener('paste', ev => ev.stopPropagation());
+    }
     $('.trl-cover', li).addEventListener('dragstart', ev => ev.preventDefault());
     li.appendChild(insBtn());
     return li;
@@ -340,31 +427,46 @@ const Tarae = (() => {
   }
   const elOf = id => (cur && !cur.closed && cur.line ? cur.line.querySelector(`.vb-msheet[data-wb="${CSS.escape(id)}"]`) : null);   // docs.js startText — 판에 없는 글(메모 장)의 종이
   function paintPage(li, p, i) {
-    const src = M.thumbSrc(p), sig = JSON.stringify([i, p.title, p.vid, p.url, p.dur, p.kind2, src, p.channel]);
+    const K = p.kind || 'video', sig = JSON.stringify([i, K, ptitle(p), p.url, p.channel, p.name, sigOf(p), metaOf(p)]);
     if (li.dataset.sig !== sig) {
       li.dataset.sig = sig;
       $('.trl-knot', li).textContent = String(i + 1);
-      const cv = $('.trl-cover', li); cv.href = p.url || `https://www.youtube.com/watch?v=${p.vid}`;
-      cv.innerHTML = (src ? `<img src="${esc(src)}" alt="" decoding="async" loading="lazy">` : `${Canvas.PLAY}<small>${esc(p.vid || '')}</small>`) + (p.dur ? `<span class="vb-dur">${esc(p.dur)}</span>` : '') + (p.kind2 && p.kind2 !== 'video' ? `<span class="vb-kind">${esc(YT.kindLabel(p.kind2))}</span>` : '');
-      cv.classList.toggle('none', !src); cv.style.setProperty('--vh', String(hue(p.vid)));
+      const cv = $('.trl-cover', li);
+      if (K === 'video') {
+        const src = M.thumbSrc(p); cv.href = p.url || `https://www.youtube.com/watch?v=${p.vid}`; cv.title = '유튜브에서 보기(새 탭)';
+        cv.innerHTML = (src ? `<img src="${esc(src)}" alt="" decoding="async" loading="lazy">` : `${Canvas.PLAY}<small>${esc(p.vid || '')}</small>`) + (p.dur ? `<span class="vb-dur">${esc(p.dur)}</span>` : '') + (p.kind2 && p.kind2 !== 'video' ? `<span class="vb-kind">${esc(YT.kindLabel(p.kind2))}</span>` : '');
+        cv.classList.toggle('none', !src); cv.style.setProperty('--vh', String(hue(p.vid)));
+      } else {   // v4.3 판의 그 위젯 그림 칸 그대로 — 링크 · 파일 = 새 탭(파일은 다 오른 뒤에) · 그림 = 크게 보기 · 문서 = 문서 창(wireWin)
+        const fok = K === 'file' && Scrap.fileState(p) === 'ok' && p.url;
+        if (K === 'link' && p.url) cv.href = p.url; else if (fok) cv.href = p.url; else cv.removeAttribute('href');
+        cv.title = K === 'link' ? '열기(새 탭)' : K === 'file' ? (fok ? '열기(새 탭)' : '올리는 중이에요') : K === 'image' ? '크게 보기' : '문서 창으로 열기';
+        cv.classList.remove('none'); cv.innerHTML = faceOf(p);
+        if (K === 'link') Scrap.wireLth(cv, p);
+        else if (K === 'image' && !Scrap.cached(p.blob)) Scrap.blob(p.blob).then(d => { if (!li.isConnected) return; const c = S.items[p.id]; if (d && c) { li.dataset.sig = ''; paintPage(li, c, i); } else if (!d) cv.innerHTML = `<span class="vb-iload bad">${ic('image')}<small>그림을 불러오지 못했어요</small></span>`; });
+      }
       $('.trl-title', li).textContent = ptitle(p);
       $('.trl-more', li).setAttribute('aria-label', `${i + 1}장 메뉴`);
-      $('.vb-ch', li).textContent = p.channel || ''; $('.vb-meta', li).hidden = !p.channel;
+      const meta = metaOf(p); $('.vb-ch', li).textContent = meta; $('.vb-meta', li).hidden = !meta;
     }
-    const m = $('.vb-tmemo', li); if (document.activeElement !== m && m.textContent !== (p.memo || '')) m.textContent = p.memo || '';
+    const m = $('.vb-tmemo', li); if (m && document.activeElement !== m && m.textContent !== (p.memo || '')) m.textContent = p.memo || '';
   }
   // 맨 아래 ‘다음 영상 이어 붙이기’ — 누르면 링크 칸 + 상자에서 고르기
+  // v4.3 붙여넣은 글 → 장 거리. 스크랩존 타래 = 아무 링크(유튜브는 영상 장 · 그 밖은 링크 장) · 영상함 타래 = 유튜브 링크만(전과 같음)
+  const mixEnts = r => [...r.yt, ...r.links.map(l => Object.assign({ lk: true }, l))].map((e, k) => [e, k]).sort((a, b) => (a[0].i ?? 1e9 + a[1]) - (b[0].i ?? 1e9 + b[1])).map(x => x[0]);   // 글에 나온 차례대로(유튜브 · 링크 섞여도)
+  const readEnts = (tid, text) => { if (!isScrap(tid)) return YT.read(text); return mixEnts(Scrap.readText(text, '', '', null)); };
   function addRow(W) {
-    const li = el(`<li class="trl-add"><span class="trl-knot add">${ic('plus')}</span><button type="button" class="trl-addb" data-a="add">${ic('plus')}<span>다음 영상 이어 붙이기 — 링크 붙여넣기(Ctrl+V) · 상자에서 고르기</span></button><div class="vb-tradd" hidden><input class="vb-trin" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="유튜브 링크를 붙여넣으세요 — 여러 개도 한 번에" aria-label="이어 붙일 유튜브 링크"><button type="button" class="ibtn" data-a="box">${Icons.svg('drawer', 'ic')}<span>상자에서 고르기</span><em class="n"></em></button></div><button type="button" class="trl-addb vb-addm" data-a="memo" title="맨 아래에 메모 한 장">${Icons.svg('memo', 'ic')}<span>메모 이어 쓰기</span></button></li>`);   // v4.1 ‘메모 이어 쓰기’는 늘 맨 오른쪽(링크 칸을 열어도)
+    const sc = isScrap(W.tid);   // v4.3 스크랩존 타래 — ‘다음 장’ · 아무 링크 · ‘그림 · 파일’ · ‘새 문서’
+    const li = el(`<li class="trl-add${sc ? ' vb-sc' : ''}"><span class="trl-knot add">${ic('plus')}</span><button type="button" class="trl-addb" data-a="add"${sc ? ' title="링크 칸 열기 — 창 어디서나 Ctrl+V로 붙여넣어도 돼요(유튜브는 영상 장)"' : ''}>${ic('plus')}<span>${sc ? '다음 장 — 링크 붙여넣기' : '다음 영상 이어 붙이기 — 링크 붙여넣기(Ctrl+V) · 상자에서 고르기'}</span></button><div class="vb-tradd" hidden><input class="vb-trin" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="${sc ? '링크를 붙여넣으세요 — 유튜브는 영상 장 · 여러 개도 한 번에' : '유튜브 링크를 붙여넣으세요 — 여러 개도 한 번에'}" aria-label="${sc ? '이어 붙일 링크' : '이어 붙일 유튜브 링크'}"><button type="button" class="ibtn" data-a="box">${Icons.svg('drawer', 'ic')}<span>상자에서 고르기</span><em class="n"></em></button></div>${sc ? `<button type="button" class="trl-addb vb-addx" data-a="up" title="그림은 그림 장 · 그 밖의 파일은 파일 장으로 맨 끝에 — 창에 바로 붙여넣어도(Ctrl+V)">${ic('image')}<span>그림 · 파일</span></button><button type="button" class="trl-addb vb-addx" data-a="doc" title="맨 끝에 새 문서 한 장 — 문서 창이 열려요">${Icons.svg('doc', 'ic')}<span>새 문서</span></button><input type="file" class="vb-trup" multiple hidden tabindex="-1" aria-hidden="true">` : ''}<button type="button" class="trl-addb vb-addm" data-a="memo" title="맨 아래에 메모 한 장">${Icons.svg('memo', 'ic')}<span>메모 이어 쓰기</span></button></li>`);   // v4.1 ‘메모 이어 쓰기’는 늘 맨 오른쪽(링크 칸을 열어도)
     const inp = $('.vb-trin', li);
-    const take = text => { const ents = YT.read(text); if (!ents.length) return false; addEntries(W.tid, ents); inp.value = ''; return true; };
+    const take = text => { const ents = readEnts(W.tid, text); if (!ents.length) return false; addEntries(W.tid, ents); inp.value = ''; return true; };
     inp.addEventListener('paste', ev => { ev.stopPropagation(); const t = (ev.clipboardData || window.clipboardData).getData('text'); if (take(t)) ev.preventDefault(); });
-    let it = 0; inp.addEventListener('input', () => { clearTimeout(it); it = setTimeout(() => { if (inp.value && YT.read(inp.value).length) take(inp.value); }, 400); });
+    let it = 0; inp.addEventListener('input', () => { clearTimeout(it); it = setTimeout(() => { if (inp.value && YT.read(inp.value).length) take(inp.value); }, 400); });   // 치는 중에는 유튜브 링크만 저절로(아무 링크는 Enter · 붙여넣기 — 다 치기 전에 들어가지 않게)
     inp.addEventListener('keydown', ev => {
       ev.stopPropagation();   // Enter가 창을 닫지 않게 · Esc는 칸만 닫음
-      if (ev.key === 'Enter') { ev.preventDefault(); const v = inp.value; if (!take(v) && v.trim()) U.toast('유튜브 링크가 아니에요 — youtube.com · youtu.be 주소를 넣어 주세요', 2800); }
+      if (ev.key === 'Enter') { ev.preventDefault(); const v = inp.value; if (!take(v) && v.trim()) U.toast(sc ? '링크가 아니에요 — https:// 로 시작하는 주소를 넣어 주세요' : '유튜브 링크가 아니에요 — youtube.com · youtu.be 주소를 넣어 주세요', 2800); }
       else if (ev.key === 'Escape') { ev.preventDefault(); openAdd(W, false); }
     });
+    const fi = $('.vb-trup', li); if (fi) fi.addEventListener('change', () => { const fs = [...(fi.files || [])]; fi.value = ''; if (fs.length) addFiles(W.tid, fs); });
     return li;
   }
   function openAdd(W, on) {
@@ -401,9 +503,18 @@ const Tarae = (() => {
   function wireWin(W) {
     W.line.addEventListener('click', ev => {
       const a = ev.target.closest('[data-a]');
-      if (a && W.line.contains(a) && /^(add|box|memo|ins)$/.test(a.dataset.a || '')) {
+      if (a && W.line.contains(a) && /^(add|box|memo|ins|up|doc)$/.test(a.dataset.a || '')) {
         const k = a.dataset.a; if (k === 'add') openAdd(W, true); else if (k === 'box') pickFromBox(W.tid); else if (k === 'memo') addMemo(W.tid);
+        else if (k === 'up') { const fi = $('.vb-trup', W.line); if (fi) fi.click(); }   // v4.3 그림 · 파일
+        else if (k === 'doc') addDoc(W.tid);   // v4.3 새 문서
         else { const li = a.closest('.trl-pg'); if (li) addMemo(W.tid, li.dataset.pg); }   // v4.1 장 사이 ＋ = 그 장 바로 아래에 메모
+        return;
+      }
+      const cv = ev.target.closest('.trl-cover'); if (cv && W.line.contains(cv)) {   // v4.3 그림 칸 — 그림은 크게 보기 · 문서는 문서 창 · 다 오르지 않은 파일은 그대로(영상 · 링크 · 파일은 새 탭 — a href)
+        const li = cv.closest('.trl-pg'), p = li && S.items[li.dataset.pg]; if (!p) return;
+        if (p.kind === 'image') { ev.preventDefault(); Scrap.view(p.id); }
+        else if (p.kind === 'doc') { ev.preventDefault(); openDoc(p.id); }
+        else if (p.kind === 'file' && Scrap.fileState(p) !== 'ok') ev.preventDefault();
         return;
       }
       const more = ev.target.closest('.trl-more'); if (more) { const li = more.closest('.trl-pg'), r = more.getBoundingClientRect(); pageMenu(li.dataset.pg, Math.max(8, r.right - 230), r.bottom + 4, 'win'); }
@@ -416,7 +527,15 @@ const Tarae = (() => {
       if (W.closed) return; const bds = $$('.backdrop').filter(x => !x.hidden); if (bds[bds.length - 1] !== W.d.parentElement) return;
       const t = ev.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ''))) return;
       ev.preventDefault(); ev.stopPropagation();
-      const text = (ev.clipboardData || window.clipboardData).getData('text'), ents = YT.read(text);
+      const dt = ev.clipboardData || window.clipboardData;
+      if (isScrap(W.tid)) {   // v4.3 스크랩존 타래 — 아무 링크 · 그림 · 파일(판에 붙여넣을 때와 같은 읽기 — Scrap.read)
+        const r = Scrap.read(dt), fs = [...r.files, ...(r.uploads || [])], ents = mixEnts(r);
+        if (!fs.length && !ents.length) { U.toast(r.text ? '링크 · 그림 · 파일을 붙여넣어 주세요 — 글은 ‘메모 이어 쓰기’로' : '붙여넣을 것이 없어요', 2800); return; }
+        if (ents.length) addEntries(W.tid, ents);
+        if (fs.length) addFiles(W.tid, fs);
+        return;
+      }
+      const text = dt.getData('text'), ents = YT.read(text);
       if (!ents.length) { U.toast(text.trim() ? '유튜브 링크가 아니에요 — 유튜브 영상 주소를 붙여넣어 주세요' : '붙여넣을 링크가 없어요', 2800); return; }
       addEntries(W.tid, ents);
     };
@@ -473,5 +592,6 @@ const Tarae = (() => {
   }
   const isOpen = tid => !!(cur && !cur.closed && (!tid || cur.tid === tid));
   const close = () => { if (cur && !cur.closed) cur.done(null); };
-  return { SIZE, isTr, isPage, isMemo, memoName, countText, vids, nameOf, line, raw, total, coverOf, clonePages, addMemo, memoMenu, elOf, close, fillWidget, paintWidget, dropAt, markDrop, absorb, fromVideo, addPages, addEntries, movePage, removePage, renamePage, takeOut, pageMenu, open, sync, isOpen, pickFromBox };
+  const fromVideo = fromWidget;   // v4 이름(예전 부름)
+  return { SIZE, isTr, isPage, isMemo, isNum, canJoin, memoName, countText, vids, pages, ptitle, nameOf, line, raw, total, coverOf, clonePages, addMemo, memoMenu, elOf, close, fillWidget, paintWidget, dropAt, markDrop, absorb, fromWidget, fromVideo, addPages, addEntries, addDoc, addFiles, openDoc, movePage, removePage, renamePage, takeOut, pageMenu, open, sync, isOpen, pickFromBox };
 })();

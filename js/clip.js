@@ -43,7 +43,7 @@ const Clip = (() => {
     if (w.kind === 'text') return (w.body || '').trim() || w.name || '글 위젯';
     if (w.kind === 'image') return w.name || '그림';
     if (w.kind === 'doc') return w.name || '문서';
-    if (w.kind === 'tarae') return [w.name || '타래', ...(typeof Tarae !== 'undefined' ? Tarae.vids(w.id).map(p => p.url || `https://youtu.be/${p.vid}`) : [])].join('\n');   // v4 타래 — 이름 + 장의 주소들(v4.1 메모 장은 빼고)
+    if (w.kind === 'tarae') return [w.name || '타래', ...(typeof Tarae !== 'undefined' ? Tarae.pages(w.id).map(p => p.kind === 'video' ? (p.url || `https://youtu.be/${p.vid}`) : (p.kind === 'link' || (p.kind === 'file' && p.state === 'ok')) ? (p.url || '') : '').filter(Boolean) : [])].join('\n');   // v4 타래 — 이름 + 장의 주소들(v4.1 메모 장은 빼고 · v4.3 링크 · 파일 장의 주소도)
     return w.name || w.title || '';
   }
   function sigOf(kind, id) {

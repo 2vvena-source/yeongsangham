@@ -226,7 +226,7 @@ const Canvas = (() => {
       const at = w => { const g = M.liveGroup(w); return g ? { x: (g.x || 0) + Groups.F.bd + (w.x || 0), y: (g.y || 0) + Groups.F.bd + Groups.F.head + (w.y || 0) } : { x: w.x || 0, y: w.y || 0 }; };
       const ws = M.itemsOf(z.id).filter(w => (kinds.includes(w.kind) || w.kind === 'tarae') && !w.hidden && !w.trashed && !(M.liveGroup(w) && M.liveGroup(w).hidden)).map(w => ({ w, p: at(w) })).sort((a, b) => a.p.y - b.p.y);
       const rows = []; ws.forEach(o => { const r = rows[rows.length - 1]; if (r && Math.abs(o.p.y - r.y) < 80) r.list.push(o); else rows.push({ y: o.p.y, list: [o] }); });
-      rows.forEach(r => r.list.sort((a, b) => a.p.x - b.p.x).forEach(o => { if (o.w.kind === 'tarae') Tarae.vids(o.w.id).forEach((p, i) => out.push({ w: p, t, z, tr: o.w, i })); else out.push({ w: o.w, t, z }); }));   // v4 타래는 그 자리에 장을 차례대로(카드마다 타래 표)
+      rows.forEach(r => r.list.sort((a, b) => a.p.x - b.p.x).forEach(o => { if (o.w.kind === 'tarae') Tarae.pages(o.w.id).forEach((p, i) => { if (kinds.includes(p.kind)) out.push({ w: p, t, z, tr: o.w, i }); }); else out.push({ w: o.w, t, z }); }));   // v4 타래는 그 자리에 장을 차례대로(카드마다 타래 표 · v4.3 번호는 타래 창과 같게 — 메모가 아닌 장 전부)
     }));
     return out;
   }
@@ -251,11 +251,11 @@ const Canvas = (() => {
     return c;
   }
   function paintCard(c, w, t, z, tr, ti) {
-    const sig = JSON.stringify([w.kind, w.title, w.name, w.vid, w.dur, w.kind2, M.thumbSrc(w), w.memo, w.url, w.channel, w.image, w.blob, w.size, w.kind === 'file' ? Scrap.fileState(w) : '', w.prev, w.chars, t.name, z.name, tr ? [Tarae.nameOf(tr), ti] : 0]); if (c.dataset.sig === sig) return; c.dataset.sig = sig;
+    const sig = JSON.stringify([w.kind, w.title, w.name, w.vid, w.dur, w.kind2, M.thumbSrc(w), w.memo, w.url, w.channel, w.image, w.blob, w.size, w.kind === 'file' ? Scrap.fileState(w) : '', w.prev, w.dprev, w.chars, t.name, z.name, tr ? [Tarae.nameOf(tr), ti] : 0]); if (c.dataset.sig === sig) return; c.dataset.sig = sig;
     { let chip = $('.vb-ctr', c); if (tr) { if (!chip) { chip = el(`<span class="vb-ctr">${Icons.svg('tarae', 'ic')}<span></span></span>`); $('.vb-cw', c).before(chip); } $('span', chip).textContent = `${Tarae.nameOf(tr)} · ${ti + 1}장`; } else if (chip) chip.remove(); }   // v4 타래의 장 — ‘타래 이름 · n장’ 표
     const th = $('.vb-th', c); c.classList.toggle('k-link', w.kind === 'link'); c.classList.toggle('k-image', w.kind === 'image'); c.classList.toggle('k-file', w.kind === 'file'); c.classList.toggle('k-doc', w.kind === 'doc');
     if (w.kind === 'link') { th.href = w.url || '#'; th.title = '열기(새 탭)'; th.classList.remove('none'); th.innerHTML = Scrap.lthHtml(w); Scrap.wireLth(th, w); }
-    else if (w.kind === 'doc') { th.removeAttribute('href'); th.title = '문서 창으로 열기'; th.classList.remove('none'); th.innerHTML = `<span class="vb-dpage"><b>${esc(w.name || '문서')}</b><span>${esc(w.prev || '비어 있어요')}</span></span>`; }   // v2.8 문서 — 첫머리 글 한 장
+    else if (w.kind === 'doc') { th.removeAttribute('href'); th.title = '문서 창으로 열기'; th.classList.remove('none'); th.innerHTML = `<span class="vb-dpage"><b>${esc(w.name || '문서')}</b><span>${esc((tr ? w.dprev : w.prev) || '비어 있어요')}</span></span>`; }   // v2.8 문서 — 첫머리 글 한 장
     else if (w.kind === 'file') { const ok = Scrap.fileState(w) === 'ok'; if (ok) th.href = w.url; else th.removeAttribute('href'); th.title = ok ? '열기(새 탭)' : '올리는 중'; th.classList.remove('none'); th.innerHTML = Scrap.fileBan(w); }
     else if (w.kind === 'image') { th.removeAttribute('href'); th.title = '크게 보기'; th.classList.remove('none'); const d = Scrap.cached(w.blob); th.innerHTML = d ? `<img src="${d}" alt="">` : ''; if (!d) Scrap.blob(w.blob).then(x => { if (x && th.isConnected) th.innerHTML = `<img src="${x}" alt="">`; }); }
     else { th.href = w.url || `https://www.youtube.com/watch?v=${w.vid}`; th.title = '유튜브에서 보기(새 탭)'; th.innerHTML = thumbInner(w) + `<span class="vb-play" aria-hidden="true">${PLAY}</span>`; th.classList.toggle('none', !M.thumbSrc(w)); tint(th, w); }
@@ -499,7 +499,7 @@ const Canvas = (() => {
       skip: ev => !!ev.target.closest('.wbw-x, .wbw-o') || $('.wbw-t', e).classList.contains('editing'),
       onStart: mv => { const w = wNow(id), band = e.closest('.secband'); if (!w || !band) return; if (typeof Scrap !== 'undefined' && Scrap.hideTip) Scrap.hideTip();
         const inG = e.parentElement !== band, o = bandAt(band), r = e.getBoundingClientRect(), cx = down ? down.x : mv.clientX, cy = down ? down.y : mv.clientY;
-        s0 = { x: inG ? r.left - o.x : (w.x || 0), y: inG ? r.top - o.y : (w.y || 0), cx, cy, gx: cx - r.left, gy: cy - r.top, band, w: e.offsetWidth, h: e.offsetHeight, lifted: inG, to: null, peek: null, H: hopStart(band), join: w.kind === 'video' && typeof Tarae !== 'undefined', tr: null };
+        s0 = { x: inG ? r.left - o.x : (w.x || 0), y: inG ? r.top - o.y : (w.y || 0), cx, cy, gx: cx - r.left, gy: cy - r.top, band, w: e.offsetWidth, h: e.offsetHeight, lifted: inG, to: null, peek: null, H: hopStart(band), join: typeof Tarae !== 'undefined' && Tarae.canJoin(w), tr: null };   // v4.3 링크 · 그림 · 문서 · 파일 위젯도 타래 위에
         if (inG) { keepFocus(e, () => band.appendChild(e)); e.classList.add('wb-lift'); e.style.left = s0.x + 'px'; e.style.top = s0.y + 'px'; }
         V.drag = { id }; e.classList.add('moving'); },
       onMove: mv => { if (!s0) return; moveTo(mv.clientX, mv.clientY); hopEdge(s0.H, mv.clientX, mv.clientY, moveTo); },
@@ -695,7 +695,7 @@ const Canvas = (() => {
   async function widgetMenu(id, x, y) {
     const w = wNow(id); if (!w) return;
     const K = w.kind, items = [{ header: title(w) }];
-    if (K === 'video') items.push({ id: 'tjoin', label: '타래로 이어 붙이기', svg: 'tarae' });   // 알약(dressMenu)
+    if (typeof Tarae !== 'undefined' && Tarae.canJoin(w)) items.push({ id: 'tjoin', label: '타래로 이어 붙이기', svg: 'tarae' });   // 알약(dressMenu) · v4.3 링크 · 그림 · 문서 · 파일 위젯도(스크랩존 타래)
     else if (K === 'tarae') items.push({ id: 'topen', label: '타래 창 열기', svg: 'tarae' });   // v4.2.1 타래 위젯도 맨 위 알약(작가 12/9 16:14 ‘타래로 이어 붙이기처럼 생긴 버튼 — 위로 올리고 눈에 띄게’)
     items.push({ id: 'ccut', label: '잘라내기', svg: 'scissors', hint: 'Ctrl+X' }, { id: 'ccopy', label: '복사', icon: 'copy', hint: 'Ctrl+C' });   // v3.2 잘라내기 · 복사(clip.js)
     const bare = isBare(w);   // v4.2 텍스트 — 이름 대신 ‘고치기’(두 번 누르기와 같음 · 폰은 길게 누른 메뉴에서) · 배율을 바꿨으면 ‘크기 처음대로’
@@ -710,7 +710,7 @@ const Canvas = (() => {
     items.push('sep');
     if (M.liveGroup(w)) items.push({ id: 'out', label: '그룹에서 빼기', icon: 'ungroup' });   // v3 그룹 안의 위젯 — 상자 옆으로(작가 v7.2)
     items.push({ id: 'close', label: '닫기 — 눈 끄기', icon: 'eyeoff', hint: 'X' }, { id: 'layers', label: '레이어 창에서 보기', icon: 'layers', dim: true }, { id: 'move', label: '다른 구역으로…', icon: 'fwd' });   // v3.1 옮기기 창(작가 12/8 23:49)
-    const pr = U.menu(items, x, y); dressMenu(K === 'video' || K === 'tarae');
+    const pr = U.menu(items, x, y); dressMenu(items.some(it => it && (it.id === 'tjoin' || it.id === 'topen')));
     const r = await pr;
     if (r === 'memo') {
       const cur = wNow(id); if (cur && (cur.kind === 'link' || cur.kind === 'file') && (cur.h || 0) < 64) { tx('메모 칸 열기', put => put('items', id, Object.assign({}, cur, { h: 120 })), { quiet: true }); render(); }   // 한 줄이면 메모가 보이는 높이로
@@ -723,7 +723,7 @@ const Canvas = (() => {
     else if (r === 'big') Docs.open(id);
     else if (r === 'tedit') { select(id, false); requestAnimationFrame(() => Docs.startText(id)); }
     else if (r === 'tsreset') { const cur = wNow(id); if (cur) { const k = 1 / tsOf(cur); const e = elOf(id); const nw = Math.max(40, Math.round((cur.w || 240) * k)); let nh = Math.round((cur.h || 40) * k); if (e) { e.style.width = nw + 'px'; e.style.setProperty('--ts', '1'); nh = e.offsetHeight || nh; } tx('텍스트 크기 처음대로', put => put('items', id, Object.assign({}, cur, { w: nw, h: nh, ts: 1 })), { quiet: true }); } }
-    else if (r === 'tjoin') Tarae.fromVideo(id);   // v4
+    else if (r === 'tjoin') Tarae.fromWidget(id);   // v4 · v4.3 영상 아닌 위젯도
     else if (r === 'topen') Tarae.open(id);
     else if (r === 'out') Groups.outOf(id);
     else if (r === 'move') moveWidget(id);

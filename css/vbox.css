@@ -643,3 +643,27 @@ html.tdragging .trl-dlg.vb .vb-ins{display:none}
 .wbw.vb-bare .wbw-ed .eend{display:none}
 .wbw.vb-bare .wbw-b.vb-mirror>.wbw-ed:not(.edoc)::before{font-size:12px;line-height:1.5}
 .wbpv .pv line.tx{stroke:var(--ink-3);stroke-width:1.6;stroke-linecap:round}
+
+/* ---------- v4.3 스크랩존 타래(작가 12/9 21:27 ‘스크랩존 타래도 확장해주세요’) — 링크 · 그림 · 문서 · 파일 장도 영상 장과 같은 종이 ----------
+   그림 칸(.trl-cover) = 판의 그 위젯 얼굴(사이트 띠 .vb-lban · 파일 종류 띠 · 문서 첫 줄 .vb-dpage · 그림). 문서 장은 메모 칸 없이 제목 · 작은 줄만 */
+.trl-dlg.vb .trl-sheet:not(.vb-k-video) .trl-cover.vb-th{display:block;background:var(--paper-3)}
+.trl-dlg.vb .vb-k-image .trl-cover{cursor:zoom-in;background:color-mix(in srgb,var(--paper-3) 80%,var(--paper))}
+.trl-dlg.vb .vb-k-image .trl-cover img{object-fit:contain}
+.trl-dlg.vb .vb-k-doc .trl-cover{cursor:pointer;background:var(--paper-2);box-shadow:inset 0 0 0 1px var(--line)}
+.trl-dlg.vb .vb-k-doc .trl-cover .vb-dpage{inset:9px 12px;gap:4px}
+.trl-dlg.vb .vb-k-doc .trl-cover .vb-dpage b{font-size:13px}
+.trl-dlg.vb .vb-k-doc .trl-cover .vb-dpage span{font-size:11.5px;line-height:1.55;-webkit-line-clamp:3}
+.trl-dlg.vb .vb-k-doc .trl-sh{padding-bottom:2px}
+.trl-dlg.vb .vb-k-file .trl-cover:not([href]){cursor:progress}
+.trl-dlg.vb .vb-k-file .trl-cover > img{object-fit:contain}
+.trl-dlg.vb .vb-k-link .trl-cover:hover > img,.trl-dlg.vb .vb-k-file .trl-cover[href]:hover > img{filter:brightness(1.05)}
+.trl-dlg.vb .trl-sheet:not(.vb-k-video) .vb-iload small{font-size:11px}
+/* 판의 타래 위젯 — 첫 장이 링크 · 그림 · 문서 · 파일이면 표지도 그 얼굴 */
+.wbw.k-tarae .vb-th.vb-tk-image{background:color-mix(in srgb,var(--paper-3) 80%,var(--paper))}
+.wbw.k-tarae .vb-th.vb-tk-doc{background:var(--paper-2)}
+.wbw.k-tarae .vb-th.vb-tk-doc .vb-dpage span{-webkit-line-clamp:2}
+.wbw.k-tarae .vb-th.vb-tk-file > img{object-fit:contain}
+/* 창 맨 아래 — 스크랩존 타래는 ‘그림 · 파일’ · ‘새 문서’도(메모 이어 쓰기와 같은 결) */
+.trl-dlg.vb .trl-addb.vb-addx .ic{width:14px;height:14px}
+.trl-dlg.vb .trl-add.vb-sc > .trl-addb[data-a="add"]{min-width:0}
+.trl-dlg.vb .trl-add.vb-sc > .trl-addb[data-a="add"] span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

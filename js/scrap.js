@@ -325,11 +325,11 @@ const Scrap = (() => {
   }
   function readText(text, html, uris, out) {
     out = out || { links: [], yt: [], files: [], text: '' };
-    const seen = new Set();
+    const seen = new Set(); let n = 0;   // v4.3 i = 글에 나온 차례(유튜브 · 링크를 섞어 한 줄로 이을 때 — 타래 창)
     const add = (url, ttl, extra) => {
-      const u = clean(url); if (!u || seen.has(u)) return; seen.add(u);
-      const y = YT.parse(u); if (y) { out.yt.push({ vid: y.vid, kind: y.kind, title: ttl || '', tguess: !!ttl, channel: '', dur: '', th: null, t: y.t }); return; }
-      out.links.push(Object.assign({ url: u, title: ttl || '' }, extra || {}));
+      const u = clean(url); if (!u || seen.has(u)) return; seen.add(u); const i = n++;
+      const y = YT.parse(u); if (y) { out.yt.push({ vid: y.vid, kind: y.kind, title: ttl || '', tguess: !!ttl, channel: '', dur: '', th: null, t: y.t, i }); return; }
+      out.links.push(Object.assign({ url: u, title: ttl || '', i }, extra || {}));
     };
     const pl = YT.parsePayload(text);   // 담기 단추 꾸러미 — 유튜브 영상들 또는 아무 사이트 한 쪽
     if (pl) { if (pl.page) add(pl.page.url, pl.page.title, { desc: pl.page.desc || '', image: pl.page.image || '', icon: pl.page.icon || '' }); (pl.items || []).forEach(it => { if (!seen.has(it.vid)) { seen.add(it.vid); out.yt.push(it); } }); return out; }
@@ -355,5 +355,5 @@ const Scrap = (() => {
   }
 
   return { ROW_H, hostOf, fileOf, titleOf, title, iconHtml, wireIcon, lthHtml, wireLth, formOf, reform, fillLink, paintLink, newLink, wireTip, hideTip, blob, cached, shrink, fillImage, paintImage, addImages, view, read, readText, okUrl,
-    MAX_FILE, isImg, fileKind, fileBadge, fileBan, fileState, sizeText, fillFile, paintFile, addFiles, onItemWrite, sweep, startSweep, get uploading() { return ups.size; } };
+    MAX_FILE, isImg, fileKind, fileBadge, fileBan, fileState, sizeText, metaText, fillFile, paintFile, addFiles, onItemWrite, sweep, startSweep, get uploading() { return ups.size; } };
 })();
