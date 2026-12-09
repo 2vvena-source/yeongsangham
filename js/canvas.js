@@ -632,13 +632,13 @@ const Canvas = (() => {
   function lift(coll, it) { const top = Math.max(0, ...peersOf(it).map(x => x.z || 0)); if ((it.z || 0) > top) return; Store.write(coll, it.id, Object.assign({}, it, { z: top + 1 })); const e = coll === 'items' ? elOf(it.id) : Groups.elOf(it.id); if (e) e.style.zIndex = String(top + 1); }
   function raise(id) { const w = wNow(id); if (!w) return; lift('items', w); const g = M.liveGroup(w); if (g && !g.hidden) lift('groups', g); }
   function raiseGroup(gid) { const g = gNow(gid); if (g && !g.hidden) lift('groups', g); }
-  function closeWidget(id) { const w = wNow(id); if (!w) return; tx(`‘${title(w)}’을 닫았어요 — 레이어 창에서 다시 켜요`, put => put('items', id, Object.assign({}, w, { hidden: true }))); if (V.sel === id) select(null); }
+  function closeWidget(id) { const w = wNow(id); if (!w) return; tx(`‘${title(w)}’${eulOf(title(w))} 닫았어요 — 레이어 창에서 다시 켜요`, put => put('items', id, Object.assign({}, w, { hidden: true }))); if (V.sel === id) select(null); }
   // 다시 켜기(레이어 창 눈) — 제 묶음의 맨 위로. v3 닫아 둔 그룹 안의 것이면 그룹째 다시 보임(그룹이 닫힌 채로는 안의 것만 켤 수 없음)
   function showWidget(id) {
     const w = S.items[id]; if (!w) return; const g = M.liveGroup(w);
-    tx(`‘${title(w)}’을 다시 켰어요`, put => { if (g && g.hidden) put('groups', g.id, Object.assign({}, g, { hidden: false, z: M.topZ(g.zone) + 1 })); if (w.hidden) put('items', id, Object.assign({}, w, { hidden: false, z: (g ? M.topZin(g.id) : M.topZ(w.zone)) + 1 })); }, { quiet: true });
+    tx(`‘${title(w)}’${eulOf(title(w))} 다시 켰어요`, put => { if (g && g.hidden) put('groups', g.id, Object.assign({}, g, { hidden: false, z: M.topZ(g.zone) + 1 })); if (w.hidden) put('items', id, Object.assign({}, w, { hidden: false, z: (g ? M.topZin(g.id) : M.topZ(w.zone)) + 1 })); }, { quiet: true });
   }
-  function removeWidget(id) { const w = S.items[id]; if (!w) return; tx(`‘${title(w)}’을 지웠어요`, (put, del) => del('items', id)); if (V.sel === id) select(null); }
+  function removeWidget(id) { const w = S.items[id]; if (!w) return; tx(`‘${title(w)}’${eulOf(title(w))} 지웠어요`, (put, del) => del('items', id)); if (V.sel === id) select(null); }
   async function renameWidget(id) {
     const w = wNow(id); if (!w) return;
     const K = { video: ['영상 제목', 'title'], link: ['링크 제목', 'title'], image: ['그림 이름', 'name'], file: ['파일 이름', 'name'], doc: ['문서 이름', 'name'] }[w.kind] || ['글 위젯 이름', 'name'];
@@ -790,7 +790,7 @@ const Canvas = (() => {
   function putFiles(files, z, posFn, gid) {   // v3 gid = 그 그룹 안으로
     return Scrap.addFiles(files, z.id, posFn, (list, dup) => {
       const g = gid && gNow(gid) && gNow(gid).zone === z.id ? gNow(gid) : null;
-      if (list.length) tx(list.length === 1 ? `‘${list[0].doc.name}’을 올려요 — ‘${g ? (g.name || '그룹') : z.name}’` : `파일 ${list.length}개를 ‘${g ? (g.name || '그룹') : z.name}’에 올려요`, put => { const gp = g ? Groups.placeIn(g.id, list.map(d => d.doc)) : null; list.forEach(d => put('items', d.id, d.doc)); if (gp) put('groups', g.id, gp); });
+      if (list.length) tx(list.length === 1 ? `‘${list[0].doc.name}’${eulOf(list[0].doc.name)} 올려요 — ‘${g ? (g.name || '그룹') : z.name}’` : `파일 ${list.length}개를 ‘${g ? (g.name || '그룹') : z.name}’에 올려요`, put => { const gp = g ? Groups.placeIn(g.id, list.map(d => d.doc)) : null; list.forEach(d => put('items', d.id, d.doc)); if (gp) put('groups', g.id, gp); });
       if (dup.length) U.toast(list.length ? `이미 있는 파일 ${dup.length}개는 건너뜀` : (dup.length === 1 ? '이미 있는 파일이에요' : `이미 있는 파일 ${dup.length}개`), 3200);
       if (list.length) { setZone(z.id); requestAnimationFrame(() => select(list[list.length - 1].id)); } else if (dup.length) requestAnimationFrame(() => { select(dup[0]); flash(elOf(dup[0])); });
     });

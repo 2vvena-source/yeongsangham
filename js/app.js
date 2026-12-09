@@ -1,11 +1,12 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v3.3.3';
+const VERSION = 'v3.4';
 // v2.8 색 고르기 창(Picker)은 작가 앱 picker.js 그대로(js/ed/picker.js — index.html에서 먼저) — util.js 대화상자 · 편집기가 함께 씀
 // v2.9 ↗(새 탭으로 열기) — 작가 12/8 ‘X 옆 박스 아이콘을 써 주신 화살표로(영상함도 전부)’. icons.js는 그대로 두고 영상함이 그림 하나를 더 얹는다
 Icons.UI.out = '<path d="M7 17 17 7"/><path d="M9.5 7H17v7.5"/>';
 Icons.UI.paste = '<rect x="6" y="5" width="12" height="15.5" rx="2"/><path d="M9.5 5V4a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1"/><path d="M12 9.5v6.5M9.3 13.4 12 16l2.7-2.6"/>';   // v3.2 붙여넣기(작가 icons.js에 없는 이름 — 같은 선 굵기 · 둥근 끝)
+Icons.UI.redo = '<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/>';   // v3.4 다시 하기(작가 icons.js restore를 거울로 — 같은 선 굵기 · 둥근 끝)
 const App = (() => {
   const { $, $$, el, esc } = U;
   const ic = (k, c = 'ic') => Icons.ui(k, c);
@@ -57,7 +58,7 @@ const App = (() => {
       put('tabs', t, { page: p, name: '기본', order: 1024, createdAt: Date.now() });
       put('zones', z, { tab: t, name: '기본', order: 1024, createdAt: Date.now() });
     }, { quiet: true });
-    Undo.stack.length = 0; UI.page = p; UI.tab = t; saveUI();
+    Undo.stack.length = 0; Undo.redo.length = 0; UI.page = p; UI.tab = t; saveUI();
   }
   function afterSync() { ensureDefaults(); render(); if (typeof Scrap !== 'undefined' && Scrap.startSweep) Scrap.startSweep(); if (Store.fresh) U.toast('새 영상함을 열었어요 — 톱니 › ‘링크 복사’로 주소를 간직하세요. 그 주소가 열쇠예요', 6000); }
 
@@ -71,12 +72,13 @@ const App = (() => {
       const items = [{ id: 'link', label: '이 영상함 링크 복사 — 다른 기기 · 다른 사람', icon: 'copy', dim: typeof FB === 'undefined' }, { id: 'theme', label: '테마', icon: 'palette', hint: { light: '밝게', dark: '어둡게' }[UI.theme] || '자동', kids: [{ id: 'theme-auto', label: '자동', on: UI.theme !== 'light' && UI.theme !== 'dark' }, { id: 'theme-light', label: '밝게', on: UI.theme === 'light' }, { id: 'theme-dark', label: '어둡게', on: UI.theme === 'dark' }] }, { id: 'guide', label: '안내 — 쓰는 법 · 링크 · 폰 · 앱', icon: 'help' }];
       if (desk.prompt) items.push({ id: 'install', label: narrow() ? '홈 화면에 앱으로 설치' : 'PC 앱으로 설치 — 제 창 · 아이콘', icon: 'download' });
       items.unshift({ id: 'space', label: M.space() === 'scrap' ? '영상함으로' : '스크랩존으로', ...(M.space() === 'scrap' ? { svg: 'drawer' } : { icon: 'bookmark' }), hint: '위 띠 탭' }, 'sep');   // v2.6 폰(위 띠 탭이 숨는 폭)에서도 분야를 바꿀 수 있게
-      items.push('sep', { id: 'export', label: '내보내기(백업 파일)', icon: 'download' }, { id: 'import', label: '가져오기(백업 파일)', icon: 'upload' }, 'sep', { id: 'undo', label: '되돌리기', icon: 'restore', hint: 'Ctrl+Z' });
+      items.push('sep', { id: 'export', label: '내보내기(백업 파일)', icon: 'download' }, { id: 'import', label: '가져오기(백업 파일)', icon: 'upload' }, 'sep', { id: 'undo', label: '되돌리기', icon: 'restore', hint: 'Ctrl+Z', dim: !Undo.stack.length }, { id: 'redo', label: '다시 하기', icon: 'redo', hint: 'Ctrl+Shift+Z', dim: !Undo.redo.length });   // v3.4
       const pick = await U.menu(items, r.right - 220, r.bottom + 6);
       if (pick && pick.startsWith('theme-')) { UI.theme = pick.slice(6); saveUI(); applyTheme(); }
       else if (pick === 'space') setSpace(M.space() === 'scrap' ? 'video' : 'scrap');
       else if (pick === 'guide') Guide.open(true);
       else if (pick === 'undo') undo();
+      else if (pick === 'redo') redo();
       else if (pick === 'link') copyLink();
       else if (pick === 'export') exportData();
       else if (pick === 'import') importDialog();
@@ -117,6 +119,7 @@ const App = (() => {
       const t = ev.target; if (t && t.closest && t.closest('.vb-doc, .edoc, .pick')) return;   // v2.8 문서 창 · 편집기 · 색 창은 제 키를 쓴다(되돌리기도 편집기 것)
       const typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
       if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && ev.key.toLowerCase() === 'z' && !typing) { ev.preventDefault(); undo(); }
+      else if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && !typing && ((ev.shiftKey && ev.key.toLowerCase() === 'z') || (!ev.shiftKey && ev.key.toLowerCase() === 'y'))) { ev.preventDefault(); redo(); }   // v3.4 다시 하기
       else if (ev.altKey && !typing && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) { ev.preventDefault(); Nav.go(ev.key === 'ArrowLeft' ? -1 : 1); }
       else if (ev.key === 'Escape' && !typing && !document.querySelector('.backdrop, body > .menu')) { Canvas.select(null); }
     });
@@ -160,7 +163,7 @@ const App = (() => {
       const cat = sep ? sep.dataset.cat : p.cat;
       const ids = []; let e = sep ? sep.nextElementSibling : toc.firstElementChild; while (e && !e.matches('.tsep, [data-add]')) { if (e.dataset.page) ids.push(e.dataset.page); e = e.nextElementSibling; }
       if (cat === p.cat && ids.join() === M.pagesOf(cat).map(x => x.id).join()) return;
-      const c = S.cats[cat]; const label = cat !== p.cat ? `‘${p.name}’을 ‘${c ? c.name : ''}’로 옮겼어요` : '소분류 차례를 바꿨어요';
+      const c = S.cats[cat]; const label = cat !== p.cat ? `‘${p.name}’${eulOf(p.name)} ‘${c ? c.name : ''}’로 옮겼어요` : '소분류 차례를 바꿨어요';
       tx(label, put => ids.forEach((pid, i) => put('pages', pid, Object.assign({}, S.pages[pid], { cat, order: (i + 1) * 1024 }))));
     } });
   }
@@ -203,7 +206,7 @@ const App = (() => {
     else if (r === 'rename') renamePage(id);
     else if (r.startsWith('icon:')) tx('그림', put => put('pages', id, Object.assign({}, S.pages[id], { icon: r.slice(5) })), { quiet: true });
     else if (r.startsWith('cat:')) tx('대분류 옮기기', put => put('pages', id, Object.assign({}, S.pages[id], { cat: r.slice(4), order: M.nextOrder(M.pagesOf(r.slice(4))) })), { quiet: true });
-    else if (r === 'del' && !n) { const tabs = M.tabsOf(id); tx(`‘${p.name}’을 지웠어요`, (put, del) => { tabs.forEach(t => { M.zonesOf(t.id).forEach(z => del('zones', z.id)); del('tabs', t.id); }); del('pages', id); }); if (UI.page === id) { UI.page = null; UI.tab = null; } render(); }
+    else if (r === 'del' && !n) { const tabs = M.tabsOf(id); tx(`‘${p.name}’${eulOf(p.name)} 지웠어요`, (put, del) => { tabs.forEach(t => { M.zonesOf(t.id).forEach(z => del('zones', z.id)); del('tabs', t.id); }); del('pages', id); }); if (UI.page === id) { UI.page = null; UI.tab = null; } render(); }
   }
   async function renameCat(id) { const c = S.cats[id]; if (!c) return; const v = await U.prompt('대분류 이름', '이름', c.name); if (!v) return; tx('대분류 이름', put => put('cats', id, Object.assign({}, S.cats[id], { name: v })), { quiet: true }); }
   async function catMenu(id, x, y) {

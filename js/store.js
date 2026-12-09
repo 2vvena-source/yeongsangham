@@ -108,25 +108,60 @@ const needFill = (ex, e) => (e.title && (!ex.title || (ex.tguess && !e.tguess)))
 const mergeIn = (ex, e) => Object.assign({}, ex, { title: (ex.title && !(ex.tguess && e.title && !e.tguess)) ? ex.title : (e.title || ex.title || ''), tguess: (ex.title && !(ex.tguess && e.title && !e.tguess)) ? !!ex.tguess : !!(e.tguess && !ex.title), channel: ex.channel || e.channel || '', dur: ex.dur || e.dur || '', thumb: ex.thumb && ex.thumb.k === 'url' ? ex.thumb : null });
 const stripId = b => { const o = Object.assign({}, b); delete o.id; return o; };
 const uid = (p = '') => p + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 7);
+// v3.4 알림의 ‘을/를’ — 이름 끝 글자에 받침이 있으면 ‘을’(끝의 괄호 · 따옴표 · 말줄임은 건너 봄 · 숫자는 읽는 소리로). 전에는 늘 ‘을’(…않는지’을 지웠어요)
+const eulOf = w => { const t = String(w || '').replace(/[\s)\]}'"’”」』>.…!?~·-]+$/, ''), c = t.charCodeAt(t.length - 1); return (c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 > 0 : /[013678]$/.test(t)) ? '을' : '를'; };
 
-/* ---------- 되돌리기(Ctrl+Z · 알림의 ‘되돌리기’) ---------- */
-const Undo = { stack: [], max: 60 };
+/* ---------- 되돌리기(Ctrl+Z · 알림의 ‘되돌리기’) · v3.4 다시 하기(Ctrl+Shift+Z · Ctrl+Y · 되돌린 뒤 알림의 ‘다시 하기’ — 작가 12/9 13:00 건의) ---------- */
+//   다시 하기 칸(Undo.redo)은 되돌릴 때 쌓이고, 새로 고치면(tx · 편집기 쪽 기록) 비워진다. 다시 할 때는 되돌리기가 바꾼 칸만 다시 바꾼다 —
+//   되돌린 뒤 같은 위젯의 메모를 썼거나 다른 곳이 고친 칸은 그대로 둠(통째로 덮지 않음). 다시 한 것은 되돌리기 칸에 다시 올라가 Ctrl+Z로 또 되돌림
+const Undo = { stack: [], redo: [], max: 60 };
+const jcopy = v => (v ? JSON.parse(JSON.stringify(v)) : null);
+const dcopy = v => (v === undefined || v === null ? v : JSON.parse(JSON.stringify(v)));   // 칸 하나(0 · '' · false도 그대로)
 function tx(label, fn, { quiet = false, raw = false } = {}) {   // fn(put, del): put(coll, id, body) — 바뀐 문서의 이전 모습을 모아 둔다
   const changes = [];
-  const put = (coll, id, body) => { if (!changes.some(c => c.coll === coll && c.id === id)) changes.push({ coll, id, prev: S[coll][id] ? JSON.parse(JSON.stringify(S[coll][id])) : null }); Store.write(coll, id, body ? Object.assign({ id }, body) : null); };
+  const put = (coll, id, body) => { if (!changes.some(c => c.coll === coll && c.id === id)) changes.push({ coll, id, prev: jcopy(S[coll][id]) }); Store.write(coll, id, body ? Object.assign({ id }, body) : null); };
   const del = (coll, id) => put(coll, id, null);
   fn(put, del);
   if (!raw && changes.length && typeof Canvas !== 'undefined' && Canvas.wake) Canvas.wake(put, changes);   // v3 꺼 둔 구역에 새로 놓으면(이어보기 · 전체) 그 구역을 함께 켬 — 같은 되돌리기 한 번(가져오기는 raw)
-  if (changes.length) { Undo.stack.push({ label, changes }); if (Undo.stack.length > Undo.max) Undo.stack.shift(); }
+  if (changes.length) { Undo.stack.push({ label, changes }); if (Undo.stack.length > Undo.max) Undo.stack.shift(); Undo.redo.length = 0; }
   scheduleRender();
   if (!quiet && changes.length && label) U.toast(label, 3200, { label: '되돌리기', fn: undo });
   return changes;
 }
+const undoMsg = (head, e) => head + (e.label ? ` — ${e.label}` : '');
 function undo() {
   const e = Undo.stack.pop(); if (!e) { U.toast('되돌릴 것이 없어요'); return; }
-  if (e.fn) { Promise.resolve(e.fn()).then(() => { scheduleRender(); U.toast('되돌렸어요' + (e.label ? ` — ${e.label}` : '')); }); return; }   // v2.8 편집기 쪽 Store.record(문서 스타일 템플릿 · 모음)
+  if (e.fn) {   // v2.8 편집기 쪽 Store.record(문서 스타일 템플릿 · 모음) — 다시 할 함수가 있으면 다시 하기 칸에
+    if (e.redo) { Undo.redo.push({ label: e.label, fn: e.redo, back: e.fn }); if (Undo.redo.length > Undo.max) Undo.redo.shift(); }
+    Promise.resolve(e.fn()).then(() => { scheduleRender(); U.toast(undoMsg('되돌렸어요', e), 3200, e.redo ? { label: '다시 하기', fn: redo } : null); }); return;
+  }
+  const back = e.changes.map(c => ({ coll: c.coll, id: c.id, from: c.prev, to: jcopy(S[c.coll][c.id]) }));   // 되돌리기 전 모습(to) · 되돌린 뒤 모습(from)
   e.changes.slice().reverse().forEach(c => Store.write(c.coll, c.id, c.prev));
-  scheduleRender(); U.toast('되돌렸어요' + (e.label ? ` — ${e.label}` : ''));
+  Undo.redo.push({ label: e.label, back }); if (Undo.redo.length > Undo.max) Undo.redo.shift();
+  scheduleRender(); U.toast(undoMsg('되돌렸어요', e), 3200, { label: '다시 하기', fn: redo });
+}
+const same = (a, b) => JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b);
+function redo() {
+  const e = Undo.redo.pop(); if (!e) { U.toast('다시 할 것이 없어요'); return; }
+  if (e.fn) {
+    Undo.stack.push({ label: e.label, fn: e.back, redo: e.fn }); if (Undo.stack.length > Undo.max) Undo.stack.shift();
+    Promise.resolve(e.fn()).then(() => { scheduleRender(); U.toast(undoMsg('다시 했어요', e), 3200, { label: '되돌리기', fn: undo }); }); return;
+  }
+  const changes = [];
+  e.back.forEach(b => {
+    const now = S[b.coll][b.id] || null;
+    changes.push({ coll: b.coll, id: b.id, prev: jcopy(now) });
+    let next;
+    if (!b.to) next = null;                       // 그 일이 지운 것 — 다시 지움
+    else if (!now || !b.from) next = jcopy(b.to);  // 되돌리기로 없어진 것(또는 그 일이 새로 만든 것) — 다시 그 모습으로
+    else {                                         // 둘 다 있으면 되돌리기가 바꾼 칸만
+      next = Object.assign({}, jcopy(now));
+      new Set(Object.keys(b.from).concat(Object.keys(b.to))).forEach(k => { if (same(b.from[k], b.to[k])) return; if (k in b.to) next[k] = dcopy(b.to[k]); else delete next[k]; });
+    }
+    Store.write(b.coll, b.id, next);
+  });
+  Undo.stack.push({ label: e.label, changes }); if (Undo.stack.length > Undo.max) Undo.stack.shift();
+  scheduleRender(); U.toast(undoMsg('다시 했어요', e), 3200, { label: '되돌리기', fn: undo });
 }
 
 /* ---------- 모양(읽기 도우미) ---------- */

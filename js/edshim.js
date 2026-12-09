@@ -20,10 +20,12 @@
   const conf = () => (S.conf && S.conf.app && isObj(S.conf.app.settings)) ? S.conf.app.settings : {};
   Store.settings = () => Object.assign({}, DEF, conf());
   Store.saveSettings = patch => { Store.write('conf', 'app', { id: 'app', settings: merge(conf(), patch || {}), at: Date.now() }); scheduleRender(); return Promise.resolve(); };
-  Store.record = (label, undoFn, redoFn) => { Undo.stack.push({ label: label || '', fn: undoFn, redo: redoFn }); if (Undo.stack.length > Undo.max) Undo.stack.shift(); };
+  Store.record = (label, undoFn, redoFn) => { Undo.stack.push({ label: label || '', fn: undoFn, redo: redoFn }); if (Undo.stack.length > Undo.max) Undo.stack.shift(); Undo.redo.length = 0; };   // v3.4 새로 고친 것 — 다시 하기 칸을 비움
   Store.undoTop = async label => {
     const e = Undo.stack[Undo.stack.length - 1]; if (!e || (label && e.label !== label)) return null;
-    Undo.stack.pop(); if (e.fn) await e.fn(); else e.changes.slice().reverse().forEach(c => Store.write(c.coll, c.id, c.prev));
+    Undo.stack.pop();
+    if (e.fn) { if (e.redo) Undo.redo.push({ label: e.label || '', fn: e.redo, back: e.fn }); await e.fn(); }   // v3.4 창의 ‘되돌리기’로 되돌린 것도 다시 하기(Ctrl+Shift+Z)로
+    else { Undo.redo.push({ label: e.label || '', back: e.changes.map(c => ({ coll: c.coll, id: c.id, from: c.prev, to: S[c.coll][c.id] ? JSON.parse(JSON.stringify(S[c.coll][c.id])) : null })) }); e.changes.slice().reverse().forEach(c => Store.write(c.coll, c.id, c.prev)); }
     scheduleRender(); return e.label || '';
   };
   const subs = new Set();

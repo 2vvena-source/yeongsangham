@@ -126,12 +126,12 @@ const Box = (() => {
     const rows = ids.map(id => S.box[id]).filter(Boolean); if (!rows.length) return;
     const z = S.zones[zone]; if (!z) return; const g = gid && S.groups[gid] && S.groups[gid].zone === zone ? S.groups[gid] : null;
     const r = Canvas.putEntries(rows.map(entryOf), zone, pos, null, g ? g.id : null);
-    tx(rows.length === 1 ? `‘${rows[0].title || '영상'}’을 ‘${g ? (g.name || '그룹') : z.name}’에 놓았어요` : `영상 ${rows.length}개를 ‘${g ? (g.name || '그룹') : z.name}’에 놓았어요`, (put, del) => rows.forEach(b => del('box', b.id)));
+    tx(rows.length === 1 ? `‘${rows[0].title || '영상'}’${eulOf(rows[0].title || '영상')} ‘${g ? (g.name || '그룹') : z.name}’에 놓았어요` : `영상 ${rows.length}개를 ‘${g ? (g.name || '그룹') : z.name}’에 놓았어요`, (put, del) => rows.forEach(b => del('box', b.id)));
     if (r.added.length) requestAnimationFrame(() => Canvas.select(r.added[r.added.length - 1]));
     render();
   }
   function putAll() { const z = Canvas.curZone(); if (!z) { U.toast('먼저 구역이 있어야 해요'); return; } const rows = M.boxRows(); if (!rows.length) return; drop(rows.map(r => r.id), z.id, null); }
-  function remove(id) { const b = S.box[id]; if (!b) return; tx(`‘${b.title || b.vid}’을 상자에서 뺐어요`, (put, del) => del('box', id)); render(); }
+  function remove(id) { const b = S.box[id]; if (!b) return; tx(`‘${b.title || b.vid}’${eulOf(b.title || b.vid)} 상자에서 뺐어요`, (put, del) => del('box', id)); render(); }
   async function menu(x, y) {
     const n = M.boxRows().length; const z = Canvas.curZone();
     const r = await U.menu([{ header: `상자 — ${n}개` }, { id: 'all', label: z ? `전부 ‘${z.name}’에` : '전부 여기에', icon: 'move', dim: !n || !z }, 'sep', { id: 'clear', label: '상자 비우기', icon: 'trash', danger: true, dim: !n }], x, y);

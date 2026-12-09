@@ -78,7 +78,7 @@ with sync_playwright() as pw:
     drag(page, ga, na, dy=na['height'] / 2 - 6)
     check('타일을 다른 대분류로: 주제 › 지금 볼 것 / 둘째 › 나 · 가', page.evaluate(TOC) == ['주제', '지금 볼 것', '둘째', '나', '가'], page.evaluate(TOC))
     check('‘가’의 대분류가 둘째로 · 차례 저장', page.evaluate("const p = Object.values(window.__fbStore.pages).find(p => p.name === '가'); const cid = Object.entries(window.__fbStore.cats).find(([k, c]) => c.name === '둘째')[0]; p.cat === cid && p.order > Object.values(window.__fbStore.pages).find(p => p.name === '나').order"))
-    check('알림 ‘가’를 ‘둘째’로 옮겼어요', page.evaluate("document.getElementById('toast').textContent").startswith('‘가’을 ‘둘째’로 옮겼어요'), page.evaluate("document.getElementById('toast').textContent"))
+    check('알림 ‘가’를 ‘둘째’로 옮겼어요', page.evaluate("document.getElementById('toast').textContent").startswith('‘가’를 ‘둘째’로 옮겼어요'), page.evaluate("document.getElementById('toast').textContent"))
     page.keyboard.press('Control+z'); page.wait_for_timeout(300)
     check('되돌리기 → 주제로 돌아옴', page.evaluate(TOC) == ['주제', '지금 볼 것', '가', '둘째', '나'], page.evaluate(TOC))
     # ④ 첫 구분선 위로는 못 감: ‘지금 볼 것’을 맨 위(주제 구분선 위)로 끌어도 첫 자리

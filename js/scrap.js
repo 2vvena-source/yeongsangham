@@ -170,7 +170,7 @@ const Scrap = (() => {
     U.toast(imgs.length === 1 ? '그림을 줄이는 중…' : `그림 ${imgs.length}개를 줄이는 중…`, 1800);
     const out = [], fails = [];
     for (let i = 0; i < imgs.length; i++) {
-      let r; try { r = await shrink(imgs[i]); } catch (e) { if (bad) fails.push(imgs[i]); else U.toast(`‘${imgs[i].name || '그림'}’을 읽지 못했어요`); continue; }
+      let r; try { r = await shrink(imgs[i]); } catch (e) { if (bad) fails.push(imgs[i]); else U.toast(`‘${imgs[i].name || '그림'}’${eulOf(imgs[i].name || '그림')} 읽지 못했어요`); continue; }
       const bid = uid('g'); cache.set(bid, r.data);
       try { await Store.putBlob(bid, { data: r.data, w: r.w, h: r.h, type: 'image/jpeg', name: imgs[i].name || '', at: Date.now() }); }
       catch (e) { U.toast('그림을 공유 저장소에 저장하지 못했어요 — 이 화면에서만 보여요', 4500); }
@@ -265,7 +265,7 @@ const Scrap = (() => {
     } catch (e) {
       ups.delete(x.id);
       const cur = S.items[x.id]; if (cur && cur.state === 'up') Store.write('items', x.id, null);   // 못 올린 위젯은 걷는다
-      if (!(e && e.code === 'canceled')) U.toast(`‘${x.doc.name}’을 올리지 못했어요 — ${why(e)}`, 5000);
+      if (!(e && e.code === 'canceled')) U.toast(`‘${x.doc.name}’${eulOf(x.doc.name)} 올리지 못했어요 — ${why(e)}`, 5000);
     }
     scheduleRender(); next();
   }
