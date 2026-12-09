@@ -35,6 +35,11 @@ const Preview = (() => {
       b.gs.forEach(gr => { const x = Groups.box(gr); s += `<rect class="f" x="${f(x.x)}" y="${f(y0 + x.y)}" width="${g(x.w)}" height="${g(x.h)}" rx="1.5"/>`; });   // v3 그룹 상자 — 작가 앱 그림 칸의 상자(rect.f 점선) 그대로
       b.ws.forEach(w => {
         const x = w.x || 0, y = y0 + (w.y || 0), ww = w.w || 300, hh = hOf(w);
+        if (w.kind === 'text' && w.bare) {   // v4.2 텍스트 — 테 없이 글 줄만(줄 수 = 높이 ÷ 줄 간격)
+          const lp = 25 * Math.max(0.5, Math.min(4, +w.ts || 1)), n = Math.max(1, Math.min(6, Math.round(hh / lp)));
+          for (let i = 0; i < n; i++) { const ly = y + lp * (i + 0.55); s += `<line class="tx" x1="${f(x + 2)}" y1="${f(ly)}" x2="${f(x + Math.max(8, ww * (i === n - 1 && n > 1 ? 0.55 : 0.9)))}" y2="${f(ly)}"/>`; }
+          return;
+        }
         s += `<rect class="w" x="${f(x)}" y="${f(y)}" width="${g(ww)}" height="${g(hh)}" rx="1.5"/><line class="wh" x1="${f(x)}" y1="${f(y + HEAD)}" x2="${f(x + ww)}" y2="${f(y + HEAD)}"/>`;
         if (w.kind === 'image' || ((w.kind === 'link' || w.kind === 'file') && hh >= 168)) {   // v2.6 그림 · 카드 모양 링크(v2.7 파일도)는 머리 아래 그림 자리
           const src = w.kind === 'image' ? (typeof Scrap !== 'undefined' ? Scrap.cached(w.blob) : null) : w.kind === 'file' ? (/^image\//.test(w.type || '') && w.url && w.state !== 'up' ? w.url : '') : (w.image || '');

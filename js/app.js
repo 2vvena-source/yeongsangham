@@ -1,12 +1,13 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v4.1';
+const VERSION = 'v4.2';
 // v2.8 색 고르기 창(Picker)은 작가 앱 picker.js 그대로(js/ed/picker.js — index.html에서 먼저) — util.js 대화상자 · 편집기가 함께 씀
 // v2.9 ↗(새 탭으로 열기) — 작가 12/8 ‘X 옆 박스 아이콘을 써 주신 화살표로(영상함도 전부)’. icons.js는 그대로 두고 영상함이 그림 하나를 더 얹는다
 Icons.UI.out = '<path d="M7 17 17 7"/><path d="M9.5 7H17v7.5"/>';
 Icons.UI.paste = '<rect x="6" y="5" width="12" height="15.5" rx="2"/><path d="M9.5 5V4a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1"/><path d="M12 9.5v6.5M9.3 13.4 12 16l2.7-2.6"/>';   // v3.2 붙여넣기(작가 icons.js에 없는 이름 — 같은 선 굵기 · 둥근 끝)
-Icons.UI.redo = '<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/>';   // v3.4 다시 하기(작가 icons.js restore를 거울로 — 같은 선 굵기 · 둥근 끝)
+Icons.UI.redo = '<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/>';
+Icons.UI.ttext = '<path d="M8.5 9V8h7v1M12 8v8M10.5 16h3"/><path d="M3.5 7V5a1.5 1.5 0 0 1 1.5-1.5h2M17 3.5h2A1.5 1.5 0 0 1 20.5 5v2M20.5 17v2a1.5 1.5 0 0 1-1.5 1.5h-2M7 20.5H5A1.5 1.5 0 0 1 3.5 19v-2"/>';   // v4.2 텍스트(테 없이 글자만) — T + 네 귀퉁이(글 상자 고르기 표시)   // v3.4 다시 하기(작가 icons.js restore를 거울로 — 같은 선 굵기 · 둥근 끝)
 const App = (() => {
   const { $, $$, el, esc } = U;
   const ic = (k, c = 'ic') => Icons.ui(k, c);
@@ -104,12 +105,13 @@ const App = (() => {
     $('#wbadd').addEventListener('click', async ev => {
       const r = ev.currentTarget.getBoundingClientRect(); const z = Canvas.curZone();
       if (M.space() === 'scrap') {   // v2.6 스크랩존: 링크 · 글 · 그림 · v2.7 파일
-        const pk = await U.menu([{ header: z ? `‘${z.name}’ 구역에` : '구역이 없어요' }, { id: 'link', label: '링크 넣기…', icon: 'clip', dim: !z, hint: 'Ctrl+V' }, { id: 'text', label: '글 위젯(메모)', icon: 'type', dim: !z }, { id: 'image', label: '그림 올리기…', icon: 'image', dim: !z }, { id: 'file', label: '파일 올리기…', icon: 'upload', dim: !z, hint: '100MB 미만' }, { id: 'doc', label: '문서', svg: 'doc', dim: !z, hint: '서식 · 문서 창' }, 'sep', { id: 'group', label: '그룹', icon: 'frame', dim: !z, hint: '위젯을 묶는 상자' }], r.left, r.bottom + 6);   // v3 그룹
-        if (pk === 'link' && z) linkDialog(z.id); else if (pk === 'text' && z) Canvas.addText(z.id); else if (pk === 'image' && z) Canvas.pickImages(z.id); else if (pk === 'file' && z) Canvas.pickFiles(z.id); else if (pk === 'doc' && z) Docs.create(z.id); else if (pk === 'group' && z) Groups.create(z.id);
+        const pk = await U.menu([{ header: z ? `‘${z.name}’ 구역에` : '구역이 없어요' }, { id: 'link', label: '링크 넣기…', icon: 'clip', dim: !z, hint: 'Ctrl+V' }, { id: 'text', label: '글 위젯(메모)', icon: 'type', dim: !z }, { id: 'btext', label: '텍스트', icon: 'ttext', dim: !z, hint: '테 없이 글자만' }, { id: 'image', label: '그림 올리기…', icon: 'image', dim: !z }, { id: 'file', label: '파일 올리기…', icon: 'upload', dim: !z, hint: '100MB 미만' }, { id: 'doc', label: '문서', svg: 'doc', dim: !z, hint: '서식 · 문서 창' }, 'sep', { id: 'group', label: '그룹', icon: 'frame', dim: !z, hint: '위젯을 묶는 상자' }], r.left, r.bottom + 6);   // v3 그룹
+        if (pk === 'link' && z) linkDialog(z.id); else if (pk === 'text' && z) Canvas.addText(z.id); else if (pk === 'btext' && z) Canvas.addText(z.id, null, null, { bare: true }); else if (pk === 'image' && z) Canvas.pickImages(z.id); else if (pk === 'file' && z) Canvas.pickFiles(z.id); else if (pk === 'doc' && z) Docs.create(z.id); else if (pk === 'group' && z) Groups.create(z.id);
         return;
       }
-      const pick = await U.menu([{ header: z ? `‘${z.name}’ 구역에` : '구역이 없어요' }, { id: 'text', label: '글 위젯', icon: 'type', dim: !z }, { id: 'paste', label: '영상 링크 붙여넣기…', icon: 'clip', dim: !z }, { id: 'group', label: '그룹', icon: 'frame', dim: !z, hint: '위젯을 묶는 상자' }, 'sep', { id: 'box', label: '상자 열기', svg: 'drawer', hint: String(M.boxRows().length || '') }], r.left, r.bottom + 6);   // v3 그룹
+      const pick = await U.menu([{ header: z ? `‘${z.name}’ 구역에` : '구역이 없어요' }, { id: 'text', label: '글 위젯', icon: 'type', dim: !z }, { id: 'btext', label: '텍스트', icon: 'ttext', dim: !z, hint: '테 없이 글자만' }, { id: 'paste', label: '영상 링크 붙여넣기…', icon: 'clip', dim: !z }, { id: 'group', label: '그룹', icon: 'frame', dim: !z, hint: '위젯을 묶는 상자' }, 'sep', { id: 'box', label: '상자 열기', svg: 'drawer', hint: String(M.boxRows().length || '') }], r.left, r.bottom + 6);   // v3 그룹
       if (pick === 'text' && z) Canvas.addText(z.id);
+      else if (pick === 'btext' && z) Canvas.addText(z.id, null, null, { bare: true });   // v4.2 텍스트
       else if (pick === 'group' && z) Groups.create(z.id);
       else if (pick === 'paste' && z) pasteDialog(z.id);
       else if (pick === 'box') Box.open(true);

@@ -300,6 +300,7 @@ const Docs = (() => {
     const L = live; if (!L) return; live = null;
     document.removeEventListener('pointerdown', L.out, true); if (L.mo) L.mo.disconnect();
     try { await L.ed.flush(); } catch (er) { /* */ }
+    if (typeof Canvas !== 'undefined' && Canvas.fitBare) { try { Canvas.fitBare(L.id, L.el); } catch (er) { /* */ } }   // v4.2 텍스트 — 고친 글의 높이를 적어 둠(편집기를 내리기 전에)
     try { L.ed.destroy(); } catch (er) { /* */ }
     unwatch(L); if (typeof Live !== 'undefined') Live.drop(L.id);   // v3.3 저장이 끝난 뒤 내 표를 지움(넘겨준 뒤면 이미 손을 뗌)
     L.el.classList.remove('editing'); if (typeof Canvas !== 'undefined' && Canvas.V && Canvas.V.editing === L.id) Canvas.V.editing = null;

@@ -1,4 +1,16 @@
-# 영상함 — 개발 README (v4.1 — 웹판 v1.4 + v2.1~v2.5(뒤로 · 끌어 차례 · Ctrl+V 캔버스 · 새 소분류 창 · 이어보기 · 전체 · 미리보기 칸) + v2.6 스크랩존 + v2.7 파일 올리기 + v2.8 문서 + v2.9 문서 꾸미기 · 집중모드 + v2.10 글 위젯 편집기 · v2.10.1 + v3 그룹 · 구역 끄기 · 켜기 · 글 위젯 창으로 크게 쓰기 + v3.1 구역끼리 끌어 옮기기 · 옮기기 창 · 글 위젯 꾸미기 · v3.1.1 + v3.2 잘라내기 · 복사 · 붙여넣기 + v3.3 함께 편집(덮어쓰기 막기) · v3.3.1 · v3.3.2 · v3.3.3 + v3.4 다시 하기 + v4 타래 · v4.0.1 · v4.0.2 · v4.1 장 사이 메모)
+# 영상함 — 개발 README (v4.2 — 웹판 v1.4 + v2.1~v2.5(뒤로 · 끌어 차례 · Ctrl+V 캔버스 · 새 소분류 창 · 이어보기 · 전체 · 미리보기 칸) + v2.6 스크랩존 + v2.7 파일 올리기 + v2.8 문서 + v2.9 문서 꾸미기 · 집중모드 + v2.10 글 위젯 편집기 · v2.10.1 + v3 그룹 · 구역 끄기 · 켜기 · 글 위젯 창으로 크게 쓰기 + v3.1 구역끼리 끌어 옮기기 · 옮기기 창 · 글 위젯 꾸미기 · v3.1.1 + v3.2 잘라내기 · 복사 · 붙여넣기 + v3.3 함께 편집(덮어쓰기 막기) · v3.3.1 · v3.3.2 · v3.3.3 + v3.4 다시 하기 + v4 타래 · v4.0.1 · v4.0.2 · v4.1 장 사이 메모 · v4.2 텍스트)
+
+## v4.2 (12/9 — 작가 12/9 14:32 건의 ‘텍스트(및 서식)만 있는 위젯 — 문서나 메모랑은 다름, 그냥 텍스트만 떴으면 함 · 영상함과 스크랩존 둘 다’ → 물음 그림 v41-question → 15:03 답 ‘(나) 방식. 다만 나에도 스케일 조절하는 바가 있었으면 · 만드는 길 마음에 듭니다(＋위젯 › 텍스트, 빈곳 우클릭)’)
+- 텍스트 = 글 문서(kind 'text') + bare: true · ts(글자째 배율 — 0.5~4, 처음 1) · w(폭) · h(고친 뒤 잰 높이 — 구역 길이 · 빈 자리 셈용). 본문은 글 위젯과 같은 bodies 칸 · 편집기 = 작가 편집기(docs.js 그대로).
+  판에서 = 테 · 머리줄 · 바탕 없이 글자만(.wbw.vb-bare). 머리줄(.wbw-h)은 글 위를 덮는 투명한 손잡이 — 끌면 옮김(작가 끌기 그대로 · 그룹 넣기 · 구역 건너가기도) · 두 번 누르면 그 자리에서 고침 · 우클릭 메뉴 · 고치는 동안은 걷힘(.editing).
+  한 번 누르면 고름 = 점선 테 + 모서리 손잡이(.wbw-rz — 글자째 배율: 손이 간 만큼을 대각선에 대어 셈, 폭 · 높이 · 글자가 같은 비율) + 오른쪽 변 막대(.vb-wz — 폭만, 8px 눈금 · 줄 바꿈 자리). 손잡이는 고치는 동안 숨김.
+  글자 크기 = 작가 편집기의 블록 크기 변수(--dsz · --lp · --h1~3 · --sm1~3 · --quote · --code)에 --ts를 곱함 — 확대(zoom · transform) 없이 크기만 바뀌어 꾸밈 막대 · / 메뉴 · 커서 자리가 그대로 맞음. 배율 1 = 본문 16px · 제목 30px.
+- 만들기: ‘＋ 위젯 › 텍스트’(영상함 · 스크랩존) · 빈 곳 우클릭 ‘여기에 텍스트’(누른 자리) · 그룹 안쪽 빈 곳 우클릭 ‘여기에 텍스트’. 바로 편집기(판의 ‘글 위젯 더하기’처럼 알림 없음 · 되돌리기 한 번 ‘텍스트 더하기’). 그림 = Icons.UI.ttext(T + 네 귀퉁이 — app.js).
+- 우클릭 메뉴: 잘라내기 · 복사 · 고치기(두 번 누르기와 같음 — 폰은 길게 누른 메뉴에서) · 크기 처음대로(배율이 1이 아닐 때) … 닫기 · 레이어 창에서 보기 · 다른 구역으로. 이름 바꾸기 · 창으로 크게 쓰기는 없음.
+- 이름(레이어 창 · 메뉴 머리 · 알림) = 첫 줄, 비었으면 ‘텍스트’. 레이어 창 그림 = 텍스트 그림. 미리보기 칸 = 테 없이 글 줄(line.tx). 빈 텍스트는 ‘텍스트 — 두 번 눌러 써요’를 옅게.
+- 높이(h)는 이 화면에서 손댔을 때만 적음(docs.js stopText → Canvas.fitBare · 크기 · 폭 바꾸기) — 기기마다 글꼴이 달라 서로 덮어쓰지 않게.
+- 자료 모양: 글 문서에 칸 둘(bare · ts)만 더함 — 예전 글 위젯은 그대로(옮김 규칙 없음 · 백업 · 가져오기 · 복사 그대로).
+- 시험: v42.py(33가지).
 
 ## v4.1 (12/9 — 작가 12/9 14:32 건의 ‘타래 사이에 메모 가능하게 해 주세요(매듭 달린 문서 느낌? 아무튼 메모용으로)’ · ‘이어서 해 주세요’)
 - 메모 장(tarae.js): 타래의 장과 장 사이에 끼우는 메모 한 장 = items { kind:'text', tarae, prev, o, name:'', body:'', at? } — 판의 글 위젯과 같은 문서(본문은 bodies 칸 · 편집기 = 작가 편집기).
@@ -308,7 +320,7 @@
 - items/{id}: { kind:'video'|'text', zone, x, y, w, h, z, hidden?, trashed?, createdAt, by,
     video: vid, kind2('video'|'short'|'playlist'|'live'), url, title, channel, dur, thumb({k:'data',src}|{k:'asset',id}|null), memo(글)
     text: name, body(글) }
-- v4 타래: items { kind:'tarae', zone, x, y, w, h, z, hidden?, group?, name } — 타래 위젯 · 장 = items { kind:'video', tarae(타래 id), prev(앞 장 id | null), o, vid … memo } — zone 없음(판에 안 섬 · 판으로 꺼내면 zone · x · y · z · hidden을 다시) · v4.1 메모 장 = items { kind:'text', tarae, prev, o, name, body, at? } — 본문은 bodies 칸(글 위젯과 같음 · 꺼내면 그대로 글 위젯)
+- v4 타래: items { kind:'tarae', zone, x, y, w, h, z, hidden?, group?, name } — 타래 위젯 · 장 = items { kind:'video', tarae(타래 id), prev(앞 장 id | null), o, vid … memo } — zone 없음(판에 안 섬 · 판으로 꺼내면 zone · x · y · z · hidden을 다시) · v4.1 메모 장 = items { kind:'text', tarae, prev, o, name, body, at? } — 본문은 bodies 칸(글 위젯과 같음 · 꺼내면 그대로 글 위젯) · v4.2 텍스트 = 글 위젯 문서 + bare: true · ts(글자째 배율 0.5~4)
 - box/{id}: { vid, kind, url, title, channel, dur, thumb, at, by } — 상자 줄
 - 첫 판(v0.1)의 items(zone 없이 vid만)는 처음 열 때 상자 줄로 옮기고 지운다(store.js migrateLegacy).
 
@@ -321,9 +333,10 @@
 - 담기 단추(북마클릿) 코드에는 % · # 를 쓰지 않는다 — 즐겨찾기 주소는 %XX를 글자로 풀어 버려(s%3600 → s600) 문법이 깨진다(v1.2에서 작가가 붙여 준 코드로 확인). dev/test/bm.py가 검사하고, 진짜 javascript: 주소(앵커 클릭)로도 돌려 본다.
 - PC · 폰 앱 설치: PWA(beforeinstallprompt). 주소창의 설치 아이콘으로도 된다.
 
-## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py && python3 v27.py && python3 v28.py && python3 v29.py && python3 v210.py && python3 v3.py && python3 v31.py && python3 v32.py && python3 v33.py && python3 v34.py && python3 v4.py && python3 v41.py`)
+## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py && python3 v27.py && python3 v28.py && python3 v29.py && python3 v210.py && python3 v3.py && python3 v31.py && python3 v32.py && python3 v33.py && python3 v34.py && python3 v4.py && python3 v41.py && python3 v42.py`)
 - dev/test/harness.py — 저장소 폴더를 127.0.0.1:8765로 내고, js/fb.js를 mockfb.js(메모리 + localStorage '__mockfb')로, googleapis.com/youtube/v3를 가짜 응답(VIDEOS · PLAYLISTS)으로, i.ytimg.com을 작은 PNG로 바꾼다. 진짜 Firestore · 유튜브는 이 환경에서 닿지 않으므로 발행 뒤 작가 크롬에서 확인한다.
 - dev/test/v33.py — v3.3: 표(열면 쥠 · 닫으면 지움 · 사본 · 백업에 없음) · 비춤(점선 · 상태 · 읽기만 · 그쪽 저장 → 새 글로 · 판의 문서 위젯도) · 넘겨받기(넘겨줌을 받으면 바로 · 없으면 1.5초) · 넘겨주기(친 글 저장 · 비춤 · 표는 그대로) · 잠들었다 깸(다른 곳이 가져감 → 안 씀 · 비었는데 본문이 바뀜 → 그 글로 · 화면이 다시 보임 · 아무도 안 고침 → 저장 · 막 깬 뒤 늦게 온 저장) · 표를 쥔 쪽이 이김 · 고치던 쪽이 닫음 → 이어받음 · 판의 글 위젯(쥠 · 점선 · 누르면 넘겨받음 · 넘겨주기 · 그쪽 글로) · 새로고침(지난 표 치움).
+- dev/test/v42.py — v4.2 텍스트: ＋ 위젯 › 텍스트(bare · ts 1 · 바로 편집기 · 테 없음) · 서식 · 저장 · 높이 · 한 번 누르면 고름(손잡이) · 끌어 옮기기 · 두 번 누르면 고침 · 모서리 배율(되돌리기 · 다시 하기) · 오른쪽 막대 폭 · 우클릭 메뉴(고치기 · 크기 처음대로) · 빈 곳 · 그룹 안쪽 ‘여기에 텍스트’ · 레이어 줄 · 미리보기 글 줄 · 복사(배율 · 본문) · 스크랩존 · 글 위젯은 그대로 · 새로고침.
 - dev/test/v41.py — v4.1 장 사이 메모: 메모 이어 쓰기(작은 매듭 · 종이 · 바로 편집기 · 다른 곳 누르면 저장 · 되돌리기 · 다시 하기) · 머리 · 장 번호 · 판의 타래 위젯 · 실 위의 ＋ · Esc · 장 ⋯ 아래에 메모 끼우기 · 메모 ⋯(판으로 꺼내기 = 글 위젯 · 메모 지우기) · 매듭 끌기 · 메모 안 붙여넣기 · Ctrl+Z · 우클릭 · 레이어 창 메모 줄 · 전체(영상만) · 복사(본문도 새 칸) · 타래 지우기 알림 · 쓰는 중 창 닫기 · 바깥 누르기 · 새로고침.
 - dev/test/v4.py — v4 타래: 타래로 이어 붙이기(그 자리 · 1장 · 메모 그대로 · 창 · 이어 붙이기 칸) · 창 Ctrl+V · 같은 영상 알림 + 그래도 넣기 · 링크 칸 Enter · 상자에서 고르기(누른 차례 · 상자에서 빠짐 · 되돌리기 한 번) · 장 메모 · 이름 · 매듭 끌기 · 판으로 꺼내기(옆 · 그룹 안) · 장 지우기 · 영상을 타래에 끌어 놓기(테 · 알약) · 판의 타래 위젯 · 레이어 장 줄 · 전체 장 카드 · 복사 · 잘라 붙이기 · 그룹째 복사 · 지우기(장도) · 만들기 되돌리기(창 닫힘) · 다시 하기 · 엉킨 차례 · 가져오기 · 새로고침.
 - dev/test/v34.py — v3.4: 다시 하기(끌어 옮기기 → Ctrl+Z → Ctrl+Shift+Z → Ctrl+Z → Ctrl+Y · 알림 단추 ‘다시 하기’ · ‘되돌리기’) · 되돌린 뒤 새로 고치면 다시 할 것 없음 · 지우기 · 붙여넣기 · 그룹 만들기 다시 하기 · 되돌리기가 바꾼 칸만 다시(그사이 쓴 메모 그대로) · 글 칸에서는 앱 다시 하기가 아님 · 톱니 ‘다시 하기’(없으면 옅게) · 편집기 쪽 기록(Store.record) · 새로고침 뒤 · 알림 ‘을/를’.
