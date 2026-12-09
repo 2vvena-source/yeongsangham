@@ -227,5 +227,5 @@ const Layers = (() => {
       if (to !== from) { const nm = Canvas.title(S.items[id] || {}); U.toast(to ? `‘${nm}’${eul(nm)} ‘${gNm}’에 넣었어요` : `‘${nm}’${eul(nm)} ‘${gNm}’에서 뺐어요`, 3600, { label: '되돌리기', fn: undo }); }
     }
   }
-  return { build, open, render, paintSel, hueSeen };
+  return { build, open, render, paintSel, hueSeen, kdOf };   // v4.5 kdOf — 찾기 창 줄 그림도 레이어 창 줄 그림 그대로
 })();

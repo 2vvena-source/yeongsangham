@@ -48,7 +48,7 @@ with sync_playwright() as pw:
     check('앞 소분류 → 가', page.evaluate("S.pages[UI.page].name") == '가')
     page.click('#st-inner .carhead .carnav:first-child'); page.wait_for_timeout(250)
     check('앞 소분류 → 지금 볼 것 · 앞 단추 꺼짐', page.evaluate("S.pages[UI.page].name") == '지금 볼 것' and page.evaluate("document.querySelector('#st-inner .carhead .carnav:first-child').disabled"))
-    page.click('#st-inner .carhead .carnav:last-child'); page.wait_for_timeout(250)
+    page.click('#st-inner .carhead .carnav[aria-label="다음 소분류"]'); page.wait_for_timeout(250)   # v4.5 머리 줄 끝에 ‘찾기’가 붙어 다음 소분류는 맨 끝 아이가 아님
     check('다음 소분류 → 가', page.evaluate("S.pages[UI.page].name") == '가')
     page.click('#toc .tb[data-page] >> nth=0'); page.wait_for_timeout(300)
     # 탭 끌어 차례: '셋'을 맨 앞으로

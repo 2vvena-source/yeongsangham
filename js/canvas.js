@@ -58,10 +58,11 @@ const Canvas = (() => {
     // 머리
     let head = $(':scope > .carhead', cb);
     if (!head) {
-      head = el(`<div class="carhead"><button type="button" class="ibtn carnav" disabled aria-label="앞 소분류">${ic('back')}</button><button type="button" class="cnm" title="두 번 누르면 이름 바꾸기"></button><span class="cstat"></span><span class="cbar"><i></i></span><button type="button" class="ibtn" data-addtab title="탭 더하기">${ic('plus')}<span>탭</span></button><button type="button" class="ibtn" data-addsec title="이 탭에 구역 더하기">${ic('plus')}<span>구역</span></button><button type="button" class="ibtn carnav" disabled aria-label="다음 소분류">${ic('fwd')}</button></div>`);
+      head = el(`<div class="carhead"><button type="button" class="ibtn carnav" disabled aria-label="앞 소분류">${ic('back')}</button><button type="button" class="cnm" title="두 번 누르면 이름 바꾸기"></button><span class="cstat"></span><span class="cbar"><i></i></span><button type="button" class="ibtn" data-addtab title="탭 더하기">${ic('plus')}<span>탭</span></button><button type="button" class="ibtn" data-addsec title="이 탭에 구역 더하기">${ic('plus')}<span>구역</span></button><button type="button" class="ibtn carnav" disabled aria-label="다음 소분류">${ic('fwd')}</button><button type="button" class="ibtn vb-hfind" data-find title="찾기 — 제목 · 채널 · 메모 · 이름으로 영상함 · 스크랩존 · 상자 전부 (Ctrl+F)">${ic('search')}<span>찾기</span></button></div>`);   // v4.5 찾기 — 이 줄 오른쪽 끝(작가 12/10 01:28 ‘검색 버튼은 이 줄 우측 끝에’)
       cb.appendChild(head);
       $('[data-addtab]', head).addEventListener('click', () => addTab());
       $('[data-addsec]', head).addEventListener('click', () => addZone());
+      $('[data-find]', head).addEventListener('click', () => Find.open());   // v4.5
       $('.cnm', head).addEventListener('dblclick', () => renamePage());
       $('.cnm', head).addEventListener('contextmenu', ev => { ev.preventDefault(); pageMenu(ev.clientX, ev.clientY); });
       const nb = $$('.carnav', head); nb[0].addEventListener('click', () => stepPage(-1)); nb[1].addEventListener('click', () => stepPage(1));

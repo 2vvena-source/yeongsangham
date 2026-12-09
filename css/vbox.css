@@ -686,3 +686,35 @@ html.tdragging .trl-dlg.vb .vb-ins{display:none}
 .trl-dlg.vb .trl-add .vb-onbr{align-self:center}
 .trl-dlg.vb .trl-add .vb-onbr[hidden]{display:none}
 @media (max-width:560px){.trl-dlg.vb .trl-add .vb-onbr{order:9;flex-basis:100%;padding-left:2px}}
+
+/* ---------- v4.5 찾기(작가 편집기 ‘문서 링크’ 창의 결 — .dlist · .drow는 작가 app.css 그대로, 영상함 줄 모양만) ---------- */
+.dlg.vb-find{width:min(600px,100%)}
+.dlg.vb-find .vb-fhd{font-size:11.5px;color:var(--ink-3);margin:0 2px 6px;min-height:16px}
+.dlg.vb-find .vb-fl{max-height:min(52vh,460px);scrollbar-width:none}
+.dlg.vb-find .vb-fl::-webkit-scrollbar{display:none}
+.dlg.vb-find .drow.vb-frow{width:100%;gap:10px;padding:7px 9px;align-items:center;cursor:pointer;font:inherit;font-size:13px}
+.dlg.vb-find .vb-frow > .kd{flex:none;width:44px;height:25px;display:flex;align-items:center;justify-content:center;color:var(--ink-3);overflow:hidden;white-space:normal}
+.dlg.vb-find .vb-frow > .kd .ic{width:16px;height:16px}
+.dlg.vb-find .vb-frow > .kd.vb-kth{border-radius:4px;background:var(--paper-3)}
+.dlg.vb-find .vb-frow > .kd.vb-kth img{display:block;width:100%;height:100%;object-fit:cover}
+.dlg.vb-find .vb-frow > .kd.vb-kth.vb-kph .ic{width:12px;height:12px}
+.dlg.vb-find .vb-frow > .vb-ft{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;white-space:normal;overflow:visible}
+.dlg.vb-find .vb-ft > b{font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dlg.vb-find .vb-ft > i{font-style:normal;font-size:11.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dlg.vb-find .vb-ft > i b{font-weight:600;color:var(--ink-2)}
+.dlg.vb-find .vb-frow > small{flex:none;max-width:42%;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.dlg.vb-find .vb-fnone{padding:14px 10px;text-align:center}
+.vb-fflash{animation:vb-fflash 1.8s ease-out}
+@keyframes vb-fflash{0%,40%{background:color-mix(in srgb,var(--accent) 20%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 55%,transparent)}100%{background:transparent;box-shadow:none}}
+@media (prefers-reduced-motion:reduce){.vb-fflash{animation:none;box-shadow:inset 0 0 0 1.5px var(--accent)}}
+@media (max-width:560px){.dlg.vb-find .drow.vb-frow{flex-wrap:wrap;row-gap:2px}.dlg.vb-find .vb-frow > small{max-width:none;flex:1 1 100%;text-align:left;padding-left:54px}}   /* 폰 — 있는 곳은 셋째 줄로 */
+/* v4.5 찾기 단추 — 소분류 머리 줄 오른쪽 끝(작가 12/10 01:28 ‘검색 버튼은 이 줄 우측 끝에’) · 늘 보임(＋ 탭 · ＋ 구역은 손을 올려야 보이는 작가 결 그대로) */
+.carpage .carhead .ibtn.vb-hfind{margin-left:auto;opacity:1;padding:3px 9px;gap:5px;color:var(--ink-2)}
+.carpage .carhead .ibtn.vb-hfind:hover{color:var(--ink)}
+/* 찾기 창 맨 아래 ‘더 보기’(작가 01:28 ‘결과는 더보기를 누르면 더 볼 수 있게’) */
+.dlg.vb-find .drow.vb-fmore{width:100%;justify-content:center;gap:6px;padding:9px 8px;color:var(--ink-2);font:inherit;font-size:12.5px;cursor:pointer;border-top:1px dashed var(--line)}
+.dlg.vb-find .drow.vb-fmore .ic{width:14px;height:14px;flex:none;transform:rotate(90deg)}
+.dlg.vb-find .drow.vb-fmore span{flex:none}
+.dlg.vb-find .drow.vb-fmore:hover{color:var(--ink);background:var(--paper-2)}
+/* 폰 — 소분류 이름이 한 글자씩 세로로 서지 않게(한 줄 · 넘치면 …) · 찾기는 그림만 */
+@media (max-width:760px){.carpage .carhead{gap:4px}.carpage .carhead .ibtn{margin-left:2px}.carpage .carhead button.cnm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}.carpage .carhead .ibtn.vb-hfind{padding:3px 6px}.carpage .carhead .ibtn.vb-hfind span{display:none}}
