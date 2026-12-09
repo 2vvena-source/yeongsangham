@@ -487,10 +487,12 @@ body.vb-dragging,body.vb-dragging *{cursor:grabbing!important;user-select:none;-
 /* ---------- v3.2 잘라내기 · 복사 · 붙여넣기(clip.js) — 잘라 둔 것은 그 자리에 옅게 · 점선(붙여넣을 때 옮겨짐) · 클립 막대는 작가 앱 아래 막대(.bselbar) 그대로 ---------- */
 .carpage.wbdesk .wbw.vb-cut,.carpage.wbdesk .frame.vb-cut,.vb-card.vb-cut{opacity:.48;outline:1.5px dashed color-mix(in srgb,var(--accent) 75%,transparent);outline-offset:3px}
 #wbl .wbl-r.vb-cut .nm,#wbl .wbl-r.vb-cut .kd{opacity:.5}
-#wbl .wbl-r.vb-cut .nm::after{content:" · 잘라 둠";color:var(--accent);font-size:11px;opacity:1}
 /* v3.3.2 복사해 둔 것 — 잘라내기(옅게 · 점선)와 다른 모양: 그대로 진하게 + 겹선 테(두 줄 = 하나 더 생김) · 레이어 창 줄 ‘· 복사해 둠’ · 복사한 순간 테가 바깥에서 조여 듦(그림자는 건드리지 않음 — 고른 위젯 그림자 그대로)(작가 12/9 10:35 ‘복사했을 때도 표시 — 다른 효과로’) */
 .carpage.wbdesk .wbw.vb-copy,.carpage.wbdesk .frame.vb-copy,.vb-card.vb-copy{outline:6px double color-mix(in srgb,var(--accent) 80%,transparent);outline-offset:3px}
-#wbl .wbl-r.vb-copy .nm::after{content:" · 복사해 둠";color:var(--accent);font-size:11px}
+#wbl .wbl-r.vb-cut::after,#wbl .wbl-r.vb-copy::after{flex:none;order:1;font-size:11px;color:var(--accent);white-space:nowrap}   /* v3.3.2 ‘· 잘라 둠’ · ‘· 복사해 둠’은 이름 칸(말줄임) 밖 따로 한 칸 — 긴 이름에도 잘리지 않게(전에는 이름 끝에 붙어 함께 잘림) */
+#wbl .wbl-r.vb-cut::after{content:"· 잘라 둠"}
+#wbl .wbl-r.vb-copy::after{content:"· 복사해 둠"}
+#wbl .wbl-r.vb-cut > .nm ~ *,#wbl .wbl-r.vb-copy > .nm ~ *{order:2}
 .carpage.wbdesk .wbw.vb-copy.vb-copynow,.carpage.wbdesk .frame.vb-copy.vb-copynow,.vb-card.vb-copy.vb-copynow{animation:vb-copynow .5s cubic-bezier(.2,.8,.2,1)}
 @keyframes vb-copynow{from{outline-offset:18px;outline-color:transparent}}
 @media (prefers-reduced-motion:reduce){.carpage.wbdesk .wbw.vb-copy.vb-copynow,.carpage.wbdesk .frame.vb-copy.vb-copynow,.vb-card.vb-copy.vb-copynow{animation:none}}
