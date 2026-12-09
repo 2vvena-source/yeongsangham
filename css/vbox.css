@@ -577,3 +577,12 @@ body:has(#vb-clipbar) .toast{bottom:84px}   /* 막대가 있으면 알림은 그
 .vb-ctr .ic{width:12px;height:12px;flex:none}
 .vb-ctr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .vb-ctr + .vb-cw{margin-top:2px}
+
+/* ---------- v4.0.2 위젯 우클릭 메뉴(작가 12/9 14:32 ‘지저분 · 너무 넓음’) — 폭 좁게 · 머리 이름은 한 줄 말줄임 · 맨 위 알약 ‘타래로 이어 붙이기’ ---------- */
+.menu.vb-wmenu{min-width:0;width:max-content;max-width:216px}
+.menu.vb-wmenu .mh{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:10px}
+.menu.vb-wmenu button > span:not(.mhint):not(.mchev){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.menu.vb-wmenu .mhint{padding-left:12px}
+.menu.vb-wmenu button.vb-mpill{margin:3px 2px 5px;justify-content:center;gap:6px;border-radius:999px;padding:7px 14px;background:color-mix(in srgb,var(--accent) 11%,var(--paper));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 38%,var(--line));color:var(--accent);font-weight:600}
+.menu.vb-wmenu button.vb-mpill:hover,.menu.vb-wmenu button.vb-mpill:focus-visible{background:color-mix(in srgb,var(--accent) 19%,var(--paper))}
+.menu.vb-wmenu button.vb-mpill .ic{color:var(--accent)}

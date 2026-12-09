@@ -38,6 +38,10 @@ with sync_playwright() as pw:
     # ① 영상 위젯 메뉴 ‘타래로 이어 붙이기’
     page.click(WB(v0) + ' .wbw-h', button='right'); page.wait_for_timeout(300)
     check('영상 위젯 메뉴에 ‘타래로 이어 붙이기’', W("[...document.querySelectorAll('body > .menu button')].some(b => b.textContent.includes('타래로 이어 붙이기'))"))
+    # v4.0.2 메뉴 정리(작가 14:32) — 맨 위 알약 · 잘라내기 · 복사 · 제목 바꾸기 · … · 닫기 · 레이어 창에서 보기 · 다른 구역으로 · 메모 쓰기 없음 · 폭 좁게
+    ml = W("[...document.querySelectorAll('body > .menu button')].map(b => b.querySelector('span').textContent.trim())")
+    check('v4.0.2 영상 메뉴 차례 — 알약 ‘타래로 이어 붙이기’ · 잘라내기 · 복사 · 제목 바꾸기 … 닫기 · 레이어 창에서 보기 · 다른 구역으로…', ml[:4] == ['타래로 이어 붙이기', '잘라내기', '복사', '제목 바꾸기'] and ml[-3:] == ['닫기 — 눈 끄기', '레이어 창에서 보기', '다른 구역으로…'] and W("document.querySelector('body > .menu button').classList.contains('vb-mpill')"), ml)
+    check('v4.0.2 ‘메모 쓰기’ 없음 · 메뉴 폭 216px 이하', '메모 쓰기' not in ml and W("document.querySelector('body > .menu').getBoundingClientRect().width") <= 216.5, W("document.querySelector('body > .menu').getBoundingClientRect().width"))
     menu('타래로 이어 붙이기')
     tid = W("(Object.values(S.items).find(i => i.kind === 'tarae') || {}).id")
     T = W(f"S.items['{tid}']") if tid else None
@@ -99,7 +103,7 @@ with sync_playwright() as pw:
     L0 = W(f"Tarae.line('{tid}').map(p => p.id)")
     k3 = rect(f'.trl-dlg .trl-pg[data-pg="{L0[2]}"] .trl-knot'); s1 = rect(f'.trl-dlg .trl-pg[data-pg="{L0[0]}"] .trl-sheet')
     page.mouse.move(k3[0] + 15, k3[1] + 15); page.mouse.down(); page.mouse.move(k3[0] + 15, k3[1] - 40, steps=6)
-    check('끄는 동안 이름표가 손을 따라옴', W("!!document.querySelector('.vb-trghost')"))
+    check('끄는 동안 이름표가 손을 따라옴 — 창(어두운 막)보다 위에(v4.0.2)', W("!!document.querySelector('.vb-trghost')") and W("+getComputedStyle(document.querySelector('.vb-trghost')).zIndex > +getComputedStyle(document.querySelector('.backdrop')).zIndex"), W("[getComputedStyle(document.querySelector('.vb-trghost')).zIndex, getComputedStyle(document.querySelector('.backdrop')).zIndex]"))
     page.mouse.move(s1[0] + 60, s1[1] + 8, steps=8); page.wait_for_timeout(100)
     check('맨 앞 위에 놓을 자리 선', W("!!document.querySelector('.trl-dl:not([hidden])')"))
     page.mouse.up(); page.wait_for_timeout(500)

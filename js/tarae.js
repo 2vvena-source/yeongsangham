@@ -367,7 +367,7 @@ const Tarae = (() => {
       const tick = () => { raf = requestAnimationFrame(() => { if (!on) return; const br = W.body.getBoundingClientRect(); let v = 0; if (pt.y < br.top + 48) v = -Math.ceil((br.top + 48 - pt.y) / 4); else if (pt.y > br.bottom - 48) v = Math.ceil((pt.y - (br.bottom - 48)) / 4); if (v) { const was = W.body.scrollTop; W.body.scrollTop += Math.max(-24, Math.min(24, v)); if (W.body.scrollTop !== was) { tgt = find(); paint(); } } tick(); }); };
       const start = () => {
         on = true; li.classList.add('trl-mv'); document.documentElement.classList.add('tdragging');
-        const p = L[i0]; ghost = el(`<div class="drag-ghost vb-trghost" aria-hidden="true">${sv('ic')}<span>${esc(`${i0 + 1}장 — ${short(ptitle(p), 18)}`)}</span></div>`); document.body.appendChild(ghost); placeGhost();
+        const p = L[i0]; ghost = el(`<div class="drag-ghost over-pick vb-trghost" aria-hidden="true">${sv('ic')}<span>${esc(`${i0 + 1}장 — ${short(ptitle(p), 18)}`)}</span></div>`); document.body.appendChild(ghost); placeGhost();   // v4.0.2 over-pick = 창(어두운 막) 위에 — 전엔 막 밑에 그려져 창 너머 캔버스에서 움직이는 것처럼 보임(작가 12/9 14:32 검수 3)
         dl = el('<div class="dropline trl-dl" aria-hidden="true" hidden></div>'); W.line.appendChild(dl); tick();
       };
       const cleanup = () => { on = false; cancelAnimationFrame(raf); if (ghost) ghost.remove(); if (dl) dl.remove(); ghost = dl = null; li.classList.remove('trl-mv'); document.documentElement.classList.remove('tdragging'); };
