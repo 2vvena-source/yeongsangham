@@ -263,13 +263,14 @@ const Docs = (() => {
     stopText(); const tok = { id }; starting = tok;
     ready().then(() => tbody(S.items[id] || w0)).then(b => {
       if (starting !== tok) return; starting = null;
-      const e = typeof Canvas !== 'undefined' && Canvas.elOf(id), w = S.items[id]; if (!e || !w) return;
+      const e = (typeof Canvas !== 'undefined' && Canvas.elOf(id)) || (typeof Tarae !== 'undefined' && Tarae.elOf ? Tarae.elOf(id) : null), w = S.items[id]; if (!e || !w) return;   // v4.1 판에 없는 글 = 타래 창의 메모 장(종이)
+      const inBd = e.closest('.backdrop');   // v4.1 창 안의 글(타래 창 메모) — 그 창의 다른 곳을 누르면 저장하고 읽기로
       const b0 = $('.wbw-b', e); const top = b0.scrollTop; const host = freshHost(e);
       dressText(b0, w); b0.classList.remove('vb-mirror');
-      const ed = Editor.mount(host, { doc: { id, name: w.name, styles: w.styles || null, fmt: null }, load: async () => ({ blocks: JSON.parse(JSON.stringify(b.blocks)), chars: b.chars }), save: (blocks, chars) => save(id, blocks, chars), docs: docList, onGoDoc: did => { stopText(); open(did); } });
+      const ed = Editor.mount(host, { doc: { id, name: w.name, styles: w.styles || null, fmt: null }, load: async () => ({ blocks: JSON.parse(JSON.stringify(b.blocks)), chars: b.chars }), save: (blocks, chars) => save(id, blocks, chars), docs: docList, onGoDoc: did => { stopText(); if (inBd && typeof Tarae !== 'undefined' && Tarae.close) Tarae.close(); open(did); } });
       const L = { id, el: e, ed, mode: 'edit', base: b.at || 0, typed: false, key: null }; live = L; e.classList.add('editing'); if (Canvas.V) Canvas.V.editing = id; b0.scrollTop = top;
       if (typeof Live !== 'undefined') { Live.hold(id); L.unwatch = Store.watchBody(id, (bd, meta) => onBody(id, L, bd, meta)); }   // v3.3 고치는 동안 내 표 · 다른 곳의 저장을 지켜봄
-      L.out = ev => { const t = ev.target; if (e.contains(t) || (t.closest && t.closest('.menu, .pick, .bubble, .bpop, .slash, .dlg, .backdrop, .selbar, .bselbar, .toast, .lightbox, .vb-lb'))) return; stopText(); };
+      L.out = ev => { const t = ev.target; if (e.contains(t) || (t.closest && t.closest('.menu, .pick, .bubble, .bpop, .slash, .selbar, .bselbar, .toast, .lightbox, .vb-lb'))) return; if (t.closest && t.closest('.dlg, .backdrop') && !(inBd && t.closest('.backdrop') === inBd)) return; stopText(); };   // 떠 있는 창 · 메뉴는 그대로(v4.1 글이 든 창 자체는 바깥)
       document.addEventListener('pointerdown', L.out, true);
       // / 메뉴 · @ 문서 찾기는 편집기가 글 칸 안에 띄움 — 작은 위젯이면 잘리므로 같은 자리 그대로 화면 맨 위 층으로 꺼냄(아래가 모자라면 그 줄 위로)
       L.mo = new MutationObserver(rs => rs.forEach(r => r.addedNodes.forEach(n => { if (n.nodeType === 1 && n.classList.contains('slash')) lift(n); })));

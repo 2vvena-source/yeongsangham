@@ -220,7 +220,7 @@ const Canvas = (() => {
       const at = w => { const g = M.liveGroup(w); return g ? { x: (g.x || 0) + Groups.F.bd + (w.x || 0), y: (g.y || 0) + Groups.F.bd + Groups.F.head + (w.y || 0) } : { x: w.x || 0, y: w.y || 0 }; };
       const ws = M.itemsOf(z.id).filter(w => (kinds.includes(w.kind) || w.kind === 'tarae') && !w.hidden && !w.trashed && !(M.liveGroup(w) && M.liveGroup(w).hidden)).map(w => ({ w, p: at(w) })).sort((a, b) => a.p.y - b.p.y);
       const rows = []; ws.forEach(o => { const r = rows[rows.length - 1]; if (r && Math.abs(o.p.y - r.y) < 80) r.list.push(o); else rows.push({ y: o.p.y, list: [o] }); });
-      rows.forEach(r => r.list.sort((a, b) => a.p.x - b.p.x).forEach(o => { if (o.w.kind === 'tarae') Tarae.line(o.w.id).forEach((p, i) => out.push({ w: p, t, z, tr: o.w, i })); else out.push({ w: o.w, t, z }); }));   // v4 타래는 그 자리에 장을 차례대로(카드마다 타래 표)
+      rows.forEach(r => r.list.sort((a, b) => a.p.x - b.p.x).forEach(o => { if (o.w.kind === 'tarae') Tarae.vids(o.w.id).forEach((p, i) => out.push({ w: p, t, z, tr: o.w, i })); else out.push({ w: o.w, t, z }); }));   // v4 타래는 그 자리에 장을 차례대로(카드마다 타래 표)
     }));
     return out;
   }
@@ -649,7 +649,9 @@ const Canvas = (() => {
   }
   function removeWidget(id) {   // v4 타래를 지우면 안의 장도 함께(되돌리기 한 번)
     const w = S.items[id]; if (!w) return; const pgs = w.kind === 'tarae' && typeof Tarae !== 'undefined' ? Tarae.raw(id) : [];
-    tx(`‘${title(w)}’${eulOf(title(w))} 지웠어요${pgs.length ? ` — 안의 ${pgs.length}장도` : ''}`, (put, del) => { pgs.forEach(p => del('items', p.id)); del('items', id); }); if (V.sel === id) select(null);
+    if (pgs.length && typeof Docs !== 'undefined' && Docs.textLive && pgs.some(p => p.id === Docs.textLive)) Docs.stopText();   // v4.1 쓰던 메모 장
+    const ct = pgs.length ? Tarae.countText(pgs) : '';   // v4.1 ‘안의 3장 · 메모 2도’
+    tx(`‘${title(w)}’${eulOf(title(w))} 지웠어요${ct ? ` — 안의 ${ct}도` : ''}`, (put, del) => { pgs.forEach(p => del('items', p.id)); del('items', id); }); if (V.sel === id) select(null);
   }
   async function renameWidget(id) {
     const w = wNow(id); if (!w) return;

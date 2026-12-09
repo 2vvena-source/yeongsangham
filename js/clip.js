@@ -43,7 +43,7 @@ const Clip = (() => {
     if (w.kind === 'text') return (w.body || '').trim() || w.name || '글 위젯';
     if (w.kind === 'image') return w.name || '그림';
     if (w.kind === 'doc') return w.name || '문서';
-    if (w.kind === 'tarae') return [w.name || '타래', ...(typeof Tarae !== 'undefined' ? Tarae.line(w.id).map(p => p.url || `https://youtu.be/${p.vid}`) : [])].join('\n');   // v4 타래 — 이름 + 장의 주소들
+    if (w.kind === 'tarae') return [w.name || '타래', ...(typeof Tarae !== 'undefined' ? Tarae.vids(w.id).map(p => p.url || `https://youtu.be/${p.vid}`) : [])].join('\n');   // v4 타래 — 이름 + 장의 주소들(v4.1 메모 장은 빼고)
     return w.name || w.title || '';
   }
   function sigOf(kind, id) {
@@ -167,7 +167,7 @@ const Clip = (() => {
     const w = wNow(c.id); if (!w) return null;
     if (w.kind === 'file' && w.state === 'up') { U.toast('올리는 중인 파일은 다 올린 뒤에 붙여 주세요', 2800); return null; }
     const k = await cloneW(w); const pl = placeW(k.doc, tgt);
-    const pk = w.kind === 'tarae' && typeof Tarae !== 'undefined' ? Tarae.clonePages(w.id, k.id) : [];   // v4 타래는 장도 새로(같은 차례)
+    const pk = w.kind === 'tarae' && typeof Tarae !== 'undefined' ? await Tarae.clonePages(w.id, k.id) : [];   // v4 타래는 장도 새로(같은 차례 · v4.1 메모 장은 본문도)
     tx('복사해 붙이기', put => { put('items', k.id, k.doc); pk.forEach(x => put('items', x.id, x.doc)); if (pl.gp) put('groups', pl.g.id, pl.gp); }, { quiet: true });
     return { id: k.id, kind: 'w' };
   }
@@ -187,7 +187,7 @@ const Clip = (() => {
     const ngid = uid('g'), ng = Object.assign({}, g, { zone: tgt.zone, x: p.x, y: p.y, z: M.topZ(tgt.zone) + 1, createdAt: Date.now() }); delete ng.id; delete ng.hidden;
     const kids = []; let skipped = 0;
     const pages = [];
-    for (const w of M.membersOf(g.id)) { if (w.kind === 'file' && w.state === 'up') { skipped++; continue; } const k = await cloneW(w, { zone: tgt.zone, group: ngid }, true); kids.push(k); if (w.kind === 'tarae' && typeof Tarae !== 'undefined') pages.push(...Tarae.clonePages(w.id, k.id)); }   // v4 안의 타래는 장도 새로
+    for (const w of M.membersOf(g.id)) { if (w.kind === 'file' && w.state === 'up') { skipped++; continue; } const k = await cloneW(w, { zone: tgt.zone, group: ngid }, true); kids.push(k); if (w.kind === 'tarae' && typeof Tarae !== 'undefined') pages.push(...(await Tarae.clonePages(w.id, k.id))); }   // v4 안의 타래는 장도 새로
     tx('복사해 붙이기', put => { put('groups', ngid, ng); kids.forEach(k => put('items', k.id, k.doc)); pages.forEach(x => put('items', x.id, x.doc)); }, { quiet: true });
     if (skipped) setTimeout(() => U.toast(`올리는 중인 파일 ${skipped}개는 빼고 복사했어요`, 3000), 3400);
     return { id: ngid, kind: 'g', n: kids.length };
