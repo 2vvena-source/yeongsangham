@@ -91,7 +91,6 @@ const App = (() => {
     $('#pvbtn').addEventListener('click', () => Preview.toggle());   // v2.5 미리보기 칸 열고 닫기(이 기기만 — UI.pv)
     $$('#viewseg button').forEach(b => b.addEventListener('click', () => Canvas.setView(b.dataset.view)));   // v2.4 탭 · 이어보기 · 전체
     $('#formbtn').addEventListener('click', () => U.toast('보드(격자 칸)는 다음 판에 — 지금은 작업대'));
-    $('#findbtn').addEventListener('click', () => Find.open());   // v4.5 찾기
     $('#layersbtn').addEventListener('click', () => Layers.open());
     $('#boxbtn').addEventListener('click', () => Box.open());
     Nav.load();

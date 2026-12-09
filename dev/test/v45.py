@@ -1,8 +1,8 @@
 # v4.5 시험 — 찾기(작가 12/9 13:51 고른 추천 ★1 ‘제목 · 채널 · 메모로 영상함 전체 → 누르면 그 자리로 반짝’ · 물음 그림 v45-question)
-#   ① 머리 줄 ‘찾기’ 단추 → 창(찾기 칸에 초점) · 빈 칸 = 최근에 담은 것 · ② 제목으로 → 누르면 창이 닫히고 그 위젯 반짝 · 고름
+#   ① 소분류 머리 줄 오른쪽 끝 ‘찾기’ 단추(작가 12/10 01:28) → 창(찾기 칸에 초점) · 빈 칸 = 최근에 담은 것 · ② 제목으로 → 누르면 창이 닫히고 그 위젯 반짝 · 고름
 #   ③ 채널 · 메모로(맞은 글 한 줄 · 굵게) · ④ 초성(ㅎㄱ — 작가 Hangul) · ⑤ 다른 공간(스크랩존) — 있는 곳에 공간 이름 · 누르면 공간이 바뀌고 반짝
 #   ⑥ 타래 장(갈래 안) → 타래 창의 그 장(그 길로) · ⑦ 닫아 둔 위젯 → 레이어 창의 그 줄 반짝 + 알림 · ⑧ 상자 줄 → 상자를 열고 그 줄 반짝
-#   ⑨ ↑ ↓ · Enter · Esc · Ctrl+F(판에서 열림 · 글 칸 · 다른 창에서는 안 열림) · ⑩ 맞는 것 없음 · 오류 없음
+#   ⑨ ↑ ↓ · Enter · Esc · Ctrl+F(판에서 열림 · 글 칸 · 다른 창에서는 안 열림) · ⑩ 맞는 것 없음 · ⑪ 20개씩 · ‘더 보기’(작가 01:28) · 오류 없음
 import os, sys, json
 sys.path.insert(0, os.path.dirname(__file__))
 from harness import launch, URL
@@ -23,7 +23,7 @@ with sync_playwright() as pw:
     def q(text):
         page.fill('.dlg.vb-find #f-q', text); page.wait_for_timeout(350)
     def fopen():
-        if not fwin(): page.click('#findbtn'); page.wait_for_timeout(500)
+        if not fwin(): page.click('.carhead [data-find]'); page.wait_for_timeout(500)
     def fclose():
         if fwin(): page.keyboard.press('Escape'); page.wait_for_timeout(300)
     page.goto(URL); page.wait_for_timeout(1500)
@@ -52,9 +52,11 @@ with sync_playwright() as pw:
     W("App.setSpace('video')"); page.wait_for_timeout(800)
     W("document.querySelectorAll('.toast, #toast').forEach(t => t.remove())")
 
-    # ① 단추 → 창 · 빈 칸 = 최근에 담은 것
-    page.click('#findbtn'); page.wait_for_timeout(500)
-    check('머리 줄 ‘찾기’ → 찾기 창 · 칸에 초점', fwin() and W("document.activeElement && document.activeElement.id === 'f-q'"))
+    # ① 단추(소분류 머리 줄 오른쪽 끝) → 창 · 빈 칸 = 최근에 담은 것
+    hb = W("(() => { const h = document.querySelector('.carhead'), b = h && h.querySelector('[data-find]'); if (!b) return null; const r = b.getBoundingClientRect(), q = h.getBoundingClientRect(); return [h.lastElementChild === b, Math.round(q.right - r.right), Math.round(Math.abs((r.top + r.height / 2) - (q.top + q.height / 2))), getComputedStyle(b).opacity, b.textContent.trim()]; })()")
+    check('찾기 단추 = 소분류 머리 줄 오른쪽 끝(늘 보임) · 머리 맨 위 줄에는 없음', bool(hb) and hb[0] and hb[1] <= 20 and hb[2] <= 3 and hb[3] == '1' and hb[4] == '찾기' and not W("!!document.querySelector('#findbtn')"), hb)
+    page.click('.carhead [data-find]'); page.wait_for_timeout(500)
+    check('누르면 찾기 창 · 칸에 초점', fwin() and W("document.activeElement && document.activeElement.id === 'f-q'"))
     r0 = rows()
     check('빈 칸 = ‘최근에 담은 것’(상자 빼고 · 최근 것부터 · 지금 공간 먼저)', W("document.querySelector('.dlg.vb-find .vb-fhd').textContent") == '최근에 담은 것' and '상자 속 영상 — 첫 키스 장면 분석' not in r0 and len(r0) <= 12 and r0[0] == '갈래 속 영상 — 다른 결말', r0)
 
@@ -135,6 +137,21 @@ with sync_playwright() as pw:
     # ⑩ 맞는 것 없음
     fopen(); q('없는낱말zzz')
     check('맞는 것이 없으면 안내', W("(document.querySelector('.dlg.vb-find .vb-fnone') || {}).textContent || ''").startswith('맞는 것이 없어요'))
+    fclose()
+
+    # ⑪ 20개씩 · ‘더 보기’(작가 12/10 01:28 ‘결과는 더보기를 누르면 더 볼 수 있게’)
+    W(f"""(() => {{ tx(null, put => {{ for (let k = 0; k < 25; k++) put('items', 'sm' + k, {{ kind: 'video', zone: '{Z}', x: 24 + (k % 5) * 320, y: 1000 + Math.floor(k / 5) * 290, w: 300, h: 268, z: 20 + k, hidden: false, vid: 'smsmsmsm' + String(k).padStart(3, '0'), kind2: 'video', url: 'https://youtu.be/x', title: '설렘 장면 ' + (k + 1), channel: '', dur: '', memo: '', createdAt: 100 + k }}); }}, {{ quiet: true }}); App.render(); }})()""")
+    page.wait_for_timeout(500)
+    fopen(); q('설렘 장면')
+    more = lambda: W("(document.querySelector('.dlg.vb-find .vb-fmore') || {}).textContent || ''")
+    hd = lambda: W("document.querySelector('.dlg.vb-find .vb-fhd').textContent")
+    check('찾은 것 25개 — 처음 20줄 + 맨 아래 ‘더 보기 — 5개 더’', len(rows()) == 20 and more().strip() == '더 보기 — 5개 더' and hd() == '찾은 것 25개 — 20개 보는 중', [len(rows()), more(), hd()])
+    page.click('.dlg.vb-find .vb-fmore'); page.wait_for_timeout(300)
+    check('‘더 보기’ → 25줄 다 · 단추 없어짐 · 찾기 칸에 초점 그대로', len(rows()) == 25 and not more() and hd() == '찾은 것 25개' and W("document.activeElement && document.activeElement.id === 'f-q'"), [len(rows()), more(), hd()])
+    q('설렘 장면 2')
+    check('새로 치면 다시 처음부터(20개씩)', 0 < len(rows()) <= 20, rows())
+    q('')
+    check('빈 칸 — 최근에 담은 것 12줄 + ‘더 보기 — 12개 더’', len(rows()) == 12 and more().startswith('더 보기 — 12개 더'), [len(rows()), more()])
     fclose()
     check('오류 없음', not errs, errs)
     b.close(); srv.shutdown()

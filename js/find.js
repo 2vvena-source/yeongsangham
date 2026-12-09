@@ -7,14 +7,16 @@
        문서 본문 전체는 찾지 않음(본문은 저장소에서 따로 불러야 함 — 미리보기 글까지).
      줄 = 작은 그림(레이어 창 줄 그림 그대로 — Layers.kdOf) · 제목 · 맞은 글 한 줄 · 있는 곳(다른 공간이면 공간 이름부터 · 타래 장이면 ‘› 타래 ‘이름’’).
        칸이 비었으면 최근에 담은 것 12개. 차례 = 맞는 정도(작가 Hangul) → 지금 보는 공간 → 다른 공간 → 상자 · 같으면 최근 것부터.
-     여는 길 = 머리 줄 ‘찾기’ 단추 · Ctrl+F(판에서 — 문서 창 · 편집기 · 글 칸에서는 브라우저 찾기 그대로). ↑ ↓ = 줄 고르기 · Enter = 고른 줄(처음엔 맨 위).
+       찾은 것은 20개씩 — 맨 아래 ‘더 보기’를 누르면 20개 더(작가 12/10 01:28 ‘결과는 더보기를 누르면 더 볼 수 있게’ · 최근에 담은 것은 12개씩).
+     여는 길 = 소분류 머리 줄 오른쪽 끝 ‘찾기’ 단추(작가 01:28 ‘이 줄 우측 끝에’ — canvas.js) · Ctrl+F(판에서 — 문서 창 · 편집기 · 글 칸에서는 브라우저 찾기 그대로). ↑ ↓ = 줄 고르기 · Enter = 고른 줄(처음엔 맨 위).
      누르면 = 창을 닫고 그 자리로(Canvas.goTo — 공간이 다르면 공간부터) · 반짝. 타래 장 = 타래 창의 그 장(갈래면 그 길로) · 닫아 둔 위젯 = 레이어 창의 그 줄을 반짝 · 상자 줄 = 상자를 열고 그 줄을 반짝.
    ============================================================ */
 const Find = (() => {
   const { $, $$, esc } = U;
   const short = (s, n = 40) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
   const SPN = { video: '영상함', scrap: '스크랩존' };
-  let cur = null;   // 열린 창 { d, done, rows, at }
+  const PAGE = 20, RECENT = 12;   // 한 번에 보이는 줄(찾은 것 · 최근에 담은 것) — ‘더 보기’마다 그만큼 더
+  let cur = null;   // 열린 창 { d, done, rows, at, lim }
 
   /* ---------- 찾을 것 모으기 ---------- */
   function placeOf(host) { const z = host && S.zones[host.zone], t = z && S.tabs[z.tab], p = t && S.pages[t.page]; return p ? { z, t, p, sp: M.pageSpace(p) } : null; }
@@ -88,16 +90,22 @@ const Find = (() => {
   }
 
   /* ---------- 창 ---------- */
+  // 맞는 것 전부(줄 수는 draw가 W.lim까지)
   function rowsFor(q) {
     const P = pool(); q = String(q || '').trim();
-    return q ? filter(q, P).slice(0, 60) : P.filter(r => !r.box).slice(0, 12);
+    return q ? filter(q, P) : P.filter(r => !r.box);
   }
   function draw() {
-    if (!cur) return; const W = cur, inp = $('#f-q', W.d), list = $('.vb-fl', W.d), q = (inp && inp.value || '').trim();
-    W.rows = rowsFor(q); W.at = W.rows.length ? Math.min(W.at, W.rows.length - 1) : -1; if (W.at < 0 && W.rows.length) W.at = 0;
-    $('.vb-fhd', W.d).textContent = q ? (W.rows.length ? `찾은 것 ${W.rows.length >= 60 ? '60개 넘게' : `${W.rows.length}개`}` : '') : '최근에 담은 것';
-    list.innerHTML = W.rows.map((r, k) => `<button type="button" class="drow vb-frow${k === W.at ? ' on' : ''}" role="option" aria-selected="${k === W.at}" data-k="${k}">${iconOf(r)}<span class="vb-ft"><b>${esc(titleOf(r))}</b>${(() => { const s = snipOf(r, q); return s ? `<i>${s}</i>` : ''; })()}</span><small>${esc(whereOf(r))}</small></button>`).join('')
+    if (!cur) return; const W = cur, inp = $('#f-q', W.d), list = $('.vb-fl', W.d), q = (inp && inp.value || '').trim(), step = q ? PAGE : RECENT;
+    const all = rowsFor(q); if (!W.lim) W.lim = step;
+    W.rows = all.slice(0, W.lim); W.at = W.rows.length ? Math.min(W.at, W.rows.length - 1) : -1; if (W.at < 0 && W.rows.length) W.at = 0;
+    const more = all.length - W.rows.length;
+    $('.vb-fhd', W.d).textContent = q ? (all.length ? `찾은 것 ${all.length}개${more > 0 ? ` — ${W.rows.length}개 보는 중` : ''}` : '') : '최근에 담은 것';
+    const st = list.scrollTop;
+    list.innerHTML = (W.rows.map((r, k) => `<button type="button" class="drow vb-frow${k === W.at ? ' on' : ''}" role="option" aria-selected="${k === W.at}" data-k="${k}">${iconOf(r)}<span class="vb-ft"><b>${esc(titleOf(r))}</b>${(() => { const s = snipOf(r, q); return s ? `<i>${s}</i>` : ''; })()}</span><small>${esc(whereOf(r))}</small></button>`).join('')
+      + (more > 0 ? `<button type="button" class="drow vb-fmore" data-a="more" title="${more}개가 더 있어요">${Icons.ui('chevron', 'ic')}<span>더 보기 — ${Math.min(step, more)}개 더${more > step ? ` (남은 것 ${more}개)` : ''}</span></button>` : ''))
       || `<div class="hint vb-fnone">${q ? '맞는 것이 없어요 — 다른 낱말로, 또는 초성(ㅎㄱ)으로 찾아보세요' : '아직 담은 것이 없어요'}</div>`;
+    if (W.keep) { list.scrollTop = st; W.keep = false; }   // ‘더 보기’ 뒤에는 보던 자리 그대로
     if (typeof Scrap !== 'undefined' && Scrap.wireIcon) Scrap.wireIcon(list);   // 사이트 그림이 안 오면 글자 표로(레이어 창과 같게)
     if (U.fades) U.fades();   // 넘치면 끝만 흐리게(작가 .dlist 그대로 — 스크롤 막대 없음)
   }
@@ -107,18 +115,21 @@ const Find = (() => {
   }
   function open() {
     if (cur) { const i = $('#f-q', cur.d); if (i) { i.focus(); i.select(); } return; }
-    const W = { d: null, done: null, rows: [], at: 0 }; cur = W;
+    const W = { d: null, done: null, rows: [], at: 0, lim: 0, keep: false }; cur = W;
     if (typeof Docs !== 'undefined' && Docs.ready && typeof Hangul === 'undefined') Docs.ready().then(() => { if (cur === W) draw(); }, () => {});   // 작가 Hangul(초성 · 낱말 앞) — 오면 다시 그림
     U.dialog({ title: '찾기', text: '영상함 · 스크랩존 · 상자 전부에서 — 누르면 그 자리로 가서 반짝여요', cls: 'vb-find', fields: [{ id: 'q', label: '찾기', placeholder: '제목 · 채널 · 메모 · 이름 — 초성(ㅎㄱ)도 돼요' }], body: '<div class="vb-fhd"></div><div class="dlist vb-fl" role="listbox" aria-label="찾은 것"></div>', ok: '가서 보기', focus: false, onMount: (d, done) => {
       W.d = d; W.done = done;
       { const bd = $('.dlg-body', d), f = $('.dlg-f', d); if (bd && f) f.after(bd); }   // 찾기 칸이 위 · 줄은 그 아래(작가 wb.js 문서 고르는 창 그대로)
       const inp = $('#f-q', d); inp.setAttribute('autocomplete', 'off'); inp.setAttribute('spellcheck', 'false');
-      inp.addEventListener('input', () => { W.at = 0; draw(); });
+      inp.addEventListener('input', () => { W.at = 0; W.lim = 0; draw(); });   // 새로 치면 처음 20개부터
       inp.addEventListener('keydown', ev => {
         if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); ev.stopPropagation(); mark(W.at + (ev.key === 'ArrowDown' ? 1 : -1)); }
         else if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); ev.stopPropagation(); const r = W.rows[W.at]; if (r) go(r); }
       });
-      $('.vb-fl', d).addEventListener('click', ev => { const b = ev.target.closest('.vb-frow'); if (!b) return; const r = W.rows[+b.dataset.k]; if (r) go(r); });
+      $('.vb-fl', d).addEventListener('click', ev => {
+        if (ev.target.closest('.vb-fmore')) { const q = ($('#f-q', d).value || '').trim(); W.lim = (W.lim || 0) + (q ? PAGE : RECENT); W.keep = true; draw(); inp.focus({ preventScroll: true }); return; }   // 더 보기 — 줄을 더 붙이고 찾기 칸으로(↑ ↓ · Enter 그대로)
+        const b = ev.target.closest('.vb-frow'); if (!b) return; const r = W.rows[+b.dataset.k]; if (r) go(r);
+      });
       draw(); setTimeout(() => { if (cur === W) inp.focus(); }, 0);
     } }).then(v => { const was = cur === W; if (was) cur = null; if (v && was) { const r = W.rows[W.at]; if (r) go(r, true); } });
   }
