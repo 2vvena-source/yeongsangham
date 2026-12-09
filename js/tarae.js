@@ -54,7 +54,7 @@ const Tarae = (() => {
   // v4.3 장 얼굴 — 작은 줄(채널 · 사이트 · 그림 크기 · 파일 종류와 크기 · 문서 글자 수)과 표지 그림(판의 미리보기 칸)
   const metaOf = p => !p ? '' : isVid(p) ? (p.channel || '') : p.kind === 'link' ? Scrap.hostOf(p.url || '') : p.kind === 'image' ? `그림${p.ow ? ` · ${p.ow}×${p.oh}` : ''}` : p.kind === 'file' ? Scrap.metaText(p, Scrap.fileState(p)) : p.kind === 'doc' ? `문서 · ${(p.chars || 0).toLocaleString('ko-KR')}자` : '';
   const srcOf = p => !p ? null : isVid(p) ? M.thumbSrc(p) : p.kind === 'image' ? Scrap.cached(p.blob) : p.kind === 'link' ? (p.image && Scrap.okUrl(p.image) ? p.image : null) : p.kind === 'file' ? (/^image\//.test(p.type || '') && p.url && p.state !== 'up' ? p.url : null) : null;
-  const sigOf = p => isVid(p) ? [p.vid, p.dur, p.kind2, M.thumbSrc(p)] : p.kind === 'image' ? [p.blob, !!Scrap.cached(p.blob), p.ow] : p.kind === 'link' ? [p.url, p.image, p.icon] : p.kind === 'file' ? [p.url, Scrap.fileState(p), p.ext, p.type, p.size] : p.kind === 'doc' ? [p.dprev, p.chars] : [];
+  const sigOf = p => isVid(p) ? [p.vid, p.dur, p.kind2, M.thumbSrc(p)] : p.kind === 'image' ? [p.blob, !!Scrap.cached(p.blob), p.ow, p.iw, p.ih] : p.kind === 'link' ? [p.url, p.image, p.icon] : p.kind === 'file' ? [p.url, Scrap.fileState(p), p.ext, p.type, p.size] : p.kind === 'doc' ? [p.dprev, p.chars] : [];
   const docPage = p => `<span class="vb-dpage"><b>${esc((p && p.name) || '문서')}</b><span>${esc((p && p.dprev) || '비어 있어요')}</span></span>`;
 
   /* ---------- 장 차례 ---------- */
@@ -441,6 +441,7 @@ const Tarae = (() => {
         if (K === 'link' && p.url) cv.href = p.url; else if (fok) cv.href = p.url; else cv.removeAttribute('href');
         cv.title = K === 'link' ? '열기(새 탭)' : K === 'file' ? (fok ? '열기(새 탭)' : '올리는 중이에요') : K === 'image' ? '크게 보기' : '문서 창으로 열기';
         cv.classList.remove('none'); cv.innerHTML = faceOf(p);
+        if (K === 'image') { const ar = p.iw && p.ih ? p.iw / p.ih : p.ow && p.oh ? p.ow / p.oh : 16 / 9; cv.style.setProperty('--ar', String(Math.round(ar * 1000) / 1000)); }   // v4.3 나 — 그림 장은 종이 폭 가득 · 그 그림 비율대로(vbox.css)
         if (K === 'link') Scrap.wireLth(cv, p);
         else if (K === 'image' && !Scrap.cached(p.blob)) Scrap.blob(p.blob).then(d => { if (!li.isConnected) return; const c = S.items[p.id]; if (d && c) { li.dataset.sig = ''; paintPage(li, c, i); } else if (!d) cv.innerHTML = `<span class="vb-iload bad">${ic('image')}<small>그림을 불러오지 못했어요</small></span>`; });
       }

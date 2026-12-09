@@ -667,3 +667,10 @@ html.tdragging .trl-dlg.vb .vb-ins{display:none}
 .trl-dlg.vb .trl-addb.vb-addx .ic{width:14px;height:14px}
 .trl-dlg.vb .trl-add.vb-sc > .trl-addb[data-a="add"]{min-width:0}
 .trl-dlg.vb .trl-add.vb-sc > .trl-addb[data-a="add"] span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* v4.3 그림 장 = 나(작가 12/9 22:47 ‘물음: 나로 해주세요’) — 그림이 종이 폭 가득 맨 위에(작가 앱 타래의 표지처럼) · 그 그림 비율대로(--ar) · 세로로 긴 그림은 잘리지 않게 높이 480px까지(양옆은 바탕) */
+.trl-dlg.vb .trl-sheet.vb-k-image{display:flex;flex-direction:column;align-items:stretch}
+.trl-dlg.vb .trl-sheet.vb-k-image .trl-cover.vb-th{order:-1;margin:0;width:auto;aspect-ratio:var(--ar,16/9);max-height:480px;border:0;border-bottom:1px solid var(--line);border-radius:inherit;border-bottom-left-radius:0;border-bottom-right-radius:0}
+.trl-dlg.vb .trl-sheet.vb-k-image .trl-cover img{object-fit:contain}
+.trl-dlg.vb .trl-sheet.vb-k-image .trl-sh{padding:12px 10px 0 16px}
+.trl-dlg.vb .trl-sheet.vb-k-image .vb-tmemo{padding-left:16px}
+.trl-dlg.vb .trl-sheet.vb-k-image .vb-meta{padding:0 16px 12px}
