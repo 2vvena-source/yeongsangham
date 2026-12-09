@@ -13,7 +13,7 @@ const MovePick = (() => {
   const { $, $$, esc } = U;
   const MAX = 12;
   const ic = k => Icons.ui(k, 'ic');
-  const KIC = { text: () => ic('type'), link: () => ic('link'), image: () => ic('image'), file: () => ic('upload'), doc: () => Icons.svg('doc', 'ic') };
+  const KIC = { text: () => ic('type'), link: () => ic('link'), image: () => ic('image'), file: () => ic('upload'), doc: () => Icons.svg('doc', 'ic'), tarae: () => Icons.svg('tarae', 'ic') };   // v4 타래
   // 구역 판의 타일 — 영상은 썸네일 · 그룹은 그 색 테 · 나머지는 종류 그림(작가 .dpk-doc 크기)
   function tileOf(o, ghost) {
     const cls = `dpk-doc${ghost ? ' dpk-ghost' : ''}`;

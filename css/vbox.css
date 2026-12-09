@@ -510,3 +510,70 @@ body:has(#vb-clipbar) .toast{bottom:84px}   /* 막대가 있으면 알림은 그
 .wbw-b.vb-mirror{cursor:pointer}
 .wbw-b.vb-mirror>.wbw-ed:not(.edoc)::before{content:"다른 곳에서 고치는 중 — 누르면 여기서 고쳐요";display:block;margin:0 0 12px;padding:5px 10px;border:1px dashed var(--line-2);border-radius:8px;background:var(--paper-2);color:var(--ink-3);font:400 var(--fs-xs)/1.5 var(--font-sans);letter-spacing:0;text-align:left;cursor:pointer}
 .wbw-ed.edoc.ed-mirror::before{margin-bottom:8px}   /* 판의 작은 글 위젯 안에서는 점선 아래를 조금 좁게 */
+
+/* ---------- v4 타래(tarae.js) — 판의 타래 위젯(겹친 종이 — 위 ‘타래 위젯’ 칸) · 끌어 놓기 · 타래 창 · 상자에서 고르기 · 레이어 창 장 줄 · 전체 카드 표 ---------- */
+.wbw.k-tarae .vb-th{flex:none}
+.wbw.k-tarae .vb-th.vb-trnone{display:flex;align-items:center;justify-content:center;color:var(--ink-3);background:color-mix(in srgb,var(--paper-3) 70%,var(--paper))}
+.wbw.k-tarae .vb-th.vb-trnone .ic{width:34px;height:34px;opacity:.6}
+.wbw.k-tarae .vb-trh > span:not(.vb-knots){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.vb-trh .vb-knots{flex:none}
+.vb-trh .vb-knots em{font-style:normal;margin-left:5px;line-height:1;color:var(--ink-3)}
+.wbw.k-tarae .vb-trb{flex:none}   /* 두 줄에서 말줄임(키우면 아래는 빈 종이) */
+.carpage.wbdesk .wbw.k-tarae.drop{outline:2.5px solid var(--accent);outline-offset:4px}   /* 영상 위젯을 끌어 올리면 — 놓으면 마지막 장 */
+/* 타래 창 — 이름은 그 자리에서 · 메모는 영상 위젯 메모와 같은 칸(다 보임) · 장 = 썸네일 왼쪽 */
+.trl-dlg.vb .vb-trn{font-size:19px;font-weight:600;line-height:1.35;outline:0;cursor:text;white-space:pre-wrap;overflow-wrap:anywhere}
+.trl-dlg.vb .vb-trn:empty::before{content:attr(data-ph);color:var(--ink-3);font-weight:500}
+.trl-dlg.vb .trl-meta .trl-where{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.trl-dlg.vb .trl-tpv{cursor:default}
+.trl-dlg.vb .trl-cover.vb-th{display:block;color:inherit}
+.trl-dlg.vb .trl-cover.vb-th.none{display:flex}
+.trl-dlg.vb .vb-tmemo{display:block;white-space:pre-wrap;-webkit-line-clamp:unset;overflow:visible;text-overflow:clip;outline:0;cursor:text;min-height:1.7em;padding:4px 14px 8px 14px;font-size:14px;line-height:1.6;overflow-wrap:anywhere;border-radius:6px}
+.trl-dlg.vb .vb-tmemo:empty::before{content:'메모 — 누르면 여기에 써요';color:var(--ink-3)}
+.trl-dlg.vb .vb-tmemo:focus{background:color-mix(in srgb,var(--accent) 5%,transparent)}
+.trl-dlg.vb .trl-sheet .vb-meta[hidden]{display:none}
+.trl-dlg.vb .trl-pg.vb-flash .trl-sheet{animation:vb-trflash 1.6s ease-out}
+@keyframes vb-trflash{0%,35%{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}}
+.trl-dlg.vb .trl-add{flex-wrap:wrap}
+.vb-tradd{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1;min-width:0}
+.vb-tradd[hidden],.trl-dlg.vb .trl-addb[hidden]{display:none}
+.vb-trin{flex:1;min-width:220px;height:34px;padding:0 12px;border:1px solid var(--line-2);border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;font-size:13px;outline:0}
+.vb-trin:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.vb-tradd .ibtn .n{font-style:normal;font-size:11px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--paper-3);color:var(--ink-2);display:inline-grid;place-items:center;box-sizing:border-box}
+.vb-tradd .ibtn .n:empty{display:none}
+.vb-tradd .ibtn[disabled]{opacity:.45;cursor:default}
+.drag-ghost.vb-trghost .ic{width:16px;height:16px}
+@media (prefers-reduced-motion:reduce){.trl-dlg.vb .trl-pg.vb-flash .trl-sheet{animation:none;border-color:var(--accent)}}
+@media (max-width:560px){.trl-dlg.vb .trl-sheet{grid-template-columns:120px minmax(0,1fr)}.vb-trin{min-width:0}}
+/* 상자에서 고르기 — 누른 차례가 번호로 */
+.dlg.vb-bxdlg{width:min(560px,100%)}
+.vb-bxp{display:flex;flex-direction:column;gap:6px;max-height:min(56vh,520px);overflow:auto;padding:2px}
+.vb-bxr{display:grid;grid-template-columns:112px minmax(0,1fr) 26px;gap:10px;align-items:center;padding:6px 8px 6px 6px;border:1px solid var(--line);border-radius:10px;background:var(--paper);text-align:left;cursor:pointer;font:inherit;color:inherit}
+.vb-bxr .vb-th{border-radius:6px}
+.vb-bxr .vb-th .vb-dur{right:4px;bottom:4px;font-size:10px}
+.vb-bxr.on{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 25%,transparent)}
+@media (hover:hover){.vb-bxr:hover{border-color:var(--line-2)}.vb-bxr.on:hover{border-color:var(--accent)}}
+.vb-bxt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.vb-bxt b{font-weight:600;font-size:13px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vb-bxt span{font-size:11.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vb-bxn{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line-2);display:grid;place-items:center;font-style:normal;font-size:12px;font-variant-numeric:tabular-nums;box-sizing:border-box}
+.vb-bxr.on .vb-bxn{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.dlg.vb-bxdlg .dlg-ft .primary[disabled]{opacity:.45;cursor:default}
+/* 레이어 창 — 타래 줄(› · n장) 아래 장 줄(누르면 타래 창의 그 장 · 줄 끌기 동안은 접음) */
+.wbl-r .kd.vb-ktr .ic{width:16px;height:16px}
+.wbl-pgs{display:flex;flex-direction:column;gap:1px;margin:0 0 4px}
+.wbl-mv.sorting .wbl-pgs{display:none}
+.wbl-pg{display:flex;align-items:center;gap:6px;height:26px;padding:0 6px 0 50px;border-radius:7px;font-size:12px;color:var(--ink-2);cursor:pointer;outline:0}
+.wbl-pgs.kid .wbl-pg{padding-left:74px}
+.wbl-pg i{font-style:normal;min-width:16px;text-align:right;color:var(--ink-3);font-variant-numeric:tabular-nums;flex:none}
+.wbl-pg .kd.vb-kth{width:24px;height:14px;border-radius:3px;overflow:hidden;background:var(--paper-3);flex:none;display:block}
+.wbl-pg .kd.vb-kth img{display:block;width:100%;height:100%;object-fit:cover}
+.wbl-pg .kd.vb-kth.vb-kph{display:flex;align-items:center;justify-content:center;color:var(--ink-3)}
+.wbl-pg .kd.vb-kth.vb-kph .ic{width:10px;height:10px}
+.wbl-pg .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wbl-pg:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+@media (hover:hover){.wbl-pg:hover{background:var(--paper-2);color:var(--ink)}}
+/* 전체 — 타래의 장 카드: ‘타래 이름 · n장’ 표(구역 표 위) */
+.vb-ctr{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;max-width:100%;margin-top:4px;padding:2px 9px 2px 7px;box-sizing:border-box;border-radius:999px;background:color-mix(in srgb,var(--accent) 10%,var(--paper));border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));color:var(--accent);font-size:11px;line-height:1.5}
+.vb-ctr .ic{width:12px;height:12px;flex:none}
+.vb-ctr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.vb-ctr + .vb-cw{margin-top:2px}

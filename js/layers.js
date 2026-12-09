@@ -32,7 +32,9 @@ const Layers = (() => {
       if (ev.target.closest('.wt-grip')) return;   // 손잡이를 눌렀다 뗀 것은 아무 일 없음(끌기만)
       { const ze = ev.target.closest('.wbl-zh .wbl-ze'); if (ze) { ev.stopPropagation(); Canvas.toggleZone(ze.dataset.ze); return; } }   // v3 구역 눈
       const zh = ev.target.closest('.wbl-zh'); if (zh) { Canvas.setZone(zh.dataset.z); render(); return; }
+      { const pg = ev.target.closest('.wbl-pg'); if (pg) { Tarae.open(pg.dataset.t, pg.dataset.id); return; } }   // v4 장 줄 = 타래 창의 그 장
       const row = ev.target.closest('.wbl-r'); if (!row) return; const id = row.dataset.id, isG = row.dataset.k === 'g';
+      if (!isG && ev.target.closest('.cv')) { UI.lopen = Object.assign({}, UI.lopen || {}); if (UI.lopen[id]) delete UI.lopen[id]; else UI.lopen[id] = true; saveUI(); render(); return; }   // v4 타래 줄 › = 장 줄 펴고 접기(이 기기만)
       if (ev.target.closest('.ey')) {
         if (isG) { const g = S.groups[id]; if (!g) return; if (g.hidden) { Groups.show(id, true); requestAnimationFrame(() => Canvas.pick(id)); } else Groups.close(id); return; }
         const w = S.items[id]; if (!w) return; const g = M.liveGroup(w);
@@ -46,13 +48,14 @@ const Layers = (() => {
       if (w && (w.hidden || (g && g.hidden))) { Canvas.showWidget(id); requestAnimationFrame(() => Canvas.pick(id)); return; }
       Canvas.pick(id);
     });
-    list.addEventListener('keydown', ev => { const r = ev.target.closest('.wbl-r'); if (!r || ev.target !== r || (ev.key !== 'Enter' && ev.key !== ' ')) return; ev.preventDefault(); Canvas.pick(r.dataset.id); });
+    list.addEventListener('keydown', ev => { if (ev.key !== 'Enter' && ev.key !== ' ') return; const pg = ev.target.closest('.wbl-pg'); if (pg && ev.target === pg) { ev.preventDefault(); Tarae.open(pg.dataset.t, pg.dataset.id); return; } const r = ev.target.closest('.wbl-r'); if (!r || ev.target !== r) return; ev.preventDefault(); Canvas.pick(r.dataset.id); });
     const menuAt = (ev, x, y) => {
       const zh = ev.target.closest && ev.target.closest('.wbl-zh'); if (zh) { Canvas.zoneMenu(zh.dataset.z, x, y); return true; }
+      const pg = ev.target.closest && ev.target.closest('.wbl-pg'); if (pg) { Tarae.pageMenu(pg.dataset.id, x, y, 'layer'); return true; }   // v4 장 줄 — 장 메뉴
       const row = ev.target.closest && ev.target.closest('.wbl-r'); if (!row) return false;
       if (row.dataset.k === 'g') Groups.menu(row.dataset.id, x, y); else Canvas.widgetMenu(row.dataset.id, x, y); return true;
     };
-    list.addEventListener('contextmenu', ev => { if (ev.target.closest('.wt-grip')) return; const zh = ev.target.closest('.wbl-zh'), row = ev.target.closest('.wbl-r'); if (!zh && !row) return; ev.preventDefault(); menuAt(ev, ev.clientX, ev.clientY); });
+    list.addEventListener('contextmenu', ev => { if (ev.target.closest('.wt-grip')) return; const zh = ev.target.closest('.wbl-zh'), row = ev.target.closest('.wbl-r, .wbl-pg'); if (!zh && !row) return; ev.preventDefault(); menuAt(ev, ev.clientX, ev.clientY); });
     U.longPress(list, ev => { if (ev.target.closest && ev.target.closest('.wt-grip')) return; menuAt(ev, ev.clientX, ev.clientY); });
     laySort(list);
     place();
@@ -75,6 +78,7 @@ const Layers = (() => {
     if (w.kind === 'image') { const d = Scrap.cached(w.blob); return d ? `<span class="kd vb-kth"><img src="${d}" alt=""></span>` : `<span class="kd">${ic('image')}</span>`; }
     if (w.kind === 'file') return `<span class="kd vb-kfav">${Scrap.fileBadge(w)}</span>`;   // v2.7 파일 — 종류 표
     if (w.kind === 'doc') return `<span class="kd">${Icons.svg('doc', 'ic')}</span>`;   // v2.8 문서
+    if (w.kind === 'tarae') return `<span class="kd vb-ktr">${Icons.svg('tarae', 'ic')}</span>`;   // v4 타래
     return `<span class="kd">${ic('type')}</span>`;
   };
   // 지금 구역의 줄 — 구역 판의 것(위젯 · 그룹)을 겹친 차례로(위가 위) · 그룹 줄 아래에 안의 위젯 줄(그 안의 겹친 차례)
@@ -87,7 +91,11 @@ const Layers = (() => {
   const grip = nm => `<button type="button" class="wt-grip" tabindex="-1" aria-label="‘${esc(nm)}’ 줄 옮기기 — 끌어서 차례" title="끌어서 차례(겹침) 바꾸기 · 그룹 줄 위에 놓으면 그 그룹 안으로">${ic('grip')}</button>`;
   function wRow(w, g) {
     const off = !!w.hidden || !!(g && g.hidden), nm = Canvas.title(w);
-    return `<div class="wbl-r wt-r${g ? ' kid' : ''}${off ? ' off' : ''}${Canvas.V.sel === w.id ? ' sel' : ''}" role="listitem" data-id="${esc(w.id)}" data-k="w" tabindex="0" title="${esc(nm)}">${grip(nm)}<button type="button" class="ey" aria-pressed="${!off}" title="${off ? '다시 켜기' : '닫기 — 눈 끄기'}">${ic(off ? 'eyeoff' : 'eye')}</button>${kdOf(w)}<span class="nm">${esc(nm)}</span><button type="button" class="tr" title="지우기 (되돌리기 있음)">${ic('trash')}</button></div>`;
+    // v4 타래 줄 — 이름 앞 ›(안의 장 줄 펴고 접기 · 처음은 접힘 · 이 기기만) · 장 수 · 휴지통은 장까지. 장 줄은 바로 아래(.wbl-pgs — 줄 끌기의 줄이 아님: 누르면 타래 창의 그 장)
+    const tr = w.kind === 'tarae', L = tr ? Tarae.line(w.id) : null, open = tr && !!(UI.lopen || {})[w.id];
+    const row = `<div class="wbl-r wt-r${g ? ' kid' : ''}${off ? ' off' : ''}${Canvas.V.sel === w.id ? ' sel' : ''}${tr ? ' vb-tr' : ''}" role="listitem" data-id="${esc(w.id)}" data-k="w" tabindex="0" title="${esc(nm)}">${grip(nm)}${tr ? `<button type="button" class="cv${open ? ' open' : ''}" aria-label="${open ? '장 줄 접기' : '장 줄 펴기'}" title="${open ? '장 줄 접기' : '장 줄 펴기'}">${ic('chevron')}</button>` : ''}<button type="button" class="ey" aria-pressed="${!off}" title="${off ? '다시 켜기' : '닫기 — 눈 끄기'}">${ic(off ? 'eyeoff' : 'eye')}</button>${kdOf(w)}<span class="nm">${esc(nm)}</span>${tr ? `<span class="ct">${L.length}장</span>` : ''}<button type="button" class="tr" title="${tr ? '타래 지우기 — 안의 장도(되돌리기 있음)' : '지우기 (되돌리기 있음)'}">${ic('trash')}</button></div>`;
+    if (!tr || !open || !L.length) return row;
+    return row + `<div class="wbl-pgs${g ? ' kid' : ''}" data-t="${esc(w.id)}">${L.map((p, i) => { const src = M.thumbSrc(p), t = p.title || `제목 없음 · ${p.vid}`; return `<div class="wbl-pg" role="listitem" tabindex="0" data-t="${esc(w.id)}" data-id="${esc(p.id)}" title="${esc(`${i + 1}장 · ${t} — 누르면 타래 창`)}"><i>${i + 1}</i>${src ? `<span class="kd vb-kth"><img src="${esc(src)}" alt=""></span>` : `<span class="kd vb-kth vb-kph">${Canvas.PLAY}</span>`}<span class="nm">${esc(t)}</span></div>`; }).join('')}</div>`;
   }
   function gRow(g, n, open) {
     const nm = g.name || '그룹';

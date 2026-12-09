@@ -1,7 +1,7 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v3.4';
+const VERSION = 'v4';
 // v2.8 색 고르기 창(Picker)은 작가 앱 picker.js 그대로(js/ed/picker.js — index.html에서 먼저) — util.js 대화상자 · 편집기가 함께 씀
 // v2.9 ↗(새 탭으로 열기) — 작가 12/8 ‘X 옆 박스 아이콘을 써 주신 화살표로(영상함도 전부)’. icons.js는 그대로 두고 영상함이 그림 하나를 더 얹는다
 Icons.UI.out = '<path d="M7 17 17 7"/><path d="M9.5 7H17v7.5"/>';
@@ -288,7 +288,7 @@ const App = (() => {
         if (!doc || typeof doc !== 'object' || !/^[\w-]{1,64}$/.test(id)) return;
         const body = Object.assign({}, doc); delete body.id;
         if (body.thumb && body.thumb.k !== 'url') body.thumb = null;
-        if (c === 'items' && body.vid && !body.zone) return;   // 첫 판의 찌꺼기
+        if (c === 'items' && body.vid && !body.zone && !body.tarae) return;   // 첫 판의 찌꺼기(v4 타래의 장은 zone 없이 tarae — 들임)
         if (S[c][id]) over++; else added++; n++;
         put(c, id, body);
       }));

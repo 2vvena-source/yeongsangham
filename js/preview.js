@@ -41,8 +41,8 @@ const Preview = (() => {
           const gh = Math.max(0, hh - HEAD - (w.kind === 'image' ? 58 : 76));
           s += `<rect class="d" x="${f(x)}" y="${f(y + HEAD)}" width="${g(ww)}" height="${g(gh)}"/>`;
           if (src) s += `<image href="${esc(src)}" x="${f(x)}" y="${f(y + HEAD)}" width="${g(ww)}" height="${g(gh)}" preserveAspectRatio="xMidYMid slice"/>`;
-        } else if (w.kind === 'video') {   // 영상은 머리 아래 16:9 썸네일 자리(그림이 없거나 늦으면 옅은 면)
-          const th = Math.min(ww * 9 / 16, Math.max(0, hh - HEAD)), src = M.thumbSrc(w);
+        } else if (w.kind === 'video' || w.kind === 'tarae') {   // 영상은 머리 아래 16:9 썸네일 자리(그림이 없거나 늦으면 옅은 면) · v4 타래는 첫 장 표지(16:7)
+          const tr = w.kind === 'tarae', th = Math.min(ww * (tr ? 7 : 9) / 16, Math.max(0, hh - HEAD)), src = tr ? (typeof Tarae !== 'undefined' ? Tarae.coverOf(w.id) : null) : M.thumbSrc(w);
           s += `<rect class="d" x="${f(x)}" y="${f(y + HEAD)}" width="${g(ww)}" height="${g(th)}"/>`;
           if (src) s += `<image href="${esc(src)}" x="${f(x)}" y="${f(y + HEAD)}" width="${g(ww)}" height="${g(th)}" preserveAspectRatio="xMidYMid slice"/>`;
         }
