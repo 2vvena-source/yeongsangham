@@ -643,3 +643,34 @@ html.tdragging .trl-dlg.vb .vb-ins{display:none}
 .wbw.vb-bare .wbw-ed .eend{display:none}
 .wbw.vb-bare .wbw-b.vb-mirror>.wbw-ed:not(.edoc)::before{font-size:12px;line-height:1.5}
 .wbpv .pv line.tx{stroke:var(--ink-3);stroke-width:1.6;stroke-linecap:round}
+
+/* ---------- v4.3 스크랩존 타래(작가 12/9 21:27 ‘스크랩존 타래도 확장해주세요’) — 링크 · 그림 · 문서 · 파일 장도 영상 장과 같은 종이 ----------
+   그림 칸(.trl-cover) = 판의 그 위젯 얼굴(사이트 띠 .vb-lban · 파일 종류 띠 · 문서 첫 줄 .vb-dpage · 그림). 문서 장은 메모 칸 없이 제목 · 작은 줄만 */
+.trl-dlg.vb .trl-sheet:not(.vb-k-video) .trl-cover.vb-th{display:block;background:var(--paper-3)}
+.trl-dlg.vb .vb-k-image .trl-cover{cursor:zoom-in;background:color-mix(in srgb,var(--paper-3) 80%,var(--paper))}
+.trl-dlg.vb .vb-k-image .trl-cover img{object-fit:contain}
+.trl-dlg.vb .vb-k-doc .trl-cover{cursor:pointer;background:var(--paper-2);box-shadow:inset 0 0 0 1px var(--line)}
+.trl-dlg.vb .vb-k-doc .trl-cover .vb-dpage{inset:9px 12px;gap:4px}
+.trl-dlg.vb .vb-k-doc .trl-cover .vb-dpage b{font-size:13px}
+.trl-dlg.vb .vb-k-doc .trl-cover .vb-dpage span{font-size:11.5px;line-height:1.55;-webkit-line-clamp:3}
+.trl-dlg.vb .vb-k-doc .trl-sh{padding-bottom:2px}
+.trl-dlg.vb .vb-k-file .trl-cover:not([href]){cursor:progress}
+.trl-dlg.vb .vb-k-file .trl-cover > img{object-fit:contain}
+.trl-dlg.vb .vb-k-link .trl-cover:hover > img,.trl-dlg.vb .vb-k-file .trl-cover[href]:hover > img{filter:brightness(1.05)}
+.trl-dlg.vb .trl-sheet:not(.vb-k-video) .vb-iload small{font-size:11px}
+/* 판의 타래 위젯 — 첫 장이 링크 · 그림 · 문서 · 파일이면 표지도 그 얼굴 */
+.wbw.k-tarae .vb-th.vb-tk-image{background:color-mix(in srgb,var(--paper-3) 80%,var(--paper))}
+.wbw.k-tarae .vb-th.vb-tk-doc{background:var(--paper-2)}
+.wbw.k-tarae .vb-th.vb-tk-doc .vb-dpage span{-webkit-line-clamp:2}
+.wbw.k-tarae .vb-th.vb-tk-file > img{object-fit:contain}
+/* 창 맨 아래 — 스크랩존 타래는 ‘그림 · 파일’ · ‘새 문서’도(메모 이어 쓰기와 같은 결) */
+.trl-dlg.vb .trl-addb.vb-addx .ic{width:14px;height:14px}
+.trl-dlg.vb .trl-add.vb-sc > .trl-addb[data-a="add"]{min-width:0}
+.trl-dlg.vb .trl-add.vb-sc > .trl-addb[data-a="add"] span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* v4.3 그림 장 = 나(작가 12/9 22:47 ‘물음: 나로 해주세요’) — 그림이 종이 폭 가득 맨 위에(작가 앱 타래의 표지처럼) · 그 그림 비율대로(--ar) · 세로로 긴 그림은 잘리지 않게 높이 480px까지(양옆은 바탕) */
+.trl-dlg.vb .trl-sheet.vb-k-image{display:flex;flex-direction:column;align-items:stretch}
+.trl-dlg.vb .trl-sheet.vb-k-image .trl-cover.vb-th{order:-1;margin:0;width:auto;aspect-ratio:var(--ar,16/9);max-height:480px;border:0;border-bottom:1px solid var(--line);border-radius:inherit;border-bottom-left-radius:0;border-bottom-right-radius:0}
+.trl-dlg.vb .trl-sheet.vb-k-image .trl-cover img{object-fit:contain}
+.trl-dlg.vb .trl-sheet.vb-k-image .trl-sh{padding:12px 10px 0 16px}
+.trl-dlg.vb .trl-sheet.vb-k-image .vb-tmemo{padding-left:16px}
+.trl-dlg.vb .trl-sheet.vb-k-image .vb-meta{padding:0 16px 12px}

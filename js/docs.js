@@ -67,6 +67,7 @@ const Docs = (() => {
     }
     return put(id, blocks, chars);
   }
+  const pvKey = w => (w && w.tarae && !w.zone ? 'dprev' : 'prev');   // v4.3 문서 미리보기 글의 칸 — 타래의 장이면 dprev(타래가 prev를 ‘앞 장’으로 씀)
   function put(id, blocks, chars, ack) {
     const v = { blocks: JSON.parse(JSON.stringify(blocks || [])), chars: chars || 0, at: Date.now() }, at = v.at;
     bodies.set(id, v); vers.set(id, (vers.get(id) || 0) + 1);
@@ -74,7 +75,7 @@ const Docs = (() => {
     Store.putBody(id, { blocks: v.blocks, chars: v.chars, at, dev: typeof Live !== 'undefined' ? Live.dev : null }).catch(e => U.toast('문서를 저장소에 쓰지 못했어요 — ' + ((e && e.code) || '이 화면에는 남아 있어요'), 4500));
     const w = S.items[id];
     if (w && w.kind === 'text') { const t = plainOf(v.blocks).slice(0, 20000); if (w.body !== t || w.chars !== v.chars || !w.at) { Store.write('items', id, Object.assign({}, w, { body: t, chars: v.chars, at })); seenAt.set(id, at); } }   // v2.10 글 위젯 — 글만(body)은 예전 판 · 찾기용
-    else if (w) { const prev = prevOf(v.blocks); if (w.prev !== prev || w.chars !== v.chars) { Store.write('items', id, Object.assign({}, w, { prev, chars: v.chars, at })); seenAt.set(id, at); } }
+    else if (w) { const prev = prevOf(v.blocks), k = pvKey(w); if (w[k] !== prev || w.chars !== v.chars) { Store.write('items', id, Object.assign({}, w, { [k]: prev, chars: v.chars, at })); seenAt.set(id, at); } }   // v4.3 타래의 문서 장은 dprev(prev = 앞 장)
     scheduleRender();
     return Promise.resolve();
   }
@@ -200,7 +201,7 @@ const Docs = (() => {
     const sig = JSON.stringify([w.at || 0, w.styles || null, vers.get(w.id) || 0]); if (e.dataset.sig === sig) return; e.dataset.sig = sig;
     if (bodies.has(w.id) && (w.at || 0) !== (seenAt.get(w.id) || 0) && !(cur && cur.id === w.id)) bodies.delete(w.id);   // 다른 기기에서 고친 문서 — 본문을 다시 읽음(v3.3 ‘다르면’ — 기기 시계가 어긋나도)
     const empty = () => { pv.innerHTML = `<p class="vb-dnone">비어 있어요 — 누르면 문서 창에서 써요</p>`; more(pv.parentElement, pv); };
-    if (!w.prev && !bodies.has(w.id)) { if (pv._ed) { try { pv._ed.destroy(); } catch (x) { /* */ } pv._ed = null; } empty(); return; }
+    if (!w[pvKey(w)] && !bodies.has(w.id)) { if (pv._ed) { try { pv._ed.destroy(); } catch (x) { /* */ } pv._ed = null; } empty(); return; }
     ready().then(() => bodyAt(w.id, w.at)).then(b => {
       if (!pv.isConnected || e.dataset.sig !== sig) return;
       seenAt.set(w.id, w.at || 0);
@@ -390,20 +391,21 @@ const Docs = (() => {
   /* ---------- 문서 창 ---------- */
   let cur = null;   // { id, el, ed }
   const isOpen = () => !!cur;
-  const where = w => { const z = S.zones[w.zone]; const t = z && S.tabs[z.tab]; const p = t && S.pages[t.page]; const sp = M.pageSpace(p) === 'scrap' ? '스크랩존' : '영상함'; return p ? `${sp} › ${p.name}${t ? ' › ' + t.name : ''}` : sp; };   // v3 영상함의 글 위젯도 창으로
-  const docList = () => Object.values(S.items).filter(i => i.kind === 'doc' && !i.trashed && M.itemSpace(i) === 'scrap').map(i => ({ id: i.id, name: i.name || '문서', icon: 'doc', where: where(i) }));
+  const hostOf = w => (w && !w.zone && w.tarae && S.items[w.tarae]) || w;   // v4.3 타래의 장 → 그 타래 위젯(자리 · 분야)
+  const where = w => { const h = hostOf(w), tr = h !== w ? h : null; const z = S.zones[h.zone]; const t = z && S.tabs[z.tab]; const p = t && S.pages[t.page]; const sp = M.pageSpace(p) === 'scrap' ? '스크랩존' : '영상함'; return (p ? `${sp} › ${p.name}${t ? ' › ' + t.name : ''}` : sp) + (tr ? ` › 타래 ‘${String(tr.name || '').trim() || '이름 없는 타래'}’` : ''); };   // v3 영상함의 글 위젯도 창으로 · v4.3 타래의 문서 장은 ‘› 타래 ‘이름’’
+  const docList = () => Object.values(S.items).filter(i => i.kind === 'doc' && !i.trashed && M.itemSpace(hostOf(i)) === 'scrap').map(i => ({ id: i.id, name: i.name || '문서', icon: 'doc', where: where(i) }));
   // 여는 중(편집기 파일을 처음 불러오는 사이)에 또 열면 같은 약속을 돌려준다 — 창이 둘 겹쳐 하나가 안 닫히던 것(작가 12/8 ‘문서 창이 안 닫힘’)
   let opening = null;   // { id, p }
-  function open(id) {
+  function open(id, o = {}) {   // v4.3 o.onClose = 창을 닫으면(다른 문서로 넘어갈 때는 빼고 — 타래의 문서 장 → 타래 창으로) · o.title = 제목을 골라 둠(새 문서)
     const w = S.items[id]; if (!w || (w.kind !== 'doc' && w.kind !== 'text')) return Promise.resolve(null);   // v3 글 위젯도(창으로 크게 쓰기)
     if (cur && cur.id === id) return Promise.resolve(cur);
     if (opening && opening.id === id) return opening.p;
-    close();
-    const p = build(id); opening = { id, p };
+    close(true);
+    const p = build(id, o); opening = { id, p };
     p.then(() => { if (opening && opening.p === p) opening = null; }, () => { if (opening && opening.p === p) opening = null; });
     return p;
   }
-  async function build(id) {
+  async function build(id, o = {}) {
     try { await ready(); } catch (e) { return null; }
     if (!opening || opening.id !== id || cur) return null;   // 그사이 닫았거나 다른 문서를 열었음
     const w2 = S.items[id]; const cst = $('#cstage'); if (!w2 || !cst) return null;
@@ -427,7 +429,7 @@ const Docs = (() => {
     $('[data-a="close"]', p).addEventListener('click', () => close());
     if (isT) { $('.dtitle .tile', p).innerHTML = ic('type'); p.classList.add('vb-dtext'); $('[data-a="deco"]', p).title = '글 위젯 꾸미기 — 내지 · 선 색 · 진하기 · 블록 사이 · 문서 스타일(판의 글 위젯에도)'; }   // 글 위젯 창 — 머리 그림은 글 위젯 그림 · v3.1 꾸미기도(작가 12/8 23:49)
     $('[data-a="deco"]', p).addEventListener('click', ev => openDeco(id, ev.currentTarget));
-    cur = { id, el: p, ed: null, scrim, text: isT, st: JSON.stringify(w2.styles || null), mode: null, base: 0, typed: false, key: null };
+    cur = { id, el: p, ed: null, scrim, text: isT, st: JSON.stringify(w2.styles || null), mode: null, base: 0, typed: false, key: null, onClose: typeof o.onClose === 'function' ? o.onClose : null };
     const mirrored = typeof Live !== 'undefined' && Live.other(id);   // v3.3 다른 곳이 고치는 중이면 비춤으로
     mountWin(mirrored ? 'mirror' : 'edit');
     if (!mirrored && typeof Live !== 'undefined') Live.hold(id);
@@ -435,6 +437,7 @@ const Docs = (() => {
     // 다른 곳에서 지우면 닫고 · 이름을 바꾸면 제목도(고치는 중이 아닐 때)
     cur.off = Store.onChange(() => { if (!cur || cur.id !== id) return; const cw = S.items[id]; if (!cw || cw.trashed) { close(); return; } const h = $('#st-dtitle', p), nm = cw.name || (isT ? '글 위젯' : '문서'); if (h && document.activeElement !== h && h.textContent !== nm) h.textContent = nm; applyDeco(db, cw); const st = JSON.stringify(cw.styles || null); if (st !== cur.st) { cur.st = st; DocStyle.apply(db, cw); } });   // 꾸밈 · 문서 스타일 되돌리기 · 다른 기기도
     document.body.classList.add('vb-docopen');
+    if (o.title) { const h = $('#st-dtitle', p); if (h) { h.focus(); const r = document.createRange(); r.selectNodeContents(h); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } }   // v4.3 새 문서 장 — 제목부터(＋ 위젯 › 문서와 같게)
     return cur;
   }
   // v3.3 창의 편집기를 고치는 쪽(edit) · 비춤(mirror)으로 다시 얹음 — 새 자리(.ehost)에(앞 편집기의 손잡이가 남지 않게) · 굴린 자리 그대로
@@ -499,9 +502,10 @@ const Docs = (() => {
     scheduleRender();
   });
 
-  function close() {
+  function close(swap) {   // swap = 다른 문서를 열려고 닫음(onClose를 부르지 않음)
     opening = null; closeDeco();
     if (!cur) return; const c = cur; cur = null; if (c.off) c.off();
+    if (c.onClose && !swap) setTimeout(() => { try { c.onClose(); } catch (e) { /* */ } }, 0);   // v4.3 타래의 문서 장 → 타래 창으로 돌아감
     unwatch(c);
     if (typeof Live !== 'undefined' && Live.holds(c.id)) { const fin = c.ed && c.ed.dirty ? c.ed.flush() : null; Promise.resolve(fin).catch(() => {}).then(() => { if (!(cur && cur.id === c.id) && !(live && live.id === c.id)) Live.drop(c.id); }); }   // v3.3 저장이 끝난 뒤 내 표를 지움(그사이 다시 열었으면 그대로)
     try { c.ed.destroy(); } catch (e) { /* */ }
