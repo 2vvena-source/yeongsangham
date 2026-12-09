@@ -696,12 +696,12 @@ const Canvas = (() => {
     const w = wNow(id); if (!w) return;
     const K = w.kind, items = [{ header: title(w) }];
     if (K === 'video') items.push({ id: 'tjoin', label: '타래로 이어 붙이기', svg: 'tarae' });   // 알약(dressMenu)
+    else if (K === 'tarae') items.push({ id: 'topen', label: '타래 창 열기', svg: 'tarae' });   // v4.2.1 타래 위젯도 맨 위 알약(작가 12/9 16:14 ‘타래로 이어 붙이기처럼 생긴 버튼 — 위로 올리고 눈에 띄게’)
     items.push({ id: 'ccut', label: '잘라내기', svg: 'scissors', hint: 'Ctrl+X' }, { id: 'ccopy', label: '복사', icon: 'copy', hint: 'Ctrl+C' });   // v3.2 잘라내기 · 복사(clip.js)
     const bare = isBare(w);   // v4.2 텍스트 — 이름 대신 ‘고치기’(두 번 누르기와 같음 · 폰은 길게 누른 메뉴에서) · 배율을 바꿨으면 ‘크기 처음대로’
     if (bare) { items.push({ id: 'tedit', label: '고치기', icon: 'edit', hint: '두 번 누르기' }); if (Math.abs(tsOf(w) - 1) > 0.005) items.push({ id: 'tsreset', label: '크기 처음대로', icon: 'full', hint: `${Math.round(tsOf(w) * 100)}%` }); }
     else items.push({ id: 'rename', label: K === 'video' || K === 'link' ? '제목 바꾸기' : '이름 바꾸기', icon: 'edit' });
-    if (bare) { /* 텍스트는 창으로 크게 쓰기 없이 */ }
-    else if (K === 'tarae') items.push({ id: 'topen', label: '타래 창 열기', svg: 'tarae', hint: `${Tarae.line(w.id).filter(p => p.kind === 'video').length}장` });
+    if (bare || K === 'tarae') { /* 텍스트는 창으로 크게 쓰기 없이 · 타래 창 열기는 맨 위 알약으로 */ }
     else if (K === 'link') items.push({ id: 'open', label: '열기(새 탭)', icon: 'out' }, { id: 'memo', label: '메모 쓰기', svg: 'memo' }, { id: 'copy', label: '주소 복사', icon: 'copy' });
     else if (K === 'image') items.push({ id: 'view', label: '크게 보기', icon: 'full' });
     else if (K === 'doc') items.push({ id: 'opendoc', label: '문서 창으로 열기', icon: 'full' });
@@ -710,7 +710,7 @@ const Canvas = (() => {
     items.push('sep');
     if (M.liveGroup(w)) items.push({ id: 'out', label: '그룹에서 빼기', icon: 'ungroup' });   // v3 그룹 안의 위젯 — 상자 옆으로(작가 v7.2)
     items.push({ id: 'close', label: '닫기 — 눈 끄기', icon: 'eyeoff', hint: 'X' }, { id: 'layers', label: '레이어 창에서 보기', icon: 'layers', dim: true }, { id: 'move', label: '다른 구역으로…', icon: 'fwd' });   // v3.1 옮기기 창(작가 12/8 23:49)
-    const pr = U.menu(items, x, y); dressMenu(K === 'video');
+    const pr = U.menu(items, x, y); dressMenu(K === 'video' || K === 'tarae');
     const r = await pr;
     if (r === 'memo') {
       const cur = wNow(id); if (cur && (cur.kind === 'link' || cur.kind === 'file') && (cur.h || 0) < 64) { tx('메모 칸 열기', put => put('items', id, Object.assign({}, cur, { h: 120 })), { quiet: true }); render(); }   // 한 줄이면 메모가 보이는 높이로

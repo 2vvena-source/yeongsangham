@@ -27,7 +27,7 @@ with sync_playwright() as pw:
 
     # ① ＋ 위젯 › 텍스트
     page.click('#wbadd'); page.wait_for_timeout(300)
-    check('＋ 위젯 메뉴에 ‘텍스트’(글 위젯 다음)', mitems()[:2] == ['글 위젯', '텍스트'], mitems())
+    check('＋ 위젯 메뉴 — ‘텍스트’가 글 위젯 위(v4.2.1 작가 16:14)', mitems()[:2] == ['텍스트', '글 위젯'], mitems())
     menu('텍스트'); page.wait_for_timeout(900)
     tid = W("(Object.values(S.items).find(i => i.kind === 'text' && i.bare) || {}).id")
     T = W(f"S.items['{tid}']") if tid else None
@@ -150,7 +150,8 @@ with sync_playwright() as pw:
     # ⑫ 스크랩존
     W("App.setSpace('scrap')"); page.wait_for_timeout(700)
     page.click('#wbadd'); page.wait_for_timeout(300)
-    check('스크랩존 ＋ 위젯 메뉴에도 ‘텍스트’', '텍스트' in mitems(), mitems())
+    ml = mitems()
+    check('스크랩존 ＋ 위젯 메뉴에도 ‘텍스트’(글 위젯(메모) 위)', '텍스트' in ml and ml.index('텍스트') + 1 == ml.index('글 위젯(메모)'), ml)
     menu('텍스트'); page.wait_for_timeout(900)
     ts_ = W("(Object.values(S.items).find(i => i.bare && M.itemSpace(i) === 'scrap') || {}).id")
     check('스크랩존에 텍스트 · 바로 씀', bool(ts_) and W(f"Docs.textLive === '{ts_}'"), ts_)

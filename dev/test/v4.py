@@ -168,6 +168,8 @@ with sync_playwright() as pw:
     check('표지 = 첫 장 썸네일', W(f"(document.querySelector('{WB(tid)} .vb-th img') || {{}}).getAttribute && document.querySelector('{WB(tid)} .vb-th img').getAttribute('src')") == W(f"M.thumbSrc(Tarae.line('{tid}')[0])"))
     page.click(WB(tid) + ' .wbw-h', button='right'); page.wait_for_timeout(300)
     check('타래 위젯 메뉴 — ‘타래 창 열기’ · 이름 바꾸기 · 잘라내기 · 복사', all(x in ''.join(W("[...document.querySelectorAll('body > .menu button')].map(b => b.textContent)")) for x in ['타래 창 열기', '이름 바꾸기', '잘라내기', '복사']))
+    tm = W("(() => { const b = document.querySelector('body > .menu button[role=\"menuitem\"]'); return b ? [b.querySelector('span').textContent.trim(), b.classList.contains('vb-mpill')] : null; })()")
+    check('v4.2.1 타래 위젯 메뉴 — 맨 위 알약 ‘타래 창 열기’(작가 16:14)', tm == ['타래 창 열기', True], tm)
     page.keyboard.press('Escape'); page.wait_for_timeout(200)
 
     # ⑩ 레이어 창
