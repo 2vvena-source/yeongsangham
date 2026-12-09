@@ -5,6 +5,7 @@
 #   ④ 스크랩존 — 영상함에서 잘라 위 띠 스크랩존에서 ‘여기에 붙여넣기’ · 되돌리기
 #   ⑤ 그룹 — 복사(안의 것 새로 · 글 위젯 본문 새 칸) · 잘라 붙이기(안의 것 함께) · 문서 본문도
 #   ⑥ 다른 데서 새로 복사해 온 글이면 원래 붙여넣기 · 글 칸 · 고른 글이 있으면 원래 복사 · 지워지면 클립 비움 · 레이어 창 · 전체 카드 · 새로고침
+#   v3.3.2 복사해 둔 것 표시 — 겹선 테(옅어지지 않음) · 복사한 순간 테가 조여 듦 · 잘라 둔 것과 다름 · 그룹 상자 · 레이어 창 ‘복사해 둠’ · 전체 카드 · 비우면 없어짐(작가 12/9 10:35)
 import os, sys, json
 sys.path.insert(0, os.path.dirname(__file__))
 from harness import launch, URL, paste
@@ -51,6 +52,7 @@ with sync_playwright() as pw:
     check('Ctrl+X → 잘라 둠(클립) · 클립 막대 ‘잘라 둔 것 ‘제목’ · 여기에 붙여넣기 · 취소’ · 그 자리에 옅게 점선 · 아직 안 옮겨짐',
           st[0] == json.dumps(['cut', 'w', v0]) .replace(' ', '') and '잘라 둔 것' in st[1] and '여기에 붙여넣기' in st[1] and '취소' in st[1] and st[2] and st[3] == ZA, st)
     check('잘라 둘 때 알림 — 옮길 곳에서 Ctrl+V', '잘라 뒀어요' in toast() and 'Ctrl+V' in toast(), toast())
+    check('v3.3.2 잘라 둔 것은 겹선 테가 아님(옅게 · 점선)', W(f"(() => {{ const e = document.querySelector('{WB(v0)}'), cs = getComputedStyle(e); return [e.classList.contains('vb-copy'), cs.outlineStyle, +cs.opacity < 0.6]; }})()") == [False, 'dashed', True])
     page.keyboard.press('Escape'); page.wait_for_timeout(300)
     check('Esc → 잘라내기 그만둠(클립 · 막대 · 점선 없음)', W(f"[{CLIP}, !!document.querySelector('#vb-clipbar'), document.querySelector('{WB(v0)}').classList.contains('vb-cut')]") == ['null', False, False])
     sel(v0); page.keyboard.press('Control+x'); page.wait_for_timeout(300)
@@ -70,6 +72,11 @@ with sync_playwright() as pw:
     menu_pick('복사')
     st = W(f"[{CLIP}, {BAR}, document.querySelector('{WB(v1)}').classList.contains('vb-cut')]")
     check('메뉴 ‘복사’ → 복사해 둠 · 막대 ‘복사해 둔 것 … 비우기’ · 원래 것은 옅어지지 않음', st[0] == json.dumps(['copy', 'w', v1]).replace(' ', '') and '복사해 둔 것' in st[1] and '비우기' in st[1] and not st[2], st)
+    st = W(f"(() => {{ const e = document.querySelector('{WB(v1)}'), cs = getComputedStyle(e); return [e.classList.contains('vb-copy'), cs.outlineStyle, parseFloat(cs.outlineWidth) >= 5, +cs.opacity]; }})()")
+    check('v3.3.2 복사해 둔 위젯 — 겹선 테(두 줄) · 진하기 그대로', st == [True, 'double', True, 1], st)
+    st = W(f"(() => {{ Clip.take('copy', 'w', '{v1}'); const e = document.querySelector('{WB(v1)}'); return [e.classList.contains('vb-copynow'), getComputedStyle(e).animationName]; }})()")
+    page.wait_for_timeout(900)
+    check('v3.3.2 복사한 순간 테가 바깥에서 조여 듦(잠깐) — 겹선 테는 남음', st == [True, 'vb-copynow'] and W(f"[document.querySelector('{WB(v1)}').classList.contains('vb-copynow'), document.querySelector('{WB(v1)}').classList.contains('vb-copy')]") == [False, True], st)
     bB = rect(BAND(ZB)); page.mouse.click(bB[0] + 700, bB[1] + 150, button='right'); page.wait_for_timeout(300)
     mt = menu_texts()
     check('판 빈 곳 메뉴 맨 위 ‘여기에 붙여넣기 — ‘제목’’', mt and mt[0].startswith('여기에 붙여넣기 — ‘Luis Fonsi'), mt[:2])
@@ -78,6 +85,7 @@ with sync_playwright() as pw:
     check('붙여넣기 → ‘나중에 볼 것’ 누른 자리 근처에 새 영상(같은 영상 · 제목) · 원래 것은 그대로 · 되돌리기 한 번(‘복사해 붙이기’)',
           len(cps) == 1 and cps[0][0] == ZB and cps[0][3] and abs(cps[0][1] - (700 - 150)) <= 40 and W(f"[S.items['{v1}'].zone, Undo.stack.length - {n0}, Undo.stack[Undo.stack.length - 1].label]") == [ZA, 1, '복사해 붙이기'], cps)
     check('복사는 클립이 남음(또 붙일 수 있게)', W(CLIP) == json.dumps(['copy', 'w', v1]).replace(' ', ''))
+    check('v3.3.2 붙인 뒤에도 겹선 테는 원래 것에만(새로 붙인 것에는 없음)', W(f"[...document.querySelectorAll('#st-inner .wbw.vb-copy')].map(e => e.dataset.wb)") == [v1])
     page.mouse.move(bB[0] + 700, bB[1] + 150); page.wait_for_timeout(100)
     page.keyboard.press('Control+v'); page.wait_for_timeout(700)
     cps = W(f"Object.values(S.items).filter(i => i.vid === S.items['{v1}'].vid && i.id !== '{v1}').map(i => [i.zone, i.x, i.y])")
@@ -130,6 +138,7 @@ with sync_playwright() as pw:
     page.click('#st-inner .frame[data-fid="gG0000000001"] > .fhead .fname', button='right'); page.wait_for_timeout(300)
     mt = menu_texts(); check('그룹 메뉴에 ‘잘라내기’ · ‘복사(안의 것도)’', any(t.startswith('잘라내기') for t in mt) and any(t.startswith('복사') and '안의 것도' in t for t in mt), mt)
     menu_pick('복사')
+    check('v3.3.2 그룹 복사해 둠 — 상자에 겹선 테', W("(() => { const f = document.querySelector('#st-inner .frame[data-fid=\"gG0000000001\"]'); return [f.classList.contains('vb-copy'), getComputedStyle(f).outlineStyle]; })()") == [True, 'double'])
     W(f"Clip.pasteHere({{ zone: '{ZB}' }})"); page.wait_for_timeout(1200)
     ng = W(f"Object.values(S.groups).filter(g => g.zone === '{ZB}').map(g => g.id)")
     st = W(f"(() => {{ const g = '{ng[0] if ng else ''}'; const ks = M.membersOf(g); return [ks.length, ks.map(k => k.kind).sort().join(','), ks.every(k => k.zone === '{ZB}' && k.group === g), ks.some(k => k.id === 'wtx' || k.id === '{v0}')]; }})()")
@@ -142,6 +151,7 @@ with sync_playwright() as pw:
     W(f"Docs.save('{nt}', [{{ id: 'b1', type: 'p', runs: [{{ t: '복사본만 고침' }}] }}], 6)"); page.wait_for_timeout(500)
     check('복사본을 고쳐도 원래 글은 그대로', W("Docs.body('wtx').then(b => b.blocks[0].runs[0].t)") == '고백은 비 오는 날')
     page.click('#vb-clipbar [data-a="x"]'); page.wait_for_timeout(200)
+    check('v3.3.2 비우기 → 겹선 테 없어짐', W("document.querySelectorAll('.vb-copy, .vb-cut').length") == 0)
     W("Canvas.select('gG0000000001', false)"); page.keyboard.press('Control+x'); page.wait_for_timeout(300)
     check('그룹을 고르고 Ctrl+X → 그룹 잘라 둠 · 상자 옅게', W(f"[{CLIP}, document.querySelector('#st-inner .frame[data-fid=\"gG0000000001\"]').classList.contains('vb-cut')]") == [json.dumps(['cut', 'g', 'gG0000000001']).replace(' ', ''), True])
     W("Clip.pasteHere({ tab: 'tB0000000001' })"); page.wait_for_timeout(900)
@@ -173,6 +183,9 @@ with sync_playwright() as pw:
     # ⑥ 다른 데서 복사해 온 글 · 글 칸 · 고른 글 · 지워짐 · 레이어 창 · 전체 카드 · 새로고침
     sel(v1); page.keyboard.press('Control+c'); page.wait_for_timeout(300)
     check('Ctrl+C → 복사해 둠', W(CLIP) == json.dumps(['copy', 'w', v1]).replace(' ', ''))
+    W("Layers.open(true)"); page.wait_for_timeout(500)
+    check('v3.3.2 레이어 창 — 복사해 둔 줄에 ‘· 복사해 둠’(옅어지지 않음)', W(f"(() => {{ const r = document.querySelector('#wbl .wbl-r[data-id=\"{v1}\"]'); return !!r && r.classList.contains('vb-copy') && !r.classList.contains('vb-cut') && getComputedStyle(r.querySelector('.nm'), '::after').content.includes('복사해 둠') && +getComputedStyle(r.querySelector('.nm')).opacity === 1; }})()"))
+    W("Layers.open(false)"); page.wait_for_timeout(200)
     nv0 = W("Object.keys(S.items).length")
     page.mouse.move(rect(BAND(ZB))[0] + 900, rect(BAND(ZB))[1] + 60)
     paste(page, 'https://youtu.be/pl000000001')
@@ -204,9 +217,11 @@ with sync_playwright() as pw:
     page.click(f'#st-inner .vb-card[data-card="{v1}"]', button='right'); page.wait_for_timeout(300)
     mt = menu_texts(); check('전체 보기 카드 메뉴에 잘라내기 · 복사', any(t.startswith('잘라내기') for t in mt) and any(t.startswith('복사') for t in mt), mt)
     menu_pick('복사')
+    check('v3.3.2 전체 보기 — 복사해 둔 카드에 겹선 테', W(f"(() => {{ const c = document.querySelector('#st-inner .vb-card[data-card=\"{v1}\"]'); return [c.classList.contains('vb-copy'), getComputedStyle(c).outlineStyle]; }})()") == [True, 'double'])
     W("UI.view = 'tab'; saveUI(); App.render()"); page.wait_for_timeout(600)
     page.wait_for_timeout(800); page.reload(); page.wait_for_timeout(1800)
     check('새로고침 — 복사해 둔 것 그대로(막대)', W(CLIP) == json.dumps(['copy', 'w', v1]).replace(' ', '') and '복사해 둔 것' in W(BAR))
+    check('v3.3.2 새로고침 뒤에도 겹선 테 · 조여 듦은 없음(복사한 순간만)', W(f"(() => {{ const e = document.querySelector('{WB(v1)}'); return !!e && [e.classList.contains('vb-copy'), e.classList.contains('vb-copynow')]; }})()") == [True, False])
     check('콘솔 오류 없음', not [e for e in errs if 'error' in e.lower()], errs)
     b.close(); srv.shutdown()
 print('ALL PASS' if ok else 'SOME FAIL')

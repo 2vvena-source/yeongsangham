@@ -62,7 +62,7 @@ const Clip = (() => {
       let done = false; try { forced = sig; done = document.execCommand('copy'); } catch (e) { done = false; } forced = null;
       if (!done && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(sig).catch(() => { /* */ });
     }
-    paint();
+    paint(); if (mode === 'copy') pulse(id);
     const how = touch() ? '구역 이름표 · 탭을 길게 눌러 › 붙여넣기(또는 아래 막대)' : 'Ctrl+V(또는 우클릭 › 붙여넣기)';   // v3.3.1 폰 · 태블릿은 길게 누르기
     U.toast(mode === 'cut' ? `잘라 뒀어요 — 옮길 곳에서 ${how}` : `복사했어요 — 붙일 곳에서 ${how}`, 3200);   // 이름은 아래 막대에(조사 없이 짧게)
     return true;
@@ -191,12 +191,18 @@ const Clip = (() => {
   }
 
   /* ---------- 표시 — 잘라 둔 것(옅게 · 점선) · 클립 막대 ---------- */
+  // 판 위젯 · 그룹 상자 · 레이어 창 줄 · 전체 카드 — 잘라 둔 것 .vb-cut(옅게 · 점선) · v3.3.2 복사해 둔 것 .vb-copy(겹선 테)
+  const keyOf = e => e.dataset.wb || e.dataset.fid || e.dataset.id || e.dataset.card;
+  const elsOf = id => $$(`#st-inner .wbw[data-wb="${CSS.escape(id)}"], #st-inner .frame[data-fid="${CSS.escape(id)}"], #wbl .wbl-r[data-id="${CSS.escape(id)}"], #st-inner .vb-card[data-card="${CSS.escape(id)}"]`);
   function mark() {
-    const c = get(); const cutId = c && c.mode === 'cut' ? c.id : null;
-    $$('.vb-cut').forEach(e => { const id = e.dataset.wb || e.dataset.fid || e.dataset.id || e.dataset.card; if (id !== cutId) e.classList.remove('vb-cut'); });
-    if (!cutId) return;
-    $$(`#st-inner .wbw[data-wb="${CSS.escape(cutId)}"], #st-inner .frame[data-fid="${CSS.escape(cutId)}"], #wbl .wbl-r[data-id="${CSS.escape(cutId)}"], #st-inner .vb-card[data-card="${CSS.escape(cutId)}"]`).forEach(e => e.classList.add('vb-cut'));
+    const c = get(); const cutId = c && c.mode === 'cut' ? c.id : null, cpId = c && c.mode === 'copy' ? c.id : null;
+    $$('.vb-cut').forEach(e => { if (keyOf(e) !== cutId) e.classList.remove('vb-cut'); });
+    $$('.vb-copy').forEach(e => { if (keyOf(e) !== cpId) e.classList.remove('vb-copy'); });
+    if (cutId) elsOf(cutId).forEach(e => e.classList.add('vb-cut'));
+    if (cpId) elsOf(cpId).forEach(e => e.classList.add('vb-copy'));
   }
+  // 복사한 순간 한 번 번짐(판 위젯 · 상자 · 전체 카드)
+  function pulse(id) { elsOf(id).forEach(e => { if (e.matches('.wbl-r')) return; e.classList.remove('vb-copynow'); void e.offsetWidth; e.classList.add('vb-copynow'); setTimeout(() => e.classList.remove('vb-copynow'), 700); }); }
   function paint() {
     mark();
     const c = get(); let bar = $('#vb-clipbar');
