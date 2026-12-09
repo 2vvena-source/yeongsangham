@@ -518,7 +518,7 @@ body:has(#vb-clipbar) .toast{bottom:84px}   /* 막대가 있으면 알림은 그
 .wbw.k-tarae .vb-trh > span:not(.vb-knots){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .vb-trh .vb-knots{flex:none}
 .vb-trh .vb-knots em{font-style:normal;margin-left:5px;line-height:1;color:var(--ink-3)}
-.wbw.k-tarae .vb-trb{flex:none}   /* 두 줄에서 말줄임(키우면 아래는 빈 종이) */
+.wbw.k-tarae .vb-trb{flex:none;padding-bottom:0;margin-bottom:10px}   /* 두 줄에서 말줄임(키우면 아래는 빈 종이) · v4.0.1 아래 여백을 테 밖으로 — 셋째 줄 윗부분이 여백에 비치던 것(줄 자르기는 여백까지 그림) */
 .carpage.wbdesk .wbw.k-tarae.drop{outline:2.5px solid var(--accent);outline-offset:4px}   /* 영상 위젯을 끌어 올리면 — 놓으면 마지막 장 */
 /* 타래 창 — 이름은 그 자리에서 · 메모는 영상 위젯 메모와 같은 칸(다 보임) · 장 = 썸네일 왼쪽 */
 .trl-dlg.vb .vb-trn{font-size:19px;font-weight:600;line-height:1.35;outline:0;cursor:text;white-space:pre-wrap;overflow-wrap:anywhere}
