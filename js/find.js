@@ -152,5 +152,5 @@ const Find = (() => {
     }, 80);
   }
   const isOpen = () => !!cur;
-  return { open, close, isOpen, pool, rowsFor };
+  return { open, close, isOpen, pool, rowsFor, go, filter, namesOf, titleOf, whereOf };   // v4.6 영상 시각 고르는 창(vtime.js)도 같은 모음 · 찾는 법 · 자리 글 · 가기
 })();

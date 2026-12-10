@@ -428,7 +428,7 @@ const Canvas = (() => {
     if (w.kind === 'video') {
       const th = $('.vb-th', e); if (th) { th.href = w.url || `https://www.youtube.com/watch?v=${w.vid}`; th.innerHTML = thumbInner(w); th.classList.toggle('none', !M.thumbSrc(w)); tint(th, w); }
       const ch = $('.vb-ch', e); if (ch) { ch.textContent = w.channel || ''; ch.hidden = !w.channel; }
-      const memo = $('.vb-memo', e); if (memo && !memo.matches(':focus') && memo.textContent !== (w.memo || '')) memo.textContent = w.memo || '';
+      const memo = $('.vb-memo', e); if (memo) VTime.fill(memo, w.memo, w);   // v4.6 메모 속 12:40 = 누르는 시각 표(쓰는 중이면 그대로)
     }
   }
   const hue = s => { let h = 0; for (const c of String(s || '')) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -446,8 +446,8 @@ const Canvas = (() => {
       const th = el(`<a class="vb-th ${M.thumbSrc(w) ? '' : 'none'}" href="${esc(w.url || '')}" target="_blank" rel="noopener" title="유튜브에서 보기(새 탭)" draggable="false">${thumbInner(w)}</a>`); tint(th, w); body.appendChild(th);
       const note = el(`<div class="vb-note"><div class="vb-memo" contenteditable="plaintext-only" spellcheck="false" aria-label="메모"></div><div class="vb-meta"><span class="vb-ch"></span></div></div>`);
       body.appendChild(note);
-      const memo = $('.vb-memo', note); memo.textContent = w.memo || '';
-      wireText(e, memo, w.id, 'memo');
+      const memo = $('.vb-memo', note); VTime.fill(memo, w.memo, w);
+      wireText(e, memo, w.id, 'memo'); VTime.wireMemo(memo, () => wNow(w.id));   // v4.6 시각 표를 누르면 유튜브 그 장면부터
     }
     e.dataset.sig = '';
   }

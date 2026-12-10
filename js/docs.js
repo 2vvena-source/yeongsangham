@@ -413,7 +413,7 @@ const Docs = (() => {
     if (isT && live && live.id === id) await stopText();   // 판에서 고치던 것은 먼저 저장(한 글은 한 곳에서)
     if (!opening || opening.id !== id || cur || !S.items[id]) return null;
     const p = el(`<aside class="doc popup vb-doc" role="dialog" aria-label="문서"><div class="dwrap">
-      <div class="dtools"><span id="st-dpath"></span><span class="dsave" id="st-dsave"></span><span class="spacer"></span><button class="ibtn" type="button" data-a="deco" title="문서 꾸미기 — 내지 · 선 색 · 진하기 · 블록 사이 · 문서 스타일">${ic('palette')}<span>꾸미기</span></button><button class="ibtn vb-dfocus" type="button" data-a="focus" aria-pressed="false" title="집중모드 — 켜면 문서 창 뒤가 어두워져요(누를 때마다 켬 · 끔)">${Icons.svg('moon', 'ic')}<span>집중모드</span></button><button class="ibtn" type="button" data-a="close" title="닫기 (Esc)" aria-label="닫기">${ic('x')}</button></div>
+      <div class="dtools"><span id="st-dpath"></span><span class="dsave" id="st-dsave"></span><span class="spacer"></span><button class="ibtn vb-dvt" type="button" data-a="vtime" title="영상 시각 넣기 — 영상을 고르고 몇 분 몇 초 · 글에 ‘영상 이름 · 12:40’ 링크(누르면 그 장면부터) · Ctrl+Shift+K">${ic('play')}<span>영상 시각</span></button><button class="ibtn" type="button" data-a="deco" title="문서 꾸미기 — 내지 · 선 색 · 진하기 · 블록 사이 · 문서 스타일">${ic('palette')}<span>꾸미기</span></button><button class="ibtn vb-dfocus" type="button" data-a="focus" aria-pressed="false" title="집중모드 — 켜면 문서 창 뒤가 어두워져요(누를 때마다 켬 · 끔)">${Icons.svg('moon', 'ic')}<span>집중모드</span></button><button class="ibtn" type="button" data-a="close" title="닫기 (Esc)" aria-label="닫기">${ic('x')}</button></div>
       <div class="dhead"><div class="dtitle"><span class="tile">${Icons.svg('doc')}</span><h1 id="st-dtitle"></h1></div></div>
       <div class="dbody" id="st-dbody"><div class="ehost"></div></div></div></aside>`);
     const scrim = el('<div class="scrim vb-dscrim" title="누르면 문서 창 닫기"></div>'); scrim.addEventListener('click', () => close());   // 작가 앱 ‘창으로 보기’의 어두운 바탕(.scrim) — 집중모드일 때만(.on), 누르면 닫힘
@@ -429,6 +429,7 @@ const Docs = (() => {
     $('[data-a="close"]', p).addEventListener('click', () => close());
     if (isT) { $('.dtitle .tile', p).innerHTML = ic('type'); p.classList.add('vb-dtext'); $('[data-a="deco"]', p).title = '글 위젯 꾸미기 — 내지 · 선 색 · 진하기 · 블록 사이 · 문서 스타일(판의 글 위젯에도)'; }   // 글 위젯 창 — 머리 그림은 글 위젯 그림 · v3.1 꾸미기도(작가 12/8 23:49)
     $('[data-a="deco"]', p).addEventListener('click', ev => openDeco(id, ev.currentTarget));
+    { const vb = $('[data-a="vtime"]', p); vb.addEventListener('mousedown', ev => ev.preventDefault()); vb.addEventListener('click', () => { if (typeof VTime !== 'undefined') VTime.fromWin(); }); }   // v4.6 영상 시각 넣기(커서 자리 — 본문에 없으면 맨 끝) · 누를 때 본문의 커서를 잃지 않게
     cur = { id, el: p, ed: null, scrim, text: isT, st: JSON.stringify(w2.styles || null), mode: null, base: 0, typed: false, key: null, onClose: typeof o.onClose === 'function' ? o.onClose : null };
     const mirrored = typeof Live !== 'undefined' && Live.other(id);   // v3.3 다른 곳이 고치는 중이면 비춤으로
     mountWin(mirrored ? 'mirror' : 'edit');
@@ -554,5 +555,6 @@ const Docs = (() => {
 
   // v3.2 복사해 붙인 문서 · 글 위젯 — 새 본문을 이 화면에 바로(저장소에는 clip.js가 따로 씀)
   function seed(id, v) { if (!id || !v || !Array.isArray(v.blocks)) return; bodies.set(id, { blocks: v.blocks, chars: v.chars || 0, at: v.at || 0 }); seenAt.set(id, v.at || 0); }
-  return { W, H, ready, body, save, seed, forget, get mode() { return cur ? cur.mode : null; }, fillDoc, paintDoc, fillText, paintText, startText, stopText, get textLive() { return live ? live.id : null; }, open, close, isOpen, create, docList, decoOf, openDeco: id => { const b = cur && cur.id === id && $('[data-a="deco"]', cur.el); if (b) openDeco(id, b); }, closeDeco, get current() { return cur ? cur.id : null; }, get editor() { return cur ? cur.ed : null; } };
+  return { W, H, ready, body, save, seed, forget, get mode() { return cur ? cur.mode : null; }, win: () => (cur ? { id: cur.id, el: cur.el, ed: cur.ed, mode: cur.mode } : null),   // v4.6 영상 시각 — 문서 창의 본문 · 편집기
+    fillDoc, paintDoc, fillText, paintText, startText, stopText, get textLive() { return live ? live.id : null; }, open, close, isOpen, create, docList, decoOf, openDeco: id => { const b = cur && cur.id === id && $('[data-a="deco"]', cur.el); if (b) openDeco(id, b); }, closeDeco, get current() { return cur ? cur.id : null; }, get editor() { return cur ? cur.ed : null; } };
 })();
