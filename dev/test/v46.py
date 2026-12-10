@@ -59,6 +59,13 @@ with sync_playwright() as pw:
     page.keyboard.press('Control+End'); page.keyboard.type(' · 끝 14:59'); page.wait_for_timeout(150); page.keyboard.press('Escape'); page.wait_for_timeout(900)
     st = W(f"[S.items.v1.memo.endsWith('끝 14:59'), [...document.querySelectorAll('{WB('v1')} .vb-memo .vb-ts')].map(e => e.textContent)]")
     check('나오면 저장 · 새 시각도 표로', st == [True, ['0:45', '12:40', '14:59']], st)
+    # (v4.6.1) 쓰는 중에 이미 저장됐어도(멈춤 0.6초) 나오면 바로 표
+    page.click(f"{WB('v2')} .vb-memo", position={'x': 4, 'y': 8}); page.wait_for_timeout(200)
+    page.keyboard.press('Control+End'); page.keyboard.type(' · 끝 1:05:00'); page.wait_for_timeout(1100)
+    st0 = W("S.items.v2.memo.endsWith('끝 1:05:00')")
+    page.keyboard.press('Escape'); page.wait_for_timeout(300)
+    st = W(f"[...document.querySelectorAll('{WB('v2')} .vb-memo .vb-ts')].map(e => e.textContent)")
+    check('쓰는 중에 저장된 뒤 나와도 바로 표(v4.6.1 — 진짜 사이트에서 찾음)', st0 and st == ['1:02:15', '1:05:00'], [st0, st])
     W(f"Tarae.open('{tid}')"); page.wait_for_timeout(900)
     st = W("[...document.querySelectorAll('.trl-pg[data-pg=\"v4\"] .vb-tmemo .vb-ts')].map(e => e.textContent)")
     page.click('.trl-pg[data-pg="v4"] .vb-tmemo .vb-ts'); page.wait_for_timeout(250)

@@ -64,6 +64,7 @@ const VTime = (() => {
   function wireMemo(box, getW) {
     let was = false;
     box.addEventListener('pointerdown', () => { was = document.activeElement === box; }, true);
+    box.addEventListener('blur', () => setTimeout(() => fill(box, box.textContent, getW()), 0));   // v4.6.1 나오면 바로 표로 — 쓰는 중에 이미 저장됐으면(멈춤 0.6초) 다시 그리기가 오지 않으므로
     box.addEventListener('mousedown', ev => { if (document.activeElement !== box && ev.target.closest && ev.target.closest('.vb-ts')) ev.preventDefault(); });   // 글 칸에 초점이 가지 않게
     box.addEventListener('click', ev => {
       const ts = ev.target.closest && ev.target.closest('.vb-ts'); if (!ts || was) return;
