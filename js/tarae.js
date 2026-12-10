@@ -582,6 +582,7 @@ const Tarae = (() => {
       m.addEventListener('blur', save);
       m.addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.preventDefault(); m.blur(); } ev.stopPropagation(); });   // Esc = 메모에서 나옴(창은 그대로) · Ctrl+Z는 글 칸 것
       m.addEventListener('paste', ev => ev.stopPropagation());
+      VTime.wireMemo(m, () => S.items[pid]);   // v4.6 메모 속 12:40 — 누르면 유튜브 그 장면부터
     }
     $('.trl-cover', li).addEventListener('dragstart', ev => ev.preventDefault());
     li.appendChild(insBtn());
@@ -624,7 +625,7 @@ const Tarae = (() => {
       $('.trl-more', li).setAttribute('aria-label', `${i + 1}장 메뉴`);
       const meta = metaOf(p); $('.vb-ch', li).textContent = meta; $('.vb-meta', li).hidden = !meta;
     }
-    const m = $('.vb-tmemo', li); if (m && document.activeElement !== m && m.textContent !== (p.memo || '')) m.textContent = p.memo || '';
+    const m = $('.vb-tmemo', li); if (m) VTime.fill(m, p.memo, p);   // v4.6 시각 표(쓰는 중이면 그대로)
   }
   // 맨 아래 ‘다음 영상 이어 붙이기’ — 누르면 링크 칸 + 상자에서 고르기
   // v4.3 붙여넣은 글 → 장 거리. 스크랩존 타래 = 아무 링크(유튜브는 영상 장 · 그 밖은 링크 장) · 영상함 타래 = 유튜브 링크만(전과 같음)
