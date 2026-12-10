@@ -50,6 +50,7 @@ const Share = (() => {
     const text = pend.text, entries = YT.read(text);
     if (!entries.length) { pend = null; keep(); U.toast('유튜브 영상이 아니에요 — 영상함 상자는 유튜브 영상만 담아요(기사 · 사이트 주소는 스크랩존 판에 붙여넣기)', 5200); return; }
     if (Store.fresh) {
+      try { sessionStorage.removeItem(SK); } catch (e) { /* */ }   // 묻는 동안은 이 화면에만 — 답 없이 떠나면 남기지 않음(새로고침 뒤 새 함에 저절로 담기지 않게)
       asking = true; let r = null; try { r = await askBox(entries); } finally { asking = false; }
       if (r === 'moving') return;                       // 그 함으로 옮겨 가며 새로고침 — 거기서 담는다
       if (r !== 'here') { pend = null; keep(); U.toast('담지 않았어요'); return; }

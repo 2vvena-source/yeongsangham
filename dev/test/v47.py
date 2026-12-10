@@ -98,6 +98,13 @@ with sync_playwright() as pw:
     page.click('.dlg.vb-shq .dlg-x'); page.wait_for_timeout(500)
     check('창을 닫으면 담지 않음(‘담지 않았어요’)', not W("Object.values(S.box).some(b => b.vid === 'zzzzzzzzzz3')") and any('담지 않았어요' in t for t in toasts()) and W("sessionStorage.getItem('vbox.share')") is None, toasts())
 
+    W("localStorage.removeItem('vbox.box')")
+    fresh_go(BASE + '?sx=' + quote('https://youtu.be/zzzzzzzzzz7'))
+    st0 = W("[!!document.querySelector('.dlg.vb-shq'), sessionStorage.getItem('vbox.share')]")
+    page.reload(); page.wait_for_timeout(1700)
+    st = W("[!!document.querySelector('.dlg.vb-shq'), Object.values(S.box).some(b => b.vid === 'zzzzzzzzzz7'), sessionStorage.getItem('vbox.share')]")
+    check('묻는 창에 답 없이 떠나면(새로고침) — 새 함에 저절로 담기지 않음 · 남은 것 없음', st0 == [True, None] and st == [False, False, None], [st0, st])
+
     # 다른 함 링크 + add= (이미 열린 창) → 그 함으로 옮겨 가서 담기
     fresh_go(BASE + '#b=' + K, 1500)
     K2 = 'zzOtherBox' + 'x' * 14
