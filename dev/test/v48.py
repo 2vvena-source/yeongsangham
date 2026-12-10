@@ -5,7 +5,7 @@
 #   ④ 판: 위젯 우클릭 › ‘여러 개 고르기’ → 아래 막대 · 위젯을 눌러 고름/풂(고르는 동안 열기 · 메모 쓰기 · 끌기 · 메뉴 쉼) · ‘같이 놓은 n개’ · ‘이 구역 전부’ ↔ ‘전부 풀기’ · ‘지우기’ + 되돌리기 한 번 · Delete · Esc
 #   ⑤ 판: 평소 Shift+위젯 누르기로 시작(쓰는 중인 글 위젯은 그대로) · 레이어 창 ☑ · 줄 누르기 · Shift = 사이 줄 · 눈 · 휴지통 쉼 · 닫아 둔 위젯은 줄에서
 #   ⑥ 판: 타래는 안의 장도 · 그룹 안 위젯 · 스크랩존 링크 · 탭 · 보기가 바뀌면 끝 · ‘전체’ 보기에서는 시작하지 않음 · 고르는 동안 클립 막대는 쉼
-#   ⑦ 폰(손가락): 상자 ☑ → 줄 → 같이 담은 → 빼기 · 판은 레이어 창 ☑ → 위젯 → 지우기 · 막대가 화면 안
+#   ⑦ 폰(손가락): 상자 ☑ → 줄 → 같이 담은 → 빼기 · 판은 레이어 창 ☑ → 위젯 → 지우기 · 막대가 화면 안 · 길게 누르기 › 여러 개 고르기(위젯 머리줄 · 상자 줄)
 import os, sys, json
 from urllib.parse import quote
 sys.path.insert(0, os.path.dirname(__file__))
@@ -305,6 +305,28 @@ with sync_playwright() as pw:
     check('폰: 지우기 → 판의 영상 위젯이 없음 · 알림 + 되돌리기', P("Object.values(S.items).filter(i => i.kind === 'video' && i.zone).length") == 0 and P("window.__toasts.slice(-1)[0]") == '위젯 3개를 지웠어요' and P("[...document.querySelectorAll('#toast .tact')].map(b => b.textContent)") == ['되돌리기'])
     p2.tap('#toast .tact'); p2.wait_for_timeout(450)
     check('폰: 되돌리기 → 셋이 돌아옴', P("Object.values(S.items).filter(i => i.kind === 'video' && i.zone).length") == 3)
+    # 손가락으로 길게 누르기 → 메뉴 › ‘여러 개 고르기’ — 판의 위젯 머리줄 · 상자의 줄(보고 그림 t2 ‘폰은 길게’ · 진짜 터치 이벤트로)
+    cdp = c2.new_cdp_session(p2)
+    def long_press(x, y, ms=700):
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]}); p2.wait_for_timeout(ms)
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); p2.wait_for_timeout(250)
+    pids = P("Object.values(S.items).filter(i => i.kind === 'video' && i.zone).sort((a, b) => a.x - b.x).map(i => i.id)")
+    P("document.querySelector('#st-canvas').scrollLeft = 0"); p2.wait_for_timeout(150)
+    hb = p2.locator(f'#st-inner .wbw[data-wb="{pids[0]}"] .wbw-h').bounding_box()
+    long_press(hb['x'] + 60, hb['y'] + hb['height'] / 2)
+    ml2 = P("[...document.querySelectorAll('.menu [role=menuitem]')].map(e => e.textContent.trim())")
+    check('폰: 위젯 머리줄을 길게 누르면 메뉴 맨 아래 ‘여러 개 고르기’(Shift 덧말 없음)', bool(ml2) and ml2[-1] == '여러 개 고르기', ml2[-2:])
+    p2.locator('.menu [role=menuitem]', has_text='여러 개 고르기').first.tap(); p2.wait_for_timeout(350)
+    check('폰: 위젯 메뉴 › 여러 개 고르기 → 그 위젯부터 고름', P("Pick.on") and P("Pick.count()") == 1 and P(f"Pick.has('{pids[0]}')"), [P("Pick.on"), P("Pick.count()")])
+    P("Pick.stop()"); p2.wait_for_timeout(200)
+    P("Box.open(true)"); p2.wait_for_timeout(400)
+    rb = p2.locator('#vbx .vbx-r').nth(0).bounding_box()
+    long_press(rb['x'] + rb['width'] - 90, rb['y'] + rb['height'] / 2)
+    ml3 = P("[...document.querySelectorAll('.menu [role=menuitem]')].map(e => e.textContent.trim())")
+    check('폰: 상자 줄을 길게 누르면 줄 메뉴에 ‘여러 개 고르기’', '여러 개 고르기' in ml3, ml3)
+    p2.locator('.menu [role=menuitem]', has_text='여러 개 고르기').first.tap(); p2.wait_for_timeout(350)
+    check('폰: 줄 메뉴 › 여러 개 고르기 → 그 줄부터 고름', P("Box.picking") and P("[...document.querySelectorAll('#vbx .vbx-r.on')].length") == 1, [P("Box.picking"), P("[...document.querySelectorAll('#vbx .vbx-r.on')].length")])
+    P("Box.pickEnd()"); p2.wait_for_timeout(150)
     check('폰 화면 오류 없음', not e2, e2[:3])
     c2.close()
     b.close(); srv.shutdown(); srv.server_close()
