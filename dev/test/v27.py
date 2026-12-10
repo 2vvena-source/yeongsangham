@@ -148,14 +148,16 @@ with sync_playwright() as pw:
     check('미리보기 칸 — 파일도 작은 그림에(위젯 수만큼 상자 · 카드 모양은 그림 자리)', n[0] == n[1] == 7 and n[2] >= 3, n)
     page.evaluate("UI.pv = false; saveUI(); App.render()"); page.wait_for_timeout(300)
 
-    # ⑨ 정리 표 — 지우면 표 · 되돌리면 표 지움 · 하루 지나면 저장소에서도
+    # ⑨ 정리 표 — (v4.9 휴지통에서 완전히) 지우면 표 · 되돌리면 표 지움 · 하루 지나면 저장소에서도
     pid = page.evaluate(f"{F('녹음 메모.m4a')}.id"); path = page.evaluate(f"{F('녹음 메모.m4a')}.path")
     page.evaluate(f"Canvas.removeWidget('{pid}')"); page.wait_for_timeout(300)
+    check('파일 위젯 지우기 → 휴지통에 · 정리 표에는 아직 없음(v4.9 — 휴지통에 있는 동안 파일은 그대로)', page.evaluate(f"[!!S.trash['{pid}'], !!S.gone['{pid}']]") == [True, False])
+    page.evaluate(f"Trash.purge(['{pid}'])"); page.wait_for_timeout(300)
     st = page.evaluate(f"(() => {{ const g = S.gone['{pid}']; return g ? [g.ref, g.item] : null; }})()")
-    check('파일 위젯 지우기 → 정리 표에(f:길)', st == ['f:' + path, pid], st)
+    check('휴지통에서 완전히 지우기 → 정리 표에(f:길)', st == ['f:' + path, pid], st)
     page.keyboard.press('Control+z'); page.wait_for_timeout(400)
     check('되돌리기 → 위젯 돌아오고 정리 표에서 빠짐', page.evaluate(f"[!!S.items['{pid}'], !!S.gone['{pid}']]") == [True, False])
-    page.evaluate(f"Canvas.removeWidget('{pid}')"); page.wait_for_timeout(300)
+    page.evaluate(f"Canvas.removeWidget('{pid}'); Trash.purge(['{pid}'])"); page.wait_for_timeout(300)
     page.evaluate("Scrap.sweep()"); page.wait_for_timeout(400)
     check('하루가 안 지났으면 정리 안 함', page.evaluate(f"[!!S.gone['{pid}'], !!window.__fbFiles['{path}']]") == [True, True])
     page.evaluate(f"Store.write('gone', '{pid}', Object.assign({{}}, S.gone['{pid}'], {{ at: Date.now() - 25 * 3600 * 1000 }}))")
@@ -163,7 +165,7 @@ with sync_playwright() as pw:
     check('하루가 지나면 저장소에서 지우고 표도 지움', page.evaluate(f"[!!S.gone['{pid}'], !!window.__fbFiles['{path}']]") == [False, False])
     gid = page.evaluate("Object.values(S.items).find(i => i.kind === 'image').id"); blob = page.evaluate(f"S.items['{gid}'].blob")
     check('그림 칸(blobs)에 그림이 있음', page.evaluate(f"!!(window.__fbStore.blobs && window.__fbStore.blobs['{blob}'])"))
-    page.evaluate(f"Canvas.removeWidget('{gid}')"); page.wait_for_timeout(300)
+    page.evaluate(f"Canvas.removeWidget('{gid}'); Trash.purge(['{gid}'])"); page.wait_for_timeout(300)   # v4.9 휴지통에서 완전히 지운 뒤
     page.evaluate(f"Store.write('gone', '{gid}', Object.assign({{}}, S.gone['{gid}'], {{ at: Date.now() - 25 * 3600 * 1000 }}))")
     page.evaluate("Scrap.sweep()"); page.wait_for_timeout(500)
     check('지운 그림도 하루 뒤 그림 칸에서 정리', page.evaluate(f"[!!S.gone['{gid}'], !!(window.__fbStore.blobs && window.__fbStore.blobs['{blob}'])]") == [False, False])

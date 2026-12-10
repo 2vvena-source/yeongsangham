@@ -83,7 +83,7 @@ const Pick = (() => {
     const html = `<span class="vb-clipic">${ic('picks')}</span><b class="cnt" aria-live="polite">${n ? `${n}개 고름` : '지울 것을 눌러 고르세요'}</b><i class="sep"></i>`
       + `<button type="button" data-a="all"${zi.length ? '' : ' disabled'} title="${z ? esc(`‘${z.name}’ 구역에 보이는 위젯 전부`) : '구역이 없어요'}"><span>${full ? '전부 풀기' : '<i class="vb-pkw">이 구역 </i>전부'}</span></button>`
       + (bt.length >= 2 && more ? `<button type="button" data-a="batch" title="이것과 한꺼번에 놓인 것(재생목록 등)을 모두 골라요"><span>같이 놓은 ${bt.length}개</span></button>` : '')
-      + `<i class="sep"></i><button type="button" class="danger" data-a="rm"${n ? '' : ' disabled'} title="고른 것 지우기(Delete) — 되돌리기 있음">${ic('trash')}<span>지우기</span></button>`
+      + `<i class="sep"></i><button type="button" class="danger" data-a="rm"${n ? '' : ' disabled'} title="고른 것 지우기(Delete) — 휴지통에 30일 · 되돌리기 있음">${ic('trash')}<span>지우기</span></button>`
       + `<button type="button" data-a="x" title="고르기 끝내기(Esc)">${ic('x')}<span>끝</span></button>`;
     if (b._h !== html) { b.innerHTML = html; b._h = html; }
     place(b);

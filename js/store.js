@@ -4,9 +4,9 @@
      이 브라우저에 사본을 두어 저장소가 느리거나 끊겨도 바로 보이고, 이어지면 못 보낸 것을 보낸다. 사본은 함(boxId)마다 따로.
    ============================================================ */
 const DATA_COLLS = ['cats', 'pages', 'tabs', 'zones', 'items', 'box', 'conf', 'groups'];   // 백업 · 가져오기는 이것만(v2.8 conf = 편집기 설정 — 문서 스타일 템플릿 · 자동 대치 · 모음 · v3 groups = 그룹 상자)
-const COLLS = DATA_COLLS.concat('gone', 'live');   // v2.7 gone = 지운 그림 · 파일의 저장소 정리 표(하루 뒤 정리 — scrap.js sweep) · v3.3 live = 함께 편집 표(live.js — 누가 고치는 중)
+const COLLS = DATA_COLLS.concat('gone', 'live', 'trash');   // v2.7 gone = 지운 그림 · 파일의 저장소 정리 표(하루 뒤 정리 — scrap.js sweep) · v3.3 live = 함께 편집 표(live.js — 누가 고치는 중) · v4.9 trash = 휴지통(trash.js — 판에서 지운 위젯이 30일 · 백업 파일에는 안 넣음)
 const EPHEMERAL = ['live'];   // v3.3 이 브라우저 사본에 두지 않는 칸(지난 표가 남아 ‘다른 곳에서 고치는 중’으로 보이지 않게)
-const S = { cats: {}, pages: {}, tabs: {}, zones: {}, items: {}, box: {}, conf: {}, groups: {}, gone: {}, live: {} };
+const S = { cats: {}, pages: {}, tabs: {}, zones: {}, items: {}, box: {}, conf: {}, groups: {}, gone: {}, live: {}, trash: {} };
 const HAS_FB = typeof FB !== 'undefined' && !!FB && typeof FB.open === 'function';
 let renderQueued = false;
 function scheduleRender() { if (renderQueued) return; renderQueued = true; requestAnimationFrame(() => { renderQueued = false; if (typeof App !== 'undefined' && App.render) App.render(); if (Store._emit) Store._emit(); }); }   // v2.8 _emit = 편집기 쪽 Store.onChange(edshim.js)

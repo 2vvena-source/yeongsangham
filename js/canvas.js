@@ -680,11 +680,11 @@ const Canvas = (() => {
     const w = S.items[id]; if (!w) return; const g = M.liveGroup(w);
     tx(`‘${title(w)}’${eulOf(title(w))} 다시 켰어요`, put => { if (g && g.hidden) put('groups', g.id, Object.assign({}, g, { hidden: false, z: M.topZ(g.zone) + 1 })); if (w.hidden) put('items', id, Object.assign({}, w, { hidden: false, z: (g ? M.topZin(g.id) : M.topZ(w.zone)) + 1 })); }, { quiet: true });
   }
-  function removeWidget(id) {   // v4 타래를 지우면 안의 장도 함께(되돌리기 한 번)
+  function removeWidget(id) {   // v4 타래를 지우면 안의 장도 함께(되돌리기 한 번) · v4.9 지운 것은 휴지통에 30일
     const w = S.items[id]; if (!w) return; const pgs = w.kind === 'tarae' && typeof Tarae !== 'undefined' ? Tarae.raw(id) : [];
     if (pgs.length && typeof Docs !== 'undefined' && Docs.textLive && pgs.some(p => p.id === Docs.textLive)) Docs.stopText();   // v4.1 쓰던 메모 장
     const ct = pgs.length ? Tarae.countOf(id) : '';   // v4.1 ‘안의 3장 · 메모 2도’ · v4.4 ‘안의 3장 · 갈래 1도’(갈래의 장도 함께)
-    tx(`‘${title(w)}’${eulOf(title(w))} 지웠어요${ct ? ` — 안의 ${ct}도` : ''}`, (put, del) => { pgs.forEach(p => del('items', p.id)); del('items', id); }); if (V.sel === id) select(null);
+    tx(`‘${title(w)}’${eulOf(title(w))} 지웠어요${ct ? ` — 안의 ${ct}도` : ''}`, (put, del) => Trash.send(put, del, w, pgs)); if (V.sel === id) select(null);   // v4.9 휴지통으로(30일 — trash.js) · 되돌리기는 그대로
   }
   // v4.8 여러 개를 한 번에 지움(pick.js — 작가 12/10 14:44) — 하나씩 지우는 것(레이어 창 휴지통)과 같은 지우기를 되돌리기 한 번으로 · 타래는 안의 장도 → { n, pages }
   function removeWidgets(ids) {
@@ -693,9 +693,9 @@ const Canvas = (() => {
     ws.forEach(w => {
       const pgs = w.kind === 'tarae' && typeof Tarae !== 'undefined' ? Tarae.raw(w.id) : [];
       if (pgs.length && typeof Docs !== 'undefined' && Docs.textLive && pgs.some(p => p.id === Docs.textLive)) Docs.stopText();
-      pgs.forEach(p => dead.push(p.id)); pages += pgs.length; dead.push(w.id);
+      pages += pgs.length; dead.push({ w, pgs });
     });
-    tx(null, (put, del) => dead.forEach(id => del('items', id)), { quiet: true });
+    tx(null, (put, del) => dead.forEach(d => Trash.send(put, del, d.w, d.pgs)), { quiet: true });   // v4.9 휴지통으로(위젯 하나 = 휴지통 줄 하나 · 타래는 장째)
     if (V.sel && ws.some(w => w.id === V.sel)) select(null);
     return { n: ws.length, pages };
   }

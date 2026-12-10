@@ -1,7 +1,7 @@
 /* ============================================================
-   app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일) · 작업대 · 상자 · 레이어 창 · 안내
+   app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일 · 공용: 안내 · 휴지통) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v4.8';
+const VERSION = 'v4.9';
 // v2.8 색 고르기 창(Picker)은 작가 앱 picker.js 그대로(js/ed/picker.js — index.html에서 먼저) — util.js 대화상자 · 편집기가 함께 씀
 // v2.9 ↗(새 탭으로 열기) — 작가 12/8 ‘X 옆 박스 아이콘을 써 주신 화살표로(영상함도 전부)’. icons.js는 그대로 두고 영상함이 그림 하나를 더 얹는다
 Icons.UI.out = '<path d="M7 17 17 7"/><path d="M9.5 7H17v7.5"/>';
@@ -66,7 +66,7 @@ const App = (() => {
     }, { quiet: true });
     Undo.stack.length = 0; Undo.redo.length = 0; UI.page = p; UI.tab = t; saveUI();
   }
-  function afterSync() { ensureDefaults(); render(); if (typeof Scrap !== 'undefined' && Scrap.startSweep) Scrap.startSweep(); const sh = typeof Share !== 'undefined' && (Share.has() || Share.wantsSetup); if (Store.fresh && !sh) U.toast('새 영상함을 열었어요 — 톱니 › ‘링크 복사’로 주소를 간직하세요. 그 주소가 열쇠예요', 6000); if (sh) Share.arrive(); }   // v4.7 공유받은 것은 다 읽은 뒤 상자에(새 함이면 어느 함에 담을지 먼저 물음) · QR로 왔으면 이어 놓는 법
+  function afterSync() { ensureDefaults(); render(); if (typeof Scrap !== 'undefined' && Scrap.startSweep) Scrap.startSweep(); if (typeof Trash !== 'undefined') Trash.start(); const sh = typeof Share !== 'undefined' && (Share.has() || Share.wantsSetup); if (Store.fresh && !sh) U.toast('새 영상함을 열었어요 — 톱니 › ‘링크 복사’로 주소를 간직하세요. 그 주소가 열쇠예요', 6000); if (sh) Share.arrive(); }   // v4.7 공유받은 것은 다 읽은 뒤 상자에(새 함이면 어느 함에 담을지 먼저 물음) · QR로 왔으면 이어 놓는 법
 
   /* ---------- 틀 ---------- */
   function wireShell() {
@@ -78,7 +78,7 @@ const App = (() => {
       const items = [{ id: 'link', label: '이 영상함 링크 복사 — 다른 기기 · 다른 사람', icon: 'copy', dim: typeof FB === 'undefined' }, { id: 'share', label: '폰에서 바로 담기 — 유튜브 공유', icon: 'phone', dim: typeof Share === 'undefined' }, { id: 'theme', label: '테마', icon: 'palette', hint: { light: '밝게', dark: '어둡게' }[UI.theme] || '자동', kids: [{ id: 'theme-auto', label: '자동', on: UI.theme !== 'light' && UI.theme !== 'dark' }, { id: 'theme-light', label: '밝게', on: UI.theme === 'light' }, { id: 'theme-dark', label: '어둡게', on: UI.theme === 'dark' }] }, { id: 'guide', label: '안내 — 쓰는 법 · 링크 · 폰 · 앱', icon: 'help' }];
       if (desk.prompt) items.push({ id: 'install', label: narrow() ? '홈 화면에 앱으로 설치' : 'PC 앱으로 설치 — 제 창 · 아이콘', icon: 'download' });
       items.unshift({ id: 'space', label: M.space() === 'scrap' ? '영상함으로' : '스크랩존으로', ...(M.space() === 'scrap' ? { svg: 'drawer' } : { icon: 'bookmark' }), hint: '위 띠 탭' }, 'sep');   // v2.6 폰(위 띠 탭이 숨는 폭)에서도 분야를 바꿀 수 있게
-      items.push('sep', { id: 'export', label: '내보내기(백업 파일)', icon: 'download' }, { id: 'import', label: '가져오기(백업 파일)', icon: 'upload' }, 'sep', { id: 'undo', label: '되돌리기', icon: 'restore', hint: 'Ctrl+Z', dim: !Undo.stack.length }, { id: 'redo', label: '다시 하기', icon: 'redo', hint: 'Ctrl+Shift+Z', dim: !Undo.redo.length });   // v3.4
+      items.push('sep', { id: 'export', label: '내보내기(백업 파일)', icon: 'download' }, { id: 'import', label: '가져오기(백업 파일)', icon: 'upload' }, { id: 'trash', label: '휴지통', icon: 'trash', hint: typeof Trash !== 'undefined' && Trash.count() ? `${Trash.count()}개` : '', dim: typeof Trash === 'undefined' }, 'sep', { id: 'undo', label: '되돌리기', icon: 'restore', hint: 'Ctrl+Z', dim: !Undo.stack.length }, { id: 'redo', label: '다시 하기', icon: 'redo', hint: 'Ctrl+Shift+Z', dim: !Undo.redo.length });   // v3.4
       const pick = await U.menu(items, r.right - 220, r.bottom + 6);
       if (pick && pick.startsWith('theme-')) { UI.theme = pick.slice(6); saveUI(); applyTheme(); }
       else if (pick === 'space') setSpace(M.space() === 'scrap' ? 'video' : 'scrap');
@@ -89,6 +89,7 @@ const App = (() => {
       else if (pick === 'share' && typeof Share !== 'undefined') Share.setup();   // v4.7
       else if (pick === 'export') exportData();
       else if (pick === 'import') importDialog();
+      else if (pick === 'trash' && typeof Trash !== 'undefined') Trash.open();   // v4.9
       else if (pick === 'install' && desk.prompt) { if ((await install()) === null) U.toast('설치 창을 열지 못했어요 — 주소창 오른쪽의 설치 아이콘을 눌러 보세요'); }
     });
     $('#sync').addEventListener('click', () => U.toast($('#sync').title, 3200));
@@ -150,11 +151,13 @@ const App = (() => {
     Object.keys(byCat).forEach(k => byCat[k].forEach(p => { html += tile(p); }));
     html += `<button type="button" class="tb add" data-add title="소분류 더하기"><span class="tile">${ic('plus')}</span><span class="nm">더하기</span></button>`;
     html += `<div class="tsep" role="separator"><span>공용</span></div><button type="button" class="tb ${UI.guide ? 'on' : ''}" data-guide title="안내"><span class="tile">${Icons.svg('question', 'ic')}</span><span class="nm">안내</span></button>`;
+    { const tn = typeof Trash !== 'undefined' ? Trash.count() : 0; html += `<button type="button" class="tb" data-trash title="휴지통 — 판에서 지운 위젯이 30일 머물러요${tn ? ` · 지금 ${tn}개` : ''}"><span class="tile">${ic('trash')}</span><span class="nm">휴지통</span></button>`; }   // v4.9 휴지통(작가 12/10 19:46 ‘여는 곳: 가’ — 공용의 타일 + 톱니 메뉴)
     toc.innerHTML = html;
     $$('[data-page]', toc).forEach(b => { b.addEventListener('click', () => goPage(b.dataset.page)); b.addEventListener('dblclick', () => renamePage(b.dataset.page)); b.addEventListener('contextmenu', ev => { ev.preventDefault(); pageMenu(b.dataset.page, ev.clientX, ev.clientY); }); U.longPress(b, ev => pageMenu(b.dataset.page, ev.clientX, ev.clientY)); tileDrag(b, toc); });
     $$('[data-cat]', toc).forEach(s => { s.addEventListener('dblclick', () => renameCat(s.dataset.cat)); s.addEventListener('contextmenu', ev => { ev.preventDefault(); catMenu(s.dataset.cat, ev.clientX, ev.clientY); }); U.longPress(s, ev => catMenu(s.dataset.cat, ev.clientX, ev.clientY)); catDrag(s, toc); });
     $('[data-add]', toc).addEventListener('click', () => addPage());
     $('[data-guide]', toc).addEventListener('click', () => Guide.open(true));
+    { const tb = $('[data-trash]', toc); if (tb) tb.addEventListener('click', () => { toc.classList.remove('open'); if (typeof Trash !== 'undefined') Trash.open(); }); }
     paintToc();
   }
   // v2.1 대분류 끌어 차례 — 구분선을 잡아 위아래로 끌면 그 묶음(구분선 + 타일)이 통째로 따라가고, 놓으면 차례가 저장된다(마우스 · 펜)
@@ -311,7 +314,7 @@ const App = (() => {
     return { n, added, over };
   }
 
-  function render() { renderToc(); renderPath(); Canvas.render(); Preview.render(); Box.render(); Layers.render(); Nav.note(); Nav.paint(); }
+  function render() { renderToc(); renderPath(); Canvas.render(); Preview.render(); Box.render(); Layers.render(); if (typeof Trash !== 'undefined') Trash.render(); Nav.note(); Nav.paint(); }
   return { boot, render, afterSync, addPage, goPage, setSpace, pasteDialog, linkDialog, renderPath, applyTheme, copyLink, exportData, importData, Nav, install, get canInstall() { return !!desk.prompt; }, get standalone() { return desk.standalone; } };
 })();
 document.addEventListener('DOMContentLoaded', () => App.boot());

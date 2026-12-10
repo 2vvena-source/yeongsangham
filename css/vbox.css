@@ -943,3 +943,50 @@ body.vb-picking #vb-clipbar{display:none}
 .vb-pickbar>*{flex:none}
 .vb-pickbar .vb-pkw{font-style:normal}
 @media (max-width:560px){.vb-pickbar .vb-clipic,.vb-pickbar>.sep,.vb-pickbar .vb-pkw{display:none}.vb-pickbar button{padding:0 6px}}   /* 폰 — 그림 · 칸막이 · ‘이 구역’은 빼고 */
+
+/* ---------- v4.9 휴지통(작가 12/10 19:46 ‘여는 곳: 가 · 상자에서 뺀 영상은 넣지 않음’ — trash.js) — 작가 앱 대화상자 + 영상함 줄 ---------- */
+/* 창 — 뒤가 비치고(되살린 위젯이 판에 돌아오는 것이 보이게) 가운데 · 아래 띠는 알림 자리로 비워 둠(알림이 ‘닫기’를 가리지 않게) */
+.backdrop.see.tm-bd{align-items:center;padding:16px 16px 64px;background:rgba(28,24,16,.16)}
+body:has(.backdrop.tm-bd) .toast{bottom:18px}
+.dlg.tm{width:min(640px,calc(100vw - 32px))}
+.dlg.tm .dlg-b{overflow:hidden;min-height:0;flex:1 1 auto}
+.dlg.tm .dlg-body{min-height:0;flex:1 1 auto;gap:8px}
+/* 위 줄 — ‘지운 것 n개’ · 고르기 · 모두 비우기 / 고르는 중: ‘n개 고름’ · 전부 · n개 되살리기 · 끝 */
+.tm-top{display:flex;align-items:center;gap:6px;min-height:30px;flex:none}
+.tm-top .sp{flex:1}
+.tm-top b{font-weight:500;font-size:13px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tm-top .ibtn{flex:none;border-color:var(--line-2)}
+.tm-top .ibtn[disabled]{opacity:.45;cursor:default}
+.tm-top:empty{display:none}
+/* 줄 — 그림 · 이름 · 있던 곳 · 지운 날 · 남은 날 · 되살리기 · ×(완전히) — 넘치면 줄 칸만 굴림(막대 없이 끝 흐림 — 작가 .dlist) */
+.dlg.tm .dlist.tm-list{max-height:none;min-height:0;flex:1 1 auto;border:0;border-radius:0;padding:0 0 2px;gap:6px}
+.tm-r{display:flex;align-items:center;gap:10px;flex:none;border:1px solid var(--line);background:var(--sheet);border-radius:10px;padding:7px 8px 7px 7px}
+.tm-th{flex:none;width:72px;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:var(--paper-3);display:grid;place-items:center;color:var(--ink-3)}
+.tm-th img{width:100%;height:100%;object-fit:cover;display:block}
+.tm-th .ic{width:18px;height:18px}
+.tm-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tm-tx b{font-weight:500;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm-tx small{font-size:11.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm-tx small i{font-style:normal;display:none}
+.tm-left{flex:none;font-size:11.5px;color:var(--ink-2);border:1px solid var(--line-2);border-radius:999px;padding:1px 8px;white-space:nowrap}
+.tm-r .ibtn{flex:none;border-color:var(--line-2);padding:4px 8px}
+.tm-r .ibtn.tm-x{border-color:transparent;color:var(--danger);padding:4px 5px}
+.tm-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:34px 12px 30px;color:var(--ink-3);text-align:center;font-size:13px;line-height:1.6}
+.tm-empty .ic{width:26px;height:26px;opacity:.7}
+.tm-empty p{margin:0}
+/* 고르는 중 — 줄이 통째로 단추 · 앞에 동그라미(v4.8 상자 고르기와 같은 결) · 줄의 단추는 쉼 */
+.tm-ck{display:none;flex:none;width:22px;height:22px;border-radius:50%;box-sizing:border-box;place-items:center;background:var(--paper);border:1.5px solid var(--line-2);color:transparent}
+.tm-ck .ic{width:14px;height:14px;stroke-width:2.4}
+.dlg.tm.picking .tm-ck{display:grid}
+.dlg.tm.picking .tm-r{cursor:pointer}
+.dlg.tm.picking .tm-r .ibtn{display:none}
+.dlg.tm.picking .tm-r.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--sheet))}
+.dlg.tm.picking .tm-r.on .tm-ck{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+@media (max-width:760px){   /* 폰 — 그림 작게 · 남은 날은 작은 글 줄로 · ‘되살리기’는 그림만 */
+  .tm-th{width:56px}
+  .tm-r{gap:8px}
+  .tm-left{display:none}
+  .tm-tx small i{display:inline}
+  .tm-r .tm-re span{display:none}
+  .tm-r .ibtn.tm-re{padding:5px 7px}
+}

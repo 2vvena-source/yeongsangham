@@ -274,15 +274,18 @@ const Scrap = (() => {
   function onItemWrite(id, prev, body) {
     if (prev && prev.kind === 'file' && !body && ups.has(id)) { const c = ups.get(id).ctl; if (c && c.cancel) c.cancel(); }
     const a = refOf(prev), b = refOf(body);
-    if (a && a !== b) Store.write('gone', id, { id, ref: a, item: id, at: Date.now() });
+    if (a && a !== b) { if (!body && typeof Trash !== 'undefined' && Trash.keeps(id, prev)) return;   // v4.9 휴지통으로 간 것 — 그림 · 파일 · 본문은 휴지통에 있는 동안 그대로 둔다(완전히 지울 때 release로 표에 올림)
+      Store.write('gone', id, { id, ref: a, item: id, at: Date.now() }); }
     else if (b && S.gone && S.gone[id]) Store.write('gone', id, null);
   }
+  // v4.9 휴지통에서 완전히 지운 위젯 · 장 — 그 그림 · 파일 · 본문을 정리 표에(다른 위젯 · 휴지통의 다른 것이 아직 쓰면 sweep이 남겨 둠)
+  function release(d) { const a = refOf(d); if (a && d && d.id) Store.write('gone', d.id, { id: d.id, ref: a, item: d.id, at: Date.now() }); }
   // 정리 — 표에 적힌 지 하루가 지났고 아무 위젯도 안 쓰면 저장소에서 지운다(파일 · 그림 칸). 저장소가 이어진 뒤 · 한 시간마다
   let sweeping = false, sweepT = 0;
   async function sweep() {
     if (sweeping || Store.mode !== 'db' || !Store.synced || !Store.canWrite) return; sweeping = true;
     try {
-      const now = Date.now(), live = new Set(Object.values(S.items).map(refOf).filter(Boolean));
+      const now = Date.now(), live = new Set(Object.values(S.items).map(refOf).filter(Boolean).concat(typeof Trash !== 'undefined' ? Trash.refs() : []));   // v4.9 휴지통에 있는 것도 ‘쓰는 중’
       for (const [gid, g] of Object.entries(S.gone || {})) {
         if (!g || !g.ref || live.has(g.ref)) { Store.write('gone', gid, null); continue; }   // 되돌아왔거나 다른 위젯이 씀
         if (now - (g.at || 0) < DAY) continue;
@@ -355,5 +358,5 @@ const Scrap = (() => {
   }
 
   return { ROW_H, hostOf, fileOf, titleOf, title, iconHtml, wireIcon, lthHtml, wireLth, formOf, reform, fillLink, paintLink, newLink, wireTip, hideTip, blob, cached, shrink, fillImage, paintImage, addImages, view, read, readText, okUrl,
-    MAX_FILE, isImg, fileKind, fileBadge, fileBan, fileState, sizeText, metaText, fillFile, paintFile, addFiles, onItemWrite, sweep, startSweep, get uploading() { return ups.size; } };
+    MAX_FILE, isImg, fileKind, fileBadge, fileBan, fileState, sizeText, metaText, fillFile, paintFile, addFiles, onItemWrite, refOf, release, sweep, startSweep, get uploading() { return ups.size; } };
 })();
