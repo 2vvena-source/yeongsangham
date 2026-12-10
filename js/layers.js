@@ -15,8 +15,9 @@ const Layers = (() => {
   let built = false;
   function build() {
     const h = host(); if (!h || built) return; built = true;
-    h.innerHTML = `<div class="wbl-h"><span class="wbl-grip" title="끌어서 옮기기">${ic('grip')}</span><span class="wbl-ic">${ic('layers')}</span><b>레이어</b><span class="wbl-zn"></span><span class="sp"></span><button type="button" class="wbl-b pin" title="오른쪽 기둥으로 붙이기 — 다음 판" disabled>${Icons.svg('pin', 'ic')}</button><button type="button" class="wbl-b fold" title="접기 · 펴기">${ic('chevron')}</button><button type="button" class="wbl-b" data-close title="닫기">${ic('x')}</button></div><div class="wbl-list" role="list"></div><span class="wbl-rz" aria-hidden="true" title="끌어서 크기"></span>`;
+    h.innerHTML = `<div class="wbl-h"><span class="wbl-grip" title="끌어서 옮기기">${ic('grip')}</span><span class="wbl-ic">${ic('layers')}</span><b>레이어</b><span class="wbl-zn"></span><span class="sp"></span><button type="button" class="wbl-b vb-lpk" data-pick aria-pressed="false" title="여러 개 고르기 — 골라서 한 번에 지우기" aria-label="여러 개 고르기">${ic('picks')}</button><button type="button" class="wbl-b pin" title="오른쪽 기둥으로 붙이기 — 다음 판" disabled>${Icons.svg('pin', 'ic')}</button><button type="button" class="wbl-b fold" title="접기 · 펴기">${ic('chevron')}</button><button type="button" class="wbl-b" data-close title="닫기">${ic('x')}</button></div><div class="wbl-list" role="list"></div><span class="wbl-rz" aria-hidden="true" title="끌어서 크기"></span>`;
     $('[data-close]', h).addEventListener('click', () => open(false));
+    $('[data-pick]', h).addEventListener('click', () => { if (typeof Pick === 'undefined') return; if (Pick.on) Pick.stop(); else Pick.start(); });   // v4.8 여러 개 고르기(pick.js)
     $('.fold', h).addEventListener('click', () => { UI.lwfold = !UI.lwfold; saveUI(); h.classList.toggle('folded', !!UI.lwfold); });
     const head = $('.wbl-h', h); let s0 = null;
     U.drag(head, { skip: ev => !!ev.target.closest('button'),
@@ -29,6 +30,11 @@ const Layers = (() => {
       onEnd: () => { if (!r0) return; r0 = null; UI.lw = Object.assign({}, UI.lw || {}, { w: h.offsetWidth, h: h.offsetHeight }); saveUI(); } });
     const list = $('.wbl-list', h);
     list.addEventListener('click', ev => {
+      if (typeof Pick !== 'undefined' && Pick.on) {   // v4.8 고르는 동안 — 위젯 줄을 누르면 고름(Shift = 사이의 줄도) · 눈 · 휴지통 · 접기 · 끌기는 쉼 · 구역 줄은 그대로(그 구역으로)
+        const zh0 = ev.target.closest('.wbl-zh'); if (zh0) { if (!ev.target.closest('.wbl-ze')) { Canvas.setZone(zh0.dataset.z); render(); } return; }
+        const r0 = ev.target.closest('.wbl-r'); if (r0 && r0.dataset.k === 'w') Pick.toggle(r0.dataset.id, ev.shiftKey);
+        return;
+      }
       if (ev.target.closest('.wt-grip')) return;   // 손잡이를 눌렀다 뗀 것은 아무 일 없음(끌기만)
       { const ze = ev.target.closest('.wbl-zh .wbl-ze'); if (ze) { ev.stopPropagation(); Canvas.toggleZone(ze.dataset.ze); return; } }   // v3 구역 눈
       const zh = ev.target.closest('.wbl-zh'); if (zh) { Canvas.setZone(zh.dataset.z); render(); return; }
@@ -48,8 +54,9 @@ const Layers = (() => {
       if (w && (w.hidden || (g && g.hidden))) { Canvas.showWidget(id); requestAnimationFrame(() => Canvas.pick(id)); return; }
       Canvas.pick(id);
     });
-    list.addEventListener('keydown', ev => { if (ev.key !== 'Enter' && ev.key !== ' ') return; const pg = ev.target.closest('.wbl-pg'); if (pg && ev.target === pg) { ev.preventDefault(); Tarae.open(pg.dataset.t, pg.dataset.id); return; } const r = ev.target.closest('.wbl-r'); if (!r || ev.target !== r) return; ev.preventDefault(); Canvas.pick(r.dataset.id); });
+    list.addEventListener('keydown', ev => { if (ev.key !== 'Enter' && ev.key !== ' ') return; if (typeof Pick !== 'undefined' && Pick.on) { const r = ev.target.closest('.wbl-r'); if (r && ev.target === r && r.dataset.k === 'w') { ev.preventDefault(); Pick.toggle(r.dataset.id, false); } return; } const pg = ev.target.closest('.wbl-pg'); if (pg && ev.target === pg) { ev.preventDefault(); Tarae.open(pg.dataset.t, pg.dataset.id); return; } const r = ev.target.closest('.wbl-r'); if (!r || ev.target !== r) return; ev.preventDefault(); Canvas.pick(r.dataset.id); });
     const menuAt = (ev, x, y) => {
+      if (typeof Pick !== 'undefined' && Pick.on) return true;   // v4.8 고르는 동안 줄 메뉴는 쉼
       const zh = ev.target.closest && ev.target.closest('.wbl-zh'); if (zh) { Canvas.zoneMenu(zh.dataset.z, x, y); return true; }
       const pg = ev.target.closest && ev.target.closest('.wbl-pg'); if (pg) { Tarae.pageMenu(pg.dataset.id, x, y, 'layer'); return true; }   // v4 장 줄 — 장 메뉴
       const row = ev.target.closest && ev.target.closest('.wbl-r'); if (!row) return false;
@@ -131,6 +138,7 @@ const Layers = (() => {
     if (!zones.length) html = '<div class="wbl-empty">구역이 없어요 — 머리의 ‘+ 구역’.</div>';
     if (list._h !== html) { const st = list.scrollTop; list.innerHTML = html; list._h = html; list.scrollTop = st; if (typeof Scrap !== 'undefined') Scrap.wireIcon(list); }
     if (typeof Clip !== 'undefined') Clip.mark();   // v3.2 잘라 둔 줄은 옅게   // 같으면 그대로(손 올린 줄 · 초점이 풀리지 않게)
+    if (typeof Pick !== 'undefined') Pick.sync();   // v4.8 고른 줄 표시
   }
   function paintSel() { const h = host(); if (!h || h.hidden) return; $$('.wbl-r', h).forEach(r => r.classList.toggle('sel', r.dataset.id === Canvas.V.sel)); }
   // 색 창에서 고르는 동안 — 그 그룹 줄의 색 네모도 함께(적히기 전의 미리 보기)

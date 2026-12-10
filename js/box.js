@@ -1,24 +1,45 @@
 /* ============================================================
    box.js · 상자 — 붙여넣은 유튜브 링크가 쌓이는 오른쪽 가장자리 서랍(폰 · 나중에 놓을 것). 줄을 끌어 구역에 놓으면 영상 위젯.
      v2.3: 어디서나 Ctrl+V(글 칸이 아니면)는 캔버스에 바로(Canvas.pasteAt) — 구역이 없을 때만 상자. 상자 칸에 붙여넣은 것은 상자.
+     v4.8 여러 개 고르기(작가 12/10 14:44 ‘잘못해서 재생목록을 가져와버릴 때가 있어 — 다중선택 후 지우기 · PC · 폰 둘 다’): 머리의 ☑(또는 줄 메뉴 · 상자 메뉴 · PC는 Ctrl · Shift+누르기)
+       → 줄을 눌러 고르고(Shift+누르기 = 사이의 줄도) 아래 ‘n개 빼기’. ‘전부’ · ‘같이 담은 n개’(그 줄과 한꺼번에 담긴 것 — 재생목록) · ‘끝’(Esc). 빼기는 되돌리기 한 번.
+       담은 직후 알림에도 ‘되돌리기’(잘못 담은 재생목록을 바로 물림).
    ============================================================ */
+Icons.UI.picks = '<rect x="4" y="4" width="16" height="16" rx="3.6"/><path d="M8.4 12.3l2.6 2.6 4.8-5.2"/>';   // v4.8 여러 개 고르기(작가 icons.js에 없는 이름 — 같은 선 굵기 · 둥근 끝)
 const Box = (() => {
   const { $, $$, el, esc } = U;
   const ic = (k, c = 'ic') => Icons.ui(k, c);
   const host = () => $('#vbx');
   const fmtAt = ts => { const d = new Date(ts || 0), n = new Date(); const same = d.getFullYear() === n.getFullYear(); return `${same ? '' : d.getFullYear() + '/'}${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
   let built = false, ta = null;
+  let pk = null;   // v4.8 고르는 중이면 { ids: Set, last: 마지막에 고른 줄 }
+  const GAP = 2000;   // 같이 담은 것 = 담긴 때가 이 안에서 줄줄이 이어진 줄(재생목록 · 꾸러미는 한 번에 담겨 몇 ms 차이)
 
   function build() {
     const h = host(); if (!h || built) return; built = true;
-    h.innerHTML = `<div class="vbx-h"><span class="vbx-ic">${Icons.svg('drawer', 'ic')}</span><b>상자</b><span class="vbx-n"></span><span class="sp"></span><button type="button" class="wbl-b" data-menu title="상자 메뉴">${ic('dots')}</button><button type="button" class="wbl-b" data-close title="닫기">${ic('x')}</button></div>
+    h.innerHTML = `<div class="vbx-h"><span class="vbx-ic">${Icons.svg('drawer', 'ic')}</span><b>상자</b><span class="vbx-n"></span><span class="sp"></span><button type="button" class="wbl-b vbx-pkb" data-pick aria-pressed="false" title="여러 개 고르기 — 골라서 한 번에 빼기" aria-label="여러 개 고르기">${ic('picks')}</button><button type="button" class="wbl-b" data-menu title="상자 메뉴">${ic('dots')}</button><button type="button" class="wbl-b" data-close title="닫기">${ic('x')}</button></div>
       <div class="vbx-paste"><textarea placeholder="유튜브 링크를 붙여넣으세요 — 여러 개도 한 번에" aria-label="링크 붙여넣기" rows="2"></textarea><div class="vbx-hint">${ic('clip')}<span class="vbx-hint-pc">PC에서 Ctrl+V는 캔버스에 바로 — 여기는 나중에 놓을 것을 모아 두는 곳</span><span class="vbx-hint-m">칸을 누르고 ‘붙여넣기’ — 메모에 모아 둔 링크도 한 번에</span></div></div>
       <div class="vbx-list" role="list"></div>
-      <div class="vbx-ft"><button type="button" class="ibtn" data-all>${ic('move')}<span>전부 여기에</span></button></div>`;
+      <div class="vbx-ft"><button type="button" class="ibtn" data-all>${ic('move')}<span>전부 여기에</span></button></div>
+      <div class="vbx-ft vbx-pk" hidden><div class="vbx-pkr"><b class="vbx-pkn" aria-live="polite"></b><span class="sp"></span><button type="button" class="ibtn" data-pk="batch" hidden></button><button type="button" class="ibtn" data-pk="all">전부</button></div><div class="vbx-pkr"><button type="button" class="ibtn" data-pk="end" title="고르기 끝내기(Esc)">끝</button><button type="button" class="ibtn dangerb" data-pk="rm" disabled>${ic('trash')}<span>빼기</span></button></div></div>`;
     ta = $('textarea', h);
     $('[data-close]', h).addEventListener('click', () => open(false));
     $('[data-menu]', h).addEventListener('click', ev => { const r = ev.currentTarget.getBoundingClientRect(); menu(r.left, r.bottom + 4); });
     $('[data-all]', h).addEventListener('click', () => putAll());
+    // v4.8 여러 개 고르기 — 고르는 동안에는 줄을 누르면 고름(썸네일 링크 · × · 끌기 · 줄 메뉴는 쉼). 평소에는 Ctrl · Shift+누르기로 바로 시작
+    $('[data-pick]', h).addEventListener('click', () => { if (pk) pickEnd(); else pickStart(); });
+    $('.vbx-pk', h).addEventListener('click', ev => { const b = ev.target.closest('[data-pk]'); if (!b || b.disabled) return; const a = b.dataset.pk; if (a === 'end') pickEnd(); else if (a === 'all') pickAll(); else if (a === 'batch') pickBatch(); else if (a === 'rm') pickRemove(); });
+    $('.vbx-list', h).addEventListener('click', ev => {
+      const row = ev.target.closest('.vbx-r');
+      if (!pk) { if (row && (ev.ctrlKey || ev.metaKey || ev.shiftKey) && !ev.target.closest('.vbx-x')) { ev.preventDefault(); ev.stopPropagation(); pickStart(row.dataset.id); } return; }
+      ev.preventDefault(); ev.stopPropagation();
+      if (row) pickToggle(row.dataset.id, ev.shiftKey);
+    }, true);
+    document.addEventListener('keydown', ev => {   // Esc = 끝 · Delete = 고른 것 빼기(글 칸 · 다른 창에서는 그 키 그대로 · 판의 고르기가 먼저 받았으면 그쪽 것)
+      if (!pk || ev.defaultPrevented || (ev.key !== 'Escape' && ev.key !== 'Delete') || document.querySelector('.backdrop, body > .menu')) return;
+      const t = ev.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '') || (t.closest && t.closest('.vb-doc, .edoc, .pick')))) return;
+      if (ev.key === 'Escape') pickEnd(); else if (!ev.ctrlKey && !ev.metaKey && !ev.altKey && pk.ids.size) { ev.preventDefault(); pickRemove(); }
+    });
     ta.addEventListener('paste', ev => { const t = (ev.clipboardData || window.clipboardData).getData('text'); if (YT.read(t).length) { ev.preventDefault(); ingest(t, 'paste'); ta.value = ''; } });
     let it = 0; ta.addEventListener('input', () => { clearTimeout(it); it = setTimeout(() => { const t = ta.value; if (YT.read(t).length) { ingest(t, 'type'); ta.value = ''; } }, 400); });
     ta.addEventListener('focus', () => { if (matchMedia('(pointer:coarse)').matches && !ta.value) setTimeout(() => { try { ta.setSelectionRange(0, 0); } catch (e) { /* */ } }, 0); });
@@ -43,7 +64,8 @@ const Box = (() => {
   function open(on) {
     const h = host(); build(); if (on == null) on = !UI.box; UI.box = !!on; saveUI();
     $('#cstage').classList.toggle('vbx-on', UI.box); const b = $('#boxbtn'); if (b) b.setAttribute('aria-pressed', UI.box ? 'true' : 'false');
-    if (UI.box) { render(); if (ta && !matchMedia('(pointer:coarse)').matches) setTimeout(() => ta.focus(), 320); }
+    if (!UI.box && pk) { pk = null; paintPick(); }   // v4.8 상자를 닫으면 고르기도 끝
+    if (UI.box) { render(); if (ta && !matchMedia('(pointer:coarse)').matches && !pk) setTimeout(() => ta.focus(), 320); }
   }
   function render() {
     const h = host(); if (!h) return; build();
@@ -63,16 +85,18 @@ const Box = (() => {
     let empty = $('.vbx-empty', list);
     if (!n) { if (!empty) list.appendChild(el(`<div class="vbx-empty">비어 있어요.<br>유튜브에서 링크를 복사해 붙여넣으면<br>여기 쌓여요.</div>`)); } else if (empty) empty.remove();
     const z = Canvas.curZone(); const all = $('[data-all]', h); all.disabled = !n || !z; $('span', all).textContent = z ? `전부 ‘${z.name}’에` : '전부 여기에';
+    if (pk) { [...pk.ids].forEach(id => { if (!S.box[id]) pk.ids.delete(id); }); if (pk.last && !S.box[pk.last]) pk.last = null; }   // 다른 기기가 뺀 줄은 고른 것에서도 빠짐
+    paintPick();
   }
   function rowEl(r) {
-    const e = el(`<div class="vbx-r" data-id="${esc(r.id)}" role="listitem" title="끌어서 구역에 놓기 · 우클릭 메뉴"><a class="vb-th" href="" target="_blank" rel="noopener" title="유튜브에서 보기" draggable="false"></a><div class="vbx-tx"><div class="vbx-t"></div><div class="vbx-m"></div></div><button type="button" class="vbx-x fbtn" title="상자에서 빼기" aria-label="빼기">${ic('x', '')}</button></div>`);
+    const e = el(`<div class="vbx-r" data-id="${esc(r.id)}" role="listitem" title="끌어서 구역에 놓기 · 우클릭 메뉴"><span class="vbx-ck" aria-hidden="true">${ic('check')}</span><a class="vb-th" href="" target="_blank" rel="noopener" title="유튜브에서 보기" draggable="false"></a><div class="vbx-tx"><div class="vbx-t"></div><div class="vbx-m"></div></div><button type="button" class="vbx-x fbtn" title="상자에서 빼기" aria-label="빼기">${ic('x', '')}</button></div>`);
     $('.vbx-x', e).addEventListener('click', ev => { ev.stopPropagation(); remove(r.id); });
-    e.addEventListener('contextmenu', ev => { ev.preventDefault(); rowMenu(r.id, ev.clientX, ev.clientY); });
-    U.longPress(e, ev => rowMenu(r.id, ev.clientX, ev.clientY));
+    e.addEventListener('contextmenu', ev => { ev.preventDefault(); if (pk) return; rowMenu(r.id, ev.clientX, ev.clientY); });
+    U.longPress(e, ev => { if (pk) return; rowMenu(r.id, ev.clientX, ev.clientY); });
     $('.vb-th', e).addEventListener('dragstart', ev => ev.preventDefault());
     let g = null;
     U.drag(e, {
-      skip: ev => !!ev.target.closest('.vbx-x') || ev.pointerType === 'touch' && false,
+      skip: ev => !!pk || !!ev.target.closest('.vbx-x') || ev.pointerType === 'touch' && false,
       onStart: mv => { const row = S.box[r.id]; if (!row) return; g = el(`<div class="vb-ghost"><div class="vb-th ${M.thumbSrc(row) ? '' : 'none'}">${M.thumbSrc(row) ? `<img src="${esc(M.thumbSrc(row))}" alt="">` : Canvas.PLAY}</div><span>${esc(row.title || `제목 없음 · ${row.vid}`)}</span></div>`); document.body.appendChild(g); e.classList.add('lift'); moveGhost(g, mv); document.body.classList.add('vb-dragging'); },
       onMove: mv => { if (!g) return; moveGhost(g, mv); const d = Canvas.dropAt(mv.clientX, mv.clientY); Canvas.markDrop(d ? d.band : null, d && d.group); g.classList.toggle('ok', !!d); },   // v3 그룹 상자 위면 그 상자에 테
       onEnd: mv => { if (!g) return; g.remove(); g = null; e.classList.remove('lift'); document.body.classList.remove('vb-dragging'); const d = Canvas.dropAt(mv.clientX, mv.clientY); Canvas.markDrop(null); if (!d) return; drop([r.id], d.zone, { x: d.x, y: d.y }, d.group); }
@@ -116,7 +140,8 @@ const Box = (() => {
       });
     }, { quiet: true });
     const parts = []; if (label && added) parts.push(`${label} — 영상 ${added}개를 상자에 담았어요`); else if (added) parts.push(`영상 ${added}개를 상자에 담았어요`); if (filled) parts.push(`${filled}개는 제목 · 채널 · 길이를 채웠어요`); if (dup && !added && !filled) parts.push(dup === 1 ? '이미 있는 영상이에요' : `이미 있는 영상 ${dup}개`);
-    if (parts.length || !quietIfNone) U.toast(parts.join(' · ') || '담을 영상이 없어요', 3200, added && !UI.box ? { label: '상자 열기', fn: () => open(true) } : null);
+    const acts = []; if (added && !UI.box) acts.push({ label: '상자 열기', fn: () => open(true) }); if (added) acts.push({ label: '되돌리기', fn: undo });   // v4.8 잘못 담은 것(재생목록)을 바로 물림 — 채우기는 되돌리기 줄에 없으니 이 담기가 맨 위
+    if (parts.length || !quietIfNone) U.toast(parts.join(' · ') || '담을 영상이 없어요', added > 1 ? 6000 : 3200, acts.length > 1 ? acts : acts[0] || null);
     if (typeof YTAPI !== 'undefined') YTAPI.fillSoon();
     render();
     return { added, filled };
@@ -134,16 +159,60 @@ const Box = (() => {
   function remove(id) { const b = S.box[id]; if (!b) return; tx(`‘${b.title || b.vid}’${eulOf(b.title || b.vid)} 상자에서 뺐어요`, (put, del) => del('box', id)); render(); }
   async function menu(x, y) {
     const n = M.boxRows().length; const z = Canvas.curZone();
-    const r = await U.menu([{ header: `상자 — ${n}개` }, { id: 'all', label: z ? `전부 ‘${z.name}’에` : '전부 여기에', icon: 'move', dim: !n || !z }, 'sep', { id: 'clear', label: '상자 비우기', icon: 'trash', danger: true, dim: !n }], x, y);
+    const r = await U.menu([{ header: `상자 — ${n}개` }, { id: 'all', label: z ? `전부 ‘${z.name}’에` : '전부 여기에', icon: 'move', dim: !n || !z }, { id: 'pick', label: '여러 개 고르기', icon: 'picks', dim: !n }, 'sep', { id: 'clear', label: '상자 비우기', icon: 'trash', danger: true, dim: !n }], x, y);
     if (r === 'all') putAll();
+    else if (r === 'pick' && n) pickStart();
     else if (r === 'clear' && n) { if (!await U.confirm('상자 비우기', `상자의 영상 ${n}개를 뺍니다. 되돌리기로 돌아와요.`, '비우기', true)) return; const rows = M.boxRows(); tx(`상자를 비웠어요 — ${rows.length}개`, (put, del) => rows.forEach(b => del('box', b.id))); render(); }
   }
   async function rowMenu(id, x, y) {
     const b = S.box[id]; if (!b) return; const z = Canvas.curZone();
-    const r = await U.menu([{ header: b.title || `제목 없음 · ${b.vid}` }, { id: 'put', label: z ? `‘${z.name}’에 놓기` : '구역에 놓기', icon: 'move', dim: !z }, { id: 'title', label: '제목 적기', icon: 'edit' }, 'sep', { id: 'rm', label: '상자에서 빼기', icon: 'x', danger: true }], x, y);
+    const r = await U.menu([{ header: b.title || `제목 없음 · ${b.vid}` }, { id: 'put', label: z ? `‘${z.name}’에 놓기` : '구역에 놓기', icon: 'move', dim: !z }, { id: 'title', label: '제목 적기', icon: 'edit' }, { id: 'pick', label: '여러 개 고르기', icon: 'picks' }, 'sep', { id: 'rm', label: '상자에서 빼기', icon: 'x', danger: true }], x, y);
     if (r === 'put' && z) drop([id], z.id, null);
+    else if (r === 'pick') pickStart(id);
     else if (r === 'title') { const v = await U.prompt('영상 제목', '제목', b.title || ''); if (v == null) return; const cur = S.box[id]; if (cur) tx('제목', put => put('box', id, Object.assign({}, cur, { title: v })), { quiet: true }); render(); }
     else if (r === 'rm') remove(id);
   }
-  return { build, open, render, ingest, drop, putAll, remove };
+  /* ---------- v4.8 여러 개 고르기 ---------- */
+  function pickStart(id) { build(); if (!UI.box) open(true); if (!pk) pk = { ids: new Set(), last: null }; if (id && S.box[id]) { pk.ids.add(id); pk.last = id; } if (ta) ta.blur(); paintPick(); }
+  function pickEnd() { if (!pk) return; pk = null; paintPick(); }
+  function pickToggle(id, range) {
+    if (!pk || !S.box[id]) return;
+    if (range && pk.last && pk.last !== id) {   // Shift+누르기 — 마지막에 고른 줄부터 이 줄까지
+      const ids = M.boxRows().map(r => r.id), a = ids.indexOf(pk.last), b = ids.indexOf(id);
+      if (a >= 0 && b >= 0) { ids.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(x => pk.ids.add(x)); pk.last = id; paintPick(); return; }
+    }
+    if (pk.ids.has(id)) { pk.ids.delete(id); if (pk.last === id) pk.last = null; } else { pk.ids.add(id); pk.last = id; }
+    paintPick();
+  }
+  // 그 줄과 한꺼번에 담긴 줄들(담긴 때가 GAP 안에서 이어진 것)
+  function batchOf(id) {
+    const rows = M.boxRows(), i = rows.findIndex(r => r.id === id); if (i < 0) return [];
+    let a = i, b = i; const near = (x, y) => Math.abs((x.at || 0) - (y.at || 0)) <= GAP;
+    while (a > 0 && near(rows[a - 1], rows[a])) a--; while (b < rows.length - 1 && near(rows[b], rows[b + 1])) b++;
+    return rows.slice(a, b + 1).map(r => r.id);
+  }
+  function pickAll() { if (!pk) return; const ids = M.boxRows().map(r => r.id); if (ids.length && ids.every(x => pk.ids.has(x))) { pk.ids.clear(); pk.last = null; } else ids.forEach(x => pk.ids.add(x)); paintPick(); }
+  function pickBatch() { if (!pk || !pk.last) return; batchOf(pk.last).forEach(x => pk.ids.add(x)); paintPick(); }
+  function pickRemove() {
+    if (!pk) return; const rows = [...pk.ids].map(id => S.box[id]).filter(Boolean); if (!rows.length) return;
+    tx(null, (put, del) => rows.forEach(b => del('box', b.id)), { quiet: true });
+    pk = null; render();
+    const nm = rows[0].title || rows[0].vid;
+    U.toast(rows.length === 1 ? `‘${nm}’${eulOf(nm)} 상자에서 뺐어요` : `영상 ${rows.length}개를 상자에서 뺐어요`, 6000, { label: '되돌리기', fn: undo });
+  }
+  function paintPick() {
+    const h = host(); if (!h || !built) return; const on = !!pk;
+    h.classList.toggle('picking', on);
+    $('[data-pick]', h).setAttribute('aria-pressed', on ? 'true' : 'false');
+    $('.vbx-ft:not(.vbx-pk)', h).hidden = on; $('.vbx-pk', h).hidden = !on;
+    $$('.vbx-r', h).forEach(r => { const y = on && pk.ids.has(r.dataset.id); r.classList.toggle('on', y); if (on) r.setAttribute('aria-selected', y ? 'true' : 'false'); else r.removeAttribute('aria-selected'); });
+    if (!on) return;
+    const rows = M.boxRows(), n = pk.ids.size;
+    $('.vbx-pkn', h).textContent = n ? `${n}개 고름` : '뺄 줄을 눌러 고르세요';
+    const all = $('[data-pk="all"]', h); all.textContent = rows.length && n === rows.length ? '전부 풀기' : '전부'; all.disabled = !rows.length;
+    const bt = pk.last && pk.ids.has(pk.last) ? batchOf(pk.last) : [], more = bt.filter(x => !pk.ids.has(x)).length, bb = $('[data-pk="batch"]', h);
+    bb.hidden = !(bt.length >= 2 && more); if (!bb.hidden) { bb.textContent = `같이 담은 ${bt.length}개`; bb.title = '이 줄과 한꺼번에 담긴 것(재생목록 등)을 모두 골라요'; }
+    const rm = $('[data-pk="rm"]', h); rm.disabled = !n; $('span', rm).textContent = n ? `${n}개 빼기` : '빼기';
+  }
+  return { build, open, render, ingest, drop, putAll, remove, pickStart, pickEnd, get picking() { return !!pk; } };
 })();

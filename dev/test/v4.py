@@ -40,7 +40,7 @@ with sync_playwright() as pw:
     check('영상 위젯 메뉴에 ‘타래로 이어 붙이기’', W("[...document.querySelectorAll('body > .menu button')].some(b => b.textContent.includes('타래로 이어 붙이기'))"))
     # v4.0.2 메뉴 정리(작가 14:32) — 맨 위 알약 · 잘라내기 · 복사 · 제목 바꾸기 · … · 닫기 · 레이어 창에서 보기 · 다른 구역으로 · 메모 쓰기 없음 · 폭 좁게
     ml = W("[...document.querySelectorAll('body > .menu button')].map(b => b.querySelector('span').textContent.trim())")
-    check('v4.0.2 영상 메뉴 차례 — 알약 ‘타래로 이어 붙이기’ · 잘라내기 · 복사 · 제목 바꾸기 … 닫기 · 레이어 창에서 보기 · 다른 구역으로…', ml[:4] == ['타래로 이어 붙이기', '잘라내기', '복사', '제목 바꾸기'] and ml[-3:] == ['닫기 — 눈 끄기', '레이어 창에서 보기', '다른 구역으로…'] and W("document.querySelector('body > .menu button').classList.contains('vb-mpill')"), ml)
+    check('v4.0.2 영상 메뉴 차례 — 알약 ‘타래로 이어 붙이기’ · 잘라내기 · 복사 · 제목 바꾸기 … 닫기 · 레이어 창에서 보기 · 다른 구역으로… · (v4.8) 여러 개 고르기', ml[:4] == ['타래로 이어 붙이기', '잘라내기', '복사', '제목 바꾸기'] and ml[-4:] == ['닫기 — 눈 끄기', '레이어 창에서 보기', '다른 구역으로…', '여러 개 고르기'] and W("document.querySelector('body > .menu button').classList.contains('vb-mpill')"), ml)
     check('v4.0.2 ‘메모 쓰기’ 없음 · 메뉴 폭 216px 이하', '메모 쓰기' not in ml and W("document.querySelector('body > .menu').getBoundingClientRect().width") <= 216.5, W("document.querySelector('body > .menu').getBoundingClientRect().width"))
     menu('타래로 이어 붙이기')
     tid = W("(Object.values(S.items).find(i => i.kind === 'tarae') || {}).id")

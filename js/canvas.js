@@ -111,6 +111,7 @@ const Canvas = (() => {
     if (mode !== 'stream') V.streamTab = null;
     if (typeof Clip !== 'undefined') Clip.paint();   // v3.2 잘라 둔 것 · 클립 막대
     if (typeof Tarae !== 'undefined') Tarae.sync();   // v4 열린 타래 창(되돌리기 · 다른 기기 · 제목 채우기)
+    if (typeof Pick !== 'undefined') Pick.sync();   // v4.8 여러 개 고르기 — 고른 표시 · 아래 막대(판이 바뀌었으면 끝)
   }
   // 구역 띠 맞추기 — slots: [{ after(이 뒤에 차례로), zones }]. 띠는 구역 id로 다시 써서(보기를 바꿔도) 위젯이 그대로
   function syncBands(cb, slots) {
@@ -685,6 +686,19 @@ const Canvas = (() => {
     const ct = pgs.length ? Tarae.countOf(id) : '';   // v4.1 ‘안의 3장 · 메모 2도’ · v4.4 ‘안의 3장 · 갈래 1도’(갈래의 장도 함께)
     tx(`‘${title(w)}’${eulOf(title(w))} 지웠어요${ct ? ` — 안의 ${ct}도` : ''}`, (put, del) => { pgs.forEach(p => del('items', p.id)); del('items', id); }); if (V.sel === id) select(null);
   }
+  // v4.8 여러 개를 한 번에 지움(pick.js — 작가 12/10 14:44) — 하나씩 지우는 것(레이어 창 휴지통)과 같은 지우기를 되돌리기 한 번으로 · 타래는 안의 장도 → { n, pages }
+  function removeWidgets(ids) {
+    const ws = [...new Set(ids)].map(id => S.items[id]).filter(w => w && w.kind && w.zone && !w.trashed); if (!ws.length) return null;
+    const dead = []; let pages = 0;
+    ws.forEach(w => {
+      const pgs = w.kind === 'tarae' && typeof Tarae !== 'undefined' ? Tarae.raw(w.id) : [];
+      if (pgs.length && typeof Docs !== 'undefined' && Docs.textLive && pgs.some(p => p.id === Docs.textLive)) Docs.stopText();
+      pgs.forEach(p => dead.push(p.id)); pages += pgs.length; dead.push(w.id);
+    });
+    tx(null, (put, del) => dead.forEach(id => del('items', id)), { quiet: true });
+    if (V.sel && ws.some(w => w.id === V.sel)) select(null);
+    return { n: ws.length, pages };
+  }
   async function renameWidget(id) {
     const w = wNow(id); if (!w) return;
     const K = { video: ['영상 제목', 'title'], link: ['링크 제목', 'title'], image: ['그림 이름', 'name'], file: ['파일 이름', 'name'], doc: ['문서 이름', 'name'], tarae: ['타래 이름', 'name'] }[w.kind] || ['글 위젯 이름', 'name'];
@@ -714,6 +728,7 @@ const Canvas = (() => {
     items.push('sep');
     if (M.liveGroup(w)) items.push({ id: 'out', label: '그룹에서 빼기', icon: 'ungroup' });   // v3 그룹 안의 위젯 — 상자 옆으로(작가 v7.2)
     items.push({ id: 'close', label: '닫기 — 눈 끄기', icon: 'eyeoff', hint: 'X' }, { id: 'layers', label: '레이어 창에서 보기', icon: 'layers', dim: true }, { id: 'move', label: '다른 구역으로…', icon: 'fwd' });   // v3.1 옮기기 창(작가 12/8 23:49)
+    if (typeof Pick !== 'undefined' && view() !== 'all') items.push({ id: 'pick', label: '여러 개 고르기', icon: 'picks', hint: matchMedia('(hover: hover) and (pointer: fine)').matches ? 'Shift' : '' });   // v4.8 골라서 한 번에 지우기(pick.js) — 귀띔은 짧게(메뉴 폭 216px: ‘Shift+누르기’면 이름이 잘림)
     const pr = U.menu(items, x, y); dressMenu(items.some(it => it && (it.id === 'tjoin' || it.id === 'topen')));
     const r = await pr;
     if (r === 'memo') {
@@ -736,6 +751,7 @@ const Canvas = (() => {
     else if (r === 'rename') renameWidget(id);
     else if (r === 'close') closeWidget(id);
     else if (r === 'layers') { Layers.open(true); select(id); }
+    else if (r === 'pick') Pick.start(id);
   }
   // v3.1 옮기기 창(movepick.js — 작가 ‘보낼 곳을 그림으로 고르는 창’ 결) — 고른 구역의 빈 자리로 · 그 구역의 맨 위 · 그룹에서는 나옴 · 되돌리기 한 번 · 알림(가서 보기 · 되돌리기)
   async function moveWidget(id) {
@@ -973,7 +989,7 @@ const Canvas = (() => {
   async function renamePage() { const p = curPage(); if (!p) return; const v = await U.prompt('소분류 이름', '이름', p.name); if (!v) return; tx('소분류 이름', put => put('pages', p.id, Object.assign({}, S.pages[p.id], { name: v })), { quiet: true }); }
   async function pageMenu(x, y) { const r = await U.menu([{ id: 'rename', label: '이름 바꾸기', icon: 'edit' }], x, y); if (r === 'rename') renamePage(); }
 
-  return { V, view, setView, goTo, jump, adoptTab, render, curPage, curTab, curZone, setZone, select, pick, reveal, elOf, isBare, fitBare, freeSpot, takenOf, closeWidget, showWidget, removeWidget, renameWidget, widgetMenu, dropAt, markDrop, putEntries, pasteAt, pasteClip, placeScrap, pickImages, pickFiles, putFiles, addText, newVideo, pickTab, addTab, tabMenu, addZone, renameZone, renameTab, zoneMenu, toggleZone, wake, raise, raiseGroup, fillHost, stepPage, title, fitBand, PLAY,
+  return { V, view, setView, goTo, jump, adoptTab, render, curPage, curTab, curZone, setZone, select, pick, reveal, elOf, isBare, fitBare, freeSpot, takenOf, closeWidget, showWidget, removeWidget, removeWidgets, renameWidget, widgetMenu, dropAt, markDrop, putEntries, pasteAt, pasteClip, placeScrap, pickImages, pickFiles, putFiles, addText, newVideo, pickTab, addTab, tabMenu, addZone, renameZone, renameTab, zoneMenu, toggleZone, wake, raise, raiseGroup, fillHost, stepPage, title, fitBand, PLAY,
     hopStart, hopMove, hopEdge, hopEnd, roOf, flash, moveWidget,
     freeNear, pointer: () => ({ x: lastP.x, y: lastP.y }) };   // v3.2 잘라내기 · 복사 · 붙여넣기(clip.js)   // v3.1 구역끼리 끌어 옮기기(groups.js 상자도) · 옮기기 창(movepick.js)
 })();

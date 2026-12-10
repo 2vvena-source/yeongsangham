@@ -1,0 +1,312 @@
+# v4.8 시험 — 여러 개 골라 지우기(작가 12/10 14:44 ‘잘못해서 재생목록을 가져와버릴 때가 있어 — 다중선택 후 지우기 · PC · 폰 둘 다’ · box.js 상자 · pick.js 판과 레이어 창)
+#   ① 상자: 머리 ☑ → 줄을 눌러 고름(유튜브 안 열림 · × 숨김) · ‘같이 담은 n개’(재생목록) · Shift+누르기 = 사이 줄 · ‘전부’ ↔ ‘전부 풀기’ · ‘n개 빼기’ + 되돌리기 · Esc · Delete · 상자를 닫으면 끝
+#   ② 상자: 평소 Ctrl · Shift+누르기로 바로 시작 · 줄 메뉴 · 상자 메뉴의 ‘여러 개 고르기’ · 고르는 동안 줄 끌기 · 줄 메뉴는 쉼
+#   ③ 담은 직후 알림의 ‘되돌리기’(잘못 담은 재생목록을 바로 물림)
+#   ④ 판: 위젯 우클릭 › ‘여러 개 고르기’ → 아래 막대 · 위젯을 눌러 고름/풂(고르는 동안 열기 · 메모 쓰기 · 끌기 · 메뉴 쉼) · ‘같이 놓은 n개’ · ‘이 구역 전부’ ↔ ‘전부 풀기’ · ‘지우기’ + 되돌리기 한 번 · Delete · Esc
+#   ⑤ 판: 평소 Shift+위젯 누르기로 시작(쓰는 중인 글 위젯은 그대로) · 레이어 창 ☑ · 줄 누르기 · Shift = 사이 줄 · 눈 · 휴지통 쉼 · 닫아 둔 위젯은 줄에서
+#   ⑥ 판: 타래는 안의 장도 · 그룹 안 위젯 · 스크랩존 링크 · 탭 · 보기가 바뀌면 끝 · ‘전체’ 보기에서는 시작하지 않음 · 고르는 동안 클립 막대는 쉼
+#   ⑦ 폰(손가락): 상자 ☑ → 줄 → 같이 담은 → 빼기 · 판은 레이어 창 ☑ → 위젯 → 지우기 · 막대가 화면 안
+import os, sys, json
+from urllib.parse import quote
+sys.path.insert(0, os.path.dirname(__file__))
+from harness import launch, URL, install_routes, paste, paste_box
+from playwright.sync_api import sync_playwright
+ok = True
+def check(name, cond, extra=''):
+    global ok
+    print(('PASS ' if cond else 'FAIL ') + name + (' — ' + str(extra) if extra != '' else ''))
+    if not cond: ok = False
+
+TOASTS = """window.__toasts = []; window.__last = '';
+new MutationObserver(() => { const t = document.getElementById('toast'); const s = t && t.classList.contains('on') ? (t.querySelector('span') || t).textContent : ''; if (s && s !== window.__last) { window.__last = s; window.__toasts.push(s); } if (!s) window.__last = ''; }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });"""
+PL = 'https://www.youtube.com/playlist?list=PLtest00000000000000000000000000'
+AND_UA = 'Mozilla/5.0 (Linux; Android 14; SM-S918N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'
+
+with sync_playwright() as pw:
+    b, ctx, page, errs, srv = launch(pw, width=1360, height=1000, scale=1)
+    ctx.add_init_script(TOASTS)
+    W = page.evaluate
+    toasts = lambda: W("window.__toasts.slice()")
+    last_toast = lambda: (toasts() or [''])[-1]
+    acts = lambda: W("[...document.querySelectorAll('#toast.on .tact')].map(b => b.textContent)")
+    boxv = lambda: W("M.boxRows().map(r => r.vid)")
+    on_rows = lambda: W("[...document.querySelectorAll('#vbx .vbx-r.on')].map(r => S.box[r.dataset.id].vid)")
+    pkn = lambda: W("document.querySelector('#vbx .vbx-pkn').textContent")
+    vids = lambda: W("Object.values(S.items).filter(i => i.kind === 'video' && i.zone).map(i => i.vid).sort()")
+    page.goto(URL); page.wait_for_timeout(1500)
+
+    # ---------- ① 상자 ----------
+    W("Box.open(true)"); page.wait_for_timeout(400)
+    paste_box(page, 'https://youtu.be/dQw4w9WgXcQ'); page.wait_for_timeout(2300)
+    check('담은 직후 알림에 되돌리기(영상 하나)', acts() == ['되돌리기'] and '영상 1개를 상자에 담았어요' in last_toast(), [acts(), last_toast()])
+    paste_box(page, 'https://youtu.be/kJQP7kiw5Fk'); page.wait_for_timeout(2300)
+    paste_box(page, PL); page.wait_for_timeout(1500)
+    check('재생목록이 상자에 펼쳐 담김(다섯 줄 — 재생목록 셋이 위)', boxv() == ['pl000000001', 'pl000000002', 'pl000000003', 'kJQP7kiw5Fk', 'dQw4w9WgXcQ'] or sorted(boxv()[:3]) == ['pl000000001', 'pl000000002', 'pl000000003'], boxv())
+    check('재생목록 담은 알림 — 되돌리기 단추', acts() == ['되돌리기'] and '영상 3개를 상자에 담았어요' in last_toast(), [acts(), last_toast()])
+    # ③ 알림의 되돌리기 → 재생목록만 물림
+    page.click('#toast .tact'); page.wait_for_timeout(400)
+    check('알림의 되돌리기 — 잘못 담은 재생목록만 빠짐', boxv() == ['kJQP7kiw5Fk', 'dQw4w9WgXcQ'], boxv())
+    page.wait_for_timeout(2300)   # 담긴 때가 떨어지게
+    paste_box(page, PL); page.wait_for_timeout(1500)
+    check('다시 담음(다섯 줄)', len(boxv()) == 5, boxv())
+    check('머리에 ☑ 단추', W("!!document.querySelector('#vbx .vbx-h [data-pick]')") and W("document.querySelector('#vbx .vbx-h [data-pick]').getAttribute('aria-pressed')") == 'false')
+    page.click('#vbx [data-pick]'); page.wait_for_timeout(250)
+    check('☑ → 고르기: 붙여넣기 칸 접힘 · 바닥 줄 바뀜 · 안내 글', W("document.querySelector('#vbx').classList.contains('picking')") and W("getComputedStyle(document.querySelector('#vbx .vbx-paste')).display") == 'none' and W("document.querySelector('#vbx .vbx-ft:not(.vbx-pk)').hidden") and not W("document.querySelector('#vbx .vbx-pk').hidden") and pkn() == '뺄 줄을 눌러 고르세요', pkn())
+    check('고르는 동안 ‘전부 ○○에’ 줄은 안 보이고 고르기 줄만', W("getComputedStyle(document.querySelector('#vbx .vbx-ft:not(.vbx-pk)')).display") == 'none' and W("getComputedStyle(document.querySelector('#vbx .vbx-pk')).display") != 'none')
+    check('☑ 눌린 모양 · 빼기 단추는 아직 못 누름 · 줄의 × 숨김 · 줄마다 동그라미', W("document.querySelector('#vbx [data-pick]').getAttribute('aria-pressed')") == 'true' and W("document.querySelector('[data-pk=rm]').disabled") and W("getComputedStyle(document.querySelector('#vbx .vbx-r .vbx-x')).display") == 'none' and W("getComputedStyle(document.querySelector('#vbx .vbx-r .vbx-ck')).display") != 'none')
+    rows = page.locator('#vbx .vbx-r')
+    n_pages = len(ctx.pages)
+    rows.nth(4).locator('.vb-th').click(); page.wait_for_timeout(250)   # 썸네일(유튜브 링크)을 눌러도 고르기만
+    check('줄(썸네일)을 누르면 고름 — 유튜브는 안 열림', on_rows() == ['dQw4w9WgXcQ'] and len(ctx.pages) == n_pages and pkn() == '1개 고름', [on_rows(), len(ctx.pages), pkn()])
+    check('따로 담은 줄에는 ‘같이 담은’ 단추가 없음', W("document.querySelector('[data-pk=batch]').hidden"))
+    rows.nth(4).click(); page.wait_for_timeout(200)
+    check('다시 누르면 풂', on_rows() == [] and pkn() == '뺄 줄을 눌러 고르세요', on_rows())
+    rows.nth(1).click(); page.wait_for_timeout(200)
+    check('재생목록 줄 하나 → ‘같이 담은 3개’ 단추', len(on_rows()) == 1 and on_rows()[0].startswith('pl0') and W("(() => { const b = document.querySelector('[data-pk=batch]'); return !b.hidden && b.textContent; })()") == '같이 담은 3개', W("document.querySelector('[data-pk=batch]').textContent"))
+    page.click('[data-pk=batch]'); page.wait_for_timeout(200)
+    check('같이 담은 3개 → 재생목록 셋만 고름(따로 담은 둘은 그대로) · 단추는 걷힘', sorted(on_rows()) == ['pl000000001', 'pl000000002', 'pl000000003'] and W("document.querySelector('[data-pk=batch]').hidden") and W("document.querySelector('[data-pk=rm]').textContent") == '3개 빼기', on_rows())
+    page.click('[data-pk=all]'); page.wait_for_timeout(200)
+    check('전부 → 다섯 줄 · 단추는 ‘전부 풀기’', len(on_rows()) == 5 and W("document.querySelector('[data-pk=all]').textContent") == '전부 풀기', on_rows())
+    page.click('[data-pk=all]'); page.wait_for_timeout(200)
+    check('전부 풀기 → 0', on_rows() == [] and W("document.querySelector('[data-pk=all]').textContent") == '전부')
+    rows.nth(0).click(); rows.nth(3).click(modifiers=['Shift']); page.wait_for_timeout(200)
+    check('Shift+누르기 = 사이의 줄도(첫 줄 ~ 넷째 줄)', len(on_rows()) == 4 and 'dQw4w9WgXcQ' not in on_rows(), on_rows())
+    # 고르는 동안 줄 끌기 · 우클릭 메뉴는 쉼
+    bx = rows.nth(4).bounding_box(); page.mouse.move(bx['x'] + 150, bx['y'] + 30); page.mouse.down(); page.mouse.move(500, 500, steps=6); page.wait_for_timeout(100)
+    ghost = W("!!document.querySelector('.vb-ghost')"); page.mouse.up(); page.wait_for_timeout(450)
+    check('고르는 동안 줄을 끌어도 놓이지 않음', not ghost and len(boxv()) == 5 and vids() == [], [ghost, boxv(), vids()])
+    rows.nth(4).click(button='right'); page.wait_for_timeout(250)
+    check('고르는 동안 줄 우클릭 메뉴는 쉼', W("!document.querySelector('body > .menu')"))
+    W("(() => { const st = new Set(); document.querySelectorAll('#vbx .vbx-r.on').forEach(r => st.add(r.dataset.id)); window.__picked = [...st]; })()")
+    t0 = len(toasts())
+    page.click('[data-pk=rm]'); page.wait_for_timeout(450)
+    check('4개 빼기 → 상자에 한 줄 · 고르기 끝 · 알림 + 되돌리기', boxv() == ['dQw4w9WgXcQ'] and not W("document.querySelector('#vbx').classList.contains('picking')") and last_toast() == '영상 4개를 상자에서 뺐어요' and acts() == ['되돌리기'], [boxv(), last_toast(), acts()])
+    check('빼고 나면 붙여넣기 칸 · ‘전부 ○○에’ 줄이 돌아옴(고르기 줄은 안 보임)', W("getComputedStyle(document.querySelector('#vbx .vbx-paste')).display") != 'none' and W("getComputedStyle(document.querySelector('#vbx .vbx-ft:not(.vbx-pk)')).display") != 'none' and W("getComputedStyle(document.querySelector('#vbx .vbx-pk')).display") == 'none')
+    page.click('#toast .tact'); page.wait_for_timeout(400)
+    check('되돌리기 한 번 → 넷이 돌아옴', len(boxv()) == 5, boxv())
+    # Esc · Delete · 닫기
+    page.click('#vbx [data-pick]'); page.wait_for_timeout(200); page.keyboard.press('Escape'); page.wait_for_timeout(200)
+    check('Esc = 고르기 끝', not W("Box.picking"))
+    page.click('#vbx [data-pick]'); page.wait_for_timeout(200); rows.nth(0).click(); page.wait_for_timeout(150); page.keyboard.press('Delete'); page.wait_for_timeout(400)
+    check('Delete = 고른 것 빼기', len(boxv()) == 4 and not W("Box.picking"), boxv())
+    page.keyboard.press('Control+z'); page.wait_for_timeout(400)
+    check('Ctrl+Z → 돌아옴', len(boxv()) == 5, boxv())
+    page.click('#vbx [data-pick]'); page.wait_for_timeout(200); rows.nth(2).click(); W("Box.open(false)"); page.wait_for_timeout(300); W("Box.open(true)"); page.wait_for_timeout(400)
+    check('상자를 닫으면 고르기도 끝(다시 열면 평소 모양)', not W("Box.picking") and not W("document.querySelector('#vbx').classList.contains('picking')") and on_rows() == [])
+
+    # ---------- ② 평소에 시작하는 길 ----------
+    n_pages = len(ctx.pages)
+    rows.nth(1).locator('.vb-th').click(modifiers=['Control']); page.wait_for_timeout(250)
+    check('평소 Ctrl+누르기 → 그 줄부터 고르기(유튜브 안 열림)', W("Box.picking") and len(on_rows()) == 1 and len(ctx.pages) == n_pages, [on_rows(), len(ctx.pages)])
+    page.keyboard.press('Escape'); page.wait_for_timeout(150)
+    rows.nth(2).click(modifiers=['Shift']); page.wait_for_timeout(250)
+    check('평소 Shift+누르기 → 그 줄부터 고르기', W("Box.picking") and len(on_rows()) == 1)
+    page.keyboard.press('Escape'); page.wait_for_timeout(150)
+    rows.nth(3).click(button='right', position={'x': 200, 'y': 30}); page.wait_for_timeout(250)
+    check('줄 우클릭 메뉴에 ‘여러 개 고르기’', '여러 개 고르기' in W("[...document.querySelectorAll('body > .menu button')].map(b => b.textContent)"), W("[...document.querySelectorAll('body > .menu button')].map(b => b.textContent)"))
+    page.click('body > .menu button:has-text("여러 개 고르기")'); page.wait_for_timeout(250)
+    check('줄 메뉴 › 여러 개 고르기 → 그 줄이 골라진 채 시작', W("Box.picking") and on_rows() == ['kJQP7kiw5Fk'], on_rows())
+    page.keyboard.press('Escape'); page.wait_for_timeout(150)
+    page.click('#vbx [data-menu]'); page.wait_for_timeout(250)
+    check('상자 메뉴(⋯)에 ‘여러 개 고르기’', '여러 개 고르기' in W("[...document.querySelectorAll('body > .menu button')].map(b => b.textContent)"))
+    page.click('body > .menu button:has-text("여러 개 고르기")'); page.wait_for_timeout(250)
+    check('상자 메뉴 › 여러 개 고르기 → 고르기(고른 것 없음)', W("Box.picking") and on_rows() == [])
+    page.keyboard.press('Escape'); page.wait_for_timeout(150)
+    # 평소의 줄 누르기 · × 는 그대로
+    rows.nth(4).locator('.vbx-x').click(force=True); page.wait_for_timeout(300)
+    check('평소의 × = 한 줄 빼기 그대로', len(boxv()) == 4 and not W("Box.picking"), boxv())
+    page.keyboard.press('Control+z'); page.wait_for_timeout(300)
+    W("Box.open(false)"); page.wait_for_timeout(300)
+
+    # ---------- ④ 판 ----------
+    page.mouse.move(2, 2)
+    paste(page, PL); page.wait_for_timeout(1800)
+    check('재생목록을 판에 붙여넣음(영상 위젯 셋)', vids() == ['pl000000001', 'pl000000002', 'pl000000003'], vids())
+    page.wait_for_timeout(2300)
+    paste(page, 'https://youtu.be/aBcDeFgHiJk'); page.wait_for_timeout(700)
+    ids = W("Object.values(S.items).filter(i => i.kind === 'video' && i.zone).sort((a, b) => a.createdAt - b.createdAt || a.x - b.x).map(i => i.id)")
+    solo = W("Object.values(S.items).find(i => i.vid === 'aBcDeFgHiJk').id")
+    pl = [i for i in ids if i != solo]
+    def wsel(i): return f'#st-inner .wbw[data-wb="{i}"]'
+    picked = lambda: sorted(W("[...document.querySelectorAll('#st-inner .wbw.vb-pk')].map(e => e.dataset.wb)"))
+    bar = lambda: W("(() => { const b = document.getElementById('vb-pickbar'); return b ? [...b.querySelectorAll('.cnt, button')].map(x => x.textContent.trim()) : null; })()")
+    W("Canvas.select(null)"); W("document.querySelector('#st-canvas').scrollLeft = 0")
+    page.click(wsel(pl[0]) + ' .wbw-h', button='right', position={'x': 120, 'y': 14}); page.wait_for_timeout(300)
+    menu = W("[...document.querySelectorAll('body > .menu button')].map(b => b.textContent)")
+    check('위젯 우클릭 메뉴 맨 아래에 ‘여러 개 고르기’(Shift+누르기 귀띔)', menu and menu[-1].startswith('여러 개 고르기') and 'Shift' in menu[-1], menu)
+    page.click('body > .menu button:has-text("여러 개 고르기")'); page.wait_for_timeout(300)
+    check('여러 개 고르기 → 그 위젯이 골라진 채 시작 · 아래 막대', W("Pick.on") and picked() == [pl[0]] and W("document.body.classList.contains('vb-picking')") and bar() and bar()[0] == '1개 고름', [picked(), bar()])
+    check('막대: 이 구역 전부 · 같이 놓은 3개 · 지우기 · 끝', bar() == ['1개 고름', '이 구역 전부', '같이 놓은 3개', '지우기', '끝'], bar())
+    check('고르는 동안 위젯 안쪽은 눌리지 않게(안쪽 pointer-events none) · 왼쪽 위 동그라미', W(f"getComputedStyle(document.querySelector('{wsel(pl[1])} .wbw-h')).pointerEvents") == 'none' and W(f"getComputedStyle(document.querySelector('{wsel(pl[1])}'), '::after').content") != 'none')
+    n_pages = len(ctx.pages)
+    bx = page.locator(wsel(pl[1])).bounding_box()
+    page.mouse.click(bx['x'] + 150, bx['y'] + 120); page.wait_for_timeout(250)   # 썸네일 자리
+    check('위젯(썸네일 자리)을 누르면 고름 — 유튜브 안 열림 · 고른 위젯(V.sel)은 그대로 없음', picked() == sorted([pl[0], pl[1]]) and len(ctx.pages) == n_pages and W("Canvas.V.sel") is None, [picked(), len(ctx.pages), W("Canvas.V.sel")])
+    page.mouse.click(bx['x'] + 80, bx['y'] + 232); page.wait_for_timeout(250)    # 메모 자리
+    check('메모 자리를 눌러도 풀기만(메모 쓰기로 들어가지 않음)', picked() == [pl[0]] and not W("!!document.activeElement && document.activeElement.classList.contains('vb-memo')"), [picked(), W("document.activeElement.className")])
+    x0 = W(f"S.items['{pl[2]}'].x")
+    b2 = page.locator(wsel(pl[2])).bounding_box()
+    page.mouse.move(b2['x'] + 120, b2['y'] + 14); page.mouse.down(); page.mouse.move(b2['x'] + 220, b2['y'] + 140, steps=6); page.mouse.up(); page.wait_for_timeout(450)
+    check('고르는 동안 이름 줄을 끌어도 옮겨지지 않음', W(f"S.items['{pl[2]}'].x") == x0, [x0, W(f"S.items['{pl[2]}'].x")])
+    page.mouse.click(b2['x'] + 120, b2['y'] + 14, button='right'); page.wait_for_timeout(250)
+    check('고르는 동안 위젯 우클릭 메뉴는 쉼', W("!document.querySelector('body > .menu')"))
+    page.dblclick(wsel(pl[2]), position={'x': 120, 'y': 14}); page.wait_for_timeout(300)
+    check('두 번 눌러도 이름 고치기로 들어가지 않음(고름 → 풂)', not W("!!document.querySelector('#st-inner .wbw-t.editing, #st-inner .wbw-t input')") and W("Pick.on"))
+    W(f"Pick.stop(); Pick.start('{pl[0]}')"); page.wait_for_timeout(200)
+    page.click('#vb-pickbar [data-a=batch]'); page.wait_for_timeout(250)
+    check('같이 놓은 3개 → 재생목록 셋만(따로 놓은 하나는 그대로) · 단추는 걷힘', picked() == sorted(pl) and bar() == ['3개 고름', '이 구역 전부', '지우기', '끝'], [picked(), bar()])
+    page.click('#vb-pickbar [data-a=all]'); page.wait_for_timeout(250)
+    check('이 구역 전부 → 넷 · 단추는 ‘전부 풀기’', len(picked()) == 4 and bar()[1] == '전부 풀기', bar())
+    page.click('#vb-pickbar [data-a=all]'); page.wait_for_timeout(250)
+    check('전부 풀기 → 0 · 안내 글 · 지우기는 못 누름', picked() == [] and bar()[0] == '지울 것을 눌러 고르세요' and W("document.querySelector('#vb-pickbar [data-a=rm]').disabled"), bar())
+    W(f"Pick.toggle('{pl[0]}'); Pick.toggle('{pl[1]}'); Pick.toggle('{pl[2]}')"); page.wait_for_timeout(200)
+    u0 = W("Undo.stack.length")
+    page.click('#vb-pickbar [data-a=rm]'); page.wait_for_timeout(450)
+    check('지우기 → 셋이 지워짐 · 고르기 끝 · 막대 걷힘 · 알림 + 되돌리기', vids() == ['aBcDeFgHiJk'] and not W("Pick.on") and bar() is None and not W("document.body.classList.contains('vb-picking')") and last_toast() == '위젯 3개를 지웠어요' and acts() == ['되돌리기'], [vids(), last_toast(), acts()])
+    check('되돌리기 칸은 하나만 늘어남', W("Undo.stack.length") == u0 + 1, [u0, W("Undo.stack.length")])
+    page.click('#toast .tact'); page.wait_for_timeout(450)
+    check('되돌리기 한 번 → 셋이 돌아옴', len(vids()) == 4, vids())
+    check('끝난 뒤 위젯은 다시 평소대로(안쪽이 눌림)', W(f"getComputedStyle(document.querySelector('{wsel(pl[1])} .wbw-h')).pointerEvents") != 'none')
+    # Delete · Esc
+    W(f"Pick.start('{pl[0]}'); Pick.toggle('{pl[1]}')"); page.wait_for_timeout(200)
+    page.keyboard.press('Delete'); page.wait_for_timeout(400)
+    check('Delete = 고른 것 지우기', len(vids()) == 2 and not W("Pick.on") and last_toast() == '위젯 2개를 지웠어요', [vids(), last_toast()])
+    page.keyboard.press('Control+z'); page.wait_for_timeout(400)
+    W(f"Pick.start('{pl[0]}')"); page.wait_for_timeout(150); page.keyboard.press('Escape'); page.wait_for_timeout(200)
+    check('Esc = 고르기 끝(지우지 않음)', not W("Pick.on") and len(vids()) == 4 and picked() == [])
+
+    # ---------- ⑤ Shift+누르기 · 레이어 창 ----------
+    W("document.querySelector('#st-canvas').scrollLeft = 0")
+    page.click(wsel(pl[1]), modifiers=['Shift'], position={'x': 150, 'y': 120}); page.wait_for_timeout(300)
+    check('평소 Shift+위젯 누르기 → 그 위젯부터 고르기(유튜브 안 열림 · 고른 위젯 없음)', W("Pick.on") and picked() == [pl[1]] and W("Canvas.V.sel") is None and len(ctx.pages) == n_pages, [picked(), W("Canvas.V.sel"), len(ctx.pages)])
+    page.click(wsel(pl[0]), modifiers=['Shift'], position={'x': 150, 'y': 120}); page.wait_for_timeout(250)
+    check('고르는 동안 Shift+누르기도 고르기', picked() == sorted([pl[0], pl[1]]), picked())
+    page.keyboard.press('Escape'); page.wait_for_timeout(150)
+    W("Layers.open(true)"); page.wait_for_timeout(300)
+    check('레이어 창 머리에 ☑', W("!!document.querySelector('#wbl .wbl-h [data-pick]')") and W("document.querySelector('#wbl [data-pick]').getAttribute('aria-pressed')") == 'false')
+    page.click('#wbl [data-pick]'); page.wait_for_timeout(250)
+    check('레이어 창 ☑ → 고르기(고른 것 없음) · 눌린 모양', W("Pick.on") and picked() == [] and W("document.querySelector('#wbl [data-pick]').getAttribute('aria-pressed')") == 'true')
+    lrow = lambda i: f'#wbl .wbl-r[data-k="w"][data-id="{i}"]'
+    order = W("[...document.querySelectorAll('#wbl .wbl-r[data-k=\"w\"]')].map(r => r.dataset.id)")
+    page.click(lrow(order[0]) + ' .nm'); page.wait_for_timeout(200)
+    check('레이어 줄을 누르면 고름(판의 위젯에도 표시) · 고른 위젯(V.sel)은 그대로 없음', picked() == [order[0]] and W(f"document.querySelector('{lrow(order[0])}').classList.contains('vb-pk')") and W("Canvas.V.sel") is None, picked())
+    page.click(lrow(order[3]) + ' .nm', modifiers=['Shift']); page.wait_for_timeout(200)
+    check('레이어 줄 Shift+누르기 = 사이의 줄도(넷)', len(picked()) == 4, picked())
+    check('고르는 동안 줄의 눈 · 휴지통은 쉼(안 보임)', W(f"getComputedStyle(document.querySelector('{lrow(order[1])} .tr')).visibility") == 'hidden' and W(f"getComputedStyle(document.querySelector('{lrow(order[1])} .ey')).visibility") == 'hidden')
+    page.click(lrow(order[1]) + ' .tr', force=True); page.wait_for_timeout(250)
+    check('휴지통 자리를 눌러도 지워지지 않고 풀기만', len(vids()) == 4 and len(picked()) == 3, [vids(), picked()])
+    page.click('#wbl [data-pick]'); page.wait_for_timeout(200)
+    check('☑ 다시 → 고르기 끝', not W("Pick.on") and picked() == [] and W("!document.querySelector('#wbl .wbl-r.vb-pk')"))
+    # 닫아 둔 위젯은 레이어 줄에서
+    W(f"Canvas.closeWidget('{solo}')"); page.wait_for_timeout(300)
+    page.click('#wbl [data-pick]'); page.wait_for_timeout(200)
+    page.click(lrow(solo) + ' .nm'); page.wait_for_timeout(200)
+    check('닫아 둔 위젯 — 레이어 줄에서 고름(다시 켜지지 않음)', W("Pick.count()") == 1 and W(f"S.items['{solo}'].hidden") is True and W(f"document.querySelector('{lrow(solo)}').classList.contains('vb-pk')"), W("Pick.count()"))
+    page.click('#vb-pickbar [data-a=rm]'); page.wait_for_timeout(400)
+    check('닫아 둔 위젯 하나 지우기 — 알림은 이름으로', vids() == ['pl000000001', 'pl000000002', 'pl000000003'] and last_toast() == '‘짧은 영상’을 지웠어요', [vids(), last_toast()])
+    page.keyboard.press('Control+z'); page.wait_for_timeout(300); W(f"Canvas.showWidget('{solo}')"); page.wait_for_timeout(300)
+    # 쓰는 중인 글 위젯의 Shift+누르기는 그대로(글 고르기)
+    W("Layers.open(false)")
+    W("""(() => { const z = Canvas.curZone(); tx(null, put => put('items', 'wt1', { kind: 'text', zone: z.id, x: 24, y: 360, w: 320, h: 160, z: 90, hidden: false, name: '', body: '첫 줄\\n둘째 줄\\n셋째 줄', createdAt: 5 }), { quiet: true }); App.render(); })()"""); page.wait_for_timeout(900)
+    page.dblclick(wsel('wt1') + ' .wbw-b')
+    try: page.wait_for_function("document.querySelector('#st-inner .wbw[data-wb=\"wt1\"]').classList.contains('editing')", timeout=8000)   # 편집기는 처음 쓸 때 불러오느라 늦게 뜸
+    except Exception: pass
+    page.wait_for_timeout(400)
+    editing = W("document.querySelector('#st-inner .wbw[data-wb=\"wt1\"]').classList.contains('editing')")
+    tb = page.locator(wsel('wt1') + ' .wbw-b').bounding_box()
+    page.keyboard.down('Shift'); page.mouse.click(tb['x'] + 40, tb['y'] + 20); page.keyboard.up('Shift'); page.wait_for_timeout(250)
+    check('쓰는 중인 글 위젯의 Shift+누르기는 고르기를 시작하지 않음', editing and not W("Pick.on"), [editing, W("Pick.on")])
+    page.mouse.click(900, 700); page.wait_for_timeout(600)
+    W("document.querySelector('#st-canvas').scrollLeft = 0; document.querySelector('#st-canvas').scrollTop = 0")
+
+    # ---------- ⑥ 타래 · 그룹 · 스크랩존 · 판이 바뀌면 끝 ----------
+    W("""(() => { const z = Canvas.curZone(); tx(null, put => {
+        put('items', 'tz', { kind: 'tarae', zone: z.id, x: 360, y: 360, w: 300, h: 256, z: 91, hidden: false, name: '엮음', createdAt: 6 });
+        put('items', 'q1', { kind: 'video', tarae: 'tz', prev: null, o: 1, vid: 'qqqqqqqqqq1', title: 'q1' }); put('items', 'q2', { kind: 'video', tarae: 'tz', prev: 'q1', o: 2, vid: 'qqqqqqqqqq2', title: 'q2' });
+        put('groups', 'g1', { zone: z.id, x: 700, y: 360, w: 360, h: 340, name: '묶음', hue: 'n-1', folded: false, hidden: false, z: 92, createdAt: 7 });
+        put('items', 'gv', { kind: 'video', zone: z.id, group: 'g1', x: 16, y: 16, w: 300, h: 268, z: 1, hidden: false, vid: 'gggggggggg1', kind2: 'video', url: 'https://youtu.be/gggggggggg1', title: '그룹 안 영상', channel: '', dur: '', memo: '', createdAt: 8 });
+      }, { quiet: true }); App.render(); })()"""); page.wait_for_timeout(700)
+    W("Pick.start('tz')"); page.wait_for_timeout(200)
+    gb = page.locator(wsel('gv')).bounding_box()
+    page.mouse.click(gb['x'] + 150, gb['y'] + 120); page.wait_for_timeout(250)
+    check('그룹 안 위젯도 눌러 고름', picked() == sorted(['tz', 'gv']), picked())
+    page.click('#vb-pickbar [data-a=rm]'); page.wait_for_timeout(450)
+    check('타래를 지우면 안의 장도 · 알림 ‘타래 안의 2장도’ · 그룹 상자는 그대로', W("!S.items.tz && !S.items.q1 && !S.items.q2 && !S.items.gv && !!S.groups.g1") and last_toast() == '위젯 2개를 지웠어요 — 타래 안의 2장도', last_toast())
+    page.keyboard.press('Control+z'); page.wait_for_timeout(450)
+    check('되돌리기 한 번 → 타래 · 장 · 그룹 안 위젯이 돌아옴', W("!!S.items.tz && !!S.items.q1 && !!S.items.q2 && !!S.items.gv"))
+    # 클립 막대는 고르는 동안 쉼
+    W(f"Clip.take('copy', 'w', '{pl[0]}')"); page.wait_for_timeout(300)
+    W(f"Pick.start('{pl[1]}')"); page.wait_for_timeout(250)
+    check('고르는 동안 클립 막대는 쉼(끝나면 다시)', W("getComputedStyle(document.getElementById('vb-clipbar')).display") == 'none')
+    W("Pick.stop()"); page.wait_for_timeout(200)
+    check('끝나면 클립 막대가 다시 보임', W("getComputedStyle(document.getElementById('vb-clipbar')).display") != 'none')
+    W("Clip.cancel(true)")
+    # 탭이 바뀌면 끝
+    W(f"Pick.start('{pl[0]}')"); page.wait_for_timeout(200)
+    W("(() => { const p = Canvas.curPage(); const tid = 'tabx1', zid = 'zonex1'; tx(null, put => { put('tabs', tid, { page: p.id, name: '둘째 탭', order: 9000, createdAt: Date.now() }); put('zones', zid, { tab: tid, name: '기본', order: 1024, createdAt: Date.now() }); }, { quiet: true }); Canvas.pickTab(tid); })()"); page.wait_for_timeout(700)
+    check('탭이 바뀌면 고르기 끝(지우지 않음)', not W("Pick.on") and bar() is None and len(vids()) >= 4, [W("Pick.on"), bar()])
+    W("(() => { const p = Canvas.curPage(); const t = M.tabsOf(p.id)[0]; Canvas.pickTab(t.id); })()"); page.wait_for_timeout(500)
+    # 이어보기에서는 되고 · 전체에서는 시작하지 않음
+    W("Canvas.setView('stream')"); page.wait_for_timeout(600)
+    W(f"Pick.start('{pl[0]}')"); page.wait_for_timeout(200)
+    check('이어보기에서도 고르기', W("Pick.on") and picked() == [pl[0]], picked())
+    W("Canvas.setView('all')"); page.wait_for_timeout(600)
+    check('보기를 바꾸면 고르기 끝', not W("Pick.on") and bar() is None)
+    r = W("Pick.start()"); page.wait_for_timeout(200)
+    check('‘전체’ 보기에서는 시작하지 않음(알림)', r is False and not W("Pick.on") and '전체' in last_toast(), last_toast())
+    W("Canvas.setView('tab')"); page.wait_for_timeout(600)
+    # 스크랩존 링크 위젯
+    page.click('#tabsx button:has-text("스크랩존")'); page.wait_for_timeout(800)
+    W("""(() => { const z = Canvas.curZone(); tx(null, put => { put('items', 'lk1', { kind: 'link', zone: z.id, x: 24, y: 48, w: 300, h: 44, z: 1, hidden: false, url: 'https://example.com/a', title: '기사 가', createdAt: 10 }); put('items', 'lk2', { kind: 'link', zone: z.id, x: 24, y: 104, w: 300, h: 44, z: 2, hidden: false, url: 'https://example.com/b', title: '기사 나', createdAt: 11 }); }, { quiet: true }); App.render(); })()"""); page.wait_for_timeout(600)
+    W("Pick.start('lk1')"); page.wait_for_timeout(200)
+    n_pages = len(ctx.pages)
+    lb = page.locator(wsel('lk2')).bounding_box(); page.mouse.click(lb['x'] + 100, lb['y'] + 20); page.wait_for_timeout(250)
+    check('스크랩존 링크 위젯도 눌러 고름(사이트 안 열림)', W("M.space()") == 'scrap' and picked() == ['lk1', 'lk2'] and len(ctx.pages) == n_pages, [W("M.space()"), picked()])
+    check('같이 놓은 2개는 이미 다 골라 단추 없음 · 전부 풀기', bar() == ['2개 고름', '전부 풀기', '지우기', '끝'], bar())
+    page.click('#vb-pickbar [data-a=rm]'); page.wait_for_timeout(400)
+    check('링크 둘 지우기', W("!S.items.lk1 && !S.items.lk2") and last_toast() == '위젯 2개를 지웠어요', last_toast())
+    page.click('#tabsx button:has-text("영상함")'); page.wait_for_timeout(700)
+    check('안내 줄에 ‘여러 개 골라 지우기’', '여러 개 골라 지우기' in open(os.path.join(os.path.dirname(__file__), '..', '..', 'js', 'guide.js'), encoding='utf-8').read())
+    check('PC 화면 오류 없음', not errs, errs[:3])
+
+    # ---------- ⑦ 폰(손가락) ----------
+    c2 = b.new_context(viewport={'width': 390, 'height': 780}, device_scale_factor=2, is_mobile=True, has_touch=True, user_agent=AND_UA); install_routes(c2); c2.add_init_script(TOASTS)
+    p2 = c2.new_page(); e2 = []
+    p2.on('pageerror', lambda e: e2.append('pageerror: ' + str(e))); p2.on('console', lambda m: e2.append(m.text) if m.type == 'error' else None)
+    P = p2.evaluate
+    p2.goto(URL); p2.wait_for_timeout(1500)
+    P("(() => { Object.values(S.box).forEach(b => Store.write('box', b.id, null)); Object.values(S.items).filter(i => i.kind === 'video' && i.zone).forEach(i => Store.write('items', i.id, null)); App.render(); })()"); p2.wait_for_timeout(400)
+    p2.goto('about:blank'); p2.goto(URL + '?st=' + quote('목록') + '&sx=' + quote(PL, safe='')); p2.wait_for_timeout(2600)
+    check('폰: 공유로 재생목록이 상자에(셋) · 알림에 되돌리기', sorted(P("M.boxRows().map(r => r.vid)")) == ['pl000000001', 'pl000000002', 'pl000000003'] and P("[...document.querySelectorAll('#toast .tact')].map(b => b.textContent)") == ['되돌리기'], P("M.boxRows().map(r => r.vid)"))
+    p2.wait_for_timeout(2200)
+    P("Box.ingest('https://youtu.be/dQw4w9WgXcQ')"); p2.wait_for_timeout(900)
+    p2.tap('#vbx [data-pick]'); p2.wait_for_timeout(300)
+    n2 = len(c2.pages)
+    p2.locator('#vbx .vbx-r').nth(2).tap(); p2.wait_for_timeout(300)
+    check('폰: ☑ → 줄을 누르면 고름(유튜브 안 열림) · 같이 담은 3개', P("[...document.querySelectorAll('#vbx .vbx-r.on')].length") == 1 and len(c2.pages) == n2 and P("(() => { const b = document.querySelector('[data-pk=batch]'); return !b.hidden && b.textContent; })()") == '같이 담은 3개')
+    p2.tap('[data-pk=batch]'); p2.wait_for_timeout(250); p2.tap('[data-pk=rm]'); p2.wait_for_timeout(450)
+    check('폰: 같이 담은 3개 → 3개 빼기 → 따로 담은 하나만 남음', P("M.boxRows().map(r => r.vid)") == ['dQw4w9WgXcQ'] and P("window.__toasts.slice(-1)[0]") == '영상 3개를 상자에서 뺐어요', P("M.boxRows().map(r => r.vid)"))
+    P("Box.open(false)"); p2.wait_for_timeout(300)
+    P(f"Canvas.pasteAt('{PL}')"); p2.wait_for_timeout(2600)
+    pids = P("Object.values(S.items).filter(i => i.kind === 'video' && i.zone).sort((a, b) => a.x - b.x).map(i => i.id)")
+    P("Layers.open(true)"); p2.wait_for_timeout(300)
+    p2.tap('#wbl [data-pick]'); p2.wait_for_timeout(300)
+    P("Layers.open(false)"); p2.wait_for_timeout(250)
+    check('폰: 레이어 창 ☑ → 고르기 · 창을 닫아도 이어짐', P("Pick.on") and P("!!document.getElementById('vb-pickbar')"))
+    P("document.querySelector('#st-canvas').scrollLeft = 0"); p2.wait_for_timeout(150)
+    wb = p2.locator(f'#st-inner .wbw[data-wb="{pids[0]}"]').bounding_box()
+    p2.touchscreen.tap(wb['x'] + 150, wb['y'] + 120); p2.wait_for_timeout(300)
+    check('폰: 위젯을 누르면 고름(유튜브 안 열림 · 메모 쓰기 안 됨)', P("Pick.count()") == 1 and len(c2.pages) == n2 and P("document.activeElement === document.body || !document.activeElement.classList.contains('vb-memo')"), P("Pick.count()"))
+    fits = P("(() => { const b = document.getElementById('vb-pickbar'), r = b.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), innerWidth, b.scrollWidth <= b.clientWidth + 1]; })()")
+    check('폰: 아래 막대가 화면 안(넘치지 않음) · 글 줄임(전부)', fits[0] >= 0 and fits[1] <= fits[2] and fits[3] and P("getComputedStyle(document.querySelector('#vb-pickbar .vb-pkw')).display") == 'none', fits)
+    p2.tap('#vb-pickbar [data-a=batch]'); p2.wait_for_timeout(250)
+    check('폰: 같이 놓은 3개 → 셋', P("Pick.count()") == 3)
+    p2.tap('#vb-pickbar [data-a=rm]'); p2.wait_for_timeout(450)
+    check('폰: 지우기 → 판의 영상 위젯이 없음 · 알림 + 되돌리기', P("Object.values(S.items).filter(i => i.kind === 'video' && i.zone).length") == 0 and P("window.__toasts.slice(-1)[0]") == '위젯 3개를 지웠어요' and P("[...document.querySelectorAll('#toast .tact')].map(b => b.textContent)") == ['되돌리기'])
+    p2.tap('#toast .tact'); p2.wait_for_timeout(450)
+    check('폰: 되돌리기 → 셋이 돌아옴', P("Object.values(S.items).filter(i => i.kind === 'video' && i.zone).length") == 3)
+    check('폰 화면 오류 없음', not e2, e2[:3])
+    c2.close()
+    b.close(); srv.shutdown(); srv.server_close()
+print('ALL PASS' if ok else 'SOME FAILED')
+sys.exit(0 if ok else 1)

@@ -892,3 +892,54 @@ html.tdragging .trl-dlg.vb .vb-ins{display:none}
 .dlg.vb-shq .vb-shtip .ic{flex:none;width:16px;height:16px;margin-top:2px;color:var(--ink-3)}
 .dlg.vb-shq .vb-shtip b{font-weight:600;color:var(--ink)}
 @media (max-width:760px){.dlg.vb-shd .vb-shpg,.dlg.vb-shd .vb-shpg[data-k="qr"]{min-height:372px}.dlg.vb-shd .vb-shqrw{flex-direction:column;align-items:stretch;aspect-ratio:auto}.dlg.vb-shd .vb-shqr{align-self:center;width:184px;height:184px}.dlg.vb-shq .vb-shth{width:88px}}
+
+/* ---------- v4.8 여러 개 고르기(작가 12/10 14:44 ‘잘못해서 재생목록을 가져와버릴 때 — 다중선택 후 지우기 · PC · 폰 둘 다’) — 상자(box.js) · 판과 레이어 창(pick.js) ---------- */
+/* 머리의 ☑ — 켜면 눌린 모양(상자 단추 .vbxb와 같은 결) */
+.vbx-h .vbx-pkb[aria-pressed="true"],.wbl-h .vb-lpk[aria-pressed="true"]{background:var(--paper-3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line-2)}
+/* 상자: 고르는 동안 붙여넣기 칸은 접고 · 줄마다 동그라미 · 고른 줄은 테 · 바닥은 고르기 줄(몇 개 고름 · 같이 담은 n개 · 전부 / 끝 · n개 빼기) */
+.vbx.picking .vbx-paste{display:none}
+.vbx.picking .vbx-list{padding-top:12px}
+.vbx.picking .vbx-r{cursor:pointer}
+.vbx.picking .vbx-r .vbx-x{display:none}
+.vbx-r .vbx-ck{display:none}
+.vbx.picking .vbx-r .vbx-ck{position:absolute;left:11px;top:11px;z-index:2;width:22px;height:22px;border-radius:50%;box-sizing:border-box;display:grid;place-items:center;background:var(--paper);border:1.5px solid var(--line-2);box-shadow:var(--shadow);color:transparent;pointer-events:none}
+.vbx.picking .vbx-r .vbx-ck .ic{width:14px;height:14px;stroke-width:2.4}
+.vbx.picking .vbx-r.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--sheet))}
+.vbx.picking .vbx-r.on .vbx-ck{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.vbx-ft[hidden]{display:none}
+.vbx-ft.vbx-pk{flex-direction:column;gap:8px}
+.vbx-pkr{display:flex;align-items:center;gap:6px;min-width:0}
+.vbx-pkr .sp{flex:1}
+.vbx-pkn{font-weight:500;font-size:13px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.vbx-ft.vbx-pk .ibtn{flex:none;border-color:var(--line-2)}
+.vbx-ft.vbx-pk .ibtn.dangerb{flex:1;justify-content:center;border-color:color-mix(in srgb,var(--danger) 40%,transparent)}
+.vbx-ft.vbx-pk .ibtn[disabled]{opacity:.45;cursor:default}
+@media (max-width:760px){body:has(.cstage.vbx-on > .vbx.picking) .toast{bottom:112px}}   /* 폰 — 상자가 화면을 덮으므로 알림이 ‘n개 빼기’ 줄을 가리지 않게 그 위로 */
+/* 판: 고르는 동안 위젯은 통째로 한 단추(안쪽은 눌리지 않음 — 링크 · 메모 · 단추 · 손잡이가 쉼) · 왼쪽 위 동그라미 · 고른 것은 테 + 채운 동그라미(✓) */
+body.vb-picking #st-inner .wbw{cursor:pointer;touch-action:pan-x pan-y}
+body.vb-picking #st-inner .wbw > *{pointer-events:none}
+body.vb-picking #st-inner .wbw::after{content:"";position:absolute;left:8px;top:8px;z-index:6;width:22px;height:22px;border-radius:50%;box-sizing:border-box;background:var(--paper);border:1.5px solid var(--line-2);box-shadow:var(--shadow);pointer-events:none}
+body.vb-picking #st-inner .wbw.vb-pk{outline:2px solid var(--accent);outline-offset:2px}
+body.vb-picking #st-inner .wbw.vb-pk::after{background:var(--accent);border-color:var(--accent)}
+body.vb-picking #st-inner .wbw.vb-pk::before{content:"";position:absolute;left:16.5px;top:12.5px;z-index:7;width:5px;height:9.5px;box-sizing:border-box;border:solid var(--on-accent);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+/* 레이어 창: 위젯 줄의 손잡이 자리가 동그라미 · 눈 · 휴지통 · 접기는 쉼(닫아 둔 줄의 감은 눈은 보이기만) · 그룹 줄 · 장 줄은 옅게(고르지 않는 줄) */
+body.vb-picking #wbl .wbl-r[data-k="w"]{cursor:pointer}
+body.vb-picking #wbl .wbl-r[data-k="w"] .ey,body.vb-picking #wbl .wbl-r[data-k="w"] .tr,body.vb-picking #wbl .wbl-r[data-k="w"] .cv{visibility:hidden;pointer-events:none}
+body.vb-picking #wbl .wbl-r[data-k="w"].off .ey{visibility:visible}
+body.vb-picking #wbl .wbl-r[data-k="w"] .wt-grip{opacity:1;pointer-events:none}
+body.vb-picking #wbl .wbl-r[data-k="w"] .wt-grip .ic{display:none}
+body.vb-picking #wbl .wbl-r[data-k="w"] .wt-grip::before{content:"";width:14px;height:14px;border-radius:50%;box-sizing:border-box;border:1.5px solid var(--line-2);background:var(--paper)}
+body.vb-picking #wbl .wbl-r.vb-pk{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+body.vb-picking #wbl .wbl-r.vb-pk .wt-grip::before{border-color:var(--accent);background:var(--accent);box-shadow:inset 0 0 0 2.5px var(--paper)}
+body.vb-picking #wbl .wbl-r.g,body.vb-picking #wbl .wbl-pg{opacity:.5}
+/* 아래 막대 — 작가 앱 아래 막대(.bselbar) 그대로: ☑ · ‘n개 고름’ · [이 구역 전부] · [같이 놓은 n개] · [지우기] · [끝]. 클립 막대는 고르는 동안 쉼 */
+.bselbar.vb-pickbar{bottom:26px;left:50%;z-index:80;scrollbar-width:none}
+.bselbar.vb-pickbar::-webkit-scrollbar{display:none}
+body:has(#vb-pickbar) .toast{bottom:84px}
+body.vb-picking #vb-clipbar{display:none}
+.vb-pickbar .vb-clipic{display:inline-flex;align-items:center;padding:0 0 0 5px;color:var(--accent)}
+.vb-pickbar .vb-clipic .ic{width:15px;height:15px}
+.vb-pickbar button[disabled]{opacity:.4;cursor:default}
+.vb-pickbar>*{flex:none}
+.vb-pickbar .vb-pkw{font-style:normal}
+@media (max-width:560px){.vb-pickbar .vb-clipic,.vb-pickbar>.sep,.vb-pickbar .vb-pkw{display:none}.vb-pickbar button{padding:0 6px}}   /* 폰 — 그림 · 칸막이 · ‘이 구역’은 빼고 */

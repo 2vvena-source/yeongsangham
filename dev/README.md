@@ -1,5 +1,23 @@
 # 영상함 — 개발 README (v4.7 — 웹판 v1.4 + v2.1~v2.5(뒤로 · 끌어 차례 · Ctrl+V 캔버스 · 새 소분류 창 · 이어보기 · 전체 · 미리보기 칸) + v2.6 스크랩존 + v2.7 파일 올리기 + v2.8 문서 + v2.9 문서 꾸미기 · 집중모드 + v2.10 글 위젯 편집기 · v2.10.1 + v3 그룹 · 구역 끄기 · 켜기 · 글 위젯 창으로 크게 쓰기 + v3.1 구역끼리 끌어 옮기기 · 옮기기 창 · 글 위젯 꾸미기 · v3.1.1 + v3.2 잘라내기 · 복사 · 붙여넣기 + v3.3 함께 편집(덮어쓰기 막기) · v3.3.1 · v3.3.2 · v3.3.3 + v3.4 다시 하기 + v4 타래 · v4.0.1 · v4.0.2 · v4.1 장 사이 메모 · v4.2 텍스트 · v4.2.1 · v4.3 스크랩존 타래 · v4.4 갈래 · v4.5 찾기 · v4.5.1 · v4.6 영상 시각 · v4.6.1)
 
+## v4.8 (12/10 — 여러 개 골라 지우기. 작가 12/10 14:44 v4.7 검수 ‘1 완료 · 2 · 3 · 4 잘됨 · 5까지 다 잘됩니다’ + 건의 ‘잘못해서 재생목록을 가져와버릴 때가 있어가지고, 다중선택 후 지우기가 가능했으면 합니다(PC, 폰 둘 다)’ · ‘쓰는 폰은 안드로이드지만 아이패드도 자주 · 다음 차례는 추천대로 · 이어서 진행’)
+- 어디에 들어왔든: 폰 공유 · 상자 칸 붙여넣기는 **상자**에, PC Ctrl+V는 **판**에 바로(v2.3) — 둘 다에서 여러 개를 골라 한 번에 치운다. 모양 · 말은 같게(☑ · ‘n개 고름’ · 전부 · 같이 ○○ n개 · 끝 · Esc · Delete).
+- 상자(js/box.js — pk = { ids, last }): 머리의 ☑(.vbx-pkb data-pick) · 줄 메뉴 · 상자 메뉴(⋯)의 ‘여러 개 고르기’ · 평소 Ctrl · Shift+줄 누르기 → 고르기. 목록의 click을 capture로 받아 고르는 동안은 줄 = 고르기만(썸네일 링크 · × · 끌기 · 줄 메뉴 쉼).
+  고르는 동안 붙여넣기 칸은 접고(.vbx.picking) 줄마다 동그라미(.vbx-ck) · 고른 줄 .on(테) · 바닥은 고르기 줄(.vbx-ft.vbx-pk): ‘n개 고름’ · [같이 담은 n개] · [전부 ↔ 전부 풀기] / [끝] · [n개 빼기].
+  ‘같이 담은 n개’ = 마지막에 고른 줄과 한꺼번에 담긴 줄(batchOf — 담긴 때 at이 2초 안에서 줄줄이 이어진 것: 재생목록 · 꾸러미는 한 tx에 담겨 몇 ms 차이) — 그 묶음에 안 고른 줄이 있을 때만 보임.
+  Shift+누르기 = 마지막에 고른 줄부터 그 줄까지 · 빼기 = tx 한 번(되돌리기 한 번) + 알림 6초 ‘영상 n개를 상자에서 뺐어요 · 되돌리기’ → 고르기 끝 · Esc · ‘끝’ · 상자 닫기 = 끝 · Delete = 빼기. 다른 기기가 뺀 줄은 고른 것에서도 빠짐(render).
+- 담은 직후 알림(Box.ingestEntries — 폰 공유 · 상자 칸 붙여넣기)에 ‘되돌리기’(잘못 담은 재생목록을 바로 물림 · 여럿이면 6초) — 상자가 닫혀 있으면 ‘상자 열기’와 나란히. 채우기(YTAPI.fill)는 되돌리기 줄에 없으니 그 담기가 맨 위.
+- 판 · 레이어 창(js/pick.js — Pick · P = { ids, last, ctx }): 위젯 우클릭(폰은 길게) 메뉴 맨 아래 ‘여러 개 고르기’ · 레이어 창 머리의 ☑(.vb-lpk) · 평소 Shift+위젯 누르기(마우스 — 쓰는 중인 위젯은 글 고르기 그대로) → 고르기.
+  고르는 동안 body.vb-picking: 위젯 안쪽은 pointer-events:none(vbox.css — 링크 · 메모 · 단추 · 손잡이가 쉼 · 손가락 굴리기는 됨) + 문서의 pointerdown · click · dblclick · contextmenu를 capture로 받아 위젯 = 고르기만(끌기 · 고른 위젯 V.sel · 메뉴 쉼).
+    앱이 뜰 때 화면 틀을 다시 짜므로(#st-inner가 새로 생김) 듣는 곳은 그 요소가 아니라 문서.
+  고른 것 .vb-pk(판 위젯 = 테 + 채운 동그라미 ✓ — .wbw::after · ::before / 레이어 줄 = 손잡이 자리 동그라미가 채워짐 + 옅은 바탕) · 레이어 줄을 눌러도 고름(Shift = 사이의 줄) · 눈 · 휴지통 · 접기 · 줄 끌기 · 줄 메뉴는 쉼 · 닫아 둔 위젯은 줄에서 고름.
+  아래 막대(작가 앱 .bselbar 그대로 — #vb-pickbar): ☑ · ‘n개 고름’ · [이 구역 전부 ↔ 전부 풀기](지금 구역에 보이는 위젯) · [같이 놓은 n개](같은 구역 · createdAt이 2초 안에서 이어진 것) · [지우기] · [끝]. 폰은 그림 · 칸막이 · ‘이 구역’ 글을 뺌. 고르는 동안 클립 막대는 쉼 · 알림은 막대 위로.
+  지우기 = Canvas.removeWidgets(ids) — 레이어 창 휴지통과 같은 지우기를 tx 한 번으로(타래는 안의 장도) + 알림 6초 ‘위젯 n개를 지웠어요( — 타래 안의 n장도) · 되돌리기’ → 고르기 끝. Delete = 지우기 · Esc = 끝.
+  고르기는 지금 보는 판에서만: ctx(분야 · 소분류 · 보기 · 탭 보기의 탭)가 바뀌거나 안내를 열면 끝(Pick.sync — canvas.js render · layers.js render 끝에서 부름 · 지워진 것은 고른 것에서 빠짐). ‘전체’ 보기에는 위젯이 없어 시작하지 않음(알림).
+- canvas.js: removeWidgets · 위젯 메뉴 줄 · render 끝 Pick.sync. layers.js: 머리 ☑ · 고르는 동안의 줄 누르기 · render 끝 Pick.sync. index.html: js/pick.js(layers.js 뒤). 그림 Icons.UI.picks(box.js — 네모 + ✓). guide.js ‘여러 개 골라 지우기’ 줄. VERSION v4.8.
+- 정해 둔 것: 상자는 ‘빼기’ · 판은 ‘지우기’(있던 말 그대로) · 묻는 창 없이 바로(되돌리기 6초 + Ctrl+Z · 톱니 › 되돌리기) · 그룹 상자 줄 · 타래의 장 줄은 고르지 않음 · ‘이 구역 전부’는 보이는 위젯만.
+- 자료 모양: 그대로(새 칸 없음 · 이사 없음). 시험: v48.py(88).
+
 ## v4.7 (12/10 — 폰에서 바로 담기 · 작가가 고른 추천 ★3 · main에 합쳐 발행. 작가 12/10 12:54 답: ‘❶ 이렇게 만들어 주세요 · ❷ 좋습니다 · ❸ 그림으로 봐도 어떻게 동작하는지 모르겠다 — 일단 만들어 주세요 · ❹ 좀 더 직관적이고 사용자 친화적으로(지금까지 나온 모든 내용 다) · ❺ 일단은 (나)로’ + v4.6.2 검수 ‘7번까지 잘 됨 · ④ 영상함의 글 위젯 내부도 우클릭으로 (머리줄) 메뉴가 뜨게’)
 - manifest.webmanifest share_target { action ./ · GET · params title→st · text→sx · url→su } — 안드로이드 크롬에서 설치한 앱(WebAPK)이 유튜브 ‘공유’ 목록에 ‘영상함’. 이미 설치한 앱은 크롬이 manifest를 다시 읽을 때(며칠 안) 생김 — 바로 보려면 지우고 다시 설치.
 - js/share.js: take() = 부트 맨 앞(FB.resolve 전) · hashchange — 주소의 ?st · sx · su와 #…&add=(늘 맨 끝 — 뒤는 통째로 · %XX면 풂) · #…&setup=1(이어 놓는 법 표 — sessionStorage ‘vbox.setup’)을 꺼내 두고 주소는 지움(replaceState — 새로고침해도 두 번 안 담김 · 이미 열린 창이면 #b=열쇠를 남김).
@@ -391,11 +409,12 @@
 - js/fb.js — Firebase Firestore 감싸기(resolve · open · link · switchTo).
 - js/store.js — 자료(S) · 공유 저장소(db) + 브라우저 사본 · 쓰기 줄 · 되돌리기(tx · undo) · 읽기 도우미(M) · UI 상태(UI, localStorage 'vbox.ui').
 - js/canvas.js — 작업대(소분류 머리 · 탭 줄 · 구역 띠 · 위젯 끌기 · 크기 · 겹침 · X · 메뉴 · 글 칸).
-- js/box.js — 상자 서랍(붙여넣기 · 줄 · 끌어 놓기 · 전부 여기에 · 비우기).
+- js/box.js — 상자 서랍(붙여넣기 · 줄 · 끌어 놓기 · 전부 여기에 · 비우기 · v4.8 여러 개 고르기 → 빼기 · 담은 직후 알림의 되돌리기).
 - js/layers.js — 레이어 창(구역 줄(v3 눈) · 위젯 줄 · 그룹 줄(v3) · 눈 · 휴지통 · 줄 끌기 laySort = 겹침 차례 · 그룹에 넣고 빼기).
 - js/groups.js — v3 그룹 상자(만들기 · 옮기기 · 크기 · 접기 · 전체보기 · 색 창 · 이름 · 풀기 · 닫기 · 지우기 · 넣고 빼기 자리 — Groups) · v3.1 다른 구역으로(toZone · moveBox).
 - js/movepick.js — v3.1 옮기기 창(MovePick.open — 작은 차례 · 탭 줄 · 구역 판 · 가는 곳 줄).
 - js/tarae.js — v4 타래(장 차례 line · 판의 타래 위젯 · 영상 끌어 넣기 · 타래로 이어 붙이기 · 타래 창 · 장 메뉴 · 판으로 꺼내기 · 상자에서 고르기 · v4.1 장 사이 메모 — Tarae).
+- js/pick.js — v4.8 판 · 레이어 창에서 여러 개 고르기 → 한 번에 지우기(Pick — 아래 막대 .bselbar · 상자의 고르기는 box.js).
 - js/clip.js — v3.2 잘라내기 · 복사 · 붙여넣기(클립 · Ctrl+X · C · V · 메뉴 줄 · 클립 막대 · 옅게 점선 — Clip).
 - js/live.js — v3.3 함께 편집 표(누가 고치는 중 · 쥐기 · 놓기 · 넘겨주기 · 잠들었다 깬 쪽 확인 — Live). 비춤 · 넘겨받기 화면은 docs.js.
 - js/guide.js — 안내(쓰는 법 · 담기 단추).
@@ -425,7 +444,7 @@
 - 담기 단추(북마클릿) 코드에는 % · # 를 쓰지 않는다 — 즐겨찾기 주소는 %XX를 글자로 풀어 버려(s%3600 → s600) 문법이 깨진다(v1.2에서 작가가 붙여 준 코드로 확인). dev/test/bm.py가 검사하고, 진짜 javascript: 주소(앵커 클릭)로도 돌려 본다.
 - PC · 폰 앱 설치: PWA(beforeinstallprompt). 주소창의 설치 아이콘으로도 된다.
 
-## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py && python3 v27.py && python3 v28.py && python3 v29.py && python3 v210.py && python3 v3.py && python3 v31.py && python3 v32.py && python3 v33.py && python3 v34.py && python3 v4.py && python3 v41.py && python3 v42.py && python3 v43.py && python3 v44.py && python3 v45.py && python3 v46.py && python3 v47.py`)
+## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py && python3 v27.py && python3 v28.py && python3 v29.py && python3 v210.py && python3 v3.py && python3 v31.py && python3 v32.py && python3 v33.py && python3 v34.py && python3 v4.py && python3 v41.py && python3 v42.py && python3 v43.py && python3 v44.py && python3 v45.py && python3 v46.py && python3 v47.py && python3 v48.py`)
 - dev/test/harness.py — 저장소 폴더를 127.0.0.1:8765로 내고, js/fb.js를 mockfb.js(메모리 + localStorage '__mockfb')로, googleapis.com/youtube/v3를 가짜 응답(VIDEOS · PLAYLISTS)으로, i.ytimg.com을 작은 PNG로 바꾼다. 진짜 Firestore · 유튜브는 이 환경에서 닿지 않으므로 발행 뒤 작가 크롬에서 확인한다.
 - dev/test/v33.py — v3.3: 표(열면 쥠 · 닫으면 지움 · 사본 · 백업에 없음) · 비춤(점선 · 상태 · 읽기만 · 그쪽 저장 → 새 글로 · 판의 문서 위젯도) · 넘겨받기(넘겨줌을 받으면 바로 · 없으면 1.5초) · 넘겨주기(친 글 저장 · 비춤 · 표는 그대로) · 잠들었다 깸(다른 곳이 가져감 → 안 씀 · 비었는데 본문이 바뀜 → 그 글로 · 화면이 다시 보임 · 아무도 안 고침 → 저장 · 막 깬 뒤 늦게 온 저장) · 표를 쥔 쪽이 이김 · 고치던 쪽이 닫음 → 이어받음 · 판의 글 위젯(쥠 · 점선 · 누르면 넘겨받음 · 넘겨주기 · 그쪽 글로) · 새로고침(지난 표 치움).
 - dev/test/v42.py — v4.2 텍스트: ＋ 위젯 › 텍스트(bare · ts 1 · 바로 편집기 · 테 없음) · 서식 · 저장 · 높이 · 한 번 누르면 고름(손잡이) · 끌어 옮기기 · 두 번 누르면 고침 · 모서리 배율(되돌리기 · 다시 하기) · 오른쪽 막대 폭 · 우클릭 메뉴(고치기 · 크기 처음대로) · 빈 곳 · 그룹 안쪽 ‘여기에 텍스트’ · 레이어 줄 · 미리보기 글 줄 · 복사(배율 · 본문) · 스크랩존 · 글 위젯은 그대로 · 새로고침.
