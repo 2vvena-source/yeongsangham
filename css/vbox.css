@@ -530,7 +530,7 @@ body:has(#vb-clipbar) .toast{bottom:84px}   /* 막대가 있으면 알림은 그
 .trl-dlg.vb .vb-tmemo{display:block;white-space:pre-wrap;-webkit-line-clamp:unset;overflow:visible;text-overflow:clip;outline:0;cursor:text;min-height:1.7em;padding:4px 14px 8px 14px;font-size:14px;line-height:1.6;overflow-wrap:anywhere;border-radius:6px}
 .trl-dlg.vb .vb-tmemo:empty::before{content:'메모 — 누르면 여기에 써요';color:var(--ink-3)}
 .trl-dlg.vb .vb-tmemo:focus{background:color-mix(in srgb,var(--accent) 5%,transparent)}
-.trl-dlg.vb .trl-sheet .vb-meta[hidden]{display:none}
+.trl-dlg.vb .trl-sheet .vb-meta[hidden],.trl-dlg.vb .trl-sheet .vb-meta.vb-empty{display:none}
 .trl-dlg.vb .trl-pg.vb-flash .trl-sheet{animation:vb-trflash 1.6s ease-out}
 @keyframes vb-trflash{0%,35%{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}}
 .trl-dlg.vb .trl-add{flex-wrap:wrap}
@@ -734,6 +734,23 @@ html.tdragging .trl-dlg.vb .vb-ins{display:none}
 .vb-memo .vb-ts,.vb-tmemo .vb-ts{color:var(--acc-b);background:color-mix(in srgb,var(--acc-b) 12%,transparent);border-radius:4px;padding:0 3px;cursor:pointer;font-variant-numeric:tabular-nums;white-space:nowrap}
 .vb-memo .vb-ts:hover,.vb-tmemo .vb-ts:hover{background:color-mix(in srgb,var(--acc-b) 22%,transparent);text-decoration:underline;text-underline-offset:2px}
 .vb-memo:focus .vb-ts,.vb-tmemo:focus .vb-ts{color:inherit;background:none;padding:0;cursor:text;text-decoration:none;white-space:inherit}
+/* v4.6.2 @를 붙인 시각만(작가 12/10 12:05) — 단추에서는 @ 대신 ▶ · 쓰는 중에는 적은 그대로(@12:40) · 영상 길이보다 뒤면 흐린 단추(누르지 않음) */
+.vb-memo .vb-ts .vb-at,.vb-tmemo .vb-ts .vb-at{display:none}
+.vb-memo .vb-ts::before,.vb-tmemo .vb-ts::before{content:"\25B6\FE0E";display:inline-block;font-size:.66em;line-height:1;margin-right:.28em;vertical-align:.12em}
+.vb-memo:focus .vb-ts .vb-at,.vb-tmemo:focus .vb-ts .vb-at,.vb-memo .vb-ts.bad .vb-at,.vb-tmemo .vb-ts.bad .vb-at{display:inline}
+.vb-memo:focus .vb-ts::before,.vb-tmemo:focus .vb-ts::before,.vb-memo .vb-ts.bad::before,.vb-tmemo .vb-ts.bad::before{content:none}
+.vb-memo .vb-ts.bad,.vb-tmemo .vb-ts.bad{color:var(--ink-3);background:none;cursor:help;text-decoration:underline wavy color-mix(in srgb,var(--danger,#c0392b) 55%,transparent);text-underline-offset:1.5px}
+.vb-memo:focus .vb-ts.bad,.vb-tmemo:focus .vb-ts.bad{color:inherit;cursor:text;text-decoration:none}
+/* 판의 영상 위젯 메모 — 칸에 드는 줄 수만큼(--vb-ml · vtime.js fitNote) · 쓰는 중에는 칸 가득 */
+.wbw.k-video .vb-note .vb-memo{-webkit-line-clamp:var(--vb-ml,2);max-height:calc(var(--vb-ml,2) * 1.55em)}
+.wbw.k-video .vb-note .vb-memo:focus{-webkit-line-clamp:unset;max-height:100%}
+/* 쓰는 동안은 썸네일을 얇은 띠로 — 메모 칸이 넓어짐(나오면 그대로) */
+.wbw.k-video.editing .vb-th{aspect-ratio:auto;height:40px}
+.wbw.k-video.editing .vb-th .vb-dur{display:none}
+/* 쓰는 중 알림 — 메모 아래 줄(채널 자리)에 ‘@12:40처럼 쓰면 …’ */
+.wbw.k-video.editing .vb-meta .vb-ch,.trl-dlg.vb .vb-tmemo:focus + .vb-meta .vb-ch{display:none}
+.trl-dlg.vb .trl-sheet .vb-tmemo:focus + .vb-meta.vb-empty{display:flex}
+.wbw.k-video.editing .vb-meta::before,.trl-dlg.vb .vb-tmemo:focus + .vb-meta::before{content:"@12:40처럼 쓰면 → 메모 밖을 누를 때 그 장면 단추";color:var(--acc-b);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 문서 속 시각 링크 — 재생 표 ▶ + 테라코타(작가 링크 .r.lk 결 그대로 · 주소로 가림: youtube.com/watch?v= 와 &t=) */
 .edoc .r.lk[data-m*="youtube.com/watch?v="][data-m*="&t="]{color:var(--acc-b);text-decoration-style:solid;text-decoration-color:color-mix(in srgb,var(--acc-b) 45%,transparent)}
 .edoc .r.lk[data-m*="youtube.com/watch?v="][data-m*="&t="]::before{content:"\25B6\FE0E";display:inline-block;font-size:.62em;line-height:1;margin:0 .32em 0 .06em;vertical-align:.16em;text-decoration:none}

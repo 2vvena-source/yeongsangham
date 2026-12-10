@@ -448,6 +448,7 @@ const Canvas = (() => {
       body.appendChild(note);
       const memo = $('.vb-memo', note); VTime.fill(memo, w.memo, w);
       wireText(e, memo, w.id, 'memo'); VTime.wireMemo(memo, () => wNow(w.id));   // v4.6 시각 표를 누르면 유튜브 그 장면부터
+      requestAnimationFrame(() => VTime.fitNote(note));   // v4.6.2 메모는 칸에 드는 줄 수만큼(반쯤 잘린 줄 없이)
     }
     e.dataset.sig = '';
   }
