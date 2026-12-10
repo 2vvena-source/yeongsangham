@@ -1,8 +1,10 @@
 /* ============================================================
    vtime.js · 영상 시각(v4.6 — 작가가 고른 추천 ★2 ‘시각 링크’ · 12/9 13:51 건의
      ‘문서를 쓰다 영상 시각 넣기 → 이 영상함의 영상을 썸네일로 고르고(찾기도) → 몇 분 몇 초 → 문서에 ‘영상 이름 · 12:40’ 링크 · 누르면 그 장면부터 · 한 문서에 여러 영상’)
-     ① 메모 속 시각 — 영상 위젯 메모 · 타래 영상 장 메모에 적은 12:40 · 1:02:03(영상 길이를 알면 그 안의 것만)은 작은 시각 표(.vb-ts).
-        누르면 유튜브 그 장면부터(새 탭) · 메모를 쓰는 중에는 보통 글(표 모양만 빠짐 — 글은 그대로 저장).
+     ① 메모 속 시각 — 영상 위젯 메모 · 타래 영상 장 메모에 적은 @12:40 · @1:02:03은 작은 시각 단추(.vb-ts — ▶ 12:40, @는 숨김).
+        v4.6.2(작가 12/10 12:05 ‘@12:40 이런 식으로 붙일 걸 — 그냥 숫자만 되면 나중에 숫자 쓸 때 잘못될 수 있으니’): @를 붙인 것만 · 그냥 12:40은 글 그대로.
+        영상 길이를 알고 그보다 뒤면 흐린 단추(누르지 않음 · ‘영상 길이보다 뒤’ 풍선). 누르면 유튜브 그 장면부터(새 탭) · 메모를 쓰는 중에는 보통 글(@도 보임 — 글은 그대로 저장)
+        · 쓰는 중에는 메모 아래 줄에 ‘@12:40처럼 쓰면 …’ 알림(vbox.css).
      ② 영상 시각 넣기 — 문서 창 도구줄 ‘영상 시각’ · 글을 쓰는 곳 어디서나 Ctrl+Shift+K(문서 창 · 판의 글 위젯 · 텍스트 · 타래 메모 장).
         고르는 창(U.dialog — 찾기 창의 결): ① 영상 고르기 = 찾기 칸 + 썸네일 격자(영상함 · 스크랩존 · 상자 전부 · 같은 영상은 하나 · 18개씩 + 더 보기)
           → ② 시각 = 고른 영상 + 분 · 초 칸 + 영상 길이 막대 + 넣을 글(‘영상 이름 · 12:40’ — 고쳐도 됨 · 글자를 골라 두고 열었으면 그 글자) → 넣기.
@@ -25,7 +27,7 @@ const VTime = (() => {
   const durSec = d => { const m = String(d || '').trim().match(/^(?:(\d+):)?(\d{1,2}):(\d{2})$/); return m ? (+(m[1] || 0)) * 3600 + (+m[2]) * 60 + (+m[3]) : 0; };
   const clock = s => { const m = String(s || '').trim().match(/^(?:(\d+):)?(\d{1,3}):(\d{1,2})$/); return m ? (+(m[1] || 0)) * 3600 + (+m[2]) * 60 + (+m[3]) : null; };   // 칸에 ‘12:40’ · ‘1:02:03’을 통째로 쳤을 때
   // 메모 속 시각: 앞뒤가 숫자 · 쌍점이 아닌 12:40 · 1:02:03(뒤로 보기 없이 — 옛 사파리도)
-  const RE = /(^|[^\d:])((\d{1,2}):([0-5]\d)(?::([0-5]\d))?)(?![\d:])/g;
+  const RE = /@((\d{1,2}):([0-5]\d)(?::([0-5]\d))?)(?![\d:])/g;   // v4.6.2 @를 붙인 시각만(작가 12/10 12:05)
   const urlT = (vid, t) => `https://www.youtube.com/watch?v=${vid}&t=${Math.max(0, Math.floor(+t || 0))}s`;
   const parseT = t => { const m = String(t || '').match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/); return m ? (+(m[1] || 0)) * 3600 + (+(m[2] || 0)) * 60 + (+(m[3] || 0)) : 0; };
   // 유튜브 시각 링크 → { vid, t } (시각 없는 유튜브 링크 · 다른 주소는 null)
@@ -46,9 +48,11 @@ const VTime = (() => {
   function memoHtml(text, max) {
     let out = '', last = 0, m; RE.lastIndex = 0;
     while ((m = RE.exec(text))) {
-      const tok = m[2], st = m.index + m[1].length, s = m[5] != null ? (+m[3]) * 3600 + (+m[4]) * 60 + (+m[5]) : (+m[3]) * 60 + (+m[4]);
-      if (max && s > max) continue;   // 영상보다 긴 시각(오후 3:30 같은 것)은 글 그대로
-      out += esc(text.slice(last, st)) + `<span class="vb-ts" data-t="${s}" title="${tok}부터 보기 — 유튜브(새 탭)">${esc(tok)}</span>`; last = st + tok.length;
+      const tok = m[1], st = m.index, s = m[4] != null ? (+m[2]) * 3600 + (+m[3]) * 60 + (+m[4]) : (+m[2]) * 60 + (+m[3]);
+      const chip = (max && s > max)   // 영상보다 뒤 — 흐린 단추(누르지 않음)로 알려 줌
+        ? `<span class="vb-ts bad" title="영상 길이(${fmt(max)})보다 뒤예요 — 시각을 확인해 주세요"><span class="vb-at">@</span>${esc(tok)}</span>`
+        : `<span class="vb-ts" data-t="${s}" title="${tok}부터 보기 — 유튜브(새 탭)"><span class="vb-at">@</span>${esc(tok)}</span>`;
+      out += esc(text.slice(last, st)) + chip; last = st + 1 + tok.length;
     }
     return last ? out + esc(text.slice(last)) : null;
   }
@@ -65,13 +69,26 @@ const VTime = (() => {
     let was = false;
     box.addEventListener('pointerdown', () => { was = document.activeElement === box; }, true);
     box.addEventListener('blur', () => setTimeout(() => fill(box, box.textContent, getW()), 0));   // v4.6.1 나오면 바로 표로 — 쓰는 중에 이미 저장됐으면(멈춤 0.6초) 다시 그리기가 오지 않으므로
-    box.addEventListener('mousedown', ev => { if (document.activeElement !== box && ev.target.closest && ev.target.closest('.vb-ts')) ev.preventDefault(); });   // 글 칸에 초점이 가지 않게
+    box.addEventListener('mousedown', ev => { if (document.activeElement !== box && ev.target.closest && ev.target.closest('.vb-ts[data-t]')) ev.preventDefault(); });   // 글 칸에 초점이 가지 않게(흐린 단추는 눌러 고치게)
     box.addEventListener('click', ev => {
-      const ts = ev.target.closest && ev.target.closest('.vb-ts'); if (!ts || was) return;
+      const ts = ev.target.closest && ev.target.closest('.vb-ts[data-t]'); if (!ts || was) return;
       const w = getW(), vid = okVid(w); if (!vid) return;
       ev.preventDefault(); ev.stopPropagation(); if (document.activeElement === box) box.blur();
       play(vid, +ts.dataset.t || 0);
     });
+  }
+
+  // v4.6.2 판의 영상 위젯 메모 — 칸에 들어가는 줄 수만큼만(반쯤 잘린 줄 없이 · 넘치면 … ) · 위젯 크기가 바뀌면 다시 셈(CSS --vb-ml)
+  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(es => es.forEach(x => fitNote(x.target))) : null;
+  function fitNote(note) {
+    if (!note) return; const memo = note.querySelector('.vb-memo'); if (!memo) return;
+    if (ro && !note._vtFit) { note._vtFit = true; ro.observe(note); }   // 처음 놓일 때 · 크기가 바뀔 때마다 다시
+    if (!note.isConnected) return;
+    const cs = getComputedStyle(note), meta = note.querySelector('.vb-meta');
+    const lh = parseFloat(getComputedStyle(memo).lineHeight) || 19; const gap = parseFloat(cs.rowGap) || 0;
+    const avail = note.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) - (meta && meta.offsetHeight ? meta.offsetHeight + gap : 0);
+    const n = String(Math.max(1, Math.min(12, Math.floor((avail + 1) / lh))));
+    if (memo.style.getPropertyValue('--vb-ml') !== n) memo.style.setProperty('--vb-ml', n);
   }
 
   /* ---------- 영상 모음(고르는 창) ---------- */
@@ -325,5 +342,5 @@ const VTime = (() => {
     Find.go(row);
   }
 
-  return { fmt, durSec, urlT, parseLink, memoHtml, fill, wireMemo, pool, pick, put, ask, fromWin, caret, prevVideo, isOpen: () => !!cur };
+  return { fitNote, fmt, durSec, urlT, parseLink, memoHtml, fill, wireMemo, pool, pick, put, ask, fromWin, caret, prevVideo, isOpen: () => !!cur };
 })();

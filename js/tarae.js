@@ -623,7 +623,7 @@ const Tarae = (() => {
       }
       $('.trl-title', li).textContent = ptitle(p);
       $('.trl-more', li).setAttribute('aria-label', `${i + 1}장 메뉴`);
-      const meta = metaOf(p); $('.vb-ch', li).textContent = meta; $('.vb-meta', li).hidden = !meta;
+      const meta = metaOf(p); $('.vb-ch', li).textContent = meta; $('.vb-meta', li).classList.toggle('vb-empty', !meta);   // v4.6.2 hidden 대신 표(메모를 쓰는 중에는 이 줄에 ‘@12:40처럼…’ 알림 — 작가 [hidden]은 !important)
     }
     const m = $('.vb-tmemo', li); if (m) VTime.fill(m, p.memo, p);   // v4.6 시각 표(쓰는 중이면 그대로)
   }

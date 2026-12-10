@@ -30,13 +30,13 @@ with sync_playwright() as pw:
     W("(() => { window.__opened = []; window.open = function (u) { window.__opened.push(u); return null; }; })()")
     Z = W("Canvas.curZone().id")
     W(f"""(() => {{ tx(null, put => {{
-      put('items', 'v1', {{ kind: 'video', zone: '{Z}', x: 24, y: 40, w: 300, h: 268, z: 1, hidden: false, vid: 'aaaaaaaaaa1', kind2: 'video', url: 'https://youtu.be/aaaaaaaaaa1', title: '계약 결혼 3화 — 우산 장면', channel: '웹소설 연구소', dur: '15:00', memo: '도입 0:45 · 우산 12:40 — 설렘\\n밤 23:30은 길이 밖 · 1:02:03도 밖 · 2024:12도 아님', createdAt: 10 }});
-      put('items', 'v2', {{ kind: 'video', zone: '{Z}', x: 360, y: 40, w: 300, h: 268, z: 2, hidden: false, vid: 'aaaaaaaaaa2', kind2: 'video', url: 'https://youtu.be/aaaaaaaaaa2', title: '비밀 정원의 밀회', channel: '로판 작법 노트', dur: '', memo: '고백 1:02:15', createdAt: 20 }});
+      put('items', 'v1', {{ kind: 'video', zone: '{Z}', x: 24, y: 40, w: 300, h: 268, z: 1, hidden: false, vid: 'aaaaaaaaaa1', kind2: 'video', url: 'https://youtu.be/aaaaaaaaaa1', title: '계약 결혼 3화 — 우산 장면', channel: '웹소설 연구소', dur: '15:00', memo: '도입 @0:45 · 우산 @12:40 — 설렘\\n밤 23:30은 @ 없음 · @1:02:03은 길이 밖 · 2024:12도 아님', createdAt: 10 }});
+      put('items', 'v2', {{ kind: 'video', zone: '{Z}', x: 360, y: 40, w: 300, h: 268, z: 2, hidden: false, vid: 'aaaaaaaaaa2', kind2: 'video', url: 'https://youtu.be/aaaaaaaaaa2', title: '비밀 정원의 밀회', channel: '로판 작법 노트', dur: '', memo: '고백 @1:02:15', createdAt: 20 }});
       put('items', 'v1b', {{ kind: 'video', zone: '{Z}', x: 700, y: 400, w: 300, h: 268, z: 7, hidden: false, vid: 'aaaaaaaaaa1', kind2: 'video', url: 'https://youtu.be/aaaaaaaaaa1', title: '계약 결혼 3화 — 우산 장면', channel: '웹소설 연구소', dur: '15:00', memo: '', createdAt: 5 }});
       put('items', 'pl1', {{ kind: 'video', zone: '{Z}', x: 1040, y: 400, w: 300, h: 268, z: 8, hidden: false, vid: 'PLaaaaaaaaaaaaaa', kind2: 'playlist', url: 'https://youtube.com/playlist?list=PLaaaaaaaaaaaaaa', title: '재생목록 — 빼야 함', channel: '', dur: '', memo: '', createdAt: 6 }});
       put('items', 'tx1', {{ kind: 'text', zone: '{Z}', x: 24, y: 400, w: 300, h: 180, z: 4, hidden: false, name: '', body: '플롯 메모', createdAt: 40 }});
       put('items', 'dc1', {{ kind: 'doc', zone: '{Z}', x: 700, y: 40, w: 320, h: 260, z: 3, hidden: false, name: '3화 플롯', prev: '우산 장면은 여기서 본다', chars: 12, at: 1, createdAt: 30 }});
-      put('items', 'v4', {{ kind: 'video', zone: '{Z}', x: 360, y: 400, w: 300, h: 268, z: 5, hidden: false, vid: 'aaaaaaaaaa4', kind2: 'video', url: 'https://youtu.be/aaaaaaaaaa4', title: '타래 1장 — 시작', channel: '', dur: '20:00', memo: '시작 3:05', createdAt: 60 }});
+      put('items', 'v4', {{ kind: 'video', zone: '{Z}', x: 360, y: 400, w: 300, h: 268, z: 5, hidden: false, vid: 'aaaaaaaaaa4', kind2: 'video', url: 'https://youtu.be/aaaaaaaaaa4', title: '타래 1장 — 시작', channel: '', dur: '20:00', memo: '시작 @3:05', createdAt: 60 }});
       put('box', 'bx1', {{ vid: 'aaaaaaaaaa9', kind: 'video', url: 'https://youtu.be/aaaaaaaaaa9', title: '상자 속 영상 — 첫 키스 장면 분석', channel: '드라마 리뷰', dur: '18:22', at: 3 }});
     }}, {{ quiet: true }}); App.render(); }})()""")
     W("Store.putBody('dc1', { blocks: [{ id: 'b1', type: 'p', runs: [{ t: '우산 장면은 여기서 본다' }] }, { id: 'b2', type: 'p', runs: [{ t: '둘째 줄' }] }], chars: 14, at: 1 })")
@@ -48,28 +48,41 @@ with sync_playwright() as pw:
     W("document.querySelectorAll('.toast, #toast').forEach(t => t.remove())")
 
     # ① 메모 속 시각
-    st = W(f"[...document.querySelectorAll('{WB('v1')} .vb-memo .vb-ts')].map(e => [e.textContent, +e.dataset.t])")
-    check('메모 속 시각 표 — 0:45 · 12:40만(영상 길이 15:00 밖 · 1:02:03 · 2024:12는 글 그대로) · 글은 그대로', st == [['0:45', 45], ['12:40', 760]] and W(f"document.querySelector('{WB('v1')} .vb-memo').textContent === S.items.v1.memo"), st)
-    check('길이를 모르면 시각은 다 표(1:02:15)', W(f"[...document.querySelectorAll('{WB('v2')} .vb-memo .vb-ts')].map(e => e.textContent)") == ['1:02:15'])
+    st = W(f"[...document.querySelectorAll('{WB('v1')} .vb-memo .vb-ts:not(.bad)')].map(e => [e.textContent, +e.dataset.t])")
+    bad = W(f"[...document.querySelectorAll('{WB('v1')} .vb-memo .vb-ts.bad')].map(e => [e.textContent, e.dataset.t || null, e.title])")
+    check('(v4.6.2) @를 붙인 시각만 단추 — @0:45 · @12:40(그냥 23:30 · 2024:12는 글 그대로)', st == [['@0:45', 45], ['@12:40', 760]], st)
+    check('(v4.6.2) 영상 길이(15:00)보다 뒤인 @1:02:03은 흐린 단추 — 누르는 시각 없음 · 풍선에 까닭', len(bad) == 1 and bad[0][0] == '@1:02:03' and bad[0][1] is None and '영상 길이(15:00)보다 뒤' in bad[0][2], bad)
+    st = W(f"(() => {{ const t = document.querySelector('{WB('v1')} .vb-memo .vb-ts:not(.bad)'); return [getComputedStyle(t, '::before').content, getComputedStyle(t.querySelector('.vb-at')).display]; }})()")
+    check('(v4.6.2) 단추에는 @ 대신 ▶(적은 글은 @12:40 그대로)', '▶' in st[0] and st[1] == 'none', st)
+    check('메모 속 시각 — 글은 그대로', True and W(f"document.querySelector('{WB('v1')} .vb-memo').textContent === S.items.v1.memo"), st)
+    check('길이를 모르면 @시각은 다 단추(@1:02:15)', W(f"[...document.querySelectorAll('{WB('v2')} .vb-memo .vb-ts:not(.bad)')].map(e => e.textContent)") == ['@1:02:15'])
+    st = W(f"(() => {{ const m = document.querySelector('{WB('v1')} .vb-memo'); return [m.style.getPropertyValue('--vb-ml'), Math.round(m.getBoundingClientRect().height), Math.round(parseFloat(getComputedStyle(m).lineHeight))]; }})()")
+    check('(v4.6.2) 판의 영상 위젯 메모는 칸에 드는 줄 수만큼(반쯤 잘린 줄 없음)', st[0] == '1' and st[1] <= st[2] + 1, st)
     page.click(f"{WB('v1')} .vb-memo .vb-ts >> nth=1"); page.wait_for_timeout(250)
     check('시각 표를 누르면 유튜브 그 장면부터(새 탭) · 메모는 쓰는 중이 되지 않음', opened() == ['https://www.youtube.com/watch?v=aaaaaaaaaa1&t=760s'] and not W("document.activeElement.classList.contains('vb-memo')"), [opened(), W("document.activeElement.className")])
     page.click(f"{WB('v1')} .vb-memo", position={'x': 4, 'y': 8}); page.wait_for_timeout(250)
     st = W(f"[document.activeElement.classList.contains('vb-memo'), getComputedStyle(document.querySelector('{WB('v1')} .vb-ts')).backgroundColor, getComputedStyle(document.querySelector('{WB('v1')} .vb-ts')).cursor]")
     check('메모를 쓰는 중에는 보통 글(표 바탕 · 손가락 모양 없음)', st == [True, 'rgba(0, 0, 0, 0)', 'text'], st)
-    page.keyboard.press('Control+End'); page.keyboard.type(' · 끝 14:59'); page.wait_for_timeout(150); page.keyboard.press('Escape'); page.wait_for_timeout(900)
-    st = W(f"[S.items.v1.memo.endsWith('끝 14:59'), [...document.querySelectorAll('{WB('v1')} .vb-memo .vb-ts')].map(e => e.textContent)]")
-    check('나오면 저장 · 새 시각도 표로', st == [True, ['0:45', '12:40', '14:59']], st)
+    st = W(f"(() => {{ const e = document.querySelector('{WB('v1')}'); return [getComputedStyle(e.querySelector('.vb-ts .vb-at')).display, getComputedStyle(e.querySelector('.vb-meta'), '::before').content, Math.round(e.querySelector('.vb-th').getBoundingClientRect().height), getComputedStyle(e.querySelector('.vb-ch')).display]; }})()")
+    check('(v4.6.2) 쓰는 중 — @가 보이고 · 아래 줄에 ‘@12:40처럼 쓰면 …’ 알림(채널 대신) · 썸네일은 얇은 띠(메모 칸이 넓어짐)', st[0] == 'inline' and '@12:40처럼 쓰면' in st[1] and st[2] == 40 and st[3] == 'none', st)
+    page.keyboard.press('Control+End'); page.keyboard.type(' · 끝 @14:59 · 그냥 14:30'); page.wait_for_timeout(150); page.keyboard.press('Escape'); page.wait_for_timeout(900)
+    st = W(f"[S.items.v1.memo.endsWith('끝 @14:59 · 그냥 14:30'), [...document.querySelectorAll('{WB('v1')} .vb-memo .vb-ts:not(.bad)')].map(e => e.textContent), Math.round(document.querySelector('{WB('v1')} .vb-th').getBoundingClientRect().height) > 100]")
+    check('나오면 저장 · 새 @시각도 단추로(그냥 14:30은 글) · 썸네일 다시 크게', st == [True, ['@0:45', '@12:40', '@14:59'], True], st)
     # (v4.6.1) 쓰는 중에 이미 저장됐어도(멈춤 0.6초) 나오면 바로 표
     page.click(f"{WB('v2')} .vb-memo", position={'x': 4, 'y': 8}); page.wait_for_timeout(200)
-    page.keyboard.press('Control+End'); page.keyboard.type(' · 끝 1:05:00'); page.wait_for_timeout(1100)
-    st0 = W("S.items.v2.memo.endsWith('끝 1:05:00')")
+    page.keyboard.press('Control+End'); page.keyboard.type(' · 끝 @1:05:00'); page.wait_for_timeout(1100)
+    st0 = W("S.items.v2.memo.endsWith('끝 @1:05:00')")
     page.keyboard.press('Escape'); page.wait_for_timeout(300)
     st = W(f"[...document.querySelectorAll('{WB('v2')} .vb-memo .vb-ts')].map(e => e.textContent)")
-    check('쓰는 중에 저장된 뒤 나와도 바로 표(v4.6.1 — 진짜 사이트에서 찾음)', st0 and st == ['1:02:15', '1:05:00'], [st0, st])
+    check('쓰는 중에 저장된 뒤 나와도 바로 표(v4.6.1 — 진짜 사이트에서 찾음)', st0 and st == ['@1:02:15', '@1:05:00'], [st0, st])
     W(f"Tarae.open('{tid}')"); page.wait_for_timeout(900)
     st = W("[...document.querySelectorAll('.trl-pg[data-pg=\"v4\"] .vb-tmemo .vb-ts')].map(e => e.textContent)")
     page.click('.trl-pg[data-pg="v4"] .vb-tmemo .vb-ts'); page.wait_for_timeout(250)
-    check('타래 영상 장 메모의 시각도 표 · 누르면 그 장면부터', st == ['3:05'] and opened()[-1] == 'https://www.youtube.com/watch?v=aaaaaaaaaa4&t=185s', [st, opened()[-1:]])
+    check('타래 영상 장 메모의 @시각도 단추 · 누르면 그 장면부터', st == ['@3:05'] and opened()[-1] == 'https://www.youtube.com/watch?v=aaaaaaaaaa4&t=185s', [st, opened()[-1:]])
+    W("(() => { const m = document.querySelector('.trl-pg[data-pg=\"v4\"] .vb-tmemo'); m.focus(); })()"); page.wait_for_timeout(200)
+    st = W("(() => { const li = document.querySelector('.trl-pg[data-pg=\"v4\"]'); const m = li.querySelector('.vb-meta'); return [document.activeElement === li.querySelector('.vb-tmemo'), getComputedStyle(m, '::before').content, getComputedStyle(m).display]; })()")
+    check('(v4.6.2) 타래 메모를 쓰는 중에도 아래 줄에 ‘@12:40처럼 쓰면 …’ 알림', st[0] and '@12:40처럼 쓰면' in st[1] and st[2] != 'none', st)
+    W("document.activeElement && document.activeElement.blur && document.activeElement.blur()"); page.wait_for_timeout(300)
 
     # ②-1 타래 메모 장에서 Ctrl+Shift+K → 앞 영상 장을 골라 둔 채 ②부터
     W("Docs.startText('m1')"); page.wait_for_timeout(1500)
