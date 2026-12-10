@@ -6,6 +6,11 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": { "title": "st", "text": "sx", "url": "su" }
+  },
   "background_color": "#ECE9E1",
   "theme_color": "#ECE9E1",
   "icons": [

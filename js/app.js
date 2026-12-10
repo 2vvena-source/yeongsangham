@@ -1,7 +1,7 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v4.6.1';
+const VERSION = 'v4.7';
 // v2.8 색 고르기 창(Picker)은 작가 앱 picker.js 그대로(js/ed/picker.js — index.html에서 먼저) — util.js 대화상자 · 편집기가 함께 씀
 // v2.9 ↗(새 탭으로 열기) — 작가 12/8 ‘X 옆 박스 아이콘을 써 주신 화살표로(영상함도 전부)’. icons.js는 그대로 두고 영상함이 그림 하나를 더 얹는다
 Icons.UI.out = '<path d="M7 17 17 7"/><path d="M9.5 7H17v7.5"/>';
@@ -33,10 +33,15 @@ const App = (() => {
     applyTheme();
     wireShell();
     Store.onStatus = paintStatus; paintStatus(Store.status);
-    Store.init().then(() => { if (Store.mode !== 'db') { ensureDefaults(); render(); } });
+    if (typeof Share !== 'undefined') Share.take();   // v4.7 폰에서 공유한 것(?st · sx · su · #…&add=)을 꺼내 두고 주소는 지움 — 함을 정하기 전에
+    Store.init().then(() => { if (Store.mode !== 'db') { ensureDefaults(); render(); if (typeof Share !== 'undefined') Share.flush(); } });
     window.addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); desk.prompt = ev; });
     window.addEventListener('appinstalled', () => { desk.prompt = null; U.toast('앱으로 설치했어요 — 바탕화면 · 홈 화면에서 열어요'); });
-    window.addEventListener('hashchange', () => { if (typeof FB !== 'undefined') { const m = /[#&?]b=([A-Za-z0-9_-]{20,64})/.exec(location.hash || ''); if (m && m[1] !== FB.boxId) FB.switchTo(m[1]); } });
+    window.addEventListener('hashchange', () => {
+      const sh = typeof Share !== 'undefined' && Share.take();   // v4.7 이미 열린 창에 단축어가 #b=…&add=… 를 열면 — 같은 함이면 바로 담고, 다른 함이면 옮겨 가서(새로고침 뒤) 담는다
+      if (typeof FB !== 'undefined') { const m = /[#&?]b=([A-Za-z0-9_-]{20,64})/.exec(location.hash || ''); if (m && m[1] !== FB.boxId) { FB.switchTo(m[1]); return; } }
+      if (sh) Share.flush();
+    });
     render();
     // 폰에서는 열 때마다 상자부터(붙여넣기가 폰의 주된 일) — 한 번 닫으면 그 열기 동안은 닫힌 채
     let fresh = false; try { fresh = !sessionStorage.getItem('vbox.opened'); sessionStorage.setItem('vbox.opened', '1'); } catch (e) { fresh = true; }
@@ -61,7 +66,7 @@ const App = (() => {
     }, { quiet: true });
     Undo.stack.length = 0; Undo.redo.length = 0; UI.page = p; UI.tab = t; saveUI();
   }
-  function afterSync() { ensureDefaults(); render(); if (typeof Scrap !== 'undefined' && Scrap.startSweep) Scrap.startSweep(); if (Store.fresh) U.toast('새 영상함을 열었어요 — 톱니 › ‘링크 복사’로 주소를 간직하세요. 그 주소가 열쇠예요', 6000); }
+  function afterSync() { ensureDefaults(); render(); if (typeof Scrap !== 'undefined' && Scrap.startSweep) Scrap.startSweep(); const sh = typeof Share !== 'undefined' && Share.has(); if (Store.fresh && !sh) U.toast('새 영상함을 열었어요 — 톱니 › ‘링크 복사’로 주소를 간직하세요. 그 주소가 열쇠예요', 6000); if (sh) Share.flush(); }   // v4.7 공유받은 것은 다 읽은 뒤 상자에(새 함이면 어느 함에 담을지 먼저 물음)
 
   /* ---------- 틀 ---------- */
   function wireShell() {
@@ -70,7 +75,7 @@ const App = (() => {
     $('#brand').addEventListener('click', () => { Guide.open(false); const p = M.pages()[0]; if (p) goPage(p.id); });
     $('#gear').addEventListener('click', async ev => {
       const r = ev.currentTarget.getBoundingClientRect();
-      const items = [{ id: 'link', label: '이 영상함 링크 복사 — 다른 기기 · 다른 사람', icon: 'copy', dim: typeof FB === 'undefined' }, { id: 'theme', label: '테마', icon: 'palette', hint: { light: '밝게', dark: '어둡게' }[UI.theme] || '자동', kids: [{ id: 'theme-auto', label: '자동', on: UI.theme !== 'light' && UI.theme !== 'dark' }, { id: 'theme-light', label: '밝게', on: UI.theme === 'light' }, { id: 'theme-dark', label: '어둡게', on: UI.theme === 'dark' }] }, { id: 'guide', label: '안내 — 쓰는 법 · 링크 · 폰 · 앱', icon: 'help' }];
+      const items = [{ id: 'link', label: '이 영상함 링크 복사 — 다른 기기 · 다른 사람', icon: 'copy', dim: typeof FB === 'undefined' }, { id: 'share', label: '폰에서 바로 담기 — 유튜브 공유', icon: 'phone', dim: typeof Share === 'undefined' }, { id: 'theme', label: '테마', icon: 'palette', hint: { light: '밝게', dark: '어둡게' }[UI.theme] || '자동', kids: [{ id: 'theme-auto', label: '자동', on: UI.theme !== 'light' && UI.theme !== 'dark' }, { id: 'theme-light', label: '밝게', on: UI.theme === 'light' }, { id: 'theme-dark', label: '어둡게', on: UI.theme === 'dark' }] }, { id: 'guide', label: '안내 — 쓰는 법 · 링크 · 폰 · 앱', icon: 'help' }];
       if (desk.prompt) items.push({ id: 'install', label: narrow() ? '홈 화면에 앱으로 설치' : 'PC 앱으로 설치 — 제 창 · 아이콘', icon: 'download' });
       items.unshift({ id: 'space', label: M.space() === 'scrap' ? '영상함으로' : '스크랩존으로', ...(M.space() === 'scrap' ? { svg: 'drawer' } : { icon: 'bookmark' }), hint: '위 띠 탭' }, 'sep');   // v2.6 폰(위 띠 탭이 숨는 폭)에서도 분야를 바꿀 수 있게
       items.push('sep', { id: 'export', label: '내보내기(백업 파일)', icon: 'download' }, { id: 'import', label: '가져오기(백업 파일)', icon: 'upload' }, 'sep', { id: 'undo', label: '되돌리기', icon: 'restore', hint: 'Ctrl+Z', dim: !Undo.stack.length }, { id: 'redo', label: '다시 하기', icon: 'redo', hint: 'Ctrl+Shift+Z', dim: !Undo.redo.length });   // v3.4
@@ -81,6 +86,7 @@ const App = (() => {
       else if (pick === 'undo') undo();
       else if (pick === 'redo') redo();
       else if (pick === 'link') copyLink();
+      else if (pick === 'share' && typeof Share !== 'undefined') Share.setup();   // v4.7
       else if (pick === 'export') exportData();
       else if (pick === 'import') importDialog();
       else if (pick === 'install' && desk.prompt) { try { desk.prompt.prompt(); const c = await desk.prompt.userChoice; if (c && c.outcome === 'accepted') desk.prompt = null; } catch (e) { U.toast('설치 창을 열지 못했어요 — 주소창 오른쪽의 설치 아이콘을 눌러 보세요'); } }

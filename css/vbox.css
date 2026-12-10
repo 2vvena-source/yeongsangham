@@ -778,3 +778,22 @@ html.tdragging .trl-dlg.vb .vb-ins{display:none}
 .dlg.vb-vt .vb-vtticks{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink-3);margin-top:3px;font-variant-numeric:tabular-nums}
 .dlg.vb-vt .vb-vttx{display:flex;flex-direction:column;gap:5px}
 @media (max-width:760px){.dlg.vb-vt .dlist.vb-vtg{grid-template-columns:repeat(2,minmax(0,1fr))}.dlg.vb-vt .vb-vtpick .vb-vtth{width:112px}.vb-doc .dtools .vb-dvt span{display:none}}
+/* v4.7 폰에서 바로 담기(share.js) — 톱니 › ‘폰에서 바로 담기’ 만드는 법 창 · 새 함에서 받은 공유 묻는 창 */
+.dlg.vb-shd{width:min(540px,100%)}
+.dlg.vb-shd .dlg-b,.dlg.vb-shq .dlg-b{scrollbar-width:none}
+.dlg.vb-shd .dlg-b::-webkit-scrollbar,.dlg.vb-shq .dlg-b::-webkit-scrollbar{display:none}
+.dlg.vb-shd .vb-shseg{margin:2px 0 2px}
+.dlg.vb-shd .vb-shos[hidden]{display:none}
+.dlg.vb-shd .vb-shst{margin:0;padding:0;list-style:none;counter-reset:sh;display:flex;flex-direction:column;gap:10px}
+.dlg.vb-shd .vb-shst li{counter-increment:sh;position:relative;padding-left:31px;font-size:13.5px;line-height:1.62;color:var(--ink)}
+.dlg.vb-shd .vb-shst li::before{content:counter(sh);position:absolute;left:0;top:1px;width:21px;height:21px;box-sizing:border-box;border-radius:50%;background:var(--paper-2);border:1px solid var(--line-2);font-size:11.5px;font-weight:600;line-height:19px;text-align:center;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.dlg.vb-shd .vb-shst b{font-weight:600}
+.dlg.vb-shd .vb-shnote{margin:12px 0 0;font-size:12.5px;color:var(--ink-3);line-height:1.55}
+.dlg.vb-shd .vb-shaddr{display:flex;gap:8px;align-items:center;margin-top:14px}
+.dlg.vb-shd .vb-shaddr .vb-code{flex:1;min-width:0}
+.dlg.vb-shd .vb-shaddr .vb-code textarea{height:auto;min-height:56px;resize:none}
+.dlg.vb-shd .vb-shaddr .ibtn{white-space:nowrap;flex:none}
+.dlg.vb-shq .vb-shwhat{display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper-2);font-size:13px;color:var(--ink)}
+.dlg.vb-shq .vb-shwhat .ic{width:15px;height:15px;color:var(--acc-b);flex:none}
+.dlg.vb-shq .vb-shwhat span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+@media (max-width:760px){.dlg.vb-shd .vb-shaddr{flex-direction:column;align-items:stretch}.dlg.vb-shd .vb-shaddr .ibtn{align-self:flex-end}}
