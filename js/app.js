@@ -33,14 +33,14 @@ const App = (() => {
     applyTheme();
     wireShell();
     Store.onStatus = paintStatus; paintStatus(Store.status);
-    if (typeof Share !== 'undefined') Share.take();   // v4.7 폰에서 공유한 것(?st · sx · su · #…&add=)을 꺼내 두고 주소는 지움 — 함을 정하기 전에
-    Store.init().then(() => { if (Store.mode !== 'db') { ensureDefaults(); render(); if (typeof Share !== 'undefined') Share.flush(); } });
-    window.addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); desk.prompt = ev; });
+    if (typeof Share !== 'undefined') Share.take();   // v4.7 폰에서 공유한 것(?st · sx · su · #…&add=) · 이어 놓는 법 표(#…&setup=1 — QR)를 꺼내 두고 주소는 지움 — 함을 정하기 전에
+    Store.init().then(() => { if (Store.mode !== 'db') { ensureDefaults(); render(); if (typeof Share !== 'undefined') Share.arrive(); } });
+    window.addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); desk.prompt = ev; window.dispatchEvent(new Event('vb-installable')); });   // v4.7 ‘폰에서 바로 담기’의 설치 단추가 이때 생김
     window.addEventListener('appinstalled', () => { desk.prompt = null; U.toast('앱으로 설치했어요 — 바탕화면 · 홈 화면에서 열어요'); });
     window.addEventListener('hashchange', () => {
       const sh = typeof Share !== 'undefined' && Share.take();   // v4.7 이미 열린 창에 단축어가 #b=…&add=… 를 열면 — 같은 함이면 바로 담고, 다른 함이면 옮겨 가서(새로고침 뒤) 담는다
       if (typeof FB !== 'undefined') { const m = /[#&?]b=([A-Za-z0-9_-]{20,64})/.exec(location.hash || ''); if (m && m[1] !== FB.boxId) { FB.switchTo(m[1]); return; } }
-      if (sh) Share.flush();
+      if (sh) Share.arrive();
     });
     render();
     // 폰에서는 열 때마다 상자부터(붙여넣기가 폰의 주된 일) — 한 번 닫으면 그 열기 동안은 닫힌 채
@@ -66,7 +66,7 @@ const App = (() => {
     }, { quiet: true });
     Undo.stack.length = 0; Undo.redo.length = 0; UI.page = p; UI.tab = t; saveUI();
   }
-  function afterSync() { ensureDefaults(); render(); if (typeof Scrap !== 'undefined' && Scrap.startSweep) Scrap.startSweep(); const sh = typeof Share !== 'undefined' && Share.has(); if (Store.fresh && !sh) U.toast('새 영상함을 열었어요 — 톱니 › ‘링크 복사’로 주소를 간직하세요. 그 주소가 열쇠예요', 6000); if (sh) Share.flush(); }   // v4.7 공유받은 것은 다 읽은 뒤 상자에(새 함이면 어느 함에 담을지 먼저 물음)
+  function afterSync() { ensureDefaults(); render(); if (typeof Scrap !== 'undefined' && Scrap.startSweep) Scrap.startSweep(); const sh = typeof Share !== 'undefined' && (Share.has() || Share.wantsSetup); if (Store.fresh && !sh) U.toast('새 영상함을 열었어요 — 톱니 › ‘링크 복사’로 주소를 간직하세요. 그 주소가 열쇠예요', 6000); if (sh) Share.arrive(); }   // v4.7 공유받은 것은 다 읽은 뒤 상자에(새 함이면 어느 함에 담을지 먼저 물음) · QR로 왔으면 이어 놓는 법
 
   /* ---------- 틀 ---------- */
   function wireShell() {
@@ -89,7 +89,7 @@ const App = (() => {
       else if (pick === 'share' && typeof Share !== 'undefined') Share.setup();   // v4.7
       else if (pick === 'export') exportData();
       else if (pick === 'import') importDialog();
-      else if (pick === 'install' && desk.prompt) { try { desk.prompt.prompt(); const c = await desk.prompt.userChoice; if (c && c.outcome === 'accepted') desk.prompt = null; } catch (e) { U.toast('설치 창을 열지 못했어요 — 주소창 오른쪽의 설치 아이콘을 눌러 보세요'); } }
+      else if (pick === 'install' && desk.prompt) { if ((await install()) === null) U.toast('설치 창을 열지 못했어요 — 주소창 오른쪽의 설치 아이콘을 눌러 보세요'); }
     });
     $('#sync').addEventListener('click', () => U.toast($('#sync').title, 3200));
     $('#tabrowbtn').addEventListener('click', () => { UI.tabrow = !UI.tabrow; saveUI(); $('#tabrowbtn').classList.toggle('on', UI.tabrow); render(); });
@@ -135,6 +135,8 @@ const App = (() => {
     window.addEventListener('resize', U.debounce(() => paintToc(), 150));
   }
   const narrow = () => matchMedia('(max-width:760px)').matches;
+  // 앱 설치 창 띄우기(톱니 메뉴 · v4.7 ‘폰에서 바로 담기’의 설치 단추) → 'accepted' | 'dismissed' | null(띄우지 못함)
+  async function install() { if (!desk.prompt) return null; try { desk.prompt.prompt(); const c = await desk.prompt.userChoice; if (c && c.outcome === 'accepted') { desk.prompt = null; return 'accepted'; } return 'dismissed'; } catch (e) { return null; } }
   function paintToc() { $('#stage').classList.toggle('vb-notoc', UI.toc === false && !narrow()); }
 
   /* ---------- 차례 ---------- */
@@ -310,6 +312,6 @@ const App = (() => {
   }
 
   function render() { renderToc(); renderPath(); Canvas.render(); Preview.render(); Box.render(); Layers.render(); Nav.note(); Nav.paint(); }
-  return { boot, render, afterSync, addPage, goPage, setSpace, pasteDialog, linkDialog, renderPath, applyTheme, copyLink, exportData, importData, Nav };
+  return { boot, render, afterSync, addPage, goPage, setSpace, pasteDialog, linkDialog, renderPath, applyTheme, copyLink, exportData, importData, Nav, install, get canInstall() { return !!desk.prompt; }, get standalone() { return desk.standalone; } };
 })();
 document.addEventListener('DOMContentLoaded', () => App.boot());

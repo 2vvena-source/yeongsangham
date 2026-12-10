@@ -472,7 +472,9 @@ const Canvas = (() => {
     head.addEventListener('contextmenu', ev => { ev.preventDefault(); ev.stopPropagation(); widgetMenu(id, ev.clientX, ev.clientY); });
     U.longPress(head, ev => widgetMenu(id, ev.clientX, ev.clientY));
     head.addEventListener('dblclick', ev => { if (ev.target.closest('.wbw-x, .wbw-o')) return; if (isBare(wNow(id))) { Docs.startText(id, ev.clientX, ev.clientY); return; } renameWidget(id); });   // v4.2 텍스트 = 두 번 누르면 그 자리에서 고침
-    $('.wbw-b', e).addEventListener('contextmenu', ev => { if (ev.target.closest('[contenteditable]')) return; ev.preventDefault(); ev.stopPropagation(); widgetMenu(id, ev.clientX, ev.clientY); });
+    // v4.7 위젯 안쪽 우클릭도 머리줄과 같은 메뉴(작가 12/10 12:54 ‘글 위젯 내부도 우클릭으로 같은 메뉴가 뜨게’) — 작가 앱 작업대(wb.js)처럼 쓰는 중(.editing)만 편집기 · 브라우저 몫.
+    //      전에는 [contenteditable]이면 다 비켜서, 읽기만인 편집기 글(contenteditable="false" — 글 위젯 · 문서 위젯 미리보기) 위에서는 메뉴가 안 떴음. 지금 쓸 수 있는 글 칸(메모 칸)만 비킨다
+    $('.wbw-b', e).addEventListener('contextmenu', ev => { const ce = ev.target.closest('[contenteditable]'); if (e.classList.contains('editing') || (ce && ce.isContentEditable)) return; ev.preventDefault(); ev.stopPropagation(); widgetMenu(id, ev.clientX, ev.clientY); });
     let s0 = null, down = null;
     head.addEventListener('pointerdown', ev => { down = { x: ev.clientX, y: ev.clientY }; });   // v2.4 누른 자리부터 셈 — 처음 7px만큼 손보다 늦게 따라오던 것(위젯이 손에 붙어 움직임)
     rz.addEventListener('pointerdown', ev => { down = { x: ev.clientX, y: ev.clientY }; });
