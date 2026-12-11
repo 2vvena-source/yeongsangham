@@ -13,6 +13,7 @@
         메모 = 그 영상 위젯(타래의 영상 장)의 메모 칸 그대로(memo — 멈추면 · 나가면 저장 · 판의 위젯에도 바로). 메모의 ▶ 시각을 누르면 창이 그 장면으로.
         머리줄 ↗ = 보던 곳부터 유튜브 새 탭(창의 영상은 멈춤). 창은 하나 — 다른 영상을 열면 그 영상으로 바뀜. 그 위젯이 지워지면 창도 닫힘.
    새 칸 없음 · 자료 이사 없음.
+   v4.10.3: 영상 칸(iframe)은 여기서 직접 만든다 — 재생기 script에 빈 자리를 주면 script가 iframe 주소에 이 화면의 주소 전체(#b=… 영상함 열쇠)를 forigin으로 실어 유튜브에 보낸다. 유튜브로 가는 것은 영상 id · 사이트 이름까지.
    v4.10.1: 재생기 script는 전역에 var YT를 둔다 — 영상함의 링크 읽기 묶음이 같은 이름(const YT)이라 script가 서지 않던 것(진짜 사이트에서 ‘재생기를 불러오지 못했어요’). 묶음 이름을 YTL로.
    ============================================================ */
 const Watch = (() => {
@@ -190,16 +191,25 @@ const Watch = (() => {
     return apiP;
   }
   function kill() { seq++; try { if (player && player.destroy) player.destroy(); } catch (e) { /* 이미 없음 */ } player = null; }
+  // 영상 칸(iframe)의 주소 — 영상함이 직접 짓는다: 영상 id · 틀기 설정 · 이 사이트의 이름(origin)까지만. 이 화면의 주소(#b=… 영상함 열쇠)는 넣지 않는다
+  //   v4.10.3: 재생기 script(YT.Player)에 빈 자리를 주면 script가 iframe 주소를 지으면서 이 화면의 주소 전체를 forigin으로 실어 유튜브에 보낸다(v4.10~v4.10.2) — iframe을 직접 만들어 넘기면 script는 주소를 건드리지 않는다
+  const embedUrl = (vid, t) => `https://www.youtube.com/embed/${vid}?enablejsapi=1&origin=${encodeURIComponent(location.origin)}&autoplay=1&playsinline=1&rel=0${t > 0 ? '&start=' + Math.floor(t) : ''}`;
+  function frame(w, t) {
+    const f = document.createElement('iframe'); f.className = 'vw-yt'; f.title = '유튜브 영상';
+    f.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture'); f.setAttribute('allowfullscreen', '');
+    f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');   // 유튜브에는 사이트 이름까지만(주소 전체 · # 뒤는 가지 않음)
+    f.src = embedUrl(w.vid, t);
+    return f;
+  }
   function load(w, t) {
     const pl = $('.vw-pl', h), my = cur, src = M.thumbSrc(w);
     kill(); const gen = seq;
-    pl.innerHTML = `<div class="vw-ph">${src ? `<img src="${esc(src)}" alt="">` : ''}<span>영상을 불러오는 중…</span></div><div class="vw-yt"></div>`;
+    pl.innerHTML = `<div class="vw-ph">${src ? `<img src="${esc(src)}" alt="">` : ''}<span>영상을 불러오는 중…</span></div>`;
+    const f = frame(w, t); pl.appendChild(f);
     sync();
     api().then(YT => {
-      if (cur !== my || gen !== seq || h.hidden) return;
-      const host = $('.vw-yt', pl); if (!host) return;
-      const pv = { autoplay: 1, playsinline: 1, rel: 0, origin: location.origin }; if (t > 0) pv.start = Math.floor(t);
-      player = new YT.Player(host, { width: '100%', height: '100%', videoId: w.vid, playerVars: pv, events: {
+      if (cur !== my || gen !== seq || h.hidden || !f.isConnected) return;
+      player = new YT.Player(f, { events: {
         onReady: () => { if (gen !== seq || cur !== my || my.state === 'err') return; my.state = 'ok'; sync(); const ph = $('.vw-ph', pl); if (ph) ph.remove(); if (my.pend != null) { const s = my.pend; my.pend = null; seek(s); } },
         onError: e => { if (gen !== seq || cur !== my) return; fail(e ? e.data : 0); } } });
     }).catch(() => { if (cur === my && gen === seq) fail('api'); });
@@ -208,6 +218,7 @@ const Watch = (() => {
     if (!cur) return; cur.state = 'err'; cur.pend = null; sync();
     const pl = $('.vw-pl', h); const ph = $('.vw-ph', pl); if (ph) ph.remove(); const old = $('.vw-err', pl); if (old) old.remove();
     const noApi = code === 'api';
+    if (noApi) { const f = $('iframe', pl); if (f) f.remove(); }   // 재생기 script를 못 받았으면 영상 칸도 치움(까닭 글 뒤에서 소리만 나지 않게)
     const msg = noApi ? '재생기를 불러오지 못했어요. 인터넷을 확인해 주세요.' : (code === 101 || code === 150) ? '이 영상은 여기서 틀 수 없어요. 유튜브 밖 재생을 막아 둔 영상일 수 있어요.' : '이 영상을 틀 수 없어요. 지워졌거나 비공개일 수 있어요.';   // v4.10.2 까닭을 잘라 말하지 않음(101 · 150은 나이 제한 · 지역 제한 때도 옴)
     pl.appendChild(el(`<div class="vw-err" role="alert"><p>${msg}</p><div class="vw-errb">${noApi ? '<button type="button" class="ibtn" data-retry><span>다시 시도</span></button>' : ''}<button type="button" class="ibtn primary" data-yt>${ic('out')}<span>유튜브에서 열기</span></button></div></div>`));
   }

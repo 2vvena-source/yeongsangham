@@ -50,7 +50,15 @@ def install_routes(context, api_log=None):
     context.route(re.compile(r'https://fonts\.googleapis\.com/.*'), lambda route: route.fulfill(status=200, content_type='text/css', body=''))
     # v4.10 보면서 메모 — 유튜브 재생기(IFrame Player) 자리에 가짜(mockyt.js: 빈 iframe + 시각 · 부른 일의 기록 window.__yt). 다른 youtube.com 주소는 막음
     fake = open(os.path.join(ROOT, 'dev', 'test', 'mockyt.js'), encoding='utf-8').read()
-    context.route(re.compile(r'https://www\.youtube\.com/.*'), lambda route: route.fulfill(status=200, content_type='application/javascript; charset=utf-8', body=fake) if '/iframe_api' in route.request.url else route.abort())
+    #   v4.10.3 영상 칸(iframe)은 앱이 직접 만든다(youtube.com/embed/…) — 그 주소에는 빈 어두운 쪽을 낸다. 앱이 연 주소는 EMBEDS에 적어 둔다(시험이 ‘영상함 열쇠가 실린 주소가 없음’을 봄)
+    def ytr(route):
+        u = route.request.url
+        if '/iframe_api' in u: route.fulfill(status=200, content_type='application/javascript; charset=utf-8', body=fake)
+        elif '/embed/' in u: EMBEDS.append(u); route.fulfill(status=200, content_type='text/html; charset=utf-8', body='<!doctype html><body style="margin:0;background:#16130f"></body>')
+        else: route.abort()
+    context.route(re.compile(r'https://www\.youtube\.com/.*'), ytr)
+
+EMBEDS = []   # 앱이 연 유튜브 영상 칸 주소(전부 · 브라우저가 실제로 청한 것)
 
 PNG = bytes.fromhex('89504e470d0a1a0a0000000d4948445200000010000000090802000000b4483b650000001a49444154785e63ac689ac6400a60224531088c6a2006901c4a00bf2a01a27e0246290000000049454e44ae426082')
 

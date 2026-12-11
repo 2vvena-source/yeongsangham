@@ -12,6 +12,8 @@
 import os, sys, json, re
 sys.path.insert(0, os.path.dirname(__file__))
 from harness import launch, URL, install_routes
+import harness as H
+from urllib.parse import quote
 from playwright.sync_api import sync_playwright
 ok = True
 def check(name, cond, extra=''):
@@ -52,7 +54,7 @@ with sync_playwright() as pw:
     page.goto(URL); page.wait_for_timeout(1500)
     Z = W("Canvas.curZone().id")
     W(seed_js(Z)); page.wait_for_timeout(500)
-    check('씨앗 — 영상 위젯 셋 · 재생목록 위젯 · 타래(영상 장 둘) · 판 표시 v4.10', sorted(W("Object.values(S.items).filter(i => i.zone).map(i => i.id)")) == ['wpl', 'wtr', 'wv1', 'wv2', 'wv3'] and 'v4.10.2' in W("document.body.innerText"), W("Object.keys(S.items)"))
+    check('씨앗 — 영상 위젯 셋 · 재생목록 위젯 · 타래(영상 장 둘) · 판 표시 v4.10', sorted(W("Object.values(S.items).filter(i => i.zone).map(i => i.id)")) == ['wpl', 'wtr', 'wv1', 'wv2', 'wv3'] and 'v4.10.3' in W("document.body.innerText"), W("Object.keys(S.items)"))
 
     g0 = W("(() => { let t; try { t = typeof YT; } catch (e) { t = 'err'; } return [t, typeof YTL, typeof YTL.parse, 'YT' in window]; })()")
     check('(v4.10.1) 앱은 전역 이름 YT를 쓰지 않음(유튜브 재생기 것 — 링크 읽기 묶음은 YTL)', g0 == ['undefined', 'object', 'function', False], g0)
@@ -97,6 +99,11 @@ with sync_playwright() as pw:
     lg = ylog()
     check('재생기 = 그 영상 · 바로 재생 · 화면 안에서(playsinline) · 처음부터', len(lg) == 1 and lg[0][:3] == ['new', YT1, 0] and lg[0][3].get('autoplay') == 1 and lg[0][3].get('playsinline') == 1 and 'start' not in lg[0][3], lg)
     check('메모 = 그 위젯의 메모(시각은 ▶ 단추)', memo_text() == '@0:30 첫 장면\n@2:10 우산' and chips() == ['@0:30', '@2:10'], [memo_text(), chips()])
+    # (v4.10.3) 영상함 열쇠(주소의 #b=…)가 유튜브로 가지 않음 — 영상 칸(iframe)은 앱이 직접 만들고, 그 주소에는 영상 id · 틀기 설정 · 사이트 이름(origin)만
+    src, key, org = W("document.querySelector('#vw .vw-pl iframe').getAttribute('src')"), W("(location.hash.match(/b=([\\w-]+)/) || [])[1] || ''"), W("location.origin")
+    fa = W("(() => { const f = document.querySelector('#vw .vw-pl iframe'); return [f.getAttribute('referrerpolicy'), /autoplay/.test(f.getAttribute('allow') || ''), f.hasAttribute('allowfullscreen'), f.className, window.__yt.last.own === true, window.__yt.srcs.slice()]; })()")
+    check('(v4.10.3) 영상 칸 주소 = 영상 id · 틀기 설정 · 사이트 이름까지만 — 이 화면의 주소(영상함 열쇠 #b=…)는 실리지 않음', len(key) > 8 and src == f'https://www.youtube.com/embed/{YT1}?enablejsapi=1&origin={quote(org, safe="")}&autoplay=1&playsinline=1&rel=0' and key not in src and 'forigin' not in src and '#' not in src and '%23' not in src, [src, key])
+    check('(v4.10.3) 재생기 script에는 앱이 만든 iframe을 넘김(script가 주소를 짓지 않음) · 유튜브에는 사이트 이름까지만(referrerpolicy) · 재생 허락', fa == ['strict-origin-when-cross-origin', True, True, 'vw-yt', True, [src]], fa)
     g = W("(() => { const e = document.querySelector('#vw'), r = e.getBoundingClientRect(), cs = getComputedStyle(e), p = document.querySelector('#vw .vw-pl').getBoundingClientRect(); return { pos: cs.position, z: +cs.zIndex, inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, w: Math.round(r.width), ratio: Math.round(p.width / p.height * 100) / 100, rz: getComputedStyle(document.querySelector('#vw .wbl-rz')).display, grip: getComputedStyle(document.querySelector('#vw .wbl-grip')).display }; })()")
     check('창: 화면에 붙박이 · 대화상자(70)보다 위 · 화면 안 · 폭 400 · 영상 16:9 · 끄는 손잡이와 크기 모서리', g['pos'] == 'fixed' and g['z'] == 72 and g['inside'] and g['w'] == 400 and abs(g['ratio'] - 1.78) < 0.03 and g['rz'] != 'none' and g['grip'] != 'none', g)
     bt = W("(() => { const b = document.querySelector('#vw [data-big]'); return [b.title, b.getAttribute('aria-pressed'), document.querySelector('#vw [data-out]').title, document.querySelector('#vw [data-close]').title]; })()")
@@ -272,6 +279,8 @@ with sync_playwright() as pw:
     check('창을 닫고 Esc → 타래 창이 닫힘(전처럼)', not W("!!document.querySelector('.backdrop .trl-dlg')") and not is_open())
     check('안내 줄에 ‘보면서 메모’', '<b>보면서 메모</b>(v4.10)' in open(os.path.join(os.path.dirname(__file__), '..', '..', 'js', 'guide.js'), encoding='utf-8').read())
     check('화면 오류 없음', not errs, errs[:4])
+    leak = [u for u in H.EMBEDS + W("window.__yt.srcs.slice()") if key in u or 'forigin' in u or '%23' in u or '#' in u]
+    check('(v4.10.3) 시험 내내 유튜브로 간 주소 · 재생기가 쓴 주소 어디에도 영상함 열쇠 없음', len(H.EMBEDS) >= 6 and not leak, [len(H.EMBEDS), leak[:2]])
 
     # ---------- ⑧-나 재생기를 못 불러옴 ----------
     c3 = b.new_context(viewport={'width': 1200, 'height': 800}); install_routes(c3); c3.add_init_script(HOOK); p3 = c3.new_page(); P3 = p3.evaluate
