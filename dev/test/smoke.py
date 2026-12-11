@@ -58,6 +58,6 @@ with sync_playwright() as pw:
     page.screenshot(path=SHOTS+'/v1_d.png')
     # 안내
     page.click('#tabsx .ttab[data-t="guide"]'); page.wait_for_timeout(400); page.screenshot(path=SHOTS+'/v1_e.png')
-    print('bm len', page.evaluate("YT.BOOKMARKLET.length"))
+    print('bm len', page.evaluate("YTL.BOOKMARKLET.length"))
     print('\n'.join(errs) if errs else 'no console errors')
     b.close()

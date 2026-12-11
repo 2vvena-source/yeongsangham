@@ -13,6 +13,7 @@
         메모 = 그 영상 위젯(타래의 영상 장)의 메모 칸 그대로(memo — 멈추면 · 나가면 저장 · 판의 위젯에도 바로). 메모의 ▶ 시각을 누르면 창이 그 장면으로.
         머리줄 ↗ = 보던 곳부터 유튜브 새 탭(창의 영상은 멈춤). 창은 하나 — 다른 영상을 열면 그 영상으로 바뀜. 그 위젯이 지워지면 창도 닫힘.
    새 칸 없음 · 자료 이사 없음.
+   v4.10.1: 재생기 script는 전역에 var YT를 둔다 — 영상함의 링크 읽기 묶음이 같은 이름(const YT)이라 script가 서지 않던 것(진짜 사이트에서 ‘재생기를 불러오지 못했어요’). 묶음 이름을 YTL로.
    ============================================================ */
 const Watch = (() => {
   const { $, el, esc } = U;
@@ -180,6 +181,7 @@ const Watch = (() => {
       const prev = window.onYouTubeIframeAPIReady; let done = false;
       const ok = () => { if (done) return; done = true; res(window.YT); };
       window.onYouTubeIframeAPIReady = () => { try { if (typeof prev === 'function') prev(); } catch (e) { /* 남의 것 */ } ok(); };
+      try { if (window.YT && !window.YT.Player && window.YT.loading) window.YT.loading = 0; } catch (e) { /* 재생기 쪽 것 */ }   // 앞서 반만 불러온 채 멈췄으면(다시 시도) 처음부터 다시 받게
       const s = document.createElement('script'); s.src = API; s.async = true;
       const bad = () => { if (done) return; done = true; apiP = null; s.remove(); rej(new Error('api')); };
       s.onerror = bad; setTimeout(() => { if (window.YT && window.YT.Player) ok(); else bad(); }, 12000);
@@ -198,7 +200,7 @@ const Watch = (() => {
       const host = $('.vw-yt', pl); if (!host) return;
       const pv = { autoplay: 1, playsinline: 1, rel: 0, origin: location.origin }; if (t > 0) pv.start = Math.floor(t);
       player = new YT.Player(host, { width: '100%', height: '100%', videoId: w.vid, playerVars: pv, events: {
-        onReady: () => { if (gen !== seq || cur !== my) return; my.state = 'ok'; sync(); const ph = $('.vw-ph', pl); if (ph) ph.remove(); if (my.pend != null) { const s = my.pend; my.pend = null; seek(s); } },
+        onReady: () => { if (gen !== seq || cur !== my || my.state === 'err') return; my.state = 'ok'; sync(); const ph = $('.vw-ph', pl); if (ph) ph.remove(); if (my.pend != null) { const s = my.pend; my.pend = null; seek(s); } },
         onError: e => { if (gen !== seq || cur !== my) return; fail(e ? e.data : 0); } } });
     }).catch(() => { if (cur === my && gen === seq) fail('api'); });
   }

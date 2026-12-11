@@ -40,10 +40,10 @@ const Box = (() => {
       const t = ev.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '') || (t.closest && t.closest('.vb-doc, .edoc, .pick')))) return;
       if (ev.key === 'Escape') pickEnd(); else if (!ev.ctrlKey && !ev.metaKey && !ev.altKey && pk.ids.size) { ev.preventDefault(); pickRemove(); }
     });
-    ta.addEventListener('paste', ev => { const t = (ev.clipboardData || window.clipboardData).getData('text'); if (YT.read(t).length) { ev.preventDefault(); ingest(t, 'paste'); ta.value = ''; } });
-    let it = 0; ta.addEventListener('input', () => { clearTimeout(it); it = setTimeout(() => { const t = ta.value; if (YT.read(t).length) { ingest(t, 'type'); ta.value = ''; } }, 400); });
+    ta.addEventListener('paste', ev => { const t = (ev.clipboardData || window.clipboardData).getData('text'); if (YTL.read(t).length) { ev.preventDefault(); ingest(t, 'paste'); ta.value = ''; } });
+    let it = 0; ta.addEventListener('input', () => { clearTimeout(it); it = setTimeout(() => { const t = ta.value; if (YTL.read(t).length) { ingest(t, 'type'); ta.value = ''; } }, 400); });
     ta.addEventListener('focus', () => { if (matchMedia('(pointer:coarse)').matches && !ta.value) setTimeout(() => { try { ta.setSelectionRange(0, 0); } catch (e) { /* */ } }, 0); });
-    ta.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); const t = ta.value; if (YT.read(t).length) { ingest(t, 'type'); ta.value = ''; } else if (t.trim()) U.toast('유튜브 링크가 아니에요 — youtube.com · youtu.be 주소를 넣어 주세요'); } ev.stopPropagation(); });
+    ta.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); const t = ta.value; if (YTL.read(t).length) { ingest(t, 'type'); ta.value = ''; } else if (t.trim()) U.toast('유튜브 링크가 아니에요 — youtube.com · youtu.be 주소를 넣어 주세요'); } ev.stopPropagation(); });
     // 어디서나 붙여넣기(글 칸이 아니면) → v2.3 캔버스에 바로(마우스 아래 구역, 없으면 지금 구역 — 작가 건의 ‘상자는 모바일용’). 구역이 없을 때(안내 · 빈 소분류)만 상자.
     document.addEventListener('paste', ev => {
       const t = ev.target; if (t === ta) return;
@@ -54,8 +54,8 @@ const Box = (() => {
       if (typeof Clip !== 'undefined' && Clip.onPaste(dt)) { ev.preventDefault(); return; }   // v3.2 잘라 둔 것 · 복사해 둔 것(받은 글이 같거나 비었을 때)
       if (M.space() === 'scrap' && typeof Canvas !== 'undefined' && Canvas.pasteClip && Canvas.pasteClip(dt)) { ev.preventDefault(); return; }   // v2.6 스크랩존: 주소 · 그림 · 글 · 유튜브 → 판에 바로
       const text = dt.getData('text');
-      const pl0 = YT.parsePayload(text); if (pl0 && pl0.page && !pl0.items.length) { ev.preventDefault(); U.toast('사이트 꾸러미예요 — 위 띠의 ‘스크랩존’에서 붙여넣어 주세요', 3800); return; }
-      if (!YT.read(text).length) return;
+      const pl0 = YTL.parsePayload(text); if (pl0 && pl0.page && !pl0.items.length) { ev.preventDefault(); U.toast('사이트 꾸러미예요 — 위 띠의 ‘스크랩존’에서 붙여넣어 주세요', 3800); return; }
+      if (!YTL.read(text).length) return;
       ev.preventDefault();
       if (typeof Canvas !== 'undefined' && Canvas.pasteAt && Canvas.pasteAt(text)) return;
       ingest(text, 'paste');
@@ -105,21 +105,21 @@ const Box = (() => {
   }
   const moveGhost = (g, mv) => { g.style.left = (mv.clientX + 14) + 'px'; g.style.top = (mv.clientY - 20) + 'px'; };
   function paintRow(e, r) {
-    const src = M.thumbSrc(r); const th = $('.vb-th', e); th.href = r.url || YT.url({ vid: r.vid, kind: r.kind || 'video' });
+    const src = M.thumbSrc(r); const th = $('.vb-th', e); th.href = r.url || YTL.url({ vid: r.vid, kind: r.kind || 'video' });
     const sig = JSON.stringify([src, r.title, r.tguess, r.channel, r.dur, r.kind, r.at]); if (e.dataset.sig === sig) return; e.dataset.sig = sig;
-    th.classList.toggle('none', !src); th.style.setProperty('--vh', String([...String(r.vid || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 0))); th.innerHTML = (src ? `<img src="${esc(src)}" alt="" decoding="async">` : `${Canvas.PLAY}`) + (r.dur ? `<span class="vb-dur">${esc(r.dur)}</span>` : '') + (r.kind && r.kind !== 'video' ? `<span class="vb-kind">${esc(YT.kindLabel(r.kind))}</span>` : '');
+    th.classList.toggle('none', !src); th.style.setProperty('--vh', String([...String(r.vid || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 0))); th.innerHTML = (src ? `<img src="${esc(src)}" alt="" decoding="async">` : `${Canvas.PLAY}`) + (r.dur ? `<span class="vb-dur">${esc(r.dur)}</span>` : '') + (r.kind && r.kind !== 'video' ? `<span class="vb-kind">${esc(YTL.kindLabel(r.kind))}</span>` : '');
     const t = $('.vbx-t', e); t.textContent = r.title || `제목 없음 · ${r.vid}`; t.classList.toggle('untitled', !r.title); t.classList.toggle('guess', !!(r.title && r.tguess)); t.title = r.tguess && r.title ? '공유 글에서 집은 제목 — 담기 단추로 채워져요' : '';
     $('.vbx-m', e).innerHTML = (r.channel ? `<span>${esc(r.channel)}</span>` : '') + `<span>${esc(fmtAt(r.at))}</span>`;
   }
   // 붙여넣은 글 → 상자(이미 어딘가 있는 영상은 새로 담지 않고 제목 · 채널 · 길이만 채움). 재생목록 링크는 유튜브에 물어 영상으로 펼친다(비동기).
   function ingest(text, from) {
-    const entries = YT.read(text);
+    const entries = YTL.read(text);
     if (!entries.length) { U.toast('유튜브 링크가 없어요'); return { added: 0 }; }
     const lists = entries.filter(e => e.kind === 'playlist' && typeof YTAPI !== 'undefined' && YTAPI.ok());
     const r = ingestEntries(entries.filter(e => !lists.includes(e)), { quietIfNone: !!lists.length });
     if (lists.length) {
       U.toast(lists.length === 1 ? '재생목록을 읽는 중…' : `재생목록 ${lists.length}개를 읽는 중…`, 2500);
-      YT.expand(lists).then(x => {
+      YTL.expand(lists).then(x => {
         const r2 = ingestEntries(x.entries, { label: x.lists.filter(l => !l.failed).map(l => `‘${l.title || '재생목록'}’ ${l.n}개`).join(' · ') });
         x.lists.filter(l => l.failed).forEach(() => U.toast('재생목록을 읽지 못했어요 — 비공개 목록이면 ‘일부 공개’로 바꾸거나 담기 단추로', 4500));
         return r2;
@@ -136,7 +136,7 @@ const Box = (() => {
         if (ex) { if (needFill(ex, e)) { put('items', ex.id, mergeIn(ex, e)); filled++; } else dup++; return; }
         const bx = M.boxVid(e.vid);
         if (bx) { if (needFill(bx, e)) { put('box', bx.id, mergeIn(bx, e)); filled++; } else dup++; return; }
-        const id = uid('b'); put('box', id, { vid: e.vid, kind: e.kind || 'video', url: YT.url({ vid: e.vid, kind: e.kind || 'video', t: e.t || '' }), title: e.title || '', tguess: !!(e.tguess && e.title), channel: e.channel || '', dur: e.dur || '', thumb: null, at: Date.now(), by: Store.uid || null }); added++;
+        const id = uid('b'); put('box', id, { vid: e.vid, kind: e.kind || 'video', url: YTL.url({ vid: e.vid, kind: e.kind || 'video', t: e.t || '' }), title: e.title || '', tguess: !!(e.tguess && e.title), channel: e.channel || '', dur: e.dur || '', thumb: null, at: Date.now(), by: Store.uid || null }); added++;
       });
     }, { quiet: true });
     const parts = []; if (label && added) parts.push(`${label} — 영상 ${added}개를 상자에 담았어요`); else if (added) parts.push(`영상 ${added}개를 상자에 담았어요`); if (filled) parts.push(`${filled}개는 제목 · 채널 · 길이를 채웠어요`); if (dup && !added && !filled) parts.push(dup === 1 ? '이미 있는 영상이에요' : `이미 있는 영상 ${dup}개`);

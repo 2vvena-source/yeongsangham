@@ -1,7 +1,7 @@
 /* ============================================================
    yt.js · 유튜브 링크 — 주소 읽기 · 붙여넣은 글에서 링크 모으기 · 담기 단추(북마클릿)가 복사한 꾸러미(YTBOX1)
    ============================================================ */
-const YT = (() => {
+const YTL = (() => {   // v4.10.1 이름을 YT → YTL로(유튜브 재생기 IFrame API가 전역 YT를 씀 — 같은 이름이면 재생기 script가 ‘이미 있는 이름’ 오류로 서지 않음)
   const TAG = 'YTBOX1';
   function parse(u) {   // → { vid, kind:'video'|'short'|'playlist'|'live', list, t } · null
     let x; try { x = new URL(String(u || '').trim()); } catch (e) { return null; }

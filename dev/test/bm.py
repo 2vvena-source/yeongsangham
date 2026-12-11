@@ -30,7 +30,7 @@ with sync_playwright() as pw:
     ctx.route('**/*', route)
     # 북마클릿 코드 얻기
     page.goto('https://www.youtube.com/watch?v=dQw4w9WgXcQ'); page.wait_for_timeout(300)
-    page.add_script_tag(content=src); bm = page.evaluate("YT.BOOKMARKLET"); code = bm[len('javascript:'):]
+    page.add_script_tag(content=src); bm = page.evaluate("YTL.BOOKMARKLET"); code = bm[len('javascript:'):]
     print('len', len(bm), 'starts', bm[:30])
     import re, urllib.parse
     assert not re.search(r'[%#]', bm), '담기 단추 코드에 % 또는 # — 즐겨찾기 주소에서 깨진다'
@@ -40,7 +40,7 @@ with sync_playwright() as pw:
     page.evaluate(code); page.wait_for_timeout(1500)
     print('panel:', page.evaluate("document.getElementById('ytbox-say') && document.getElementById('ytbox-say').textContent"))
     clip = page.evaluate("navigator.clipboard.readText()"); print('clipboard starts', clip[:60], 'len', len(clip))
-    items = page.evaluate("(t) => YT.parsePayload(t)", clip); print('parsed', [(i['vid'], i['title'], i['channel'], i['dur'], bool(i['th'])) for i in items['items']])
+    items = page.evaluate("(t) => YTL.parsePayload(t)", clip); print('parsed', [(i['vid'], i['title'], i['channel'], i['dur'], bool(i['th'])) for i in items['items']])
     # 진짜 javascript: 주소로 돌리기(앵커 클릭 — 브라우저가 주소를 푼 뒤 실행하는 길)
     page.goto('https://www.youtube.com/watch?v=dQw4w9WgXcQ'); page.wait_for_timeout(300)
     page.evaluate("(h) => { const a = document.createElement('a'); a.id = 'bmlink'; a.href = h; a.textContent = 'bm'; document.body.appendChild(a); }", bm)
@@ -50,12 +50,12 @@ with sync_playwright() as pw:
     page.goto('https://www.youtube.com/playlist?list=PL1'); page.wait_for_timeout(300); page.add_script_tag(content=src)
     page.evaluate(code); page.wait_for_timeout(2500)
     print('panel:', page.evaluate("document.getElementById('ytbox-say') && document.getElementById('ytbox-say').textContent"))
-    clip = page.evaluate("navigator.clipboard.readText()"); items = page.evaluate("(t) => YT.parsePayload(t)", clip); print('parsed', [(i['vid'], i['title'], i['channel'], i['dur'], i['kind'], bool(i['th'])) for i in items['items']])
+    clip = page.evaluate("navigator.clipboard.readText()"); items = page.evaluate("(t) => YTL.parsePayload(t)", clip); print('parsed', [(i['vid'], i['title'], i['channel'], i['dur'], i['kind'], bool(i['th'])) for i in items['items']])
     # 유튜브가 아닌 곳 — v2.6 그 페이지의 제목 · 설명 · 대표 그림 · 사이트 그림을 꾸러미로(스크랩존)
     ctx.grant_permissions(['clipboard-read', 'clipboard-write'], origin='https://example.org')
     page.goto('https://example.org/x'); page.wait_for_timeout(200); page.add_script_tag(content=src); page.evaluate(code); page.wait_for_timeout(500)
     print('elsewhere panel:', page.evaluate("document.getElementById('ytbox-say') && document.getElementById('ytbox-say').textContent"))
-    clip = page.evaluate("navigator.clipboard.readText()"); pg = page.evaluate("(t) => YT.parsePayload(t)", clip)
+    clip = page.evaluate("navigator.clipboard.readText()"); pg = page.evaluate("(t) => YTL.parsePayload(t)", clip)
     print('page payload', pg and pg['page'])
     assert pg and pg['page'] and pg['page']['title'] == '연재 공지 — 예시' and pg['page']['desc'] == '설명 한 줄' and pg['page']['image'] == 'https://example.org/img/og.jpg' and pg['page']['icon'] == 'https://example.org/fav.png' and pg['items'] == [], pg
     print('page package: ok')

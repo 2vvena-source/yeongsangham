@@ -186,7 +186,7 @@ const Tarae = (() => {
   function asWidget(p, at) { const w = Object.assign({}, p); delete w.id; delete w.tarae; delete w.prev; delete w.o; delete w.branch; if (w.kind === 'doc') { w.prev = w.dprev || ''; delete w.dprev; } Object.assign(w, { zone: at.zone, x: at.x, y: at.y, w: p.w || at.w || 300, h: p.h || at.h || 268, z: at.z, hidden: false }); if (at.group) w.group = at.group; else delete w.group; return w; }
   function pageOf(e, tid, prev, k) {   // 붙여넣은 링크 · 상자 줄 → 장
     const kind2 = e.kind || 'video';
-    return { kind: 'video', tarae: tid, prev, o: Date.now() + (k || 0), vid: e.vid, kind2, url: e.url || YT.url({ vid: e.vid, kind: kind2, t: e.t || '' }), title: e.title || '', tguess: !!(e.tguess && e.title), channel: e.channel || '', dur: e.dur || '', thumb: e.thumb && e.thumb.k === 'url' ? e.thumb : null, memo: '', createdAt: Date.now(), by: Store.uid || null };
+    return { kind: 'video', tarae: tid, prev, o: Date.now() + (k || 0), vid: e.vid, kind2, url: e.url || YTL.url({ vid: e.vid, kind: kind2, t: e.t || '' }), title: e.title || '', tguess: !!(e.tguess && e.title), channel: e.channel || '', dur: e.dur || '', thumb: e.thumb && e.thumb.k === 'url' ? e.thumb : null, memo: '', createdAt: Date.now(), by: Store.uid || null };
   }
   function linkPage(l, tid, prev, k) {   // v4.3 붙여넣은 링크(유튜브 아닌 것) → 링크 장(판의 링크 위젯과 같은 문서 — 꺼내면 한 줄 · 카드 크기 그대로)
     const big = !!(l.image && Scrap.okUrl(l.image));
@@ -317,7 +317,7 @@ const Tarae = (() => {
     if (now.length || (o.boxIds && o.boxIds.length)) addPages(tid, now, o);
     if (lists.length) {
       U.toast(lists.length === 1 ? '재생목록을 읽는 중…' : `재생목록 ${lists.length}개를 읽는 중…`, 2500);
-      YT.expand(lists).then(x => { if (x.entries.length) addPages(tid, x.entries); x.lists.filter(l => l.failed).forEach(() => U.toast('재생목록을 읽지 못했어요 — 비공개 목록이면 ‘일부 공개’로 바꾸거나 담기 단추로', 4500)); });
+      YTL.expand(lists).then(x => { if (x.entries.length) addPages(tid, x.entries); x.lists.filter(l => l.failed).forEach(() => U.toast('재생목록을 읽지 못했어요 — 비공개 목록이면 ‘일부 공개’로 바꾸거나 담기 단추로', 4500)); });
     }
   }
   // 장 옮기기(v4.4 작가 tarae.js movePage 그대로) — anchor = 보는 길에서 이 장 뒤에(null = 맨 앞). 뺀 자리는 지우기처럼(ⓗ ⓘ) · 놓은 자리는 끼우기처럼(ⓚ — 갈래 머리 자리면 그 이름을 이어받음)
@@ -610,7 +610,7 @@ const Tarae = (() => {
       const cv = $('.trl-cover', li);
       if (K === 'video') {
         const src = M.thumbSrc(p); cv.href = p.url || `https://www.youtube.com/watch?v=${p.vid}`; cv.title = typeof Watch !== 'undefined' && Watch.can(p) ? '누르면 고르기 — 보면서 메모 · 유튜브에서 보기' : '유튜브에서 보기(새 탭)';   // v4.10
-        cv.innerHTML = (src ? `<img src="${esc(src)}" alt="" decoding="async" loading="lazy">` : `${Canvas.PLAY}<small>${esc(p.vid || '')}</small>`) + (p.dur ? `<span class="vb-dur">${esc(p.dur)}</span>` : '') + (p.kind2 && p.kind2 !== 'video' ? `<span class="vb-kind">${esc(YT.kindLabel(p.kind2))}</span>` : '');
+        cv.innerHTML = (src ? `<img src="${esc(src)}" alt="" decoding="async" loading="lazy">` : `${Canvas.PLAY}<small>${esc(p.vid || '')}</small>`) + (p.dur ? `<span class="vb-dur">${esc(p.dur)}</span>` : '') + (p.kind2 && p.kind2 !== 'video' ? `<span class="vb-kind">${esc(YTL.kindLabel(p.kind2))}</span>` : '');
         cv.classList.toggle('none', !src); cv.style.setProperty('--vh', String(hue(p.vid)));
       } else {   // v4.3 판의 그 위젯 그림 칸 그대로 — 링크 · 파일 = 새 탭(파일은 다 오른 뒤에) · 그림 = 크게 보기 · 문서 = 문서 창(wireWin)
         const fok = K === 'file' && Scrap.fileState(p) === 'ok' && p.url;
@@ -630,14 +630,14 @@ const Tarae = (() => {
   // 맨 아래 ‘다음 영상 이어 붙이기’ — 누르면 링크 칸 + 상자에서 고르기
   // v4.3 붙여넣은 글 → 장 거리. 스크랩존 타래 = 아무 링크(유튜브는 영상 장 · 그 밖은 링크 장) · 영상함 타래 = 유튜브 링크만(전과 같음)
   const mixEnts = r => [...r.yt, ...r.links.map(l => Object.assign({ lk: true }, l))].map((e, k) => [e, k]).sort((a, b) => (a[0].i ?? 1e9 + a[1]) - (b[0].i ?? 1e9 + b[1])).map(x => x[0]);   // 글에 나온 차례대로(유튜브 · 링크 섞여도)
-  const readEnts = (tid, text) => { if (!isScrap(tid)) return YT.read(text); return mixEnts(Scrap.readText(text, '', '', null)); };
+  const readEnts = (tid, text) => { if (!isScrap(tid)) return YTL.read(text); return mixEnts(Scrap.readText(text, '', '', null)); };
   function addRow(W) {
     const sc = isScrap(W.tid);   // v4.3 스크랩존 타래 — ‘다음 장’ · 아무 링크 · ‘그림 · 파일’ · ‘새 문서’
     const li = el(`<li class="trl-add${sc ? ' vb-sc' : ''}"><span class="trl-knot add">${ic('plus')}</span><button type="button" class="trl-addb" data-a="add"${sc ? ' title="링크 칸 열기 — 창 어디서나 Ctrl+V로 붙여넣어도 돼요(유튜브는 영상 장)"' : ''}>${ic('plus')}<span>${sc ? '다음 장 — 링크 붙여넣기' : '다음 영상 이어 붙이기 — 링크 붙여넣기(Ctrl+V) · 상자에서 고르기'}</span></button><div class="vb-tradd" hidden><input class="vb-trin" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="${sc ? '링크를 붙여넣으세요 — 유튜브는 영상 장 · 여러 개도 한 번에' : '유튜브 링크를 붙여넣으세요 — 여러 개도 한 번에'}" aria-label="${sc ? '이어 붙일 링크' : '이어 붙일 유튜브 링크'}"><button type="button" class="ibtn" data-a="box">${Icons.svg('drawer', 'ic')}<span>상자에서 고르기</span><em class="n"></em></button></div>${sc ? `<button type="button" class="trl-addb vb-addx" data-a="up" title="그림은 그림 장 · 그 밖의 파일은 파일 장으로 맨 끝에 — 창에 바로 붙여넣어도(Ctrl+V)">${ic('image')}<span>그림 · 파일</span></button><button type="button" class="trl-addb vb-addx" data-a="doc" title="맨 끝에 새 문서 한 장 — 문서 창이 열려요">${Icons.svg('doc', 'ic')}<span>새 문서</span></button><input type="file" class="vb-trup" multiple hidden tabindex="-1" aria-hidden="true">` : ''}<span class="mut vb-onbr" hidden>이 갈래에 이어져요</span><button type="button" class="trl-addb vb-addm" data-a="memo" title="맨 아래에 메모 한 장">${Icons.svg('memo', 'ic')}<span>메모 이어 쓰기</span></button></li>`);   // v4.1 ‘메모 이어 쓰기’는 늘 맨 오른쪽(링크 칸을 열어도)
     const inp = $('.vb-trin', li);
     const take = text => { const ents = readEnts(W.tid, text); if (!ents.length) return false; addEntries(W.tid, ents); inp.value = ''; return true; };
     inp.addEventListener('paste', ev => { ev.stopPropagation(); const t = (ev.clipboardData || window.clipboardData).getData('text'); if (take(t)) ev.preventDefault(); });
-    let it = 0; inp.addEventListener('input', () => { clearTimeout(it); it = setTimeout(() => { if (inp.value && YT.read(inp.value).length) take(inp.value); }, 400); });   // 치는 중에는 유튜브 링크만 저절로(아무 링크는 Enter · 붙여넣기 — 다 치기 전에 들어가지 않게)
+    let it = 0; inp.addEventListener('input', () => { clearTimeout(it); it = setTimeout(() => { if (inp.value && YTL.read(inp.value).length) take(inp.value); }, 400); });   // 치는 중에는 유튜브 링크만 저절로(아무 링크는 Enter · 붙여넣기 — 다 치기 전에 들어가지 않게)
     inp.addEventListener('keydown', ev => {
       ev.stopPropagation();   // Enter가 창을 닫지 않게 · Esc는 칸만 닫음
       if (ev.key === 'Enter') { ev.preventDefault(); const v = inp.value; if (!take(v) && v.trim()) U.toast(sc ? '링크가 아니에요 — https:// 로 시작하는 주소를 넣어 주세요' : '유튜브 링크가 아니에요 — youtube.com · youtu.be 주소를 넣어 주세요', 2800); }
@@ -716,7 +716,7 @@ const Tarae = (() => {
         if (fs.length) addFiles(W.tid, fs);
         return;
       }
-      const text = dt.getData('text'), ents = YT.read(text);
+      const text = dt.getData('text'), ents = YTL.read(text);
       if (!ents.length) { U.toast(text.trim() ? '유튜브 링크가 아니에요 — 유튜브 영상 주소를 붙여넣어 주세요' : '붙여넣을 링크가 없어요', 2800); return; }
       addEntries(W.tid, ents);
     };

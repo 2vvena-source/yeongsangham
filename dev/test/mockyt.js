@@ -1,5 +1,6 @@
 /* 가짜 유튜브 IFrame Player(시험 · 보고 그림용 — harness.py가 youtube.com/iframe_api 자리에 낸다). 진짜 재생기 대신 빈 iframe 하나와 시각 · 부른 일의 기록만.
    window.__yt = { bad: { 영상 id: 오류 번호 }, dur, log: [[일, 영상, 값]], players, last } — 시험이 last.t(보고 있는 시각)를 바꾸고 log를 읽는다. */
+var YT; if (!window['YT']) YT = { loading: 0, loaded: 0 };   // 진짜 iframe_api처럼 전역에 var YT — 앱이 같은 이름(const YT)을 쓰면 이 script가 서지 않는다(v4.10.1에서 겪음)
 (() => {
   const Y = window.__yt = Object.assign({ bad: {}, dur: {}, log: [], players: [], last: null, face: null }, window.__yt || {});
   class Player {
@@ -24,6 +25,6 @@
     getIframe() { return this.el; }
     destroy() { this.dead = true; this.el.remove(); Y.log.push(['destroy', this.vid]); if (Y.last === this) Y.last = null; }
   }
-  window.YT = { Player, PlayerState: { UNSTARTED: -1, ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 }, loaded: 1 };
+  YT.Player = Player; YT.PlayerState = { UNSTARTED: -1, ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 }; YT.loaded = 1;
   setTimeout(() => { if (typeof window.onYouTubeIframeAPIReady === 'function') window.onYouTubeIframeAPIReady(); }, 0);
 })();

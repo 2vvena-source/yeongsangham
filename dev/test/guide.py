@@ -10,7 +10,7 @@ with sync_playwright() as pw:
     page.goto(URL); page.wait_for_timeout(800)
     page.click('#tabsx .ttab[data-t="guide"]'); page.wait_for_timeout(400); page.screenshot(path=SHOTS+'/v11_guide.png', full_page=False)
     page.click('[data-code]'); page.wait_for_timeout(400); page.screenshot(path=SHOTS+'/v11_code.png')
-    print('selected', page.evaluate("(() => { const t = document.querySelector('.vb-code textarea'); return t.selectionEnd - t.selectionStart; })()"), 'len', page.evaluate("YT.BOOKMARKLET.length"))
+    print('selected', page.evaluate("(() => { const t = document.querySelector('.vb-code textarea'); return t.selectionEnd - t.selectionStart; })()"), 'len', page.evaluate("YTL.BOOKMARKLET.length"))
     page.click('.vb-code [data-copy]'); page.wait_for_timeout(300)
     print('status', page.evaluate("document.querySelector('.vb-code-s').textContent"))
     print('errors', errs)

@@ -73,7 +73,7 @@ const Guide = (() => {
         <li><b>백업</b> — 톱니 › <b>내보내기</b>로 파일 하나(.json)를 받아 두면, 새 영상함에 <b>가져오기</b>로 그대로 돌아와요.</li>
       </ol>
     </div>`;
-    const a = $('.vb-bm', g); a.href = YT.BOOKMARKLET;
+    const a = $('.vb-bm', g); a.href = YTL.BOOKMARKLET;
     a.addEventListener('click', ev => { ev.preventDefault(); U.toast('누르지 말고 즐겨찾기 막대로 끌어다 놓으세요 — 또는 위의 ‘단추 코드 보기 · 복사’', 3500); });
     $('[data-code]', g).addEventListener('click', () => codeDialog());
   }
@@ -83,13 +83,13 @@ const Guide = (() => {
       body: `<div class="vb-code"><textarea readonly spellcheck="false" aria-label="담기 단추 코드"></textarea><div class="vb-code-b"><button type="button" class="ibtn primary" data-copy>${ic('copy')}<span>복사</span></button><span class="vb-code-s" aria-live="polite"></span></div></div>`,
       cancel: false, ok: '닫기',
       onMount: d => {
-        const ta = $('textarea', d), st = $('.vb-code-s', d); ta.value = YT.BOOKMARKLET;
+        const ta = $('textarea', d), st = $('.vb-code-s', d); ta.value = YTL.BOOKMARKLET;
         const sel = () => { ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); ta.scrollTop = 0; };
         setTimeout(sel, 30);
         $('[data-copy]', d).addEventListener('click', async () => {
           sel(); let ok = false;
           try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-          try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(YT.BOOKMARKLET); ok = true; } } catch (e) { /* 막힘 */ }
+          try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(YTL.BOOKMARKLET); ok = true; } } catch (e) { /* 막힘 */ }
           st.textContent = ok ? '복사했어요 — 즐겨찾기 추가 창의 URL 칸에 붙여넣기' : '복사가 막혔어요 — 칸의 글이 골라져 있으니 Ctrl+C로 복사하세요';
         });
         ta.addEventListener('click', sel);

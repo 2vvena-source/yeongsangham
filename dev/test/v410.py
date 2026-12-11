@@ -52,7 +52,10 @@ with sync_playwright() as pw:
     page.goto(URL); page.wait_for_timeout(1500)
     Z = W("Canvas.curZone().id")
     W(seed_js(Z)); page.wait_for_timeout(500)
-    check('씨앗 — 영상 위젯 셋 · 재생목록 위젯 · 타래(영상 장 둘) · 판 표시 v4.10', sorted(W("Object.values(S.items).filter(i => i.zone).map(i => i.id)")) == ['wpl', 'wtr', 'wv1', 'wv2', 'wv3'] and 'v4.10' in W("document.body.innerText"), W("Object.keys(S.items)"))
+    check('씨앗 — 영상 위젯 셋 · 재생목록 위젯 · 타래(영상 장 둘) · 판 표시 v4.10', sorted(W("Object.values(S.items).filter(i => i.zone).map(i => i.id)")) == ['wpl', 'wtr', 'wv1', 'wv2', 'wv3'] and 'v4.10.1' in W("document.body.innerText"), W("Object.keys(S.items)"))
+
+    g0 = W("(() => { let t; try { t = typeof YT; } catch (e) { t = 'err'; } return [t, typeof YTL, typeof YTL.parse, 'YT' in window]; })()")
+    check('(v4.10.1) 앱은 전역 이름 YT를 쓰지 않음(유튜브 재생기 것 — 링크 읽기 묶음은 YTL)', g0 == ['undefined', 'object', 'function', False], g0)
 
     # ---------- ① 고르는 칸 ----------
     tt = W(f"[document.querySelector('{WB('wv1')} .vb-th').title, document.querySelector('{WB('wpl')} .vb-th').title, Watch.can(S.items.wv1), Watch.can(S.items.wpl), Watch.can(S.items.wtr)]")
@@ -89,6 +92,8 @@ with sync_playwright() as pw:
     page.click(f"{WB('wv1')} .vb-th"); page.wait_for_timeout(250); pick_in()
     st = W("[Watch.isOpen(), Watch.id, document.querySelector('#vw').className, document.querySelector('#vw .wbl-h b').textContent, !!document.querySelector('#vw .vw-pl iframe'), document.querySelector('#vw-bd').hidden]")
     check('‘보면서 메모’ → 보기 창(작은 창) — 이름 · 영상 자리에 재생기 · 새 탭 없음', st == [True, 'wv1', 'wbl float', '비 오는 날 재즈', True, True] and opened() == [], [st, opened()])
+    g1 = W("(() => { let t; try { t = typeof YT.Player; } catch (e) { t = 'err'; } return [t, typeof YTL.parse]; })()")
+    check('(v4.10.1) 재생기 script가 전역 YT를 선언하고 섬(YT.Player) · 앱의 YTL은 그대로', g1 == ['function', 'function'], g1)
     lg = ylog()
     check('재생기 = 그 영상 · 바로 재생 · 화면 안에서(playsinline) · 처음부터', len(lg) == 1 and lg[0][:3] == ['new', YT1, 0] and lg[0][3].get('autoplay') == 1 and lg[0][3].get('playsinline') == 1 and 'start' not in lg[0][3], lg)
     check('메모 = 그 위젯의 메모(시각은 ▶ 단추)', memo_text() == '@0:30 첫 장면\n@2:10 우산' and chips() == ['@0:30', '@2:10'], [memo_text(), chips()])

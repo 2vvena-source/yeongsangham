@@ -1,4 +1,11 @@
-# 영상함 — 개발 README (v4.10 — 웹판 v1.4 + v2.1~v2.5(뒤로 · 끌어 차례 · Ctrl+V 캔버스 · 새 소분류 창 · 이어보기 · 전체 · 미리보기 칸) + v2.6 스크랩존 + v2.7 파일 올리기 + v2.8 문서 + v2.9 문서 꾸미기 · 집중모드 + v2.10 글 위젯 편집기 · v2.10.1 + v3 그룹 · 구역 끄기 · 켜기 · 글 위젯 창으로 크게 쓰기 + v3.1 구역끼리 끌어 옮기기 · 옮기기 창 · 글 위젯 꾸미기 · v3.1.1 + v3.2 잘라내기 · 복사 · 붙여넣기 + v3.3 함께 편집(덮어쓰기 막기) · v3.3.1 · v3.3.2 · v3.3.3 + v3.4 다시 하기 + v4 타래 · v4.0.1 · v4.0.2 · v4.1 장 사이 메모 · v4.2 텍스트 · v4.2.1 · v4.3 스크랩존 타래 · v4.4 갈래 · v4.5 찾기 · v4.5.1 · v4.6 영상 시각 · v4.6.1)
+# 영상함 — 개발 README (v4.10.1 — 웹판 v1.4 + v2.1~v2.5(뒤로 · 끌어 차례 · Ctrl+V 캔버스 · 새 소분류 창 · 이어보기 · 전체 · 미리보기 칸) + v2.6 스크랩존 + v2.7 파일 올리기 + v2.8 문서 + v2.9 문서 꾸미기 · 집중모드 + v2.10 글 위젯 편집기 · v2.10.1 + v3 그룹 · 구역 끄기 · 켜기 · 글 위젯 창으로 크게 쓰기 + v3.1 구역끼리 끌어 옮기기 · 옮기기 창 · 글 위젯 꾸미기 · v3.1.1 + v3.2 잘라내기 · 복사 · 붙여넣기 + v3.3 함께 편집(덮어쓰기 막기) · v3.3.1 · v3.3.2 · v3.3.3 + v3.4 다시 하기 + v4 타래 · v4.0.1 · v4.0.2 · v4.1 장 사이 메모 · v4.2 텍스트 · v4.2.1 · v4.3 스크랩존 타래 · v4.4 갈래 · v4.5 찾기 · v4.5.1 · v4.6 영상 시각 · v4.6.1)
+
+## v4.10.1 (12/11 — v4.10 진짜 사이트 확인에서 찾음: 보기 창이 ‘영상을 불러오는 중…’에서 12초 뒤 ‘재생기를 불러오지 못했어요’로 — 유튜브 재생기를 못 띄움)
+- 까닭: 유튜브 IFrame API의 script는 전역에 `var YT`를 둔다. 영상함의 링크 읽기 묶음(js/yt.js)이 같은 이름을 `const YT`로 쓰고 있어, 재생기 script가 ‘Identifier YT has already been declared’ 오류로 한 줄도 돌지 않았다(받기는 받으니 onerror도 안 옴 → 12초 기다린 뒤 못 불러옴).
+  헤드리스 시험은 가짜 재생기(mockyt.js)가 `window.YT = …`로만 넣어서 통과했다(const가 있어도 window 칸에는 넣을 수 있음) — 가짜가 진짜와 달랐던 것.
+- 고침: 영상함의 묶음 이름을 **YT → YTL**로(js/yt.js · 쓰는 곳 app · box · canvas · guide · scrap · share · tarae — 서른 군데 · 시험 bm · guide · smoke). 전역 YT는 이제 재생기 것만.
+  mockyt.js도 진짜처럼 맨 위에서 `var YT`를 선언하게 — 같은 이름이 다시 생기면 시험이 깨진다. v410.py에 ‘앱은 전역 YT를 쓰지 않음 · 재생기를 불러온 뒤 YT.Player’ 확인.
+- 배운 것(다음에도): 바깥 script를 가짜로 바꿔 시험할 때는 가짜가 전역에 이름을 두는 방식까지 진짜와 같게. 진짜 사이트 확인을 건너뛰지 않는다.
 
 ## v4.10 (12/11 — 보면서 메모. 작가 12/11 11:13 ‘검수 전부 완료(v4.9)’ + 물음 그림 w1 답 ‘보면서 메모: 가, 나 선택 모드 먼저 나오게 해 주세요. 거기서 고르게 · 창 모양: 가, 나 둘 다 가능했으면 함 · 이어서 진행’)
 - **① 고르는 칸**(js/watch.js — Watch.ask): 영상 썸네일을 누르면 바로 유튜브로 가지 않고 작가 메뉴(U.menu)가 먼저 — 머리 = 영상 이름 · ‘보면서 메모’(앱 안에서) · ‘유튜브에서 보기’(새 탭).
@@ -68,7 +75,7 @@
 - manifest.webmanifest share_target { action ./ · GET · params title→st · text→sx · url→su } — 안드로이드 크롬에서 설치한 앱(WebAPK)이 유튜브 ‘공유’ 목록에 ‘영상함’. 이미 설치한 앱은 크롬이 manifest를 다시 읽을 때(며칠 안) 생김 — 바로 보려면 지우고 다시 설치.
 - js/share.js: take() = 부트 맨 앞(FB.resolve 전) · hashchange — 주소의 ?st · sx · su와 #…&add=(늘 맨 끝 — 뒤는 통째로 · %XX면 풂) · #…&setup=1(이어 놓는 법 표 — sessionStorage ‘vbox.setup’)을 꺼내 두고 주소는 지움(replaceState — 새로고침해도 두 번 안 담김 · 이미 열린 창이면 #b=열쇠를 남김).
   arrive() = 저장소를 다 읽은 뒤(App.afterSync · 저장소 없이 열린 뒤 · 같은 함 hashchange): flush() → 표가 있으면 setup().
-  flush() — 유튜브 링크(YT.read)가 있으면 Box.open(true) + Box.ingest(이미 있는 영상 · 재생목록은 상자 그대로) + 새 줄 vb-fflash · 유튜브가 없고 다른 주소(Scrap.readText의 links — 윗줄이 제목)가 있으면 putLinks · 둘 다 없으면 알림 ‘담을 주소를 찾지 못했어요’ · 30분 넘은 것은 버림.
+  flush() — 유튜브 링크(YTL.read)가 있으면 Box.open(true) + Box.ingest(이미 있는 영상 · 재생목록은 상자 그대로) + 새 줄 vb-fflash · 유튜브가 없고 다른 주소(Scrap.readText의 links — 윗줄이 제목)가 있으면 putLinks · 둘 다 없으면 알림 ‘담을 주소를 찾지 못했어요’ · 30분 넘은 것은 버림.
 - 유튜브가 아닌 주소(물음 ⑤ 답 ‘나’) — putLinks: scrapZone = 마지막에 본 스크랩존 소분류 · 탭 · 구역(지금 스크랩존이면 UI.page · tab, 영상함이면 UI.mem.scrap · 구역은 UI.zone[탭]) → 없으면 스크랩존 차례 맨 위 소분류의 첫 구역 → 스크랩존을 연 적이 없으면 ‘스크랩 › 열어 둔 창 › 기본 › 기본’을 같은 tx에서 만듦(app.js ensureDefaults와 같은 모양).
   Scrap.newLink + Canvas.freeSpot(판에 안 보이는 구역도 자료로 셈) · 이미 스크랩존에 있는 주소는 다시 안 놓음 · 보던 곳은 그대로 두고 알림 ‘링크를 스크랩존 ‘소분류( › 탭)’에 놓았어요’ + ‘가서 보기’(Find.go — 폰은 상자를 닫고) · ‘되돌리기’. 유튜브와 다른 주소가 함께 오면 영상만 상자에(전과 같음).
 - 새 함(Store.fresh)에서 받은 공유 — askBox(작가 ❹ ‘더 직관적으로’): U.dialog(cls vb-shq) · 담을 것(유튜브 = 썸네일 i.ytimg + 제목 / 링크 = 제목 · 사이트) + 큰 줄 둘 ‘쓰던 영상함에 담기’ · ‘새 영상함에 담기’(.vb-shopt) · 아래 ‘담지 않기’.
@@ -408,7 +415,7 @@
 
 ## v2.3 (12/7 — v2.2 검수 통과 뒤 작가 건의 둘: ‘대분류 고르는 게 비직관적’ · ‘구역(캔버스)에 대고 붙여넣으면 캔버스에 바로 — 상자는 모바일용’)
 - 새 소분류 창(app.js addPage(preset)): 대분류 칩 → 내림 목록(U.dialog type select — 주제 · 둘째 · ‘＋ 새 대분류…’). ‘＋ 새 대분류…’를 고르면 이름 칸(.ft-hidden 토글, 초점). 대분류 구분선 우클릭 메뉴 첫 줄 ‘여기에 소분류 더하기’ → 그 대분류가 골라진 채 열림(preset).
-- Ctrl+V(글 칸 · 창이 아닐 때, box.js document paste) → Canvas.pasteAt(text): 마우스(pointermove로 기억, 손가락 제외)가 구역 띠 위면 dropAt의 그 자리에, 아니면 curZone의 빈 자리에 putEntries. 재생목록은 YT.expand로 펼쳐서 같은 구역에. 이미 있는 영상은 채우기만(알림 ‘이미 있는 영상이에요’). 알림 ‘영상 n개를 ‘구역’에 놓았어요’ + 되돌리기, 새 위젯 선택. 구역이 없으면(안내 탭 · 빈 소분류) false → 상자(전처럼). 상자 칸(textarea)에 붙여넣은 것은 그대로 상자. 안내 탭 ‘담기’ 줄 · 상자 안내글 · 옛 재생목록 옮기기 줄 고침.
+- Ctrl+V(글 칸 · 창이 아닐 때, box.js document paste) → Canvas.pasteAt(text): 마우스(pointermove로 기억, 손가락 제외)가 구역 띠 위면 dropAt의 그 자리에, 아니면 curZone의 빈 자리에 putEntries. 재생목록은 YTL.expand로 펼쳐서 같은 구역에. 이미 있는 영상은 채우기만(알림 ‘이미 있는 영상이에요’). 알림 ‘영상 n개를 ‘구역’에 놓았어요’ + 되돌리기, 새 위젯 선택. 구역이 없으면(안내 탭 · 빈 소분류) false → 상자(전처럼). 상자 칸(textarea)에 붙여넣은 것은 그대로 상자. 안내 탭 ‘담기’ 줄 · 상자 안내글 · 옛 재생목록 옮기기 줄 고침.
 - 판 도장(dev/stamp.py): index.html의 css · js 주소에 ?v=<VERSION>. 판을 올리면 `python3 dev/stamp.py`(web.py가 어긋나면 FAIL). GitHub Pages CDN이 파일마다 10분 옛것을 내어 새 app.js + 옛 canvas.js가 섞여 실리던 것(12/7 발행 확인에서 겪음) — 주소가 판마다 다르니 섞이지 않는다. 시험 틀의 가짜 fb.js 길도 ?v= 를 받는다.
 - 시험: dev/test/v23.py. 문서 붙여넣기가 캔버스로 가므로 web.py · smoke.py · phone.py의 상자 길은 harness.paste_box(상자 칸에 붙여넣기)로 바꿈. v22.py는 내림 목록 선택자로.
 - 물음 7 답(12/7 22:18): 구역은 탭 안에 다 뜸(지금처럼) · 이어보기 = 탭들을 이어서 봄 · 전체 = 그림 ③대로(이 소분류 영상 전부, 띠 없이 격자 — ‘지금처럼’으로 답함) · 끄기 · 켜기(7-3)는 보류 — 레이어 창으로. → v2.4 이어보기 · 전체, v2.5 미리보기 칸.
@@ -434,7 +441,7 @@
 ## 웹판(v1.4)이 아티팩트판(v1.3)과 다른 점
 - 주소: https://2vvena-source.github.io/yeongsangham/ (이 저장소의 main 가지를 GitHub Pages가 그대로 냄). 고치기 = main에 push → 1분 안에 같은 주소.
 - 저장소: Firebase Firestore(프로젝트 vbox-yeongsangham · 서울). 함(box) 하나 = 주소 끝 `#b=<24자>`. 규칙 `/boxes/{boxId}/{document=**}`: boxId 20자 이상이면 누구나 읽고 쓴다(로그인 없음). js/fb.js가 store.js가 쓰던 모양(collection.onSnapshot · doc.set · delete)으로 감싼다. SDK는 gstatic CDN 13.4.0(동적 import), 오프라인 사본(persistentLocalCache) 켬.
-- 유튜브: js/ytapi.js — YouTube Data API v3(키 '영상함 유튜브 키', 유튜브 읽기 전용 · github.io 주소 제한). 링크만 넣으면 제목 · 채널 · 길이가 채워지고(YTAPI.fillSoon — items · box 중 title 없음 · tguess · channel · dur 없음), 재생목록 링크는 YT.expand로 영상 목록으로 펼친다(box.js ingest · app.js pasteDialog). 비공개 · 지워진 영상은 ytfail:true로 표시해 다시 묻지 않는다.
+- 유튜브: js/ytapi.js — YouTube Data API v3(키 '영상함 유튜브 키', 유튜브 읽기 전용 · github.io 주소 제한). 링크만 넣으면 제목 · 채널 · 길이가 채워지고(YTAPI.fillSoon — items · box 중 title 없음 · tguess · channel · dur 없음), 재생목록 링크는 YTL.expand로 영상 목록으로 펼친다(box.js ingest · app.js pasteDialog). 비공개 · 지워진 영상은 ytfail:true로 표시해 다시 묻지 않는다.
 - 썸네일: 저장하지 않는다. M.thumbSrc가 vid로 https://i.ytimg.com/vi/<vid>/mqdefault.jpg 를 만든다(thumb:{k:'url'}만 예외). 옛 data · asset 썸네일은 가져오기 때 버린다.
 - 앱 설치: manifest.webmanifest + sw.js(네트워크 먼저, 끊기면 사본) + icon-192/512.png · icon.svg. 톱니 메뉴 'PC 앱으로 설치'는 beforeinstallprompt가 왔을 때만.
 - 톱니 메뉴: 링크 복사(FB.link) · 내보내기(App.exportData → JSON 내려받기) · 가져오기(App.importData — 같은 id는 덮어쓰고 없는 것은 더함, 지우지 않음).

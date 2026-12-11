@@ -60,7 +60,7 @@ const Share = (() => {
     if (!has() || asking) return;
     if (Store.mode === 'db' && !Store.synced) return;
     if (Date.now() - pend.at > KEEP) { pend = null; keep(); return; }
-    const text = pend.text, entries = YT.read(text);
+    const text = pend.text, entries = YTL.read(text);
     const links = entries.length || typeof Scrap === 'undefined' ? [] : Scrap.readText(text, '', '').links;   // 유튜브가 없을 때만 — 그 밖의 주소는 스크랩존으로(물음 ⑤ 나)
     if (!entries.length && !links.length) { pend = null; keep(); U.toast('담을 주소를 찾지 못했어요 — 공유한 것에 링크가 없어요', 4200); return; }
     if (Store.fresh) {
@@ -134,7 +134,7 @@ const Share = (() => {
   function askBox(entries, links) {
     const e0 = entries[0] || null, l0 = links[0] || null, n = entries.length || links.length;
     const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
-    const title = e0 ? (n > 1 ? `영상 ${n}개` : (e0.title || YT.url(e0).replace(/^https?:\/\/(www\.)?/, ''))) : (n > 1 ? `링크 ${n}개` : (l0.title || host(l0.url) || l0.url));
+    const title = e0 ? (n > 1 ? `영상 ${n}개` : (e0.title || YTL.url(e0).replace(/^https?:\/\/(www\.)?/, ''))) : (n > 1 ? `링크 ${n}개` : (l0.title || host(l0.url) || l0.url));
     const sub = e0 ? (n > 1 ? (e0.title ? `‘${e0.title}’ 밖 ${n - 1}개` : '유튜브') : (e0.kind === 'playlist' ? '유튜브 재생목록' : '유튜브 영상')) : (n > 1 ? (l0.title || host(l0.url)) + ` 밖 ${n - 1}개` : (l0.title ? host(l0.url) : '링크'));
     const th = e0 && e0.kind !== 'playlist' && /^[\w-]{11}$/.test(e0.vid) ? `<img src="https://i.ytimg.com/vi/${esc(e0.vid)}/mqdefault.jpg" alt="" draggable="false">` : ic(e0 ? 'play' : 'clip');
     const body = `<div class="vb-shwhat"><span class="vb-shth">${th}</span><span class="vb-shwt"><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></div>
