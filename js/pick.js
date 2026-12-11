@@ -119,7 +119,7 @@ const Pick = (() => {
   ['dblclick', 'contextmenu', 'auxclick'].forEach(k => document.addEventListener(k, ev => { if (!P || !widOf(ev.target)) return; ev.preventDefault(); ev.stopPropagation(); }, true));
   document.addEventListener('keydown', ev => {
     if (!P || ev.defaultPrevented) return;
-    const t = ev.target; if ((t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ''))) || busy()) return;
+    const t = ev.target; if ((t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '') || (t.closest && t.closest('#vw .vw-memo')))) || busy()) return;   // v4.11 보기 창의 메모(편집기에서 블록째 고른 때의 Delete · Esc도)는 그쪽 것
     if (ev.key === 'Escape') { ev.preventDefault(); stop(); }
     else if (ev.key === 'Delete' && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { ev.preventDefault(); if (P.ids.size) remove(); }
   }, true);

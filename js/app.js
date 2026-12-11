@@ -1,7 +1,7 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일 · 공용: 안내 · 휴지통) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v4.10.4';
+const VERSION = 'v4.11';
 // v2.8 색 고르기 창(Picker)은 작가 앱 picker.js 그대로(js/ed/picker.js — index.html에서 먼저) — util.js 대화상자 · 편집기가 함께 씀
 // v2.9 ↗(새 탭으로 열기) — 작가 12/8 ‘X 옆 박스 아이콘을 써 주신 화살표로(영상함도 전부)’. icons.js는 그대로 두고 영상함이 그림 하나를 더 얹는다
 Icons.UI.out = '<path d="M7 17 17 7"/><path d="M9.5 7H17v7.5"/>';
@@ -278,11 +278,12 @@ const App = (() => {
     const data = {}; DATA_COLLS.forEach(c => { data[c] = S[c]; });
     const o = { app: '영상함', v: 1, at: new Date().toISOString(), box: Store.boxId || null, data };
     // v2.9 문서 본문(bodies)도 — 위젯만 있고 본문이 빠지지 않게(그림 · 파일 원본은 받는 주소만)
-    const docs = Object.values(S.items).filter(i => i.kind === 'doc' || (i.kind === 'text' && i.at)); if (docs.length) { U.toast(`문서 · 글 ${docs.length}개의 본문을 모으는 중…`, 8000); o.bodies = {}; for (const d of docs) { try { const b = await Docs.body(d.id); if (b) o.bodies[d.id] = { blocks: b.blocks, chars: b.chars || 0 }; } catch (e) { /* 그 문서만 빠짐 */ } } }
+    const rich = i => typeof Memo !== 'undefined' && Memo.rich(i);   // v4.11 서식 있는 영상 메모(본문은 같은 bodies 칸)
+    const docs = Object.values(S.items).filter(i => i.kind === 'doc' || (i.kind === 'text' && i.at) || rich(i)); if (docs.length) { U.toast(`문서 · 글 · 서식 메모 ${docs.length}개의 본문을 모으는 중…`, 8000); o.bodies = {}; for (const d of docs) { try { const b = rich(d) ? await Memo.bodyOf(d) : await Docs.body(d.id); if (b) o.bodies[d.id] = { blocks: b.blocks, chars: b.chars || 0 }; } catch (e) { /* 그 문서만 빠짐 */ } } }
     const blob = new Blob([JSON.stringify(o)], { type: 'application/json' }); const a = document.createElement('a');
     const d = new Date(), pad = n => String(n).padStart(2, '0'); a.download = `영상함 백업 ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}${pad(d.getMinutes())}.json`;
     a.href = URL.createObjectURL(blob); document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
-    const n = DATA_COLLS.reduce((k, c) => k + Object.keys(S[c]).length, 0); U.toast(`백업 파일로 내보냈어요 — 문서 ${n}개${o.bodies ? ` · 본문 ${Object.keys(o.bodies).length}개(문서 · 글 위젯)` : ''}`, 3000);
+    const n = DATA_COLLS.reduce((k, c) => k + Object.keys(S[c]).length, 0); U.toast(`백업 파일로 내보냈어요 — 문서 ${n}개${o.bodies ? ` · 본문 ${Object.keys(o.bodies).length}개(문서 · 글 위젯 · 서식 메모)` : ''}`, 3000);
   }
   function importDialog() {
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
@@ -303,13 +304,14 @@ const App = (() => {
         const body = Object.assign({}, doc); delete body.id;
         if (body.thumb && body.thumb.k !== 'url') body.thumb = null;
         if (c === 'items' && body.vid && !body.zone && !body.tarae) return;   // 첫 판의 찌꺼기(v4 타래의 장은 zone 없이 tarae — 들임)
+        if (c === 'items' && body.mat && !(j.bodies && j.bodies[id] && Array.isArray(j.bodies[id].blocks)) && !(S.items[id] && S.items[id].mat === body.mat)) delete body.mat;   // v4.11 서식 메모의 본문이 파일에 없으면 글만(이 함에 같은 본문이 그대로 있으면 둠)
         if (S[c][id]) over++; else added++; n++;
         put(c, id, body);
       }));
     }, { quiet: true, raw: true });   // v3 가져오기는 꺼 둔 구역을 켜지 않음(백업 그대로)
     if (typeof YTAPI !== 'undefined') YTAPI.fillSoon();
     // v2.9 문서 본문(백업 파일의 bodies) — 위젯이 함께 들어온 것만
-    if (j.bodies && typeof j.bodies === 'object') Object.entries(j.bodies).forEach(([id, bd]) => { if (!bd || !Array.isArray(bd.blocks) || !/^[\w-]{1,64}$/.test(id) || !S.items[id] || (S.items[id].kind !== 'doc' && S.items[id].kind !== 'text')) return; Store.putBody(id, { blocks: bd.blocks, chars: bd.chars || 0, at: Date.now() }).catch(() => {}); if (typeof Docs !== 'undefined') Docs.forget(id, bd); });
+    if (j.bodies && typeof j.bodies === 'object') Object.entries(j.bodies).forEach(([id, bd]) => { if (!bd || !Array.isArray(bd.blocks) || !/^[\w-]{1,64}$/.test(id) || !S.items[id] || (S.items[id].kind !== 'doc' && S.items[id].kind !== 'text' && !(typeof Memo !== 'undefined' && Memo.rich(S.items[id])))) return; Store.putBody(id, { blocks: bd.blocks, chars: bd.chars || 0, at: Math.max(Date.now(), (S.items[id].mat || 0) + 1) }).catch(() => {}); if (typeof Docs !== 'undefined') Docs.forget(id, bd); });
     render();
     return { n, added, over };
   }

@@ -161,6 +161,7 @@ const Clip = (() => {
       if (b && Array.isArray(b.blocks)) { const at = Date.now(), v = { blocks: JSON.parse(JSON.stringify(b.blocks)), chars: b.chars || 0, at }; Docs.seed(nid, v); Store.putBody(nid, v).catch(() => U.toast('본문을 저장소에 쓰지 못했어요 — 이 화면에는 남아 있어요', 4000)); nw.at = at; }
       else if (w.kind === 'doc') { nw.at = Date.now(); nw.prev = nw.prev || ''; }
     }
+    if (nw.mat) { const mb = typeof Memo !== 'undefined' ? await Memo.bodyOf(w) : null; if (mb) nw.mat = Memo.seedNew(nid, mb); else delete nw.mat; }   // v4.11 서식 있는 영상 메모 — 본문도 새 칸에(못 읽으면 글만: memo는 그대로)
     return { id: nid, doc: nw };
   }
   async function copyW(c, tgt) {

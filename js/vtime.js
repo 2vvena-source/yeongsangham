@@ -45,6 +45,12 @@ const VTime = (() => {
   const okVid = w => (w && w.vid && /^[\w-]{11}$/.test(w.vid) && (w.kind2 || 'video') !== 'playlist' ? w.vid : '');
 
   /* ---------- ① 메모 속 시각 ---------- */
+  // v4.11 글 속의 @시각들 [{ i(자리 — @부터), len(@ 포함 길이), tok('12:40'), s(초) }] — memo.js가 메모 글 ↔ 서식 글(시각 링크)을 오갈 때
+  function scan(text) {
+    const out = []; let m; RE.lastIndex = 0; text = String(text || '');
+    while ((m = RE.exec(text))) out.push({ i: m.index, len: 1 + m[1].length, tok: m[1], s: m[4] != null ? (+m[2]) * 3600 + (+m[3]) * 60 + (+m[4]) : (+m[2]) * 60 + (+m[3]) });
+    return out;
+  }
   function memoHtml(text, max) {
     let out = '', last = 0, m; RE.lastIndex = 0;
     while ((m = RE.exec(text))) {
@@ -114,7 +120,7 @@ const VTime = (() => {
   function pick(o = {}) {
     if (cur) return Promise.resolve(null);
     return new Promise(resolve => {
-      const W = { d: null, done: null, step: 1, rows: [], at: 0, lim: 0, keep: false, sel: null, t: Math.max(0, +o.t || 0), mine: !!o.text, text: o.text || '', pre: o.prefix || '' };
+      const W = { d: null, done: null, step: 1, rows: [], at: 0, lim: 0, keep: false, sel: null, t: Math.max(0, +o.t || 0), mine: !!o.text, text: o.text || '', pre: o.prefix || '', bare: !!o.bare };   // bare(v4.11) = 글자가 시각뿐인 링크(메모의 ▶ 3:27) — ‘넣을 글’ 없이 시각만 바꿈
       cur = W;
       if (typeof Docs !== 'undefined' && Docs.ready && typeof Hangul === 'undefined') Docs.ready().then(() => { if (cur === W && W.step === 1) draw(); }, () => {});   // 작가 Hangul(초성) — 오면 다시 그림
       const body = `<div class="vb-vt1"><div class="vb-fhd"></div><div class="dlist vb-vtg" role="listbox" aria-label="영상"></div></div>
@@ -210,13 +216,13 @@ const VTime = (() => {
     $('.vb-vtinfo small', d).textContent = metaOf(r) || (r.p ? Find.whereOf(r) : '');
     $('.vb-vth', d).hidden = !long;
     const rg = $('#vt-r', d); rg.max = String(max || Math.max(W.t, 3600)); $('.vb-vtbar', d).hidden = !max; $('.vb-vtend', d).textContent = max ? fmt(max) : '';
-    $('#vt-txt', d).value = W.mine ? W.text : '';
+    $('#vt-txt', d).value = W.mine ? W.text : ''; $('.vb-vttx', d).hidden = W.bare;
     setT(W.t);
     setTimeout(() => { if (cur === W && W.step === 2) { const m = $('#vt-m', d); m.focus(); m.select(); } }, 0);
   }
   function finish() {
     const W = cur; if (!W || W.step !== 2 || !W.sel) return;
-    const text = ($('#vt-txt', W.d).value || '').trim() || autoText(W);
+    const text = W.bare ? fmt(W.t) : (($('#vt-txt', W.d).value || '').trim() || autoText(W));
     W.done({ vid: W.sel.vid, t: W.t, text, row: W.sel.p ? W.sel : null });
   }
 
@@ -282,7 +288,8 @@ const VTime = (() => {
   async function ask(at) {
     if (!at || cur) return;
     const sel = at.r.collapsed ? '' : at.r.toString().replace(/\s+/g, ' ').trim();
-    const pv = prevVideo(idOf(at.host));
+    const own = at.host.closest('#vw') && typeof Watch !== 'undefined' && Watch.id ? S.items[Watch.id] : null;   // v4.11 보기 창의 메모 — 처음 고른 영상 = 보고 있는 그 영상
+    const pv = own || prevVideo(idOf(at.host));
     const v = await pick({ pre: pv, text: sel && sel.length <= 80 ? sel : '' });
     if (!v) { if (at.bt.isConnected) { at.bt.focus({ preventScroll: true }); const s = getSelection(); s.removeAllRanges(); s.addRange(at.r); } return; }
     if (put(at, urlT(v.vid, v.t), v.text)) U.toast(`‘${short(v.text, 28)}’ 링크를 넣었어요 — 누르면 그 장면부터`, 2600);
@@ -303,7 +310,7 @@ const VTime = (() => {
     const at = caret(), w = !at && typeof Docs !== 'undefined' && Docs.win ? Docs.win() : null;
     if (!at && !w) return;
     const bds = $$('.backdrop').filter(x => !x.hidden), top = bds[bds.length - 1];
-    if (top && !(at && top.contains(at.bt))) return;   // 다른 창이 떠 있으면 그 창 안에서 쓰는 중일 때만(타래 창의 메모 장 등)
+    if (top && !(at && (top.contains(at.bt) || at.bt.closest('#vw')))) return;   // 다른 창이 떠 있으면 그 창 안에서 쓰는 중일 때만(타래 창의 메모 장 등) · v4.11 그 위에 떠 있는 보기 창의 메모도
     ev.preventDefault(); ev.stopPropagation();
     if (at) ask(at); else fromWin();
   }, true);
@@ -313,6 +320,15 @@ const VTime = (() => {
     const sp = ev.target && ev.target.closest ? ev.target.closest('.edoc .r.lk') : null; if (!sp) return;
     const m = keepM(sp), L = m.link ? parseLink(m.link) : null; if (!L) return;
     const s = getSelection(), host = sp.closest('.edoc'); if (s && !s.isCollapsed && host.contains(s.anchorNode)) return;   // 글자를 고르는 중 — 편집기 몫
+    ev.preventDefault(); ev.stopPropagation();
+    if (typeof Watch !== 'undefined' && Watch.link && Watch.link(sp, L, ev)) return;   // v4.11 영상 메모(보기 창 · 판 · 타래)의 그 영상 시각 — 누르면 바로 그 장면(메뉴는 우클릭)
+    linkMenu(sp, L, ev.clientX, ev.clientY);
+  }, true);
+  // v4.11 영상 메모 속 그 영상의 시각 링크 — 누르면 바로 그 장면이라, 시각 바꾸기 · 링크 지우기는 우클릭(길게 누르기)으로
+  document.addEventListener('contextmenu', ev => {
+    const sp = ev.target && ev.target.closest ? ev.target.closest('.edoc .r.lk') : null; if (!sp) return;
+    const m = keepM(sp), L = m.link ? parseLink(m.link) : null; if (!L) return;
+    if (!(typeof Watch !== 'undefined' && Watch.mine && Watch.mine(sp, L))) return;
     ev.preventDefault(); ev.stopPropagation();
     linkMenu(sp, L, ev.clientX, ev.clientY);
   }, true);
@@ -326,8 +342,8 @@ const VTime = (() => {
     if (a === 'play') play(L.vid, L.t);
     else if (a === 'go') goTo(row);
     else if (a === 'edit') {
-      const old = sp.textContent.replace(new RegExp(ZW, 'g'), ''), tail = ` · ${fmt(L.t)}`, auto = old.endsWith(tail);
-      const v = await pick({ pre: row ? row.v : { vid: L.vid }, t: L.t, text: auto ? '' : old, prefix: auto ? old.slice(0, -tail.length) : '' });
+      const old = sp.textContent.replace(new RegExp(ZW, 'g'), ''), tail = ` · ${fmt(L.t)}`, auto = old.endsWith(tail), bare = old.trim() === fmt(L.t);   // v4.11 bare = 글자가 그 시각뿐(메모의 ▶ 3:27) — 시각을 바꾸면 글자도 그 시각으로
+      const v = await pick({ pre: row ? row.v : { vid: L.vid }, t: L.t, text: auto || bare ? '' : old, prefix: auto ? old.slice(0, -tail.length) : '', bare });
       if (!v || !sp.isConnected) return;
       const bt = sp.closest('.bt'); if (!bt || !bt.isContentEditable) return;
       const r = document.createRange(); r.selectNode(sp); const mk = keepM(sp);
@@ -343,5 +359,5 @@ const VTime = (() => {
     Find.go(row);
   }
 
-  return { fitNote, fmt, durSec, urlT, parseLink, memoHtml, fill, wireMemo, pool, pick, put, ask, fromWin, caret, prevVideo, isOpen: () => !!cur };
+  return { fitNote, fmt, durSec, urlT, parseLink, scan, memoHtml, fill, wireMemo, pool, pick, put, ask, fromWin, caret, prevVideo, isOpen: () => !!cur };
 })();

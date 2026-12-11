@@ -209,6 +209,7 @@ const Tarae = (() => {
         else if (p.kind === 'doc') { doc.at = Date.now(); doc.dprev = doc.dprev || ''; }
         else delete doc.at;   // 본문을 못 읽으면 글(body)만 — 글 위젯처럼 줄마다 문단으로
       }
+      if (doc.mat) { const mb = typeof Memo !== 'undefined' ? await Memo.bodyOf(p) : null; if (mb) doc.mat = Memo.seedNew(id, mb); else delete doc.mat; }   // v4.11 영상 장의 서식 있는 메모 — 본문도 새 칸에(못 읽으면 글만)
       out.push({ id, doc });
     }
     return out;
@@ -625,7 +626,7 @@ const Tarae = (() => {
       $('.trl-more', li).setAttribute('aria-label', `${i + 1}장 메뉴`);
       const meta = metaOf(p); $('.vb-ch', li).textContent = meta; $('.vb-meta', li).classList.toggle('vb-empty', !meta);   // v4.6.2 hidden 대신 표(메모를 쓰는 중에는 이 줄에 ‘@12:40처럼…’ 알림 — 작가 [hidden]은 !important)
     }
-    const m = $('.vb-tmemo', li); if (m) VTime.fill(m, p.memo, p);   // v4.6 시각 표(쓰는 중이면 그대로)
+    const m = $('.vb-tmemo', li); if (m) Memo.paint(m, p);   // v4.6 시각 표(쓰는 중이면 그대로) · v4.11 서식 있는 메모는 서식 그대로(읽기만 — 누르면 보기 창에서 고침: memo.js)
   }
   // 맨 아래 ‘다음 영상 이어 붙이기’ — 누르면 링크 칸 + 상자에서 고르기
   // v4.3 붙여넣은 글 → 장 거리. 스크랩존 타래 = 아무 링크(유튜브는 영상 장 · 그 밖은 링크 장) · 영상함 타래 = 유튜브 링크만(전과 같음)
@@ -706,7 +707,7 @@ const Tarae = (() => {
     // 창 어디서나 Ctrl+V = 이어 붙이기(글 칸 · 링크 칸은 제 것) — 창이 맨 위일 때만(그 위에 다른 창이 떠 있으면 그 창 것)
     W.onPaste = ev => {
       if (W.closed) return; const bds = $$('.backdrop').filter(x => !x.hidden); if (bds[bds.length - 1] !== W.d.parentElement) return;
-      const t = ev.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ''))) return;
+      const t = ev.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '') || (t.closest && t.closest('#vw')))) return;   // v4.11 위에 떠 있는 보기 창의 메모(편집기 — 블록째 고른 때의 붙여넣기도)는 그쪽 것
       ev.preventDefault(); ev.stopPropagation();
       const dt = ev.clipboardData || window.clipboardData;
       if (isScrap(W.tid)) {   // v4.3 스크랩존 타래 — 아무 링크 · 그림 · 파일(판에 붙여넣을 때와 같은 읽기 — Scrap.read)

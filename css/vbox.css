@@ -1021,28 +1021,65 @@ body:has(.backdrop.tm-bd) .toast{bottom:18px}
 @media (hover:hover){#vw .vw-now:hover{background:color-mix(in srgb,var(--acc-b) 18%,var(--sheet))}}
 #vw .vw-now:active{transform:translateY(1px)}
 #vw .vw-now:disabled{opacity:.5;cursor:default;transform:none}
-#vw .vw-mbox{flex:none;display:flex;min-height:0;height:96px;margin:8px 12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--sheet);overflow:hidden}
+/* v4.11 메모 상자 = 서식 줄 + 글 칸(작가 편집기) — 문서 한 장처럼 한 테두리 안에 */
+#vw .vw-mbox{flex:none;display:flex;flex-direction:column;min-height:0;height:208px;margin:8px 12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--sheet);overflow:hidden}
 #vw .vw-mbox:focus-within{border-color:color-mix(in srgb,var(--acc-b) 55%,var(--line-2))}
-#vw .vw-memo{flex:1 1 auto;min-width:0;overflow:hidden auto;scrollbar-width:none;padding:9px 11px;font-size:13px;line-height:1.75;color:var(--ink);white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;outline:0;cursor:text}
+/* 서식 줄 — 작가 앱 도구바(.ebar .wr-bar · .wr-tt · .wr-sep · .tgl) 그대로, 메모 상자 머리에 조금 낮게. 좁으면 단추를 좁게(작가 앱 @container ebar) · 넘치면 이 줄만 가로로 굴리고 잘린 쪽은 옅게 */
+#vw .vw-bar{flex:none;container:ebar / inline-size}
+#vw .vw-bar[hidden]{display:none}
+#vw .vw-bar .wr-bar{height:38px;padding:0 6px;background:transparent}
+#vw .vw-bar .wr-toolsw{margin-right:0}
+#vw .vw-bar .wr-tt{padding:0 6px;min-width:28px}   /* 작가 앱의 좁은 도구바 값(@container ebar ≤440)을 늘 — 열세 도구가 처음 폭(480)에 한 줄로 */
+#vw .vw-bar .wr-tt[data-tool="type"]{min-width:0}
+#vw .vw-bar .wr-sep{margin:0 2px}
+#vw .vw-save{flex:none;margin-left:auto;padding-left:6px;font-size:11.5px;color:var(--ink-3);white-space:nowrap}
+#vw .vw-save[data-st="err"]{color:var(--danger)}
+#vw .vw-save:empty{display:none}
+#vw .vw-memo{flex:1 1 auto;min-height:0;min-width:0;overflow:hidden auto;scrollbar-width:none;padding:8px 12px 8px 26px;font-size:13.5px;line-height:22px;color:var(--ink);white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;outline:0;cursor:text}
 #vw .vw-memo::-webkit-scrollbar{display:none}
 #vw .vw-memo:empty::before{content:attr(data-ph);color:var(--ink-3)}
-/* 큰 창 — 화면 가운데 · 왼쪽 영상(16:9) · 오른쪽 메모. 폭에서 영상 높이를 셈(--ph) — 화면이 낮으면 높이에 맞춤 */
-#vw.big{--sw:min(340px,34vw);--bw:min(1240px,calc(100vw - 48px));--ph:min(calc((var(--bw) - var(--sw) - 2px) * 9 / 16),calc(100vh - 48px - 44px));left:50%!important;top:50%!important;transform:translate(-50%,-50%);width:var(--bw)!important;max-width:none;height:calc(var(--ph) + 44px)}
+/* 글 칸의 편집기 — 글 위젯과 같은 글 크기(작가 wb.css .wbw-ed.edoc) · 왼쪽 여백(26)은 블록 손잡이 자리 */
+#vw .vw-ed.edoc{max-width:none;padding-bottom:0;--fs-doc:13.5px;--lp:22px;font-size:13.5px;line-height:22px;white-space:normal}
+#vw .vw-ed .eend{display:none}   /* 편집기의 ‘끝 빈자리’(누르면 새 줄)는 접어 둠 — 글 아래 빈 곳은 메모 칸의 여백이고, 누르면 끝 줄의 끝에 커서(watch.js toEnd) */
+#vw .vw-ed > .bubble{display:none!important}   /* 고른 글자 위의 꾸밈 막대는 이 창에서는 띄우지 않음 — 좁은 칸을 가림(서식 줄이 그 일) */
+#vw .vw-memo.vw-none:not(:focus-within) .vw-ed::before{content:attr(data-ph);position:absolute;left:0;top:0;max-width:100%;color:var(--ink-3);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vw .vw-wait{margin:0 0 6px;font-size:11.5px;line-height:1.5;color:var(--ink-3);white-space:normal}
+/* 큰 창 — 화면 가운데 · 왼쪽 영상 · 오른쪽 메모. v4.11 메모 칸을 넓게(--sw 480~560 — 서식 줄의 도구가 한 줄에 다 보이는 폭부터) · 창의 키는 화면이 허락하는 만큼(640까지는 늘 — 영상은 그 안에서 16:9로) · 글자도 문서처럼 조금 크게 */
+#vw.big{--sw:clamp(480px,38vw,560px);--bw:min(1480px,calc(100vw - 48px));--ph:min(calc((var(--bw) - var(--sw) - 2px) * 9 / 16),calc(100vh - 48px - 44px));left:50%!important;top:50%!important;transform:translate(-50%,-50%);width:var(--bw)!important;max-width:none;height:min(calc(100vh - 48px),max(calc(var(--ph) + 44px),640px))}
 #vw.big .wbl-h{cursor:default}
 #vw.big .wbl-grip,#vw.big .wbl-rz{display:none}
 #vw.big .vw-main{flex-direction:row}
 #vw.big .vw-pl{flex:1 1 auto;min-width:0;aspect-ratio:auto;height:auto}
 #vw.big .vw-side{flex:none;width:var(--sw);border-left:1px solid var(--line)}
 #vw.big .vw-mbox{flex:1 1 auto;height:auto!important}
+#vw.big .vw-memo{padding:12px 18px 12px 30px;font-size:15px;line-height:26px}
+#vw.big .vw-ed.edoc{--fs-doc:15px;--lp:26px;font-size:15px;line-height:26px}
+/* 보기 창이 떠 있는 동안 — 서식 줄에서 연 작은 창(글자색 · 블록 종류) · 블록을 고른 막대 · 새로 뜨는 대화상자(링크 · 시각 고르기 …)는 보기 창 위로. 타래 창만 전처럼 그 아래(보면서 타래를 넘겨 봄) */
+body:has(> #vw:not([hidden])) > .bpop.fixed{z-index:78}
+body:has(> #vw:not([hidden])) > .bselbar{z-index:79}
+body:has(> #vw:not([hidden])) > .backdrop:not(:has(> .trl-dlg)){z-index:76}
 /* 고르는 칸의 ‘보면서 메모’ 줄 — 그림만 테라코타(보기 창 머리와 같은 표) */
 .menu.vw-ask button:first-of-type .ic{color:var(--acc-b)}
 @media (max-width:760px){   /* 폰 — 작은 창은 화면 위쪽에 폭 가득(끌기 · 크기 없음) · 큰 창은 화면 가득(위 영상 · 아래 메모) */
   #vw.float{left:8px!important;right:8px!important;top:8px!important;width:auto!important}
-  #vw.float .vw-mbox{height:auto!important;min-height:58px;max-height:24vh}
+  #vw.float .vw-mbox{height:auto!important;min-height:104px;max-height:calc(24vh + 40px)}
   #vw .wbl-grip,#vw .wbl-rz{display:none}
   #vw .wbl-h{cursor:default}
   #vw.big{left:0!important;top:0!important;transform:none;width:100vw!important;height:100vh;height:100dvh;border:0;border-radius:0}
   #vw.big .vw-main{flex-direction:column}
   #vw.big .vw-pl{flex:none;aspect-ratio:16/9}
   #vw.big .vw-side{width:auto;flex:1 1 auto;border-left:0}
+  #vw.big .vw-memo{padding:10px 14px 10px 26px;font-size:14.5px;line-height:24px}
+  #vw.big .vw-ed.edoc{--fs-doc:14.5px;--lp:24px;font-size:14.5px;line-height:24px}
 }
+/* ---------- v4.11 서식 있는 메모(memo.js) — 판 · 타래의 메모 칸에서는 서식 그대로 읽기만(누르면 보기 창에서 고침). 편집기 글 크기 · 줄 간격은 그 메모 칸 것 ---------- */
+.vb-memo.vb-rich,.vb-tmemo.vb-rich,.vb-memo.vb-rich .bt,.vb-tmemo.vb-rich .bt{cursor:pointer}
+.vb-note .vb-memo.vb-rich{display:block;-webkit-line-clamp:unset;overflow:hidden}
+.wbw.k-video .vb-note .vb-memo.vb-rich{max-height:calc(var(--vb-ml,2) * 1.55em)}
+.vb-memo.vb-rich.vb-more{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 12px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 12px),transparent)}
+/* 그 칸의 글 크기 · 줄 간격(판 12.5px × 1.55 · 타래 14px × 1.6)에 맞춘 작은 보기 — 제목 · 인용 · 작은 글도 같은 줄 간격(칸에 드는 줄 수만큼 보이게), 크기만 조금씩 */
+.vb-med.edoc{max-width:none;padding-bottom:0;--lp:19.375px;--dsz:1em;font-size:inherit;line-height:var(--lp);color:inherit;white-space:normal;
+  --h1-sz:calc(1em + 4px);--h2-sz:calc(1em + 2.5px);--h3-sz:calc(1em + 1px);--h1-lh:var(--lp);--h2-lh:var(--lp);--h3-lh:var(--lp);--h1-mt:0px;--h2-mt:0px;--h3-mt:0px;
+  --quote-sz:calc(1em + 2px);--sm1-sz:1em;--sm2-sz:.94em;--sm3-sz:.88em;--sm1-lh:var(--lp);--sm2-lh:var(--lp);--sm3-lh:var(--lp);--code-lh:var(--lp)}
+.trl-dlg.vb .vb-tmemo .vb-med.edoc{--lp:22.4px}
+.vb-med .eend{display:none}

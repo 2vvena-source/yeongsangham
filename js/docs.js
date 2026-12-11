@@ -546,6 +546,14 @@ const Docs = (() => {
     open(id).then(c => { if (!c) return; const h = $('#st-dtitle', c.el); if (h) { h.focus(); const r = document.createRange(); r.selectNodeContents(h); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } });
     return id;
   }
+  // v4.11 대화상자의 글 칸에서 Enter(= 확인): 작가 대화상자(util.js — 그대로 둠)는 Enter의 keydown에 창을 닫고 값을 돌려준다. 그 값을 받은 편집기가 고른 글자를 되살리며 초점을 가져가면
+  //   같은 Enter의 ‘글자 넣기’가 그 편집기에 들어가 고른 글자를 지웠다(링크 주소 창에서 주소를 쓰고 Enter → 링크가 걸리는 대신 그 글자가 사라짐 — 글 위젯 · 문서 · 보기 창의 메모 모두).
+  //   → 대화상자 글 칸의 Enter는 글자 넣기를 막는다(창의 확인은 그대로 — 창은 막은 것을 가리지 않음 · 글 칸의 Enter는 원래 하는 일이 없음 · 한글 조합 중의 Enter는 그대로)
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+    const t = e.target; if (!t || t.tagName !== 'INPUT' || /^(button|submit|reset|checkbox|radio|file|range|color|image)$/i.test(t.type || '') || !t.closest || !t.closest('.backdrop .dlg')) return;
+    e.preventDefault();
+  }, true);
   // Esc — 편집기 · 떠 있는 창이 먼저(작가 앱 stage.js와 같은 뜻: defaultPrevented · .backdrop · .menu · .pick이면 그쪽)
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('.backdrop:not([hidden]), body > .menu, .pick, .vb-lb')) return;

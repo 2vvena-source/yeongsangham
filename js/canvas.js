@@ -415,7 +415,7 @@ const Canvas = (() => {
   }
   function place(e, w) { e.style.left = (w.x || 0) + 'px'; e.style.top = (w.y || 0) + 'px'; e.style.width = (w.w || 300) + 'px'; if (isBare(w)) { e.style.height = ''; e.style.setProperty('--ts', String(tsOf(w))); } else e.style.height = (w.h || 180) + 'px'; e.style.zIndex = String(w.z || 0); }   // v4.2 텍스트는 글 높이 그대로(h는 고친 뒤에 잰 값)
   function paint(e, w) {
-    const sig = JSON.stringify([w.title, w.name, w.vid, w.channel, w.dur, w.kind2, M.thumbSrc(w), w.memo, w.body, w.url]);
+    const sig = JSON.stringify([w.title, w.name, w.vid, w.channel, w.dur, w.kind2, M.thumbSrc(w), w.memo, w.body, w.url, w.mat || 0]);   // v4.11 mat = 서식 있는 메모의 때
     e.classList.toggle('sel', V.sel === w.id);
     e.setAttribute('aria-label', `${title(w)} — ${isBare(w) ? '텍스트' : (KIND[w.kind] || KIND.text).n} 위젯`);
     const t = $('.wbw-t', e); if (t && !t.classList.contains('editing')) t.textContent = title(w);
@@ -429,7 +429,7 @@ const Canvas = (() => {
     if (w.kind === 'video') {
       const th = $('.vb-th', e); if (th) { th.href = w.url || `https://www.youtube.com/watch?v=${w.vid}`; th.innerHTML = thumbInner(w); th.classList.toggle('none', !M.thumbSrc(w)); tint(th, w); }
       const ch = $('.vb-ch', e); if (ch) { ch.textContent = w.channel || ''; ch.hidden = !w.channel; }
-      const memo = $('.vb-memo', e); if (memo) VTime.fill(memo, w.memo, w);   // v4.6 메모 속 12:40 = 누르는 시각 표(쓰는 중이면 그대로)
+      const memo = $('.vb-memo', e); if (memo) Memo.paint(memo, w);   // v4.6 메모 속 12:40 = 누르는 시각 표(쓰는 중이면 그대로) · v4.11 서식 있는 메모는 서식 그대로(읽기만 — 누르면 보기 창에서 고침: memo.js)
     }
   }
   const hue = s => { let h = 0; for (const c of String(s || '')) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -449,8 +449,9 @@ const Canvas = (() => {
       th.addEventListener('click', ev => { if (typeof Watch !== 'undefined') Watch.thumb(w.id, ev, th); });   // v4.10 누르면 고르는 칸이 먼저(보면서 메모 · 유튜브에서 보기 — watch.js)
       const note = el(`<div class="vb-note"><div class="vb-memo" contenteditable="plaintext-only" spellcheck="false" aria-label="메모"></div><div class="vb-meta"><span class="vb-ch"></span></div></div>`);
       body.appendChild(note);
-      const memo = $('.vb-memo', note); VTime.fill(memo, w.memo, w);
+      const memo = $('.vb-memo', note);
       wireText(e, memo, w.id, 'memo'); VTime.wireMemo(memo, () => wNow(w.id));   // v4.6 시각 표를 누르면 유튜브 그 장면부터
+      Memo.paint(memo, w);   // v4.11 글이면 전처럼(시각 표) · 서식 있는 메모면 서식 그대로
       requestAnimationFrame(() => VTime.fitNote(note));   // v4.6.2 메모는 칸에 드는 줄 수만큼(반쯤 잘린 줄 없이)
     }
     e.dataset.sig = '';
