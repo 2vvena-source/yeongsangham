@@ -51,7 +51,7 @@ const VTime = (() => {
       const tok = m[1], st = m.index, s = m[4] != null ? (+m[2]) * 3600 + (+m[3]) * 60 + (+m[4]) : (+m[2]) * 60 + (+m[3]);
       const chip = (max && s > max)   // 영상보다 뒤 — 흐린 단추(누르지 않음)로 알려 줌
         ? `<span class="vb-ts bad" title="영상 길이(${fmt(max)})보다 뒤예요 — 시각을 확인해 주세요"><span class="vb-at">@</span>${esc(tok)}</span>`
-        : `<span class="vb-ts" data-t="${s}" title="${tok}부터 보기 — 유튜브(새 탭)"><span class="vb-at">@</span>${esc(tok)}</span>`;
+        : `<span class="vb-ts" data-t="${s}" title="${tok}부터 보기"><span class="vb-at">@</span>${esc(tok)}</span>`;
       out += esc(text.slice(last, st)) + chip; last = st + 1 + tok.length;
     }
     return last ? out + esc(text.slice(last)) : null;
@@ -64,8 +64,8 @@ const VTime = (() => {
     if (box._vt === h && box.textContent === text) return;
     box.innerHTML = h; box._vt = h;
   }
-  // 시각 표를 누르면 그 장면부터(쓰는 중이 아니었을 때만 — 쓰는 중이면 커서 자리)
-  function wireMemo(box, getW) {
+  // 시각 표를 누르면 그 장면부터(쓰는 중이 아니었을 때만 — 쓰는 중이면 커서 자리). v4.10 바로 유튜브로 가지 않고 고르는 칸이 먼저(보기 창이 그 영상이면 그 장면으로)
+  function wireMemo(box, getW, onPlay) {   // v4.10 onPlay(vid, t) — 보기 창의 메모(누르면 창이 그 장면으로). 없으면 고르는 칸(보면서 메모 · 유튜브) — watch.js
     let was = false;
     box.addEventListener('pointerdown', () => { was = document.activeElement === box; }, true);
     box.addEventListener('blur', () => setTimeout(() => fill(box, box.textContent, getW()), 0));   // v4.6.1 나오면 바로 표로 — 쓰는 중에 이미 저장됐으면(멈춤 0.6초) 다시 그리기가 오지 않으므로
@@ -74,7 +74,8 @@ const VTime = (() => {
       const ts = ev.target.closest && ev.target.closest('.vb-ts[data-t]'); if (!ts || was) return;
       const w = getW(), vid = okVid(w); if (!vid) return;
       ev.preventDefault(); ev.stopPropagation(); if (document.activeElement === box) box.blur();
-      play(vid, +ts.dataset.t || 0);
+      const t = +ts.dataset.t || 0;
+      if (onPlay) onPlay(vid, t); else if (typeof Watch === 'undefined' || !Watch.chip(w, t, ev)) play(vid, t);
     });
   }
 

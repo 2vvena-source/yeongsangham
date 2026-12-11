@@ -1,4 +1,4 @@
-# 시험 틀 — 저장소 폴더를 로컬 http로 내고(file://는 SW · fetch가 다름), js/fb.js를 가짜(mockfb.js)로, 유튜브 API를 가짜 응답으로 바꾼다.
+# 시험 틀 — 저장소 폴더를 로컬 http로 내고(file://는 SW · fetch가 다름), js/fb.js를 가짜(mockfb.js)로, 유튜브 API를 가짜 응답으로, 유튜브 재생기를 가짜(mockyt.js)로 바꾼다.
 import os, sys, json, threading, http.server, socketserver, functools, re
 os.environ.pop("NODE_OPTIONS", None)
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -48,6 +48,9 @@ def install_routes(context, api_log=None):
     context.route(re.compile(r'https://www\.googleapis\.com/youtube/v3/.*'), yt)
     context.route(re.compile(r'https://i\.ytimg\.com/.*'), lambda route: route.fulfill(status=200, content_type='image/png', body=PNG))
     context.route(re.compile(r'https://fonts\.googleapis\.com/.*'), lambda route: route.fulfill(status=200, content_type='text/css', body=''))
+    # v4.10 보면서 메모 — 유튜브 재생기(IFrame Player) 자리에 가짜(mockyt.js: 빈 iframe + 시각 · 부른 일의 기록 window.__yt). 다른 youtube.com 주소는 막음
+    fake = open(os.path.join(ROOT, 'dev', 'test', 'mockyt.js'), encoding='utf-8').read()
+    context.route(re.compile(r'https://www\.youtube\.com/.*'), lambda route: route.fulfill(status=200, content_type='application/javascript; charset=utf-8', body=fake) if '/iframe_api' in route.request.url else route.abort())
 
 PNG = bytes.fromhex('89504e470d0a1a0a0000000d4948445200000010000000090802000000b4483b650000001a49444154785e63ac689ac6400a60224531088c6a2006901c4a00bf2a01a27e0246290000000049454e44ae426082')
 

@@ -1,7 +1,7 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일 · 공용: 안내 · 휴지통) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v4.9';
+const VERSION = 'v4.10';
 // v2.8 색 고르기 창(Picker)은 작가 앱 picker.js 그대로(js/ed/picker.js — index.html에서 먼저) — util.js 대화상자 · 편집기가 함께 씀
 // v2.9 ↗(새 탭으로 열기) — 작가 12/8 ‘X 옆 박스 아이콘을 써 주신 화살표로(영상함도 전부)’. icons.js는 그대로 두고 영상함이 그림 하나를 더 얹는다
 Icons.UI.out = '<path d="M7 17 17 7"/><path d="M9.5 7H17v7.5"/>';
@@ -314,7 +314,7 @@ const App = (() => {
     return { n, added, over };
   }
 
-  function render() { renderToc(); renderPath(); Canvas.render(); Preview.render(); Box.render(); Layers.render(); if (typeof Trash !== 'undefined') Trash.render(); Nav.note(); Nav.paint(); }
+  function render() { renderToc(); renderPath(); Canvas.render(); Preview.render(); Box.render(); Layers.render(); if (typeof Trash !== 'undefined') Trash.render(); if (typeof Watch !== 'undefined') Watch.render(); Nav.note(); Nav.paint(); }
   return { boot, render, afterSync, addPage, goPage, setSpace, pasteDialog, linkDialog, renderPath, applyTheme, copyLink, exportData, importData, Nav, install, get canInstall() { return !!desk.prompt; }, get standalone() { return desk.standalone; } };
 })();
 document.addEventListener('DOMContentLoaded', () => App.boot());

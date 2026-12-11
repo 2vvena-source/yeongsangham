@@ -247,7 +247,7 @@ const Canvas = (() => {
     const c = el(`<div class="vb-card" role="listitem" data-card="${esc(id)}"><a class="vb-th" target="_blank" rel="noopener" draggable="false" title="열기(새 탭)"></a><button type="button" class="vb-cbody" title="작업대의 이 자리로"><span class="vb-ct"></span><span class="vb-cm"></span><span class="vb-cw">${ic('folder')}<span></span></span></button></div>`);
     $('.vb-cbody', c).addEventListener('click', () => { const w = S.items[id]; if (w && Tarae.isPage(w)) Tarae.open(w.tarae, id); else goTo(id); });   // v4 타래의 장 = 타래 창의 그 장
     $('.vb-th', c).addEventListener('dragstart', ev => ev.preventDefault());
-    $('.vb-th', c).addEventListener('click', ev => { const w = S.items[id]; if (w && w.kind === 'image') { ev.preventDefault(); Scrap.view(id); } else if (w && w.kind === 'file' && Scrap.fileState(w) !== 'ok') ev.preventDefault(); else if (w && w.kind === 'doc') { ev.preventDefault(); Docs.open(id); } });   // 그림 카드는 크게 보기 · 파일은 다 오른 뒤에 열림 · 문서는 문서 창
+    $('.vb-th', c).addEventListener('click', ev => { const w = S.items[id]; if (w && w.kind === 'image') { ev.preventDefault(); Scrap.view(id); } else if (w && w.kind === 'file' && Scrap.fileState(w) !== 'ok') ev.preventDefault(); else if (w && w.kind === 'doc') { ev.preventDefault(); Docs.open(id); } else if (w && (w.kind || 'video') === 'video' && typeof Watch !== 'undefined') Watch.thumb(id, ev, ev.currentTarget); });   // 그림 카드는 크게 보기 · v4.10 영상 카드는 고르는 칸이 먼저 · 파일은 다 오른 뒤에 열림 · 문서는 문서 창
     c.addEventListener('contextmenu', ev => { ev.preventDefault(); cardMenu(id, ev.clientX, ev.clientY); });
     U.longPress(c, ev => cardMenu(id, ev.clientX, ev.clientY));
     return c;
@@ -260,7 +260,7 @@ const Canvas = (() => {
     else if (w.kind === 'doc') { th.removeAttribute('href'); th.title = '문서 창으로 열기'; th.classList.remove('none'); th.innerHTML = `<span class="vb-dpage"><b>${esc(w.name || '문서')}</b><span>${esc((tr ? w.dprev : w.prev) || '비어 있어요')}</span></span>`; }   // v2.8 문서 — 첫머리 글 한 장
     else if (w.kind === 'file') { const ok = Scrap.fileState(w) === 'ok'; if (ok) th.href = w.url; else th.removeAttribute('href'); th.title = ok ? '열기(새 탭)' : '올리는 중'; th.classList.remove('none'); th.innerHTML = Scrap.fileBan(w); }
     else if (w.kind === 'image') { th.removeAttribute('href'); th.title = '크게 보기'; th.classList.remove('none'); const d = Scrap.cached(w.blob); th.innerHTML = d ? `<img src="${d}" alt="">` : ''; if (!d) Scrap.blob(w.blob).then(x => { if (x && th.isConnected) th.innerHTML = `<img src="${x}" alt="">`; }); }
-    else { th.href = w.url || `https://www.youtube.com/watch?v=${w.vid}`; th.title = '유튜브에서 보기(새 탭)'; th.innerHTML = thumbInner(w) + `<span class="vb-play" aria-hidden="true">${PLAY}</span>`; th.classList.toggle('none', !M.thumbSrc(w)); tint(th, w); }
+    else { th.href = w.url || `https://www.youtube.com/watch?v=${w.vid}`; th.title = THT(w); th.innerHTML = thumbInner(w) + `<span class="vb-play" aria-hidden="true">${PLAY}</span>`; th.classList.toggle('none', !M.thumbSrc(w)); tint(th, w); }
     $('.vb-ct', c).textContent = title(w);
     const sub2 = w.kind === 'link' ? Scrap.hostOf(w.url || '') : w.kind === 'image' ? '그림' : w.kind === 'file' ? `${Scrap.fileKind(w).label} · ${Scrap.sizeText(w.size)}` : w.kind === 'doc' ? `문서 · ${(w.chars || 0).toLocaleString('ko-KR')}자` : w.channel || '';
     const m = $('.vb-cm', c); const memo = (w.memo || '').split('\n').map(x => x.trim()).find(Boolean) || ''; m.textContent = memo || sub2; m.hidden = !(memo || sub2); m.classList.toggle('ch', !memo);
@@ -433,6 +433,7 @@ const Canvas = (() => {
     }
   }
   const hue = s => { let h = 0; for (const c of String(s || '')) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+  const THT = w => (typeof Watch !== 'undefined' && Watch.can(w) ? '누르면 고르기 — 보면서 메모 · 유튜브에서 보기' : '유튜브에서 보기(새 탭)');   // v4.10 썸네일 덧말(재생목록 위젯은 전처럼 바로 새 탭)
   const thumbInner = w => { const src = M.thumbSrc(w); const k = w.kind2 && w.kind2 !== 'video' ? `<span class="vb-kind">${esc(YT.kindLabel(w.kind2))}</span>` : ''; const d = w.dur ? `<span class="vb-dur">${esc(w.dur)}</span>` : ''; return (src ? `<img src="${esc(src)}" alt="" decoding="async">` : `${PLAY}<small>${esc(w.vid || '')}</small>`) + k + d; };
   const tint = (e, w) => { if (e) e.style.setProperty('--vh', String(hue(w.vid))); };
   function fillBody(e, w) {
@@ -444,7 +445,8 @@ const Canvas = (() => {
     if (w.kind === 'tarae') { Tarae.fillWidget(e, w); return; }   // v4 타래 — 누르면 타래 창
     const body = $('.wbw-b', e); body.innerHTML = '';
     if (w.kind === 'video') {
-      const th = el(`<a class="vb-th ${M.thumbSrc(w) ? '' : 'none'}" href="${esc(w.url || '')}" target="_blank" rel="noopener" title="유튜브에서 보기(새 탭)" draggable="false">${thumbInner(w)}</a>`); tint(th, w); body.appendChild(th);
+      const th = el(`<a class="vb-th ${M.thumbSrc(w) ? '' : 'none'}" href="${esc(w.url || '')}" target="_blank" rel="noopener" title="${THT(w)}" draggable="false">${thumbInner(w)}</a>`); tint(th, w); body.appendChild(th);
+      th.addEventListener('click', ev => { if (typeof Watch !== 'undefined') Watch.thumb(w.id, ev, th); });   // v4.10 누르면 고르는 칸이 먼저(보면서 메모 · 유튜브에서 보기 — watch.js)
       const note = el(`<div class="vb-note"><div class="vb-memo" contenteditable="plaintext-only" spellcheck="false" aria-label="메모"></div><div class="vb-meta"><span class="vb-ch"></span></div></div>`);
       body.appendChild(note);
       const memo = $('.vb-memo', note); VTime.fill(memo, w.memo, w);

@@ -990,3 +990,59 @@ body:has(.backdrop.tm-bd) .toast{bottom:18px}
   .tm-r .tm-re span{display:none}
   .tm-r .ibtn.tm-re{padding:5px 7px}
 }
+
+/* ---------- v4.10 보면서 메모(watch.js) — 고르는 칸은 작가 메뉴(.menu) 그대로 · 보기 창(#vw) = 레이어 창 결(.wbl.float)의 작은 창 ↔ 화면 가운데 큰 창(.big)
+   화면에 붙박이(fixed) — 타래 창 같은 대화상자(70)보다 위 · 알림(80) · 메뉴(100)보다 아래. 모양을 바꿔도 영상(iframe)은 그 자리 그대로(CSS만 바뀜) ---------- */
+#vw{position:fixed;z-index:72;width:400px;max-width:calc(100vw - 16px);border:1px solid var(--line-2);border-radius:14px;box-shadow:var(--shadow-2);overflow:hidden}
+#vw[hidden],#vw-bd[hidden]{display:none}
+#vw-bd{position:fixed;inset:0;z-index:71;background:rgba(28,24,16,.42);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+#vw .wbl-h b{font-size:13.5px;min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
+#vw .wbl-ic{color:var(--acc-b)}
+#vw .wbl-ic .ic{width:15px;height:15px}
+#vw .vw-main{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
+#vw .vw-pl{position:relative;flex:none;aspect-ratio:16/9;background:#141210;overflow:hidden}
+#vw .vw-pl iframe,#vw .vw-pl .vw-yt{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+#vw.moving .vw-pl iframe{pointer-events:none}
+#vw.moving{user-select:none;-webkit-user-select:none}
+#vw .vw-ph{position:absolute;inset:0;z-index:1;display:grid;place-items:center;pointer-events:none}
+#vw .vw-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.5}
+#vw .vw-ph span{position:relative;font-size:12.5px;color:#fff;background:rgba(0,0,0,.5);padding:4px 11px;border-radius:999px}
+#vw .vw-err{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px 20px;text-align:center;background:#1c1a17;color:#f2efe9;font-size:13px;line-height:1.55}
+#vw .vw-err p{margin:0;max-width:26em;word-break:keep-all}
+#vw .vw-errb{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#vw .vw-err .ibtn:not(.primary){background:transparent;color:#f2efe9;border-color:rgba(255,255,255,.35)}
+#vw .vw-err .ibtn.primary{background:#f2efe9;color:#1c1a17;border-color:#f2efe9}
+#vw .vw-side{display:flex;flex-direction:column;min-height:0;min-width:0;flex:1 1 auto}
+#vw .vw-tools{display:flex;align-items:center;gap:8px;padding:10px 12px 0;flex:none;min-width:0}
+#vw .vw-tools small{font-size:11.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#vw .vw-now{flex:none;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--acc-b) 45%,var(--line-2));background:color-mix(in srgb,var(--acc-b) 10%,var(--sheet));color:var(--acc-b);font:inherit;font-size:12.5px;font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer;white-space:nowrap}
+#vw .vw-now b{font-weight:700}
+#vw .vw-now:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media (hover:hover){#vw .vw-now:hover{background:color-mix(in srgb,var(--acc-b) 18%,var(--sheet))}}
+#vw .vw-now:active{transform:translateY(1px)}
+#vw .vw-now:disabled{opacity:.5;cursor:default;transform:none}
+#vw .vw-mbox{flex:none;display:flex;min-height:0;height:96px;margin:8px 12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--sheet);overflow:hidden}
+#vw .vw-mbox:focus-within{border-color:color-mix(in srgb,var(--acc-b) 55%,var(--line-2))}
+#vw .vw-memo{flex:1 1 auto;min-width:0;overflow:hidden auto;scrollbar-width:none;padding:9px 11px;font-size:13px;line-height:1.75;color:var(--ink);white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;outline:0;cursor:text}
+#vw .vw-memo::-webkit-scrollbar{display:none}
+#vw .vw-memo:empty::before{content:attr(data-ph);color:var(--ink-3)}
+/* 큰 창 — 화면 가운데 · 왼쪽 영상(16:9) · 오른쪽 메모. 폭에서 영상 높이를 셈(--ph) — 화면이 낮으면 높이에 맞춤 */
+#vw.big{--sw:min(340px,34vw);--bw:min(1240px,calc(100vw - 48px));--ph:min(calc((var(--bw) - var(--sw) - 2px) * 9 / 16),calc(100vh - 48px - 44px));left:50%!important;top:50%!important;transform:translate(-50%,-50%);width:var(--bw)!important;max-width:none;height:calc(var(--ph) + 44px)}
+#vw.big .wbl-h{cursor:default}
+#vw.big .wbl-grip,#vw.big .wbl-rz{display:none}
+#vw.big .vw-main{flex-direction:row}
+#vw.big .vw-pl{flex:1 1 auto;min-width:0;aspect-ratio:auto;height:auto}
+#vw.big .vw-side{flex:none;width:var(--sw);border-left:1px solid var(--line)}
+#vw.big .vw-mbox{flex:1 1 auto;height:auto!important}
+/* 고르는 칸의 ‘보면서 메모’ 줄 — 그림만 테라코타(보기 창 머리와 같은 표) */
+.menu.vw-ask button:first-of-type .ic{color:var(--acc-b)}
+@media (max-width:760px){   /* 폰 — 작은 창은 화면 위쪽에 폭 가득(끌기 · 크기 없음) · 큰 창은 화면 가득(위 영상 · 아래 메모) */
+  #vw.float{left:8px!important;right:8px!important;top:8px!important;width:auto!important}
+  #vw.float .vw-mbox{height:auto!important;min-height:58px;max-height:24vh}
+  #vw .wbl-grip,#vw .wbl-rz{display:none}
+  #vw .wbl-h{cursor:default}
+  #vw.big{left:0!important;top:0!important;transform:none;width:100vw!important;height:100vh;height:100dvh;border:0;border-radius:0}
+  #vw.big .vw-main{flex-direction:column}
+  #vw.big .vw-pl{flex:none;aspect-ratio:16/9}
+  #vw.big .vw-side{width:auto;flex:1 1 auto;border-left:0}
+}

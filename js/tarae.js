@@ -609,7 +609,7 @@ const Tarae = (() => {
       $('.trl-knot', li).textContent = String(i + 1);
       const cv = $('.trl-cover', li);
       if (K === 'video') {
-        const src = M.thumbSrc(p); cv.href = p.url || `https://www.youtube.com/watch?v=${p.vid}`; cv.title = '유튜브에서 보기(새 탭)';
+        const src = M.thumbSrc(p); cv.href = p.url || `https://www.youtube.com/watch?v=${p.vid}`; cv.title = typeof Watch !== 'undefined' && Watch.can(p) ? '누르면 고르기 — 보면서 메모 · 유튜브에서 보기' : '유튜브에서 보기(새 탭)';   // v4.10
         cv.innerHTML = (src ? `<img src="${esc(src)}" alt="" decoding="async" loading="lazy">` : `${Canvas.PLAY}<small>${esc(p.vid || '')}</small>`) + (p.dur ? `<span class="vb-dur">${esc(p.dur)}</span>` : '') + (p.kind2 && p.kind2 !== 'video' ? `<span class="vb-kind">${esc(YT.kindLabel(p.kind2))}</span>` : '');
         cv.classList.toggle('none', !src); cv.style.setProperty('--vh', String(hue(p.vid)));
       } else {   // v4.3 판의 그 위젯 그림 칸 그대로 — 링크 · 파일 = 새 탭(파일은 다 오른 뒤에) · 그림 = 크게 보기 · 문서 = 문서 창(wireWin)
@@ -695,6 +695,7 @@ const Tarae = (() => {
         if (p.kind === 'image') { ev.preventDefault(); Scrap.view(p.id); }
         else if (p.kind === 'doc') { ev.preventDefault(); openDoc(p.id); }
         else if (p.kind === 'file' && Scrap.fileState(p) !== 'ok') ev.preventDefault();
+        else if ((p.kind || 'video') === 'video' && typeof Watch !== 'undefined') Watch.thumb(p.id, ev, cv);   // v4.10 영상 장 — 고르는 칸이 먼저(보면서 메모 · 유튜브에서 보기)
         return;
       }
       const more = ev.target.closest('.trl-more'); if (more) { const li = more.closest('.trl-pg'), r = more.getBoundingClientRect(); pageMenu(li.dataset.pg, Math.max(8, r.right - 230), r.bottom + 4, 'win'); }
