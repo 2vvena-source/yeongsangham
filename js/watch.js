@@ -121,6 +121,24 @@ const Watch = (() => {
       if (!ms || !ms.ed || ev.inputType !== 'insertText' || !ev.data || !String(ev.data).endsWith('@') || !document.querySelector('.slash.atm')) return;
       const a = document.activeElement; if (a && ms.host && ms.host.contains(a)) a.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
     });
+    // v4.11.3 글자로 친 @1:20 — 뒤에 띄어쓰기 · 문장부호(숫자 · 쌍점이 아닌 글자)를 치거나 Enter를 누르면 바로 단추(▶ 1:20)로(vtime.js typed).
+    //   작가 12/11 21:21 검수 4 ‘창 머리(영상 이름 줄)가 뭔지 모르겠음 · 큰 창에선 되고 작은 창에선 안 됨’ → 누를 곳을 찾지 않아도 되게. 메모에서 나올 때 바꾸는 것(아래)은 그대로 — 뒤에 아무것도 안 친 것.
+    //   자판이 조합으로 넣은 글(한글 조합 중 · 누른 키가 229 — 폰 자판은 늘 229)에서는 바꾸지 않음(조합 중에 화면 글을 바꾸면 자판이 글자를 겹쳐 넣기도 함) → 메모에서 나올 때 바뀜
+    let kd = null;
+    const typedNow = k => {
+      const my = ms; if (!my || !my.ed || my.plain || my.hold || imeOn || my.ed.popOpen || document.querySelector('.slash, body > .menu, .pick')) return;
+      const w = itemOf(my.id); if (!w) return;
+      let r = null; try { r = VTime.typed(memo, w, k); } catch (e) { console.warn('typed', e); r = null; }
+      if (r && r.far) U.toast(`@${r.far} — 이 영상(${r.max})보다 뒤라 단추로 바꾸지 않았어요`, 3200);
+    };
+    memo.addEventListener('keydown', ev => {
+      kd = { c: ev.keyCode, t: Date.now() };
+      if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229 && !ev.ctrlKey && !ev.metaKey && !ev.altKey) typedNow(0);   // 편집기가 줄을 나누기 전에(편집기의 키는 이 칸 안쪽에서 들음)
+    }, true);
+    memo.addEventListener('input', ev => {
+      if (ev.inputType !== 'insertText' || !ev.data || ev.isComposing || /^[\d:]/.test(ev.data) || (kd && kd.c === 229 && Date.now() - kd.t < 1500)) return;
+      typedNow(ev.data.length);
+    });
     // 글자로 친 @12:40은 메모에서 나올 때 그 장면의 링크(▶ 12:40)로 — 편집기의 메뉴 · 작은 창 · 대화상자로 간 것은 나온 것이 아님(고른 글자를 되살려야 하므로 그대로 둠)
     memo.addEventListener('focusout', ev => {
       const my = ms; if (!my || !my.ed || my.hold) return;

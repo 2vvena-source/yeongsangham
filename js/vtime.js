@@ -329,6 +329,48 @@ const VTime = (() => {
     guard(bt, z);
     return true;
   }
+  // v4.11.3 글자로 친 @시각을 바로 단추로 — 시각 뒤에 띄어쓰기 · 문장부호처럼 시각을 잇지 않는 글자를 치면(k = 방금 들어온 글자 수 — 커서 바로 앞) · Enter를 누르는 순간(k = 0 — 커서가 시각 바로 뒤)
+  //   그 ‘@1:20’을 그 영상의 시각 링크(▶ 1:20)로 바꾼다. 메모에서 나올 때까지 기다리지 않음(작가 12/11 21:21 v4.11 검수 4 ‘창 머리가 뭔지 모르겠음 · 작은 창에서는 안 됨’ — 누를 곳을 찾지 않아도 되게).
+  //   커서 앞 글이 한 글 노드 안에서 ‘@m:ss’ · ‘@h:mm:ss’로 끝날 때만 · 링크 · 문서 링크 · 코드 글자 · 코드 블록 안은 그대로 · 영상 길이보다 뒤면 글 그대로 → { far, max }.
+  //   꾸민 글(굵게 · 글자색 …) 덩어리 안이면 그 덩어리를 셋으로 갈라 단추를 글 칸 바로 아래에 둔다(꾸밈은 단추에도 그대로 — 단추 가장자리 지킴 edge가 알아보게). 바꾼 뒤 편집기에 input(insertReplacementText) — put과 같은 길
+  const TAIL = /@((\d{1,2}):([0-5]\d)(?::([0-5]\d))?)$/;
+  function typed(root, w, k) {
+    k = k || 0;
+    const s = getSelection(); if (!s || !s.rangeCount || !s.isCollapsed) return null;
+    const n = s.anchorNode, o = s.anchorOffset; if (!n || n.nodeType !== 3 || !root.contains(n)) return null;
+    const a = spot(n); if (!a || document.activeElement !== a.bt) return null; const bt = a.bt;
+    if (bt.parentElement && bt.parentElement.classList.contains('t-code')) return null;
+    const pe = n.parentNode; if (pe !== bt && pe.closest && pe.closest('.r.lk, .r.dl, .r.cd')) return null;
+    const end = o - k; if (end < 5) return null;
+    if (/[\d:]/.test(n.data.charAt(end))) return null;   // 시각을 잇는 숫자 · 쌍점이 뒤에 있으면 아직 쓰는 중(@1:20:30)
+    const m = n.data.slice(0, end).match(TAIL); if (!m) return null;
+    const vid = okVid(w); if (!vid) return null;
+    const sec = m[4] != null ? (+m[2]) * 3600 + (+m[3]) * 60 + (+m[4]) : (+m[2]) * 60 + (+m[3]);
+    const max = durSec(w.dur); if (max && sec > max) return { far: m[1], max: fmt(max) };
+    const i = end - m[0].length, href = urlT(vid, sec), tok = fmt(sec);
+    const mk = (marks, t) => { const f = document.createElement('template'); f.innerHTML = Editor.runsHtml([Object.assign({}, marks, { t })]); return f.content.firstChild; };
+    let link = null, after = null;
+    if (pe !== bt && pe.parentNode === bt && pe.childNodes.length === 1 && isEl(pe, 'r') && typeof Editor !== 'undefined' && Editor.runsHtml) {
+      const mm = keepM(pe); delete mm.link; delete mm.doc;
+      const t0 = n.data.slice(0, i), t2 = n.data.slice(end), out = [];
+      if (t0) out.push(mk(mm, t0));
+      link = mk(Object.assign({}, mm, { link: href }), tok); out.push(link);
+      if (t2) { after = mk(mm, t2); out.push(after); }
+      pe.replaceWith(...out);
+      after = after && (after.nodeType === 3 ? after : after.firstChild);
+    } else {
+      const r = document.createRange(); r.setStart(n, i); r.setEnd(n, end); r.deleteContents();
+      link = document.createElement('span'); link.className = 'r lk'; link.dataset.m = JSON.stringify({ link: href }); link.title = href; link.textContent = tok;
+      r.insertNode(link);   // 글 노드를 갈라 그 사이에(앞 글 · 단추 · 뒤 글)
+      after = link.nextSibling && link.nextSibling.nodeType === 3 ? link.nextSibling : null;
+    }
+    const c = document.createRange();
+    if (k && after && after.length >= k) c.setStart(after, k); else c.setStartAfter(link);   // 방금 친 글자 뒤(띄어쓰기 뒤) · Enter면 단추 바로 뒤(편집기가 거기서 줄을 나눔)
+    c.collapse(true); s.removeAllRanges(); s.addRange(c);
+    bt.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertReplacementText' }));
+    return { t: sec };
+  }
+  const isEl = (x, c) => !!(x && x.nodeType === 1 && x.classList && x.classList.contains(c));
   function unlink(sp) {
     const bt = sp.closest('.bt'); if (!bt || !bt.isContentEditable) return;
     const m = keepM(sp); delete m.link; let n;
@@ -412,5 +454,5 @@ const VTime = (() => {
     Find.go(row);
   }
 
-  return { fitNote, fmt, durSec, whole, urlT, parseLink, scan, memoHtml, fill, wireMemo, pool, pick, put, out, edge, chips, chipWatch, ask, fromWin, caret, prevVideo, isOpen: () => !!cur };
+  return { fitNote, fmt, durSec, whole, urlT, parseLink, scan, memoHtml, fill, wireMemo, pool, pick, put, out, edge, typed, chips, chipWatch, ask, fromWin, caret, prevVideo, isOpen: () => !!cur };
 })();

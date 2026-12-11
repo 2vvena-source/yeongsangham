@@ -186,6 +186,7 @@ with sync_playwright() as pw:
         import cv2, numpy as np
         png = page.locator(D + ' .vb-shqr').screenshot(); img = cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_COLOR)
         img = cv2.resize(img, None, fx=2, fy=2, interpolation=cv2.INTER_NEAREST); got = cv2.QRCodeDetector().detectAndDecode(img)[0]
+        if not got and hasattr(cv2, 'QRCodeDetectorAruco'): got = cv2.QRCodeDetectorAruco().detectAndDecode(img)[0]   # v4.11.3 OpenCV 5의 기본 읽개는 함 열쇠(QR 무늬)에 따라 못 읽는 그림이 있음 — 같은 그림을 Aruco 읽개는 읽음(12/11 확인)
         check('QR을 읽으면 이 함 링크 + &setup=1', got == link and link.endswith('#b=' + K + '&setup=1'), [got, link])
     except ImportError:
         print('SKIP QR 읽기(cv2 없음)')
