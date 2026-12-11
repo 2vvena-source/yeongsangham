@@ -754,6 +754,8 @@ html.tdragging .trl-dlg.vb .vb-ins{display:none}
 /* 문서 속 시각 링크 — 재생 표 ▶ + 테라코타(작가 링크 .r.lk 결 그대로 · 주소로 가림: youtube.com/watch?v= 와 &t=) */
 .edoc .r.lk[data-m*="youtube.com/watch?v="][data-m*="&t="]{color:var(--acc-b);text-decoration-style:solid;text-decoration-color:color-mix(in srgb,var(--acc-b) 45%,transparent)}
 .edoc .r.lk[data-m*="youtube.com/watch?v="][data-m*="&t="]::before{content:"\25B6\FE0E";display:inline-block;font-size:.62em;line-height:1;margin:0 .32em 0 .06em;vertical-align:.16em;text-decoration:none}
+/* v4.11.2 글자가 시각뿐인 시각 링크(영상 메모의 단추 ▶ 3:27 — vtime.js chips가 표를 닮) — 줄 끝에서 재생 표와 시각이 갈라지지 않게 한 덩어리로 */
+.edoc .r.lk.vt-chip{white-space:nowrap}
 .vb-doc .dtools .vb-dvt span{font-size:12px}
 /* 고르는 창 — ① 찾기 칸 + 썸네일 격자 ② 고른 영상 + 분 · 초 + 길이 막대 + 넣을 글 */
 .dlg.vb-vt{width:min(640px,100%)}

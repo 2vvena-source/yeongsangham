@@ -449,6 +449,7 @@ const Watch = (() => {
       onEdit: () => memoMark(my), docs: Docs.docList, onGoDoc: goDoc });
     my.mo = new MutationObserver(rs => rs.forEach(x => x.addedNodes.forEach(n => { if (n.nodeType === 1 && n.classList.contains('slash')) lift(n); })));
     my.mo.observe(host, { childList: true });
+    my.mo2 = VTime.chipWatch(host);   // v4.11.2 시각 단추(▶ 3:27)는 줄 끝에서 갈라지지 않게
     const bar = $('.vw-bar', h); bar.hidden = my.hold; stEl.textContent = '';
     whenUp(my, () => { memoMark(my); barPaint(); barFade(); if (o && o.focus) memoFocus(); });
     if (my.hold) { const n = (o && o.tries) || 0; my.rt = setTimeout(() => { if (ms !== my || !isOpen()) return; const wn = itemOf(my.id); if (wn) memoOpen(wn, { tries: n + 1 }); }, Math.min(20000, 4000 * (n + 1))); }   // 본문이 아직 안 옴(다른 기기가 막 고침 · 인터넷) — 조금 뒤 다시(4초 · 8초 … 20초마다 · 커서는 다시 빼앗지 않음)
@@ -459,6 +460,7 @@ const Watch = (() => {
     clearTimeout(my.rt); clearTimeout(st); st = 0;
     if (my.plain && memo && memo.getAttribute('contenteditable') === 'plaintext-only') savePlain(my.id);
     if (my.mo) my.mo.disconnect();
+    if (my.mo2) my.mo2.disconnect();
     if (my.ed) { try { linkNow(my, true); } catch (e) { console.warn('memo', e); } try { my.ed.destroy(); } catch (e) { console.warn('memo', e); } }   // 글자로 친 @시각을 링크로 → 남은 글을 저장하고(편집기 destroy = flush) 내림
     if (memo) { memo.innerHTML = ''; memo._vt = null; memo.classList.remove('vw-none', 'vw-hold'); memo.setAttribute('contenteditable', 'false'); }
     const bar = h && $('.vw-bar', h); if (bar) bar.hidden = true;

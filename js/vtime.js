@@ -282,6 +282,23 @@ const VTime = (() => {
   }
   const MODK = /^(Shift|Control|Alt|AltGraph|Meta|OS|CapsLock|NumLock|ScrollLock|Fn|FnLock|Hyper|Super|Symbol|SymbolLock|HangulMode|HanjaMode|Hangul|Hanja|KanaMode|Eisu|Alphanumeric|NonConvert|Convert|ModeChange|Dead|Unidentified)$/;
   const isLk = x => !!(x && x.nodeType === 1 && x.classList && x.classList.contains('r') && (x.classList.contains('lk') || x.classList.contains('dl')));
+  // v4.11.2 글자가 시각뿐인 시각 링크(단추 ▶ 3:27)는 한 덩어리 — 재생 표 ▶ 는 따로 선 상자(밑줄이 닿지 않게 inline-block)라 그 뒤에서 줄이 바뀔 수 있다(줄 끝에 ▶ 만 남고 3:27은 다음 줄).
+  //   그런 링크에 표(.vt-chip — vbox.css: 줄바꿈 없음)를 달아 둔다. 편집기가 글을 다시 그리면 표가 사라지므로 chipWatch가 그 칸의 바뀜을 보고 다시 단다(표는 class뿐 — 편집기가 읽는 것(data-m · 글자)은 그대로)
+  function chips(root) {
+    if (!root || !root.querySelectorAll) return;
+    root.querySelectorAll('.r.lk').forEach(sp => {
+      let on = false; const m = keepM(sp);
+      if (m.link && parseLink(m.link)) { const T = sp.textContent.replace(new RegExp(ZW, 'g'), ''), x = whole(T); on = x != null && fmt(x) === T; }
+      if (sp.classList.contains('vt-chip') !== on) sp.classList.toggle('vt-chip', on);
+    });
+  }
+  function chipWatch(root) {
+    if (!root || typeof MutationObserver === 'undefined') return null;
+    let raf = 0; const run = () => { raf = 0; if (root.isConnected) chips(root); };
+    const mo = new MutationObserver(() => { if (!raf) raf = requestAnimationFrame(run); });
+    mo.observe(root, { childList: true, subtree: true, characterData: true });
+    chips(root); return mo;
+  }
   // v4.11.1 커서(고른 글자 없음)가 링크 글자 안이면 그 링크 밖으로 — 맨 앞이면 앞 · 아니면 뒤(가운데여도 링크를 둘로 가르지 않음). ‘@ 지금 시각’ · 영상 시각 넣기가 링크 속에 들어가지 않게
   function out(at) {
     const r = at && at.r; if (!r || !r.collapsed) return;
@@ -395,5 +412,5 @@ const VTime = (() => {
     Find.go(row);
   }
 
-  return { fitNote, fmt, durSec, whole, urlT, parseLink, scan, memoHtml, fill, wireMemo, pool, pick, put, out, edge, ask, fromWin, caret, prevVideo, isOpen: () => !!cur };
+  return { fitNote, fmt, durSec, whole, urlT, parseLink, scan, memoHtml, fill, wireMemo, pool, pick, put, out, edge, chips, chipWatch, ask, fromWin, caret, prevVideo, isOpen: () => !!cur };
 })();

@@ -503,6 +503,24 @@ with sync_playwright() as pw:
       return [T([{ t: '1:00', link: U1(60) }]), T([{ t: '1:05', link: U1(60) }]), T([{ t: ' 01:05 ', link: U1(60), b: true }]), T([{ t: '1:0', link: U1(60) }]), T([{ t: '9:59', link: U1(60) }]), T([{ t: '우산 1:05', link: U1(60) }]), T([{ t: '1:05', link: 'https://www.youtube.com/watch?v=kJQP7kiw5Fk&t=60s' }]), T([{ t: '1:', link: U1(60) }, { t: '05', link: U1(60), b: true }]),
         VTime.whole('1:05'), VTime.whole('1:02:03'), VTime.whole('1:5'), VTime.whole('1:60'), VTime.whole('1:75:00'), VTime.whole('90:15')]; })()""")
     check('Memo.tidy: 온전한 다른 시각 → 그 시각의 링크(글자도 고른 꼴 · 앞뒤 빈칸은 밖으로 · 꾸밈은 그대로) · 쓰다 만 것 · 길이보다 뒤 → 글 · 이름 붙인 것 · 다른 영상의 링크 · 맞는 단추는 그대로', tj == [None, '[1:05>65]', ' |[1:05>65]| ', '1:0', '9:59', None, None, '[1:05>65]', 65, 3723, None, None, None, 5415], tj)
+    # 단추는 한 덩어리(v4.11.2) — 줄 끝에서 재생 표 ▶ 와 시각이 갈라지지 않음(진짜 사이트에서 본 것: 줄 끝에 ▶ 만 남고 0:00은 다음 줄)
+    eseed('\n'.join('가' * n + ' @0:30 뒤' for n in range(26, 40)) + '\n이름 붙인 것')
+    CH = "[...document.querySelectorAll('#vw .vw-ed .r.lk')].map(e => [e.classList.contains('vt-chip'), e.getClientRects().length])"
+    c0 = W(CH)
+    W("document.querySelectorAll('#vw .vw-ed .r.lk').forEach(e => e.classList.remove('vt-chip'))"); page.wait_for_timeout(120); c1 = W(CH)
+    W("VTime.chips(document.querySelector('#vw .vw-ed'))"); page.wait_for_timeout(120); c2 = W(CH)
+    check('시각 단추(▶ 0:30)는 한 덩어리: 줄 끝에 걸려도 재생 표와 시각이 한 줄에(표 .vt-chip — 표를 떼면 갈라지는 줄이 있음 = 시험이 그 경우를 밟음)', len(c0) == 14 and all(x == [True, 1] for x in c0) and any(x[1] == 2 for x in c1) and all(x == [True, 1] for x in c2), [c0, c1])
+    vsel(14, 0, 6); W("VTime.put(VTime.caret(), VTime.urlT('" + YT1 + "', 80), '이름 붙인 것')"); page.wait_for_timeout(400)
+    nm = W("(() => { const e = [...document.querySelectorAll('#vw .vw-ed .r.lk')].pop(); return [e.textContent.replace(/\\u200b/g, ''), e.classList.contains('vt-chip')]; })()")
+    eseed('@0:30 뒤'); eol(0); page.keyboard.press('Backspace'); page.keyboard.press('Backspace'); page.keyboard.press('Backspace'); page.wait_for_timeout(250)   # 뒤 · 빈칸 · 끝 숫자
+    pc = W("(() => { const e = document.querySelector('#vw .vw-ed .r.lk'); return [e.textContent, e.classList.contains('vt-chip')]; })()")
+    page.keyboard.type('5'); page.wait_for_timeout(250)
+    pc2 = W("(() => { const e = document.querySelector('#vw .vw-ed .r.lk'); return [e.textContent, e.classList.contains('vt-chip')]; })()")
+    check('이름을 붙인 시각 링크 · 쓰다 만 단추(0:3)에는 표가 없음(글이 길면 전처럼 줄이 바뀜) · 다시 온전해지면(0:35) 표', nm == ['이름 붙인 것', False] and pc == ['0:3', False] and pc2 == ['0:35', True], [nm, pc, pc2])
+    saved(); leave(); W("Watch.close()"); page.wait_for_timeout(300)
+    W("(() => { const w = S.items.we1; Memo.put('we1', [{ id: 'a', type: 'p', runs: [{ t: '굵게', b: true }, { t: ' ' }, { t: '0:35', link: VTime.urlT(w.vid, 35) }, { t: ' 끝' }] }], 6); })()"); page.wait_for_timeout(900)
+    cv = W(f"[...document.querySelectorAll('{WB('we1')} .vb-memo .r.lk')].map(e => [e.textContent, e.classList.contains('vt-chip')])")
+    check('판의 메모 칸(서식 그대로 읽기)의 단추에도 표', cv == [['0:35', True]], cv)
     leak = [u for u in H.YT['embeds'] if key in u or 'forigin' in u or '%23' in u or '#' in u] + [x for x in ylog() if key in json.dumps(x)]
     check('시험 내내: 유튜브로 간 주소 어디에도 영상함 열쇠 없음 · 영상 칸 말고 유튜브로 간 청 없음', len(H.YT['embeds']) >= 8 and not leak and H.YT['other'] == [], [len(H.YT['embeds']), leak[:2], H.YT['other'][:2]])
     gd = open(os.path.join(os.path.dirname(__file__), '..', '..', 'js', 'guide.js'), encoding='utf-8').read()

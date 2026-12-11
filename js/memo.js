@@ -216,6 +216,7 @@ const Memo = (() => {
       if (R.ed) { try { R.ed.destroy(); } catch (e) { /* */ } }
       box.innerHTML = ''; box._vt = null; const host = el('<div class="vb-med"></div>'); box.appendChild(host);
       R.ed = Editor.mount(host, { doc: { id: w.id, name: '', styles: null, fmt: null }, readOnly: true, load: async () => ({ blocks: r.b.blocks, chars: r.b.chars }) });
+      VTime.chipWatch(host);   // v4.11.2 시각 단추는 줄 끝에서 갈라지지 않게(칸이 다시 그려지면 host째 버려짐)
       more(box);
     }).catch(() => { /* 글로 보인 채 */ });
   }
