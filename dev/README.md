@@ -1,11 +1,25 @@
-# 영상함 — 개발 README (v4.10.3 — 웹판 v1.4 + v2.1~v2.5(뒤로 · 끌어 차례 · Ctrl+V 캔버스 · 새 소분류 창 · 이어보기 · 전체 · 미리보기 칸) + v2.6 스크랩존 + v2.7 파일 올리기 + v2.8 문서 + v2.9 문서 꾸미기 · 집중모드 + v2.10 글 위젯 편집기 · v2.10.1 + v3 그룹 · 구역 끄기 · 켜기 · 글 위젯 창으로 크게 쓰기 + v3.1 구역끼리 끌어 옮기기 · 옮기기 창 · 글 위젯 꾸미기 · v3.1.1 + v3.2 잘라내기 · 복사 · 붙여넣기 + v3.3 함께 편집(덮어쓰기 막기) · v3.3.1 · v3.3.2 · v3.3.3 + v3.4 다시 하기 + v4 타래 · v4.0.1 · v4.0.2 · v4.1 장 사이 메모 · v4.2 텍스트 · v4.2.1 · v4.3 스크랩존 타래 · v4.4 갈래 · v4.5 찾기 · v4.5.1 · v4.6 영상 시각 · v4.6.1)
+# 영상함 — 개발 README (v4.10.4 — 웹판 v1.4 + v2.1~v2.5(뒤로 · 끌어 차례 · Ctrl+V 캔버스 · 새 소분류 창 · 이어보기 · 전체 · 미리보기 칸) + v2.6 스크랩존 + v2.7 파일 올리기 + v2.8 문서 + v2.9 문서 꾸미기 · 집중모드 + v2.10 글 위젯 편집기 · v2.10.1 + v3 그룹 · 구역 끄기 · 켜기 · 글 위젯 창으로 크게 쓰기 + v3.1 구역끼리 끌어 옮기기 · 옮기기 창 · 글 위젯 꾸미기 · v3.1.1 + v3.2 잘라내기 · 복사 · 붙여넣기 + v3.3 함께 편집(덮어쓰기 막기) · v3.3.1 · v3.3.2 · v3.3.3 + v3.4 다시 하기 + v4 타래 · v4.0.1 · v4.0.2 · v4.1 장 사이 메모 · v4.2 텍스트 · v4.2.1 · v4.3 스크랩존 타래 · v4.4 갈래 · v4.5 찾기 · v4.5.1 · v4.6 영상 시각 · v4.6.1)
+
+## v4.10.4 (12/11 — 유튜브 재생기 script(iframe_api)를 쓰지 않는다)
+- 까닭: v4.10.3으로 주소에 열쇠가 실리는 길은 막았지만, 유튜브 재생기 script는 여전히 영상함 화면 안에서 돈다 — 이 화면의 주소(`#b=…` 열쇠)를 언제든 읽을 수 있고(실제로 읽어 보내는 줄이 있었음), 그 script는 유튜브가 그때그때 바꾼다(고정된 판이 아님). 바뀌어도 우리는 알 길이 없다. ‘링크가 열쇠’인 앱에는 맞지 않음.
+- 고침(js/watch.js ‘영상’ 절): script를 받지 않는다(`<script src=youtube…>` 없음 · 전역 YT 없음). 영상 칸(iframe `youtube.com/embed/영상id?enablejsapi=1&origin=…`)과는 **postMessage로 직접** 말한다 — 유튜브 재생기 script가 영상 칸과 주고받는 것과 같은 말(12/11 script 6a2b8527에서 읽은 그대로):
+  - 보냄(유튜브 출처 `https://www.youtube.com`으로만 · JSON 글): `{ event: 'listening', id, channel: 'widget' }`를 이어질 때까지 0.25초마다 · `{ event: 'command', func, args, id, channel: 'widget' }` — func = `addEventListener`(args [`onReady` | `onError`]) · `seekTo`([초, true]) · `playVideo` · `pauseVideo`. 이어지기 전의 명령은 모아 두었다가 첫 말을 들으면 보냄.
+  - 받음(유튜브 출처 + 그 iframe의 창에서 온 것만 · 그 밖은 버림): `initialDelivery`(두드리기 멈춤 · info 새로) · `infoDelivery`(info 더함 — `currentTime` · `currentTimeLastUpdated_` · `playerState` · `playbackRate` …) · `alreadyInitialized`(두드리기 멈춤) · `readyToListen`(다시 두드림) · `onReady`(준비됨) · `onError`(info = 번호).
+  - 보고 있는 시각 = `info.currentTime` + (재생 중이면 마지막 알림 뒤로 흐른 만큼 × `playbackRate` — 1초까지). ‘준비됨’ = onReady, 또는 시각이 오고 `playerState`가 재생(1) · 멈춤(2)일 때(onReady가 안 와도).
+  - 영상 칸의 쪽이 아직 빈 쪽(about:blank)이면 두드리지 않음(브라우저 콘솔에 ‘출처가 다르다’ 알림이 쌓이지 않게 — 유튜브 script는 쌓는다). 영상 칸의 쪽이 다시 뜨면(load) 다시 두드림.
+- 이어지지 않을 때: 영상 칸의 쪽은 떴는데(load) 8초 동안 아무 말이 없거나 · 30초가 지나도 안 뜨면 → ‘영상을 불러오지 못했어요. 인터넷을 확인해 주세요.’ + 다시 시도 · 유튜브에서 열기(영상 칸은 치움). 전의 ‘재생기를 불러오지 못했어요’(script를 못 받음) 자리.
+- 틀 수 없는 영상의 말: 100 = ‘지워졌거나 비공개일 수 있어요’ · 101 · 150 = ‘유튜브 밖 재생을 막아 둔 영상일 수 있어요’ · 그 밖의 번호(2 · 5 · 153 …) = ‘여기서 틀지 못했어요. (유튜브 알림 153)’ + 다시 시도(번호를 보여 캡처로 까닭을 알 수 있게).
+- 유튜브로 가는 것(전부): 영상 칸 주소(영상 id · 틀기 설정 · `origin=사이트 이름`) · 온 곳(referrer) = 사이트 이름까지(`referrerpolicy="strict-origin-when-cross-origin"`) · 위의 말(영상 칸 번호 · 명령 · 초). 이 화면의 주소 · `#b=…`는 어디에도 없음.
+- 시험: `dev/test/mockyt.js`(가짜 재생기 script)를 없애고 **`dev/test/mockyt.html`**(가짜 영상 칸 — harness.py가 `https://www.youtube.com/embed/…` 자리에 내는 쪽 · 앱과 출처가 다른 진짜 iframe · 진짜처럼 주소의 `origin`으로만 말하고 그 출처의 말만 들음). harness.py `YT`(bad · mute · noready · face · log · embeds · other) · `yt_set(page, t=…)` · `yt_frame`. youtube.com으로 가는 다른 청(재생기 script 등)은 막고 `YT['other']`에 적음.
+  v410.py 93: 유튜브 script 없음 · 영상 칸 주소 · 유튜브가 본 온 곳 = 사이트 이름까지 · 말은 유튜브 출처와만 · 다른 곳에서 온 말은 안 들음 · 번호별 까닭 글 · onReady 없이도 준비 · 흐른 만큼 더하기 · 아무 말 없음 / 주소가 안 열림 → 까닭 글 · 다시 시도 · 시험 내내 열쇠가 실린 주소 없음.
+- 확인하지 못한 것(그대로): 진짜 재생 · 시각 읽기 · 장면 이동 — 클라우드 브라우저에서는 유튜브가 영상을 틀어 주지 않는다. 진짜 사이트에서 본 것 = 진짜 영상 칸과 이어짐(‘틀 수 없음’ 알림을 받아 까닭 글이 뜸). 작가 검수가 첫 확인.
 
 ## v4.10.3 (12/11 — 보고 전 점검에서 찾음: 영상함 열쇠가 유튜브로 실려 가던 것)
 - 까닭: 유튜브 재생기 script(www-widgetapi.js)는 `new YT.Player(빈 자리, …)`로 부르면 iframe을 제가 만들면서 그 주소에 `forigin=window.location.href`(이 화면의 주소 전체 — `#b=…` 영상함 열쇠까지) · `gporigin=document.referrer`를 실어 유튜브에 보낸다(Xa 함수 — 12/11 script 6a2b8527에서 읽음). v4.10~v4.10.2(12/11 11:56~)의 보기 창이 그렇게 불렀다 → ‘보면서 메모’를 열 때마다 영상함 주소가 유튜브 쪽 주소 기록에 남는 길.
 - 고침: 영상 칸(iframe)을 watch.js가 직접 만든다(`embedUrl` — `youtube.com/embed/영상id?enablejsapi=1&origin=사이트 이름&autoplay=1&playsinline=1&rel=0[&start=]` · `referrerpolicy="strict-origin-when-cross-origin"`) → 그 iframe을 `new YT.Player(iframe, { events })`에 넘긴다(script는 받은 iframe의 주소를 건드리지 않는다 — 문서에 있는 쓰임). 유튜브로 가는 것 = 영상 id · 사이트 이름(2vvena-source.github.io)까지.
 - 재생기 script를 못 받았을 때(‘재생기를 불러오지 못했어요’)는 영상 칸도 치움(까닭 글 뒤에서 소리만 나지 않게).
 - 시험: mockyt.js를 진짜와 같게 — iframe을 받으면 그대로, 빈 자리를 받으면 진짜처럼 주소에 forigin(이 화면의 주소 전체)을 실음 · 재생기가 쓴 주소를 `__yt.srcs`에. harness.py는 `youtube.com/embed/…`에 빈 쪽을 내고 브라우저가 청한 주소를 `EMBEDS`에. v410.py 85 — ‘영상 칸 주소에 열쇠 없음’ · ‘앱이 만든 iframe을 넘김’ · ‘시험 내내 유튜브로 간 주소에 열쇠 없음’(고치기 전 코드로 돌리면 셋 다 FAIL — 확인함).
-- **다음 판에서**: 재생기 script 자체를 쓰지 않기(남의 script가 영상함 화면 안에서 돌지 않게 — iframe과 postMessage로 직접).
+- 발행 12/11 13:16(1539f72) — 열쇠가 실려 가던 판(v4.10 11:56 ~ v4.10.2)이 사이트에 있던 동안은 80분쯤. 바로 다음 v4.10.4에서 재생기 script 자체를 뺌.
 
 ## v4.10.2 (12/11 — v4.10.1 진짜 사이트 확인에서: 클라우드 브라우저는 유튜브가 영상을 아예 틀어 주지 않는다(youtube.com 본 화면도 ‘Video unavailable’) — 그때 보기 창이 ‘올린 곳에서 유튜브 밖 재생을 막아 두었어요’라고 잘라 말함)
 - 틀 수 없을 때의 말을 덜 단정하게: 101 · 150 = ‘이 영상은 여기서 틀 수 없어요. 유튜브 밖 재생을 막아 둔 영상일 수 있어요.’(이 번호는 나이 제한 · 지역 제한 · 재생 거부 때도 온다) · 안내 줄도 같게.
@@ -481,7 +495,7 @@
 - js/tarae.js — v4 타래(장 차례 line · 판의 타래 위젯 · 영상 끌어 넣기 · 타래로 이어 붙이기 · 타래 창 · 장 메뉴 · 판으로 꺼내기 · 상자에서 고르기 · v4.1 장 사이 메모 — Tarae).
 - js/pick.js — v4.8 판 · 레이어 창에서 여러 개 고르기 → 한 번에 지우기(Pick — 아래 막대 .bselbar · 상자의 고르기는 box.js).
 - js/trash.js — v4.9 휴지통(Trash — 지운 위젯을 trash 칸에 30일 · 되살리기 · 완전히 지우기 · 창). store.js COLLS에 trash · scrap.js onItemWrite · sweep · release가 휴지통을 봄.
-- js/watch.js — v4.10 보면서 메모(Watch — 썸네일 · 시각 단추의 고르는 칸 · 보기 창(작은 창 ↔ 큰 창) · 유튜브 IFrame Player · @ 지금 시각 · 메모). canvas.js · tarae.js의 썸네일 누름 · vtime.js wireMemo · app.js render가 부름.
+- js/watch.js — v4.10 보면서 메모(Watch — 썸네일 · 시각 단추의 고르는 칸 · 보기 창(작은 창 ↔ 큰 창) · 유튜브 영상 칸(iframe + postMessage — v4.10.4부터 유튜브 재생기 script는 쓰지 않음) · @ 지금 시각 · 메모). canvas.js · tarae.js의 썸네일 누름 · vtime.js wireMemo · app.js render가 부름.
 - js/clip.js — v3.2 잘라내기 · 복사 · 붙여넣기(클립 · Ctrl+X · C · V · 메뉴 줄 · 클립 막대 · 옅게 점선 — Clip).
 - js/live.js — v3.3 함께 편집 표(누가 고치는 중 · 쥐기 · 놓기 · 넘겨주기 · 잠들었다 깬 쪽 확인 — Live). 비춤 · 넘겨받기 화면은 docs.js.
 - js/guide.js — 안내(쓰는 법 · 담기 단추).

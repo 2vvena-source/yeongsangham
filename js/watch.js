@@ -8,13 +8,15 @@
         ↔ 큰 창(.big — 화면 가운데 · 왼쪽 영상 · 오른쪽 메모 · 뒤에 어두운 막 — 막을 누르거나 Esc면 작은 창으로 · 폰은 화면 가득).
         머리줄의 단추로 오간다. 같은 iframe을 CSS로만 자리 바꿈 — 영상이 끊기지 않음. 마지막 모양 · 자리 · 크기는 이 기기에 기억(vbox.ui의 vw = { big, x, y, w, mh }).
         타래 창 같은 대화상자(z 70)보다 위(72 · 큰 창의 막 71) · 알림(80) · 메뉴(100)보다 아래.
-        영상 = 유튜브 IFrame Player(youtube.com/iframe_api — 처음 열 때 한 번 불러옴). 여기서 틀 수 없는 영상(유튜브 밖 재생을 막아 둠 등) · 지워진 영상 · 재생기를 못 불러옴 → 영상 자리에 까닭 + ‘유튜브에서 열기’(그때 메모의 ▶ 시각은 그 장면부터 유튜브 새 탭).
+        영상 = 유튜브 영상 칸(iframe youtube.com/embed/… 하나 — 아래 ‘영상’ 절). 여기서 틀 수 없는 영상(유튜브 밖 재생을 막아 둠 등) · 지워진 영상 · 영상 칸과 이어지지 않음 → 영상 자리에 까닭 + ‘유튜브에서 열기’(그때 메모의 ▶ 시각은 그 장면부터 유튜브 새 탭).
         ‘@ 지금 시각’ = 보고 있는 시각을 @3:27로 메모에(쓰는 중이면 커서 자리 · 아니면 맨 끝 새 줄 → 바로 이어 쓰게 커서를 둠).
         메모 = 그 영상 위젯(타래의 영상 장)의 메모 칸 그대로(memo — 멈추면 · 나가면 저장 · 판의 위젯에도 바로). 메모의 ▶ 시각을 누르면 창이 그 장면으로.
         머리줄 ↗ = 보던 곳부터 유튜브 새 탭(창의 영상은 멈춤). 창은 하나 — 다른 영상을 열면 그 영상으로 바뀜. 그 위젯이 지워지면 창도 닫힘.
    새 칸 없음 · 자료 이사 없음.
-   v4.10.3: 영상 칸(iframe)은 여기서 직접 만든다 — 재생기 script에 빈 자리를 주면 script가 iframe 주소에 이 화면의 주소 전체(#b=… 영상함 열쇠)를 forigin으로 실어 유튜브에 보낸다. 유튜브로 가는 것은 영상 id · 사이트 이름까지.
-   v4.10.1: 재생기 script는 전역에 var YT를 둔다 — 영상함의 링크 읽기 묶음이 같은 이름(const YT)이라 script가 서지 않던 것(진짜 사이트에서 ‘재생기를 불러오지 못했어요’). 묶음 이름을 YTL로.
+   영상함 열쇠(이 화면 주소의 #b=…)는 유튜브로 가지 않는다 — 유튜브로 가는 것은 영상 id · 틀기 설정 · 사이트 이름(origin)까지:
+     v4.10.1: 유튜브 재생기 script(iframe_api)는 전역에 var YT를 둔다 — 영상함의 링크 읽기 묶음이 같은 이름(const YT)이라 script가 서지 않던 것. 묶음 이름을 YTL로(그대로 둠).
+     v4.10.3: 그 script에 빈 자리를 주면 script가 iframe 주소에 이 화면의 주소 전체를 forigin으로 실어 유튜브에 보낸다(v4.10~v4.10.2) → iframe을 여기서 직접 만든다.
+     v4.10.4: 그 script를 아예 쓰지 않는다 — 남의 script가 영상함 화면 안에서 돌면 이 화면의 주소를 언제든 읽을 수 있다(script는 유튜브가 그때그때 바꾼다). 영상 칸과는 postMessage로 직접 말한다.
    ============================================================ */
 const Watch = (() => {
   const { $, el, esc } = U;
@@ -22,7 +24,7 @@ const Watch = (() => {
   if (!Icons.UI.play) Icons.UI.play = '<path d="M8 5.5v13l10-6.5z"/>';
   Icons.UI.vsmall = '<path d="M4 9h5V4M15 4v5h5M9 20v-5H4M20 15h-5v5"/>';   // 작게 보기 — 안쪽으로 모이는 모서리 넷(작가 ‘full’의 짝)
   const MINW = 360, DEFW = 400, MINMH = 72, DEFMH = 96;
-  const API = 'https://www.youtube.com/iframe_api';
+  const YTO = 'https://www.youtube.com';   // 영상 칸의 출처 — 이 출처의 그 iframe과만 말한다
   const narrow = () => matchMedia('(max-width:760px)').matches;
   const short = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
   // 앱 안에서 틀 수 있는 것 = 영상 하나(재생목록 위젯은 아님) — 판의 위젯 · 타래의 장 둘 다 items의 한 줄
@@ -34,7 +36,7 @@ const Watch = (() => {
 
   let h = null, bd = null, memo = null, mbox = null;   // 창 · 큰 창의 뒤 막 · 메모 칸 · 메모 상자
   let cur = null;      // { id(위젯 · 장), vid, state: 'load' | 'ok' | 'err', pend(준비되면 갈 시각) }
-  let player = null, seq = 0, apiP = null, tk = 0, st = 0;
+  let link = null, seq = 0, pid = 0, tk = 0, st = 0;   // link = 지금 영상 칸과의 이음(아래 ‘영상’ 절)
   const isOpen = () => !!(h && !h.hidden && cur);
   const isBig = () => !!(UI.vw && UI.vw.big);
   const keep = o => { UI.vw = Object.assign({}, UI.vw || {}, o); saveUI(); };
@@ -111,7 +113,7 @@ const Watch = (() => {
     memo.addEventListener('scroll', fade);
     VTime.wireMemo(memo, () => (cur ? itemOf(cur.id) : null), (vid, t) => { const w = cur && itemOf(cur.id); if (w && cur.state === 'err') window.open(urlOf(w, t), '_blank', 'noopener'); else seek(t); });   // v4.10.2 틀 수 없는 영상이면 그 장면부터 유튜브 새 탭
     // 영상 자리의 단추(틀 수 없을 때)
-    $('.vw-pl', h).addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if (b.hasAttribute('data-yt')) out(); else if (b.hasAttribute('data-retry')) { const w = cur && itemOf(cur.id); if (w) { apiP = null; cur.state = 'load'; load(w, 0); } } });
+    $('.vw-pl', h).addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if (b.hasAttribute('data-yt')) out(); else if (b.hasAttribute('data-retry')) { const w = cur && itemOf(cur.id); if (w) { cur.state = 'load'; load(w, 0); } } });
   }
   // 큰 창에서 Esc = 작은 창으로(메모 칸 · 떠 있는 메뉴는 제 Esc 먼저)
   document.addEventListener('keydown', ev => {
@@ -174,26 +176,9 @@ const Watch = (() => {
     h.hidden = true; bd.hidden = true; clearInterval(tk); tk = 0; cur = null;
   }
 
-  /* ---------- 영상(유튜브 IFrame Player) ---------- */
-  function api() {
-    if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
-    if (apiP) return apiP;
-    apiP = new Promise((res, rej) => {
-      const prev = window.onYouTubeIframeAPIReady; let done = false;
-      const ok = () => { if (done) return; done = true; res(window.YT); };
-      window.onYouTubeIframeAPIReady = () => { try { if (typeof prev === 'function') prev(); } catch (e) { /* 남의 것 */ } ok(); };
-      try { if (window.YT && !window.YT.Player && window.YT.loading) window.YT.loading = 0; } catch (e) { /* 재생기 쪽 것 */ }   // 앞서 반만 불러온 채 멈췄으면(다시 시도) 처음부터 다시 받게
-      const s = document.createElement('script'); s.src = API; s.async = true;
-      const bad = () => { if (done) return; done = true; apiP = null; s.remove(); rej(new Error('api')); };
-      s.onerror = bad; setTimeout(() => { if (window.YT && window.YT.Player) ok(); else bad(); }, 12000);
-      document.head.appendChild(s);
-    });
-    return apiP;
-  }
-  function kill() { seq++; try { if (player && player.destroy) player.destroy(); } catch (e) { /* 이미 없음 */ } player = null; }
-  // 영상 칸(iframe)의 주소 — 영상함이 직접 짓는다: 영상 id · 틀기 설정 · 이 사이트의 이름(origin)까지만. 이 화면의 주소(#b=… 영상함 열쇠)는 넣지 않는다
-  //   v4.10.3: 재생기 script(YT.Player)에 빈 자리를 주면 script가 iframe 주소를 지으면서 이 화면의 주소 전체를 forigin으로 실어 유튜브에 보낸다(v4.10~v4.10.2) — iframe을 직접 만들어 넘기면 script는 주소를 건드리지 않는다
-  const embedUrl = (vid, t) => `https://www.youtube.com/embed/${vid}?enablejsapi=1&origin=${encodeURIComponent(location.origin)}&autoplay=1&playsinline=1&rel=0${t > 0 ? '&start=' + Math.floor(t) : ''}`;
+  /* ---------- 영상(유튜브 영상 칸 — iframe 하나 + postMessage) ---------- */
+  // 영상 칸(iframe)의 주소 — 영상 id · 틀기 설정 · 이 사이트의 이름(origin)까지만. 이 화면의 주소(#b=… 영상함 열쇠)는 넣지 않는다.
+  const embedUrl = (vid, t) => `${YTO}/embed/${vid}?enablejsapi=1&origin=${encodeURIComponent(location.origin)}&autoplay=1&playsinline=1&rel=0${t > 0 ? '&start=' + Math.floor(t) : ''}`;
   function frame(w, t) {
     const f = document.createElement('iframe'); f.className = 'vw-yt'; f.title = '유튜브 영상';
     f.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture'); f.setAttribute('allowfullscreen', '');
@@ -201,32 +186,78 @@ const Watch = (() => {
     f.src = embedUrl(w.vid, t);
     return f;
   }
+  // 영상 칸과 말하기 — 유튜브 재생기 script가 영상 칸과 주고받는 것과 같은 말을 직접 한다(그 script는 쓰지 않음):
+  //   보냄 → { event: 'listening' }(이어질 때까지 0.25초마다) · { event: 'command', func: 'seekTo' | 'playVideo' | 'pauseVideo' | 'addEventListener', args } — 모두 id · channel: 'widget'을 붙여 유튜브 출처로만
+  //   받음 ← initialDelivery · infoDelivery(info = { currentTime, currentTimeLastUpdated_, playerState, playbackRate … }) · onReady · onError(info = 번호) — 유튜브 출처의 그 iframe에서 온 것만
+  const WAIT_AFTER_LOAD = 8000, WAIT_CAP = 30000;   // 영상 칸의 쪽은 떴는데 8초 동안 아무 말이 없으면(인터넷 끊김 · 막힘) · 30초가 지나도 안 뜨면 → 까닭 글
+  function connect(f, hooks) {
+    const L = { f, id: ++pid, on: false, got: false, q: [], info: {}, poll: 0, t1: 0, t2: 0, hooks };
+    L.post = m => { m.id = L.id; m.channel = 'widget'; try { if (f.contentWindow) f.contentWindow.postMessage(JSON.stringify(m), YTO); } catch (e) { /* 아직 뜨기 전 */ } };
+    L.cmd = (func, args) => { const m = { event: 'command', func, args: args || [] }; if (L.on) L.post(m); else L.q.push(m); };   // 이어지기 전의 명령은 모아 두었다가
+    const blank = () => { const cw = f.contentWindow; if (!cw) return true; try { return cw.location.href === 'about:blank'; } catch (e) { return false; } };   // 아직 빈 쪽인가 — 읽을 수 없으면 다른 출처(영상 칸의 쪽)가 뜬 것
+    const knock = () => { if (!blank()) L.post({ event: 'listening' }); };   // 빈 쪽이면 두드리지 않음(브라우저가 ‘출처가 다르다’는 알림을 콘솔에 쌓지 않게)
+    const start = () => { clearInterval(L.poll); L.poll = setInterval(knock, 250); knock(); };
+    L.stop = () => { clearInterval(L.poll); L.poll = 0; };
+    L.end = () => { L.stop(); clearTimeout(L.t1); clearTimeout(L.t2); L.dead = true; };
+    const none = () => { if (!L.dead && !L.on) hooks.none(); };
+    f.addEventListener('load', () => { if (L.dead || blank()) return; start(); clearTimeout(L.t1); L.t1 = setTimeout(none, WAIT_AFTER_LOAD); });   // 영상 칸의 쪽이 (다시) 떴으면 다시 두드림 — 이미 이어져 있으면 영상 칸이 alreadyInitialized로 답하고 멈춘다
+    L.t2 = setTimeout(none, WAIT_CAP);
+    L.subs = () => ['onReady', 'onError'].forEach(n => L.cmd('addEventListener', [n]));   // 알려 달라고 청하는 일: 준비됨 · 틀 수 없음
+    L.subs(); start();
+    return L;
+  }
+  window.addEventListener('message', ev => {
+    const L = link; if (!L || L.dead || ev.origin !== YTO || ev.source !== L.f.contentWindow) return;
+    let m; try { m = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data; } catch (e) { return; }
+    if (!m || typeof m !== 'object' || !m.event) return;
+    if (!L.on) { L.on = true; clearTimeout(L.t1); clearTimeout(L.t2); const q = L.q; L.q = []; q.forEach(L.post); }   // 첫 말을 들었으면 이어진 것 — 모아 둔 명령을 보냄
+    const info = m.info, merge = () => { if (info && typeof info === 'object') Object.assign(L.info, info); };
+    switch (m.event) {
+      case 'initialDelivery': L.stop(); if (L.got) L.subs(); L.got = true; L.info = {}; merge(); break;   // 두 번째부터는 영상 칸의 쪽이 새로 뜬 것 — 알림을 다시 청함
+      case 'infoDelivery': merge(); break;
+      case 'alreadyInitialized': L.stop(); break;
+      case 'readyToListen': L.post({ event: 'listening' }); break;
+      case 'onReady': L.hooks.ready(); return;
+      case 'onError': L.hooks.error(+info || 0); return;
+      default: return;
+    }
+    // onReady가 오지 않더라도 시각이 오고 있고 영상이 돌고 있으면(재생 · 멈춤) 준비된 것으로
+    const ps = L.info.playerState; if (typeof L.info.currentTime === 'number' && (ps === 1 || ps === 2)) L.hooks.ready();
+  });
+  function kill() { seq++; if (!link) return; link.end(); try { link.f.remove(); } catch (e) { /* 이미 없음 */ } link = null; }
   function load(w, t) {
     const pl = $('.vw-pl', h), my = cur, src = M.thumbSrc(w);
-    kill(); const gen = seq;
+    kill(); const gen = seq, live = () => gen === seq && cur === my && !h.hidden;
     pl.innerHTML = `<div class="vw-ph">${src ? `<img src="${esc(src)}" alt="">` : ''}<span>영상을 불러오는 중…</span></div>`;
-    const f = frame(w, t); pl.appendChild(f);
+    const f = frame(w, t);
+    link = connect(f, {
+      ready: () => { if (!live() || my.state !== 'load') return; my.state = 'ok'; sync(); const ph = $('.vw-ph', pl); if (ph) ph.remove(); if (my.pend != null) { const s = my.pend; my.pend = null; seek(s); } },
+      error: code => { if (live()) fail(code); },
+      none: () => { if (live() && my.state === 'load') fail('net'); } });
+    pl.appendChild(f);
     sync();
-    api().then(YT => {
-      if (cur !== my || gen !== seq || h.hidden || !f.isConnected) return;
-      player = new YT.Player(f, { events: {
-        onReady: () => { if (gen !== seq || cur !== my || my.state === 'err') return; my.state = 'ok'; sync(); const ph = $('.vw-ph', pl); if (ph) ph.remove(); if (my.pend != null) { const s = my.pend; my.pend = null; seek(s); } },
-        onError: e => { if (gen !== seq || cur !== my) return; fail(e ? e.data : 0); } } });
-    }).catch(() => { if (cur === my && gen === seq) fail('api'); });
   }
   function fail(code) {
     if (!cur) return; cur.state = 'err'; cur.pend = null; sync();
     const pl = $('.vw-pl', h); const ph = $('.vw-ph', pl); if (ph) ph.remove(); const old = $('.vw-err', pl); if (old) old.remove();
-    const noApi = code === 'api';
-    if (noApi) { const f = $('iframe', pl); if (f) f.remove(); }   // 재생기 script를 못 받았으면 영상 칸도 치움(까닭 글 뒤에서 소리만 나지 않게)
-    const msg = noApi ? '재생기를 불러오지 못했어요. 인터넷을 확인해 주세요.' : (code === 101 || code === 150) ? '이 영상은 여기서 틀 수 없어요. 유튜브 밖 재생을 막아 둔 영상일 수 있어요.' : '이 영상을 틀 수 없어요. 지워졌거나 비공개일 수 있어요.';   // v4.10.2 까닭을 잘라 말하지 않음(101 · 150은 나이 제한 · 지역 제한 때도 옴)
-    pl.appendChild(el(`<div class="vw-err" role="alert"><p>${msg}</p><div class="vw-errb">${noApi ? '<button type="button" class="ibtn" data-retry><span>다시 시도</span></button>' : ''}<button type="button" class="ibtn primary" data-yt>${ic('out')}<span>유튜브에서 열기</span></button></div></div>`));
+    const net = code === 'net';
+    if (net) kill();   // 영상 칸과 이어지지 않음 — 영상 칸도 치움(까닭 글 뒤에서 소리만 나지 않게)
+    // 유튜브가 알려 주는 번호: 100 = 없음(지워짐 · 비공개) · 101 · 150 = 유튜브 밖 재생을 막아 둠(나이 · 지역 제한 때도 옴 — v4.10.2 잘라 말하지 않음) · 그 밖(2 · 5 · 153 …)은 번호를 같이 보임(캡처로 까닭을 알 수 있게)
+    const msg = net ? '영상을 불러오지 못했어요. 인터넷을 확인해 주세요.' : (code === 101 || code === 150) ? '이 영상은 여기서 틀 수 없어요. 유튜브 밖 재생을 막아 둔 영상일 수 있어요.' : code === 100 ? '이 영상을 틀 수 없어요. 지워졌거나 비공개일 수 있어요.' : `이 영상을 여기서 틀지 못했어요.${code ? ` (유튜브 알림 ${esc(String(code))})` : ''}`;
+    pl.appendChild(el(`<div class="vw-err" role="alert"><p>${msg}</p><div class="vw-errb">${net || (code !== 100 && code !== 101 && code !== 150) ? '<button type="button" class="ibtn" data-retry><span>다시 시도</span></button>' : ''}<button type="button" class="ibtn primary" data-yt>${ic('out')}<span>유튜브에서 열기</span></button></div></div>`));
   }
-  const now = () => { try { return cur && cur.state === 'ok' && player && player.getCurrentTime ? Math.max(0, +player.getCurrentTime() || 0) : 0; } catch (e) { return 0; } };
+  // 보고 있는 시각 — 영상 칸이 알려 준 마지막 시각 + (재생 중이면) 그 뒤로 흐른 만큼(1초까지 — 유튜브 재생기 script의 셈과 같게)
+  const now = () => {
+    const L = link; if (!cur || cur.state !== 'ok' || !L) return 0;
+    const i = L.info; let t = +i.currentTime || 0;
+    if (i.playerState === 1) { const k = (Date.now() / 1000 - i.currentTimeLastUpdated_) * i.playbackRate; if (k > 0) t += Math.min(k, 1); }
+    return Math.max(0, t);
+  };
   function seek(t) {
     t = Math.max(0, Math.floor(+t || 0)); if (!cur || cur.state === 'err') return;
-    if (cur.state !== 'ok' || !player || !player.seekTo) { cur.pend = t; return; }   // 아직 준비 전 — 준비되면 그 장면으로
-    try { player.seekTo(t, true); player.playVideo(); } catch (e) { /* 재생기 쪽 일 */ }
+    if (cur.state !== 'ok' || !link) { cur.pend = t; return; }   // 아직 준비 전 — 준비되면 그 장면으로
+    link.cmd('seekTo', [t, true]); link.cmd('playVideo');
+    link.info.currentTime = t; link.info.currentTimeLastUpdated_ = Date.now() / 1000;   // 영상 칸의 다음 알림이 오기 전에도 시각 표시가 옛 시각으로 되돌아가지 않게
     const b = $('.vw-now b', h); if (b) b.textContent = VTime.fmt(t);
   }
   function tick() { if (tk) return; tk = setInterval(() => { if (!isOpen()) return; const b = $('.vw-now b', h), s = VTime.fmt(now()); if (b.textContent !== s) b.textContent = s; }, 500); }
@@ -235,7 +266,7 @@ const Watch = (() => {
   // 머리줄 ↗ — 보던 곳부터 유튜브 새 탭(창의 영상은 멈춤 — 소리가 겹치지 않게)
   function out() {
     const w = cur && itemOf(cur.id); if (!w) return; const t = Math.floor(now());
-    try { if (cur.state === 'ok' && player && player.pauseVideo) player.pauseVideo(); } catch (e) { /* 재생기 쪽 일 */ }
+    if (cur.state === 'ok' && link) link.cmd('pauseVideo');
     window.open(urlOf(w, t), '_blank', 'noopener');
   }
 

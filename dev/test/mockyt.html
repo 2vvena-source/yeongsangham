@@ -1,0 +1,51 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>가짜 유튜브 영상 칸</title>
+<body style="margin:0;background:#16130f">
+<script>
+/* 가짜 유튜브 영상 칸(embed) — 시험 · 보고 그림용. harness.py가 https://www.youtube.com/embed/영상id?… 자리에 낸다(앱과 출처가 다른 진짜 iframe).
+   진짜 영상 칸이 부모 화면과 주고받는 말만 흉내 낸다(유튜브 재생기 script www-widgetapi.js가 듣고 말하는 그대로 — 12/11 6a2b8527에서 읽음):
+     부모 → { event: 'listening', id, channel: 'widget' }            → 처음이면 initialDelivery(info) · 다음부터 alreadyInitialized
+     부모 → { event: 'command', func: 'addEventListener', args: [일] } → 그 일(onReady · onError · onStateChange)을 알려 줌
+     부모 → { event: 'command', func: 'seekTo' | 'playVideo' | 'pauseVideo', args }
+     부모 ← { event, info, id, channel: 'widget' } — infoDelivery는 0.25초마다(currentTime · currentTimeLastUpdated_ · playerState · playbackRate)
+   진짜와 같게 둔 것: 주소의 origin=…으로만 말하고, 그 출처의 부모에게서 온 말만 듣는다(앱이 origin을 틀리게 지으면 이어지지 않는다).
+   시험이 쓰는 것: CFG(harness.py의 YT — bad 오류 번호 · mute 아무 말 안 함 · noready onReady를 안 보냄 · face 얼굴) · window.__set({ t, state, rate, freeze })(frame.evaluate) · __ytlog(기록 — harness.py의 YT['log']) */
+(() => {
+  const q = new URLSearchParams(location.search), vid = location.pathname.split('/').pop();
+  const CFG = /*CFG*/{};
+  const org = q.get('origin') || '';
+  const S = { t: +q.get('start') || 0, state: -1, rate: 0 /* 가짜는 시각이 저절로 가지 않는다 — 시험이 __set으로 옮김 */, freeze: false, id: null, subs: new Set(), init: false };
+  const log = (...a) => { try { if (window.__ytlog) window.__ytlog(a); } catch (e) { /* 기록 길이 없음 */ } };
+  const send = (event, info) => { if (S.id == null || CFG.mute || !org) return; parent.postMessage(JSON.stringify({ event, info, id: S.id, channel: 'widget' }), org); };
+  const info = () => ({ currentTime: S.t, currentTimeLastUpdated_: Date.now() / 1000, playerState: S.state, playbackRate: S.rate, duration: CFG.dur || 600, videoData: { video_id: vid, title: '', author: '' } });
+  const fire = (n, d) => { if (S.subs.has(n)) send(n, d); };
+  window.__set = o => { Object.assign(S, o); if (!S.freeze || o.freeze) send('infoDelivery', info()); return true; };
+  if (CFG.face) document.body.innerHTML = CFG.face;
+  const pv = {}; q.forEach((v, k) => { pv[k] = v === '' || isNaN(+v) ? v : +v; });
+  log('new', vid, S.t, pv, { href: location.href, ref: document.referrer });
+  addEventListener('message', ev => {
+    if (ev.source !== parent) return;
+    if (ev.origin !== org) { log('drop', vid, ev.origin); return; }
+    let m; try { m = JSON.parse(ev.data); } catch (e) { log('bad', vid); return; }
+    if (!m || m.channel !== 'widget') return;
+    if (m.event === 'listening') {
+      S.id = m.id;
+      if (!S.init) { S.init = true; send('initialDelivery', Object.assign({ apiInterface: ['playVideo', 'pauseVideo', 'seekTo', 'getCurrentTime', 'getDuration', 'getPlayerState'] }, info())); }
+      else send('alreadyInitialized');
+      return;
+    }
+    if (m.event !== 'command') return;
+    const a = m.args || [];
+    if (m.func === 'addEventListener') {
+      S.subs.add(a[0]);
+      if (a[0] === 'onReady' && !CFG.bad) setTimeout(() => { if (!CFG.noready) fire('onReady', null); if (q.get('autoplay') === '1') { S.state = 1; fire('onStateChange', 1); send('infoDelivery', info()); } }, 30);
+      if (a[0] === 'onError' && CFG.bad) setTimeout(() => fire('onError', CFG.bad), 30);
+    } else if (m.func === 'seekTo') { S.t = +a[0] || 0; log('seek', vid, S.t); send('infoDelivery', info()); }
+    else if (m.func === 'playVideo') { S.state = 1; log('play', vid); fire('onStateChange', 1); send('infoDelivery', info()); }
+    else if (m.func === 'pauseVideo') { S.state = 2; log('pause', vid); fire('onStateChange', 2); send('infoDelivery', info()); }
+    else log('cmd', vid, m.func);
+  });
+  setInterval(() => { if (S.init && !S.freeze) send('infoDelivery', { currentTime: S.t, currentTimeLastUpdated_: Date.now() / 1000, playerState: S.state, playbackRate: S.rate }); }, 250);
+})();
+</script>

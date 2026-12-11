@@ -1,4 +1,4 @@
-# 시험 틀 — 저장소 폴더를 로컬 http로 내고(file://는 SW · fetch가 다름), js/fb.js를 가짜(mockfb.js)로, 유튜브 API를 가짜 응답으로, 유튜브 재생기를 가짜(mockyt.js)로 바꾼다.
+# 시험 틀 — 저장소 폴더를 로컬 http로 내고(file://는 SW · fetch가 다름), js/fb.js를 가짜(mockfb.js)로, 유튜브 API를 가짜 응답으로, 유튜브 영상 칸(youtube.com/embed/…)을 가짜 쪽(mockyt.html)으로 바꾼다.
 import os, sys, json, threading, http.server, socketserver, functools, re
 os.environ.pop("NODE_OPTIONS", None)
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -48,17 +48,31 @@ def install_routes(context, api_log=None):
     context.route(re.compile(r'https://www\.googleapis\.com/youtube/v3/.*'), yt)
     context.route(re.compile(r'https://i\.ytimg\.com/.*'), lambda route: route.fulfill(status=200, content_type='image/png', body=PNG))
     context.route(re.compile(r'https://fonts\.googleapis\.com/.*'), lambda route: route.fulfill(status=200, content_type='text/css', body=''))
-    # v4.10 보면서 메모 — 유튜브 재생기(IFrame Player) 자리에 가짜(mockyt.js: 빈 iframe + 시각 · 부른 일의 기록 window.__yt). 다른 youtube.com 주소는 막음
-    fake = open(os.path.join(ROOT, 'dev', 'test', 'mockyt.js'), encoding='utf-8').read()
-    #   v4.10.3 영상 칸(iframe)은 앱이 직접 만든다(youtube.com/embed/…) — 그 주소에는 빈 어두운 쪽을 낸다. 앱이 연 주소는 EMBEDS에 적어 둔다(시험이 ‘영상함 열쇠가 실린 주소가 없음’을 봄)
+    # v4.10 보면서 메모 — 유튜브 영상 칸(iframe youtube.com/embed/영상id?…) 자리에 가짜 쪽(mockyt.html — 진짜 영상 칸이 부모와 주고받는 말만 흉내 · 출처가 다른 진짜 iframe).
+    #   v4.10.4부터 앱은 유튜브 재생기 script(iframe_api)를 받지 않는다 — youtube.com으로 가는 다른 청은 막고 YT['other']에 적는다(시험이 ‘없음’을 본다).
+    #   앱이 연 영상 칸 주소는 YT['embeds']에(시험이 ‘영상함 열쇠가 실린 주소가 없음’을 본다). 가짜 쪽의 기록(new · seek · play · pause · drop)은 YT['log']에.
+    page_html = open(os.path.join(ROOT, 'dev', 'test', 'mockyt.html'), encoding='utf-8').read()
     def ytr(route):
         u = route.request.url
-        if '/iframe_api' in u: route.fulfill(status=200, content_type='application/javascript; charset=utf-8', body=fake)
-        elif '/embed/' in u: EMBEDS.append(u); route.fulfill(status=200, content_type='text/html; charset=utf-8', body='<!doctype html><body style="margin:0;background:#16130f"></body>')
-        else: route.abort()
+        if '/embed/' not in u: YT['other'].append(u); route.abort(); return
+        YT['embeds'].append(u)
+        vid = u.split('/embed/', 1)[1].split('?', 1)[0]
+        cfg = { 'bad': YT['bad'].get(vid, 0), 'dur': YT['dur'].get(vid, 600), 'mute': bool(YT['mute']), 'noready': bool(YT['noready']), 'face': YT['face'](vid) if callable(YT['face']) else None }
+        route.fulfill(status=200, content_type='text/html; charset=utf-8', body=page_html.replace('/*CFG*/{}', json.dumps(cfg, ensure_ascii=False)))
     context.route(re.compile(r'https://www\.youtube\.com/.*'), ytr)
+    context.expose_function('__ytlog', lambda a: YT['log'].append(a))
 
-EMBEDS = []   # 앱이 연 유튜브 영상 칸 주소(전부 · 브라우저가 실제로 청한 것)
+# 가짜 유튜브 영상 칸의 설정 · 기록(시험이 고치고 읽는다): bad = { 영상 id: 오류 번호 } · mute = 아무 말도 안 함(이어지지 않음) · noready = onReady를 안 보냄 · face = 영상 id → 얼굴 html(보고 그림)
+YT = { 'bad': {}, 'dur': {}, 'mute': False, 'noready': False, 'face': None, 'log': [], 'embeds': [], 'other': [] }
+def yt_frame(page):
+    for f in page.frames:
+        if f.url.startswith('https://www.youtube.com/embed/'): return f
+    return None
+# 가짜 영상 칸의 시각 · 상태를 바꾼다 — yt_set(page, t=207) · yt_set(page, t=100, state=1, rate=1, freeze=True)
+def yt_set(page, **kw):
+    f = yt_frame(page)
+    if not f: raise RuntimeError('영상 칸(iframe)이 없음')
+    return f.evaluate('o => window.__set(o)', kw)
 
 PNG = bytes.fromhex('89504e470d0a1a0a0000000d4948445200000010000000090802000000b4483b650000001a49444154785e63ac689ac6400a60224531088c6a2006901c4a00bf2a01a27e0246290000000049454e44ae426082')
 
