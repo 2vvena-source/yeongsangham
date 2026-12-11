@@ -8,7 +8,7 @@
         ↔ 큰 창(.big — 화면 가운데 · 왼쪽 영상 · 오른쪽 메모 · 뒤에 어두운 막 — 막을 누르거나 Esc면 작은 창으로 · 폰은 화면 가득).
         머리줄의 단추로 오간다. 같은 iframe을 CSS로만 자리 바꿈 — 영상이 끊기지 않음. 마지막 모양 · 자리 · 크기는 이 기기에 기억(vbox.ui의 vw = { big, x, y, w, mh }).
         타래 창 같은 대화상자(z 70)보다 위(72 · 큰 창의 막 71) · 알림(80) · 메뉴(100)보다 아래.
-        영상 = 유튜브 IFrame Player(youtube.com/iframe_api — 처음 열 때 한 번 불러옴). 퍼가기를 막아 둔 영상 · 지워진 영상 · 재생기를 못 불러옴 → 영상 자리에 까닭 + ‘유튜브에서 열기’.
+        영상 = 유튜브 IFrame Player(youtube.com/iframe_api — 처음 열 때 한 번 불러옴). 여기서 틀 수 없는 영상(유튜브 밖 재생을 막아 둠 등) · 지워진 영상 · 재생기를 못 불러옴 → 영상 자리에 까닭 + ‘유튜브에서 열기’(그때 메모의 ▶ 시각은 그 장면부터 유튜브 새 탭).
         ‘@ 지금 시각’ = 보고 있는 시각을 @3:27로 메모에(쓰는 중이면 커서 자리 · 아니면 맨 끝 새 줄 → 바로 이어 쓰게 커서를 둠).
         메모 = 그 영상 위젯(타래의 영상 장)의 메모 칸 그대로(memo — 멈추면 · 나가면 저장 · 판의 위젯에도 바로). 메모의 ▶ 시각을 누르면 창이 그 장면으로.
         머리줄 ↗ = 보던 곳부터 유튜브 새 탭(창의 영상은 멈춤). 창은 하나 — 다른 영상을 열면 그 영상으로 바뀜. 그 위젯이 지워지면 창도 닫힘.
@@ -108,7 +108,7 @@ const Watch = (() => {
     memo.addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.preventDefault(); memo.blur(); } ev.stopPropagation(); });   // Esc = 메모에서 나옴(아래에 떠 있는 타래 창은 그대로)
     memo.addEventListener('paste', ev => ev.stopPropagation());   // 메모에 붙여넣는 것은 글(상자로 가지 않음)
     memo.addEventListener('scroll', fade);
-    VTime.wireMemo(memo, () => (cur ? itemOf(cur.id) : null), (vid, t) => seek(t));
+    VTime.wireMemo(memo, () => (cur ? itemOf(cur.id) : null), (vid, t) => { const w = cur && itemOf(cur.id); if (w && cur.state === 'err') window.open(urlOf(w, t), '_blank', 'noopener'); else seek(t); });   // v4.10.2 틀 수 없는 영상이면 그 장면부터 유튜브 새 탭
     // 영상 자리의 단추(틀 수 없을 때)
     $('.vw-pl', h).addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if (b.hasAttribute('data-yt')) out(); else if (b.hasAttribute('data-retry')) { const w = cur && itemOf(cur.id); if (w) { apiP = null; cur.state = 'load'; load(w, 0); } } });
   }
@@ -208,7 +208,7 @@ const Watch = (() => {
     if (!cur) return; cur.state = 'err'; cur.pend = null; sync();
     const pl = $('.vw-pl', h); const ph = $('.vw-ph', pl); if (ph) ph.remove(); const old = $('.vw-err', pl); if (old) old.remove();
     const noApi = code === 'api';
-    const msg = noApi ? '재생기를 불러오지 못했어요. 인터넷을 확인해 주세요.' : (code === 101 || code === 150) ? '이 영상은 올린 곳에서 유튜브 밖 재생을 막아 두었어요.' : '이 영상을 틀 수 없어요. 지워졌거나 비공개일 수 있어요.';
+    const msg = noApi ? '재생기를 불러오지 못했어요. 인터넷을 확인해 주세요.' : (code === 101 || code === 150) ? '이 영상은 여기서 틀 수 없어요. 유튜브 밖 재생을 막아 둔 영상일 수 있어요.' : '이 영상을 틀 수 없어요. 지워졌거나 비공개일 수 있어요.';   // v4.10.2 까닭을 잘라 말하지 않음(101 · 150은 나이 제한 · 지역 제한 때도 옴)
     pl.appendChild(el(`<div class="vw-err" role="alert"><p>${msg}</p><div class="vw-errb">${noApi ? '<button type="button" class="ibtn" data-retry><span>다시 시도</span></button>' : ''}<button type="button" class="ibtn primary" data-yt>${ic('out')}<span>유튜브에서 열기</span></button></div></div>`));
   }
   const now = () => { try { return cur && cur.state === 'ok' && player && player.getCurrentTime ? Math.max(0, +player.getCurrentTime() || 0) : 0; } catch (e) { return 0; } };
