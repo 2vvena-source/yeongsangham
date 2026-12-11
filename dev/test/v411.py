@@ -7,6 +7,7 @@
 #   ⑥ 다른 곳의 고침: 다른 기기의 서식 메모 · 옛 판이 글만 고침(글이 이김) · 여기서 고치는 중이면 그대로 · 본문을 못 읽으면 읽기만(조금 뒤 다시) · 편집기를 못 불러오면 전처럼 글만
 #   ⑦ 닫기 · 바꾸기 · 지우기(휴지통 · 되살리기) · 복사 · 타래 복사 · 백업 내보내기 · 가져오기 · 새로고침
 #   ⑧ 창 모양: 큰 창(메모 칸 480~560 · 키 640 이상 · 글자 15px) · 옛 메모 칸 높이 기억(mh)은 쓰지 않음 · Esc의 차례 · 자판 · 붙여넣기가 판으로 새지 않음 · 폰
+#   ⑪ (v4.11.1) 시각 단추의 가장자리: 단추 바로 뒤 · 줄 맨 앞 단추 앞에서 치는 글은 단추 밖(Shift · 한글 조합도) · 지나가기만 하면 남는 것 없음 · 끝 숫자를 고치면 그 시각으로 · 쓰다 만 것은 글로 · 링크 속의 ‘@ 지금 시각’은 그 링크 밖에
 import os, sys, json, re
 sys.path.insert(0, os.path.dirname(__file__))
 from harness import launch, URL, install_routes
@@ -406,6 +407,102 @@ with sync_playwright() as pw:
     st = W("[Object.keys(S.items).length, Undo.stack.length, !!S.items.wv2, !!Clip.get(), Object.keys(S.box || {}).length]")
     check('메모에서 쓰는 자판(지우기 · Ctrl+Z) · 복사 · 붙여넣기는 판으로 새지 않음(고른 위젯이 지워지지 않고 · 판의 되돌리기 · 위젯 복사 · 상자 그대로)', st == [n_items, u0, True, False, 0], st)
     saved(); W("Watch.close()"); page.wait_for_timeout(200)
+
+    # ---------- ⑪ 시각 단추의 가장자리 · 글자로 고친 시각 · 링크 속의 ‘@ 지금 시각’(v4.11.1) ----------
+    #   (진짜 사이트에서 본 것: 링크 끝에 커서를 두고 ‘@ 지금 시각’ → 시각 링크가 그 링크 속에 들어가 앞의 띄어쓰기 · 이어 친 글이 그 링크가 됨.
+    #    같은 뿌리: 브라우저는 링크 바로 뒤 · 줄 맨 앞 링크의 바로 앞에서 치는 글을 그 링크 글자에 붙임 — ▶ 0:30 뒤에 쓴 글이 단추가 되고 memo 글이 ‘0:30X @0:30’으로)
+    L = lambda t: L1(t)
+    def eseed(memo, dur='3:33'):
+        W("Watch.close()"); page.wait_for_timeout(150)
+        W(f"tx(null, put => {{ put('items', 'we1', {{ id: 'we1', kind: 'video', zone: '{Z}', x: 984, y: 40, w: 300, h: 300, z: 9, hidden: false, vid: '{YT1}', kind2: 'video', url: 'https://www.youtube.com/watch?v={YT1}', title: '가장자리', tguess: false, channel: '채널 가', dur: '{dur}', thumb: null, memo: {json.dumps(memo, ensure_ascii=False)}, createdAt: Date.now() }}); }}, {{ quiet: true, raw: true }}); App.render();"); page.wait_for_timeout(250)
+        wopen('we1')
+    def eol(i=0): bx = page.locator('#vw .vw-ed .blk').nth(i).bounding_box(); page.mouse.click(bx['x'] + bx['width'] - 8, bx['y'] + bx['height'] / 2); page.wait_for_timeout(260)
+    RR = lambda i=0: W(f"(() => {{ const b = Watch.memoEd.blocks[{i}]; return b ? b.runs.map(r => (r.link ? '[' + r.t + ']' : r.t)).join('|') : null; }})()")
+    em = lambda: [it('we1').get('memo'), bool(it('we1').get('mat'))]
+    zws = lambda: W("[...document.querySelectorAll('#vw .vw-ed .bt')].reduce((k, x) => k + (x.textContent.match(/\\u200b/g) || []).length, 0)")
+    leave = lambda: (page.click('#vw .wbl-h b'), page.wait_for_timeout(600))
+    cdp = ctx.new_cdp_session(page)
+    def ime(steps, final):   # 한글 조합(자판이 글자를 만들어 가는 동안)을 브라우저에 그대로 시킴
+        for t in steps: cdp.send('Input.imeSetComposition', {'text': t, 'selectionStart': len(t), 'selectionEnd': len(t)}); page.wait_for_timeout(50)
+        cdp.send('Input.insertText', {'text': final}); page.wait_for_timeout(120)
+    # 줄 끝의 단추 뒤
+    eseed('첫 장면 @0:30\n@1:00 둘째 장면'); eol(0)
+    c0 = W("(() => { const s = getSelection(), n = s.anchorNode; return [n.nodeType, n.parentElement.classList.contains('bt'), !!(n.parentElement.closest('.r.lk'))]; })()")
+    page.keyboard.type('X'); saved()
+    check('줄 끝의 ▶ 0:30 뒤를 누르고 치는 글은 단추 밖에(커서가 단추 글자 안에 놓이지 않음) — memo ‘첫 장면 @0:30X’ · 서식 아님', c0 == [3, True, False] and RR(0) == '첫 장면 |[0:30]|X' and runs(0)[1] == {'t': '0:30', 'link': L(30)} and em() == ['첫 장면 @0:30X\n@1:00 둘째 장면', False], [c0, RR(0), em()])
+    # 줄 맨 앞의 단추 앞
+    eol(1); page.keyboard.press('Home'); page.wait_for_timeout(200); page.keyboard.type('Y'); saved()
+    check('줄 맨 앞의 ▶ 1:00 앞(Home)에서 치는 글도 단추 밖에', RR(1) == 'Y|[1:00]| 둘째 장면' and em() == ['첫 장면 @0:30X\nY@1:00 둘째 장면', False], [RR(1), em()])
+    # 단추와 글 사이(화살표로 단추 끝까지)
+    page.keyboard.press('Home')
+    for _ in range(5): page.keyboard.press('ArrowRight'); page.wait_for_timeout(40)
+    page.wait_for_timeout(200); page.keyboard.type('Z'); saved()
+    check('단추 바로 뒤(화살표로 단추 끝에 선 커서)에서 치는 글도 밖에', RR(1) == 'Y|[1:00]|Z 둘째 장면', RR(1))
+    # 꾸밈 키(Shift)만 누른 뒤 · Shift+글자
+    eseed('첫 장면 @0:30'); eol(0); page.keyboard.down('Shift'); page.wait_for_timeout(30); page.keyboard.up('Shift'); page.wait_for_timeout(120); page.keyboard.type('x'); page.keyboard.press('Shift+A'); saved()
+    check('Shift만 눌렀다 떼고 친 글 · Shift+글자(쌍자음 · 대문자 · 문장부호)도 밖에', RR(0) == '첫 장면 |[0:30]|xA' and em() == ['첫 장면 @0:30xA', False], [RR(0), em()])
+    # 한글 조합
+    eseed('첫 장면 @0:30\n@1:00 둘째'); eol(0); ime(['ㅇ', '우', '웃'], '웃'); eol(1); page.keyboard.press('Home'); page.wait_for_timeout(200); ime(['ㄱ', '가'], '가'); saved()
+    check('한글(자판 조합)로 쳐도: 단추 뒤 ‘웃’ · 줄 맨 앞 단추 앞 ‘가’가 단추 밖에', RR(0) == '첫 장면 |[0:30]|웃' and RR(1) == '가|[1:00]| 둘째' and em() == ['첫 장면 @0:30웃\n가@1:00 둘째', False], [RR(0), RR(1), em()])
+    # 지나가기만 — 남는 것 없음
+    eseed('가 @1:00 나'); eol(0)
+    for k in ['Home'] + ['ArrowRight'] * 8 + ['ArrowLeft'] * 3 + ['End', 'Home', 'End']: page.keyboard.press(k); page.wait_for_timeout(45)
+    page.wait_for_timeout(250); d0 = [RR(0), zws(), W("Watch.memoEd.dirty")]
+    leave(); saved()
+    check('커서만 지나가면(화살표 · Home · End) 아무것도 바뀌지 않음 — 고친 것으로 치지 않고 · 보이지 않는 글자가 남지 않음 · 저장 없음', d0 == ['가 |[1:00]| 나', 0, False] and zws() == 0 and em() == ['가 @1:00 나', False] and RR(0) == '가 |[1:00]| 나', [d0, zws(), em()])
+    # 가장자리에서 Shift+화살표로 고르기
+    eol(0); page.keyboard.press('Home')
+    for _ in range(6): page.keyboard.press('ArrowRight'); page.wait_for_timeout(40)
+    for _ in range(4): page.keyboard.press('Shift+ArrowLeft'); page.wait_for_timeout(40)
+    page.wait_for_timeout(200)
+    check('단추 끝에서 Shift+←로 고르기는 전처럼(단추 글자 ‘1:00’이 골라짐)', W("getSelection().toString()") == '1:00', W("getSelection().toString()"))
+    # 단추 끝에서 Enter · 줄 맨 앞 단추 앞에서 Enter
+    eseed('@0:30'); eol(0); page.keyboard.press('Enter'); page.wait_for_timeout(250); page.keyboard.type('둘째'); saved()
+    r1 = [RR(0), RR(1), em()]
+    eseed('@0:30 뒤'); eol(0); page.keyboard.press('Home'); page.wait_for_timeout(200); page.keyboard.press('Enter'); saved()
+    check('단추 끝에서 Enter = 새 줄(단추는 그대로) · 줄 맨 앞 단추 앞에서 Enter = 단추가 아랫줄로', r1 == ['[0:30]', '둘째', ['@0:30\n둘째', False]] and [RR(0), RR(1), em()] == ['', '[0:30]| 뒤', ['\n@0:30 뒤', False]], [r1, RR(0), RR(1), em()])
+    # 글자로 고친 시각 — 끝 숫자를 지우고 다시 침
+    eseed('첫 장면 @0:30'); eol(0); page.keyboard.press('Backspace'); page.wait_for_timeout(200)
+    h0 = [RR(0), zws()]
+    page.keyboard.type('5'); saved(); h1 = [RR(0), em()]
+    page.keyboard.type(' 우산'); saved(); h2 = [RR(0), em()]
+    n0 = len(H.YT['log']); page.click('#vw .vw-ed .r.lk'); page.wait_for_timeout(300); k0 = ylog()[n0:][:1]
+    leave()
+    check('단추 끝 숫자를 지우면(0:3) 단추는 쓰다 만 것 — 이어 친 숫자가 단추에 붙어 0:35 → 그 시각으로 저장(@0:35) · 그 뒤에 친 글은 다시 단추 밖', h0 == ['첫 장면 |[0:3]', 0] and h1 == ['첫 장면 |[0:35]', ['첫 장면 @0:35', False]] and h2 == ['첫 장면 |[0:35]| 우산', ['첫 장면 @0:35 우산', False]], [h0, h1, h2])
+    check('→ 메모에서 나오면 단추도 그 시각(0:35)의 링크 · 누르면 그 장면', runs(0)[1] == {'t': '0:35', 'link': L(35)} and em() == ['첫 장면 @0:35 우산', False], runs(0))
+    n0 = len(H.YT['log']); page.click('#vw .vw-ed .r.lk'); page.wait_for_timeout(300)
+    check('→ ▶ 0:35를 누르면 35초로(메모에서 나오기 전 — 쓰는 중에 눌러도 보이는 그 시각)', ylog()[n0:][:1] == [['seek', YT1, 35]] and k0 == [['seek', YT1, 35]], [k0, ylog()[n0:]])
+    # 쓰다 만 시각 · 영상 길이보다 뒤
+    eseed('첫 장면 @0:30'); eol(0); page.keyboard.press('Backspace'); page.keyboard.press('Backspace'); saved(); p0 = em()
+    leave(); p1 = [plain(), links(), em()]
+    eseed('첫 장면 @0:30'); eol(0); page.keyboard.press('Backspace'); page.keyboard.press('Backspace'); page.keyboard.press('Backspace'); page.keyboard.type('9:59'); saved(); leave()
+    check('쓰다 만 시각(0:)은 글로(v4.10의 @0:처럼 — 링크를 풂) · 영상 길이(3:33)보다 뒤로 고친 것(0 + 9:59 = 09:59)도 글로', p0 == ['첫 장면 0:', False] and p1 == ['첫 장면 0:', [], ['첫 장면 0:', False]] and [plain(), links(), em()] == ['첫 장면 09:59', [], ['첫 장면 09:59', False]], [p0, p1, plain(), links(), em()])
+    # 단추 바로 뒤에 숫자 — 글로는 되살릴 수 없으니 본문을 둠
+    eseed('@0:30'); eol(0); page.keyboard.type('5'); saved(); q0 = [RR(0), em()]
+    W("Watch.close()"); page.wait_for_timeout(300); wopen('we1')
+    check('단추 바로 뒤에 숫자를 붙여 쓰면(▶ 0:30 + 5) 글(@0:305)로는 단추를 되살릴 수 없음 → 본문을 두어(mat) 다시 열어도 단추 그대로', q0 == ['[0:30]|5', ['@0:305', True]] and RR(0) == '[0:30]|5' and runs(0)[0] == {'t': '0:30', 'link': L(30)}, [q0, RR(0)])
+    # 이름을 붙인 시각 링크는 그대로(가장자리도 편집기 그대로)
+    eseed('우산 장면 끝'); vsel(0, 0, 5); W("VTime.put(VTime.caret(), VTime.urlT('" + YT1 + "', 80), '우산 장면')"); page.wait_for_timeout(300); page.keyboard.press('Escape'); page.wait_for_timeout(200); leave(); saved()
+    check('이름을 붙인 시각 링크(‘우산 장면’ → 1:20)는 건드리지 않음', runs(0)[0] == {'t': '우산 장면', 'link': L(80)} and em()[1] is True and it('we1')['memo'].startswith('우산 장면 @1:20'), [runs(0), em()])
+    # 링크 속의 ‘@ 지금 시각’
+    eseed('우산 장면 굵게 링크'); vsel(0, 9, 11); tool('link'); page.wait_for_timeout(350); page.fill('.backdrop:not([hidden]) .dlg input', 'https://example.com/a'); page.keyboard.press('Enter'); page.wait_for_timeout(500)
+    page.click('#vw .vw-memo', position={'x': 220, 'y': 150}); page.wait_for_timeout(260)
+    c1 = W("(() => { const s = getSelection(), n = s.anchorNode; return !!(n && n.parentElement && n.parentElement.closest('.r.lk')); })()")
+    set_t(72); page.click('#vw .vw-now'); page.wait_for_timeout(300); page.keyboard.type('이어 쓴 글'); saved()
+    ra = runs(0)
+    check('커서가 다른 링크의 끝(글 끝의 ‘링크’ 안)일 때 ‘@ 지금 시각’ → 시각 링크는 그 링크 밖에: 링크 글자 그대로 · 한 칸 · ▶ 1:12 · 한 칸 · 이어 쓴 글은 보통 글', c1 is True and ra == [{'t': '우산 장면 굵게 '}, {'link': 'https://example.com/a', 't': '링크'}, {'t': ' '}, {'link': L(72), 't': '1:12'}, {'t': ' 이어 쓴 글'}] and it('we1')['memo'] == '우산 장면 굵게 링크 @1:12 이어 쓴 글' and W("document.querySelectorAll('#vw .vw-ed .r.lk .r.lk').length") == 0, [c1, ra, it('we1')['memo']])
+    vsel(0, 10, 10); page.wait_for_timeout(150); set_t(75); page.click('#vw .vw-now'); saved()
+    check('→ 링크 글자 가운데(‘링|크’)에 커서를 두고 눌러도 링크를 가르지 않고 그 뒤에(뒤 한 칸은 이어 쓸 자리)', RR(0) == '우산 장면 굵게 |[링크]| |[1:15]|  |[1:12]| 이어 쓴 글' and runs(0)[1] == {'link': 'https://example.com/a', 't': '링크'}, RR(0))
+    # 단추 끝 · 줄 맨 앞 단추 앞에서 ‘@ 지금 시각’
+    eseed('@0:30 뒤'); eol(0); page.keyboard.press('Home'); page.wait_for_timeout(200); set_t(5); page.click('#vw .vw-now'); saved(); s0 = RR(0)
+    eseed('@0:30'); eol(0); set_t(40); page.click('#vw .vw-now'); page.wait_for_timeout(250); page.keyboard.type('뒤'); saved()
+    check('줄 맨 앞 단추 앞 · 단추 끝에서 ‘@ 지금 시각’ → 단추끼리 겹치지 않고 한 칸씩', s0 == '[0:05]| |[0:30]| 뒤' and RR(0) == '[0:30]| |[0:40]| 뒤' and em() == ['@0:30 @0:40 뒤', False] and W("document.querySelectorAll('#vw .vw-ed .r.lk .r.lk').length") == 0, [s0, RR(0), em()])
+    # 글 위젯 · 문서에서 쓰는 ‘영상 시각 넣기’도 링크 속에 넣지 않음(vtime.js put) · Memo.tidy
+    tj = W("""(() => { const w = S.items.we1, U1 = t => VTime.urlT(w.vid, t), B = runs => [{ id: 'a', type: 'p', runs }];
+      const T = runs => { const r = Memo.tidy(B(runs), w); return r ? r[0].runs.map(x => (x.link ? '[' + x.t + '>' + VTime.parseLink(x.link).t + ']' : x.t)).join('|') : null; };
+      return [T([{ t: '1:00', link: U1(60) }]), T([{ t: '1:05', link: U1(60) }]), T([{ t: ' 01:05 ', link: U1(60), b: true }]), T([{ t: '1:0', link: U1(60) }]), T([{ t: '9:59', link: U1(60) }]), T([{ t: '우산 1:05', link: U1(60) }]), T([{ t: '1:05', link: 'https://www.youtube.com/watch?v=kJQP7kiw5Fk&t=60s' }]), T([{ t: '1:', link: U1(60) }, { t: '05', link: U1(60), b: true }]),
+        VTime.whole('1:05'), VTime.whole('1:02:03'), VTime.whole('1:5'), VTime.whole('1:60'), VTime.whole('1:75:00'), VTime.whole('90:15')]; })()""")
+    check('Memo.tidy: 온전한 다른 시각 → 그 시각의 링크(글자도 고른 꼴 · 앞뒤 빈칸은 밖으로 · 꾸밈은 그대로) · 쓰다 만 것 · 길이보다 뒤 → 글 · 이름 붙인 것 · 다른 영상의 링크 · 맞는 단추는 그대로', tj == [None, '[1:05>65]', ' |[1:05>65]| ', '1:0', '9:59', None, None, '[1:05>65]', 65, 3723, None, None, None, 5415], tj)
     leak = [u for u in H.YT['embeds'] if key in u or 'forigin' in u or '%23' in u or '#' in u] + [x for x in ylog() if key in json.dumps(x)]
     check('시험 내내: 유튜브로 간 주소 어디에도 영상함 열쇠 없음 · 영상 칸 말고 유튜브로 간 청 없음', len(H.YT['embeds']) >= 8 and not leak and H.YT['other'] == [], [len(H.YT['embeds']), leak[:2], H.YT['other'][:2]])
     gd = open(os.path.join(os.path.dirname(__file__), '..', '..', 'js', 'guide.js'), encoding='utf-8').read()

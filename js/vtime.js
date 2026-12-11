@@ -26,6 +26,7 @@ const VTime = (() => {
   const fmt = s => { s = Math.max(0, Math.floor(+s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${pad(m)}:${pad(x)}` : `${m}:${pad(x)}`; };
   const durSec = d => { const m = String(d || '').trim().match(/^(?:(\d+):)?(\d{1,2}):(\d{2})$/); return m ? (+(m[1] || 0)) * 3600 + (+m[2]) * 60 + (+m[3]) : 0; };
   const clock = s => { const m = String(s || '').trim().match(/^(?:(\d+):)?(\d{1,3}):(\d{1,2})$/); return m ? (+(m[1] || 0)) * 3600 + (+m[2]) * 60 + (+m[3]) : null; };   // 칸에 ‘12:40’ · ‘1:02:03’을 통째로 쳤을 때
+  const whole = s => { const m = String(s || '').match(/^(?:(\d{1,2}):)?(\d{1,2}):([0-5]\d)$/); if (!m || (m[1] != null && +m[2] > 59)) return null; return (+(m[1] || 0)) * 3600 + (+m[2]) * 60 + (+m[3]); };   // v4.11.1 온전한 시각 글자(1:05 · 1:02:03 — 초는 두 자리) → 초 · 쓰다 만 것(1:0 · 1:)은 null
   // 메모 속 시각: 앞뒤가 숫자 · 쌍점이 아닌 12:40 · 1:02:03(뒤로 보기 없이 — 옛 사파리도)
   const RE = /@((\d{1,2}):([0-5]\d)(?::([0-5]\d))?)(?![\d:])/g;   // v4.6.2 @를 붙인 시각만(작가 12/10 12:05)
   const urlT = (vid, t) => `https://www.youtube.com/watch?v=${vid}&t=${Math.max(0, Math.floor(+t || 0))}s`;
@@ -247,6 +248,7 @@ const VTime = (() => {
   function put(at, href, text, marks) {
     const { r, bt } = at; if (!bt.isConnected || !bt.isContentEditable) { U.toast('글 칸이 닫혔어요 — 다시 열고 넣어 주세요', 3000); return false; }
     bt.focus({ preventScroll: true });
+    if (r.collapsed) out(at);   // v4.11.1 커서가 다른 링크 글자 안 — 그 링크 밖(뒤)에 넣음(속에 넣으면 앞뒤 글이 그 링크가 됨)
     const s = getSelection(); s.removeAllRanges(); s.addRange(r);
     r.deleteContents();
     const m = Object.assign({}, marks || {}, { link: href }); delete m.doc;
@@ -262,7 +264,7 @@ const VTime = (() => {
   //   (편집기는 글을 읽을 때 이 글자를 빼지만 커서 자리는 화면 글자로 세므로 — 줄 나누기 · 커서 옮기기 전에 화면과 글을 맞춤)
   function guard(bt, z) {
     let done = false, comp = false;
-    const off = () => { done = true; bt.removeEventListener('keydown', onKey, true); bt.removeEventListener('compositionstart', onCs); bt.removeEventListener('compositionend', onCe); bt.removeEventListener('focusout', onOut); document.removeEventListener('pointerdown', onPd, true); };
+    const off = () => { done = true; bt.removeEventListener('keydown', onKey, true); bt.removeEventListener('beforeinput', onBi, true); bt.removeEventListener('compositionstart', onCs); bt.removeEventListener('compositionend', onCe); bt.removeEventListener('focusout', onOut); document.removeEventListener('pointerdown', onPd, true); };
     const clean = () => {
       if (done) return; off(); if (!z.isConnected || !z.data.includes(ZW)) return;
       const s = getSelection(), at = s.rangeCount && s.anchorNode === z && s.isCollapsed ? s.anchorOffset : null;
@@ -271,10 +273,44 @@ const VTime = (() => {
       if (at != null) { const r = document.createRange(); if (z.data.length) r.setStart(z, Math.max(0, at - cut)); else r.setStartBefore(z); r.collapse(true); s.removeAllRanges(); s.addRange(r); }
       if (!z.data.length) z.remove();
     };
-    const onKey = e => { if (comp || e.isComposing || e.key === 'Process' || (e.key && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey)) return; clean(); };
+    // v4.11.1 꾸밈 키만 누른 것(Shift · 한/영 …)과 자판이 조합 중이라 알린 키(229 — 폰 자판은 지우기도 이렇게 옴)는 지나감: 여기서 지우면 다음 글자가 링크에 붙음. 그 대신 글 넣기가 아닌 고침(지우기 · 줄 나누기 · 붙여넣기 …)은 beforeinput에서도 맞춤
+    const onKey = e => { if (comp || e.isComposing || e.key === 'Process' || e.keyCode === 229 || MODK.test(e.key || '') || (e.key && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey)) return; clean(); };
+    const onBi = e => { if (comp || e.isComposing || /^insert(Text|CompositionText|FromComposition)$/.test(e.inputType || '')) return; clean(); };
     const onCs = () => { comp = true; }, onCe = () => { comp = false; };
     const onPd = () => clean(), onOut = () => setTimeout(clean, 0);
-    bt.addEventListener('keydown', onKey, true); bt.addEventListener('compositionstart', onCs); bt.addEventListener('compositionend', onCe); bt.addEventListener('focusout', onOut); document.addEventListener('pointerdown', onPd, true);
+    bt.addEventListener('keydown', onKey, true); bt.addEventListener('beforeinput', onBi, true); bt.addEventListener('compositionstart', onCs); bt.addEventListener('compositionend', onCe); bt.addEventListener('focusout', onOut); document.addEventListener('pointerdown', onPd, true);
+  }
+  const MODK = /^(Shift|Control|Alt|AltGraph|Meta|OS|CapsLock|NumLock|ScrollLock|Fn|FnLock|Hyper|Super|Symbol|SymbolLock|HangulMode|HanjaMode|Hangul|Hanja|KanaMode|Eisu|Alphanumeric|NonConvert|Convert|ModeChange|Dead|Unidentified)$/;
+  const isLk = x => !!(x && x.nodeType === 1 && x.classList && x.classList.contains('r') && (x.classList.contains('lk') || x.classList.contains('dl')));
+  // v4.11.1 커서(고른 글자 없음)가 링크 글자 안이면 그 링크 밖으로 — 맨 앞이면 앞 · 아니면 뒤(가운데여도 링크를 둘로 가르지 않음). ‘@ 지금 시각’ · 영상 시각 넣기가 링크 속에 들어가지 않게
+  function out(at) {
+    const r = at && at.r; if (!r || !r.collapsed) return;
+    const n = r.startContainer, e = n.nodeType === 1 ? n : n.parentElement, sp = e && e.closest ? e.closest('.r.lk, .r.dl') : null;
+    if (!sp || sp === at.bt || !at.bt.contains(sp)) return;
+    const pre = document.createRange(); pre.selectNodeContents(sp); pre.setEnd(n, r.startOffset);
+    if (pre.toString().replace(new RegExp(ZW, 'g'), '')) r.setStartAfter(sp); else r.setStartBefore(sp);
+    r.collapse(true);
+  }
+  // v4.11.1 시각 단추의 가장자리 — 커서가 닫힌 링크(closed(sp) — 보기 창 메모의 ‘글자가 시각뿐인 그 영상의 시각 링크’ ▶ 3:27)의 바로 뒤 · 줄 맨 앞 단추의 바로 앞에 놓이면, 단추 밖의 보이지 않는 자리(z)로 옮겨 둔다.
+  //   브라우저는 링크 바로 뒤에서 치는 글을 그 링크 글자에 붙인다(커서가 링크 안 끝 · 뒤 글의 맨 앞 · 그 사이 어느 꼴이어도 — ▶ 1:00우산이 통째로 단추가 됨). 줄 맨 앞 링크의 바로 앞도 같다(앞에 글이 있으면 그 글에 붙어 괜찮음).
+  //   뒤처리는 guard: 글자가 아닌 키 · 누르기 · 나가기에 z를 지우고 커서를 맞춤(커서만 지나갈 때는 그 뒤 다시 이리로 옴 — 남는 것 없음). 자판 조합 중 · 손가락(마우스)을 누른 동안에는 부르지 않는다(watch.js)
+  function edge(root, closed) {
+    const s = getSelection(); if (!s || !s.rangeCount || !s.isCollapsed) return false;
+    const n = s.anchorNode, o = s.anchorOffset; if (!n || !root.contains(n)) return false;
+    const a = spot(n); if (!a || document.activeElement !== a.bt) return false; const bt = a.bt;
+    const cl = x => isLk(x) && x.parentNode === bt && closed(x);
+    let sp = null, end = false;
+    if (n.nodeType === 3) {
+      const p = n.parentNode;
+      if (p === bt) { if (o === 0 && n.data.charAt(0) !== ZW && cl(n.previousSibling)) { sp = n.previousSibling; end = true; } }   // 링크 바로 뒤 글의 맨 앞
+      else if (cl(p)) { if (o >= n.length && !n.nextSibling) { sp = p; end = true; } else if (o === 0 && !n.previousSibling) sp = p; }   // 링크 글자 안의 맨 끝 · 맨 앞
+    } else if (n === bt) { const pv = n.childNodes[o - 1], nx = n.childNodes[o]; if (cl(pv)) { sp = pv; end = true; } else if (cl(nx)) sp = nx; }   // 블록 자리(노드 사이)
+    if (!sp) return false;
+    if (!end) { const pv = sp.previousSibling; if (pv && !isLk(pv) && pv.nodeName !== 'BR') return false; }   // 앞에 글(꾸민 글)이 있으면 치는 글은 그 글에 — 그대로
+    const z = document.createTextNode(ZW); if (end) sp.after(z); else sp.before(z);
+    const c = document.createRange(); c.setStart(z, 1); c.collapse(true); s.removeAllRanges(); s.addRange(c);
+    guard(bt, z);
+    return true;
   }
   function unlink(sp) {
     const bt = sp.closest('.bt'); if (!bt || !bt.isContentEditable) return;
@@ -359,5 +395,5 @@ const VTime = (() => {
     Find.go(row);
   }
 
-  return { fitNote, fmt, durSec, urlT, parseLink, scan, memoHtml, fill, wireMemo, pool, pick, put, ask, fromWin, caret, prevVideo, isOpen: () => !!cur };
+  return { fitNote, fmt, durSec, whole, urlT, parseLink, scan, memoHtml, fill, wireMemo, pool, pick, put, out, edge, ask, fromWin, caret, prevVideo, isOpen: () => !!cur };
 })();

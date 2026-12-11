@@ -183,7 +183,17 @@ const Watch = (() => {
   window.addEventListener('resize', () => { if (isOpen()) place(); });
   // 서식 줄의 단추 모양을 고른 글자 · 커서 블록에 맞춤
   let selRaf = 0;
-  document.addEventListener('selectionchange', () => { if (selRaf || !ms || !ms.ed || !isOpen()) return; selRaf = requestAnimationFrame(() => { selRaf = 0; barPaint(); }); });
+  document.addEventListener('selectionchange', () => { if (!ms || !ms.ed || !isOpen()) return; edgeNow(); if (selRaf) return; selRaf = requestAnimationFrame(() => { selRaf = 0; barPaint(); }); });
+  // v4.11.1 시각 단추(▶ 3:27 — 글자가 시각뿐인 그 영상의 시각 링크)의 가장자리에 놓인 커서는 단추 밖으로(vtime.js edge) — 바로 뒤 · 줄 맨 앞 단추의 바로 앞에서 치는 글이 단추 글자에 붙지 않게.
+  //   자판 조합 중 · 누르고 있는 동안(끌어 고르는 중)은 쉼 → 손을 뗄 때 한 번. 쓰다 만 단추(끝 숫자를 지워 1:0 — 시각을 고치는 중)는 열어 둠: 이어 친 숫자가 단추에 붙어 1:05가 되면 그 시각의 링크로(memo.js tidy)
+  let imeOn = false, pdn = false;
+  const chipOf = sp => { if (!cur) return false; let m = {}; try { m = JSON.parse(sp.dataset.m || '{}') || {}; } catch (e) { m = {}; } const L = m.link ? VTime.parseLink(m.link) : null; if (!L || L.vid !== cur.vid) return false; const T = sp.textContent.replace(/\u200b/g, ''), x = VTime.whole(T); return x != null && VTime.fmt(x) === T; };
+  function edgeNow() { if (!ms || !ms.ed || ms.plain || ms.hold || imeOn || pdn || !memo) return; try { VTime.edge(memo, chipOf); } catch (e) { /* 다음에 */ } }
+  document.addEventListener('compositionstart', () => { imeOn = true; }, true);
+  document.addEventListener('compositionend', () => { imeOn = false; }, true);
+  document.addEventListener('pointerdown', () => { pdn = true; }, true);
+  document.addEventListener('keydown', () => { pdn = false; }, true);   // 자판을 치면 누르던 것은 끝난 것(창 밖에서 뗀 손은 알 수 없으므로)
+  ['pointerup', 'pointercancel'].forEach(k => document.addEventListener(k, () => { pdn = false; if (ms && ms.ed && isOpen()) setTimeout(edgeNow, 0); }, true));
 
   function shape() {
     const big = isBig(); h.classList.toggle('big', big); h.classList.toggle('float', !big); bd.hidden = !big || h.hidden;
@@ -486,6 +496,7 @@ const Watch = (() => {
     let at = inMemo(VTime.caret());
     if (at) {
       at.r.collapse(false);   // 고른 글자가 있으면 지우지 않고 그 뒤에
+      VTime.out(at);          // v4.11.1 커서가 링크 글자 안(끝 · 가운데)이면 그 링크 밖에 — 속에 넣으면 앞의 띄어쓰기 · 이어 치는 글이 그 링크가 됨
       const pr = at.r.cloneRange(); pr.setStart(at.bt, 0); const pre = pr.toString().replace(/​/g, '');
       if (pre && !/\s$/.test(pre)) { const sp = document.createTextNode(' '); at.r.insertNode(sp); at.r.setStartAfter(sp); at.r.collapse(true); }   // 앞 글자와 한 칸 띄움
     } else {   // 쓰는 중이 아님 — 맨 끝 새 줄(맨 끝이 빈 줄이면 그 줄)
@@ -528,7 +539,10 @@ const Watch = (() => {
   const ownerOf = sp => { if (memo && memo.contains(sp)) return cur ? itemOf(cur.id) : null; const box = sp.closest('[data-mid]'); return box ? itemOf(box.dataset.mid) : null; };
   function tlink(sp, L, ev) {
     const w = ownerOf(sp); if (!w || w.vid !== L.vid) return false;
-    if (memo && memo.contains(sp)) { if (cur.state === 'err') window.open(urlOf(w, L.t), '_blank', 'noopener'); else seek(L.t); return true; }
+    if (memo && memo.contains(sp)) {
+      let t = L.t; { const x = VTime.whole(sp.textContent.replace(/\u200b/g, '').trim()), max = VTime.durSec(w.dur); if (x != null && !(max && x > max)) t = x; }   // v4.11.1 방금 글자로 고친 단추(0:30 → 0:35 — 링크는 메모에서 나올 때 맞춰짐)는 보이는 그 시각으로
+      if (cur.state === 'err') window.open(urlOf(w, t), '_blank', 'noopener'); else seek(t); return true;
+    }
     return chip(w, L.t, ev);
   }
   const mine = (sp, L) => { const w = ownerOf(sp); return !!(w && w.vid === L.vid); };

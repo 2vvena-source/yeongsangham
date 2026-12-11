@@ -74,9 +74,36 @@ const Memo = (() => {
     return false;
   }
 
+  // v4.11.1 글로만 적어도 되는가 — 그 글(memo)을 다시 읽으면(fromPlain) 같은 것이 되는가. 시각 단추 바로 뒤에 숫자 · 쌍점을 붙여 쓰면(▶ 0:30 + 5 → @0:305) 글로는 그 단추를 되살릴 수 없다 → 그때는 본문을 둔다(잃지 않게)
+  function plainOk(blocks, text, w) {
+    try {
+      const key = bs => JSON.stringify((bs || []).map(b => { const out = []; for (const r of b.runs || []) { if (!r || !r.t) continue; const l = r.link || ''; const p = out[out.length - 1]; if (p && p[1] === l && !l) p[0] += r.t; else out.push([r.t, l]); } return out; }));
+      return String(text).length < MAXP ? key(blocks) === key(fromPlain(text, w)) : true;
+    } catch (e) { return true; }
+  }
+  // v4.11.1 그 영상의 시각 단추(▶ 1:00)를 글자로 고쳤을 때 — 단추 글자가 온전한 다른 시각이면 그 시각의 링크로(끝 숫자를 지우고 다시 쳐 1:05 — v4.10에서 @1:00을 @1:05로 고치던 것처럼)
+  //   · 시각을 쓰다 만 것(1:0 · 1: — 숫자와 쌍점뿐)이거나 영상 길이보다 뒤면 링크를 풀어 글로(v4.10의 @1:0처럼). 다른 글자가 든 것(이름을 붙인 시각 링크)은 그대로. 표 · 코드 블록은 건드리지 않음. 바뀐 것이 없으면 null
+  function tidy(blocks, w) {
+    const vid = okVid(w); if (!vid) return null; const max = VTime.durSec(w.dur); let hit = false;
+    const runsOf = runs => { const out = []; let k = 0; runs = runs || [];
+      while (k < runs.length) {
+        const r = runs[k], L = mine(r, vid); if (!L) { out.push(r); k++; continue; }
+        const grp = []; while (k < runs.length && runs[k] && runs[k].link === r.link) grp.push(runs[k++]);
+        const t = grp.map(x => x.t || '').join(''), T = t.trim();
+        if (T === VTime.fmt(L.t) || !/^[\d:]+$/.test(T)) { out.push(...grp); continue; }
+        hit = true; const s = VTime.whole(T);
+        if (s == null || (max && s > max)) { for (const x of grp) { const n = Object.assign({}, x); delete n.link; out.push(n); } continue; }
+        const base = Object.assign({}, grp[0]); delete base.t; delete base.link; const lead = t.match(/^\s*/)[0], trail = t.slice(lead.length + T.length);
+        if (lead) out.push(Object.assign({}, base, { t: lead })); out.push(Object.assign({}, base, { t: VTime.fmt(s), link: VTime.urlT(vid, s) })); if (trail) out.push(Object.assign({}, base, { t: trail }));
+      }
+      return out; };
+    const go = arr => (arr || []).map(b => { if (!b || b.type === 'code' || b.type === 'table') return b; const n = Object.assign({}, b); if (b.runs) n.runs = runsOf(b.runs); if (b.kids && b.kids.length) n.kids = go(b.kids); if (b.cols) n.cols = b.cols.map(c => Object.assign({}, c, { blocks: go(c.blocks) })); return n; });
+    const out = go(blocks); return hit ? out : null;
+  }
   // 편집기에서 글자로 친 @12:40(그 영상 길이 안) → 그 영상의 시각 링크로(다른 꾸밈은 그대로). 링크 · 문서 링크 · 코드 글자 · 코드 블록 · 표 안은 건드리지 않음. 바뀐 것이 없으면 null
-  //   (v4.6.2 ‘메모에서 @12:40처럼 쓰면 → 메모 밖을 누를 때 그 장면 단추’를 편집기에서도 — 보기 창이 메모에서 나올 때 · 닫을 때 부름)
-  function linkify(blocks, w) {
+  //   (v4.6.2 ‘메모에서 @12:40처럼 쓰면 → 메모 밖을 누를 때 그 장면 단추’를 편집기에서도 — 보기 창이 메모에서 나올 때 · 닫을 때 부름) · v4.11.1 글자로 고친 시각 단추도 함께 맞춤(tidy)
+  function linkify(blocks, w) { const a = tidy(blocks, w), b = atLinks(a || blocks, w); return b || a; }
+  function atLinks(blocks, w) {
     const vid = okVid(w); if (!vid) return null; const max = VTime.durSec(w.dur); let hit = false;
     const runsOf = runs => { const out = []; for (const r of runs || []) {
       if (!r || !r.t || r.link || r.doc || r.code || r.t.indexOf('@') < 0) { out.push(r); continue; }
@@ -115,7 +142,8 @@ const Memo = (() => {
   // 편집기의 save — 서식이 있으면 본문 + mat + memo(글로 옮긴 것) · 없으면 memo만(mat은 지움). own = 쓰는 쪽의 기억({ base, mat } — 위젯을 쓰기 전에 맞춰 둠: 다시 그릴 때 ‘남이 고친 것’으로 보지 않게)
   function put(id, blocks, chars, own) {
     const w = S.items[id]; if (!w) return null;
-    const vid = okVid(w), text = toPlain(blocks, vid).slice(0, MAXP), fancy = isFancy(blocks, vid);
+    { let tb = null; try { tb = tidy(blocks, w); } catch (e) { tb = null; } if (tb) blocks = tb; }   // v4.11.1 글자로 고친 시각 단추는 맞춰서 적음(편집기 화면은 메모에서 나올 때 맞춰짐 — linkify)
+    const vid = okVid(w), text = toPlain(blocks, vid).slice(0, MAXP), fancy = isFancy(blocks, vid) || !plainOk(blocks, text, w);
     if (fancy) {
       const at = Math.max(Date.now(), (w.mat || 0) + 1), v = { blocks: clone(blocks || []), chars: chars || 0, at };
       Docs.seed(id, v); seen.set(id, at);
@@ -192,5 +220,5 @@ const Memo = (() => {
     }).catch(() => { /* 글로 보인 채 */ });
   }
 
-  return { MAXP, okVid, fromPlain, toPlain, isFancy, linkify, load, put, bodyOf, seedNew, paint, plainBox, rich: w => !!(w && w.mat && okVid(w)) };
+  return { MAXP, okVid, fromPlain, toPlain, isFancy, tidy, linkify, load, put, bodyOf, seedNew, paint, plainBox, rich: w => !!(w && w.mat && okVid(w)) };
 })();
