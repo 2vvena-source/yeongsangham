@@ -193,7 +193,21 @@ const M = {
   topZ: zone => Math.max(0, ...M.looseOf(zone).map(i => i.z || 0), ...M.groupsOf(zone).map(g => g.z || 0)),
   topZin: gid => Math.max(0, ...M.membersOf(gid).map(i => i.z || 0)),
   zoneEmpty: zone => !M.itemsOf(zone).length && !M.groupsOf(zone).length,   // 구역 · 탭 지우기는 비어 있을 때만 — v3 그룹 상자도 셈
-  findVid: vid => Object.values(S.items).find(i => i.kind && i.zone && i.vid === vid && !i.trashed && M.itemSpace(i) === M.space()) || null,   // v2.6 같은 분야 안에서만(영상함의 영상을 스크랩존에도 둘 수 있게)
+  findVid: vid => M.sameVids(vid)[0] || null,   // v2.6 같은 분야 안에서만(영상함의 영상을 스크랩존에도 둘 수 있게)
+  // v4.12 같은 영상 알림(작가 12/9 13:51 ‘같은 영상이 이미 있으면 알려 주세요 · 확인 버튼 누르면 넣는 게 가능은 하게’) — 지금 공간의 판 위젯 + 타래의 장(타래가 판에 있는 것).
+  //   차례 = 판에 보이는 것 → 닫아 둔 것 → 타래의 장, 같으면 먼저 놓은 것부터(알림의 ‘가서 보기’는 맨 앞 것으로)
+  sameVids: vid => {
+    if (!vid) return [];
+    const sp = M.space(), out = [];
+    for (const i of Object.values(S.items)) {
+      if (!i || !i.kind || i.trashed || i.vid !== vid) continue;
+      const host = i.zone ? i : i.tarae ? S.items[i.tarae] : null;
+      if (!host || !host.zone || host.trashed || M.itemSpace(host) !== sp) continue;
+      out.push(i);
+    }
+    const rank = i => (i.zone ? (i.hidden ? 1 : 0) : 2);
+    return out.sort((a, b) => rank(a) - rank(b) || (a.createdAt || 0) - (b.createdAt || 0));
+  },
   findUrl: url => Object.values(S.items).find(i => i.kind === 'link' && i.url === url && !i.trashed && M.itemSpace(i) === M.space()) || null,
   findFile: (name, size) => Object.values(S.items).find(i => i.kind === 'file' && i.name === name && i.size === size && !i.trashed && M.itemSpace(i) === M.space()) || null,   // v2.7 같은 이름 · 같은 크기 = 같은 파일
   boxVid: vid => Object.values(S.box).find(b => b.vid === vid) || null,

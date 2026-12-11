@@ -152,5 +152,13 @@ const Find = (() => {
     }, 80);
   }
   const isOpen = () => !!cur;
-  return { open, close, isOpen, pool, rowsFor, go, filter, namesOf, titleOf, whereOf };   // v4.6 영상 시각 고르는 창(vtime.js)도 같은 모음 · 찾는 법 · 자리 글 · 가기
+  // v4.12 같은 영상 알림(canvas.js sayPut · box.js 담기) — 위젯 · 타래 장 · 상자 줄 id → { where, go }.
+  //   where = 이 창의 ‘있는 곳’ 글 그대로(닫혀 있음은 뺌 — 가면 레이어 창 알림이 말해 줌 · 상자 줄은 ‘상자’) · go = 그 자리로 반짝(폰은 상자가 판을 덮으니 닫고 감 — share.js와 같음)
+  function same(id) {
+    const r = pool().find(x => x.id === id) || null;
+    const where = !r ? '어딘가' : r.box ? '상자' : whereOf(r).replace(/ · 닫혀 있음$/, '');
+    const to = () => { if (!r) return; if (!r.box && UI.box && typeof Box !== 'undefined' && matchMedia('(max-width:760px)').matches) Box.open(false); go(r, true); };
+    return { where, go: to };
+  }
+  return { open, close, isOpen, pool, rowsFor, go, filter, namesOf, titleOf, whereOf, same };   // v4.6 영상 시각 고르는 창(vtime.js)도 같은 모음 · 찾는 법 · 자리 글 · 가기
 })();

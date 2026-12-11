@@ -57,9 +57,12 @@ with sync_playwright() as pw:
     paste(page, 'https://www.youtube.com/watch?v=kJQP7kiw5Fk https://www.youtube.com/shorts/aBcDeFgHiJk'); page.wait_for_timeout(1200)
     it = page.evaluate("Object.values(S.items).map(i => [i.vid, i.zone])")
     check('캔버스 밖에서 붙여넣기 → 지금 구역(기본)에 위젯 둘 더', len(it) == 3 and sum(1 for x in it if x[1] == zones[0][0]) == 2, it)
-    # 같은 링크 다시 → 새로 만들지 않음
+    # 같은 링크 다시 → v4.12부터는 그래도 놓고 알림에 그 자리(작가 12/12 00:18 ‘아예 영상이 안 올라가니까 답답’) — 알림의 되돌리기로 물림
     paste(page, 'https://youtu.be/dQw4w9WgXcQ'); page.wait_for_timeout(500)
-    check('이미 있는 영상은 새로 안 만듦 + 알림', page.evaluate("Object.keys(S.items).length") == 3 and page.evaluate("document.getElementById('toast').textContent").startswith('이미 있는 영상이에요'))
+    tt = page.evaluate("document.getElementById('toast').textContent")
+    check('이미 있는 영상도 놓고(v4.12) 알림에 그 자리 · 가서 보기 · 되돌리기', page.evaluate("Object.keys(S.items).length") == 4 and '같은 영상이' in tt and '에도 있어요' in tt and page.evaluate("[...document.querySelectorAll('#toast .tact')].map(b => b.textContent)") == ['가서 보기', '되돌리기'], tt)
+    page.click('#toast .tact:has-text("되돌리기")'); page.wait_for_timeout(300)
+    check('알림의 되돌리기 → 방금 놓은 같은 영상만 빠짐', page.evaluate("Object.keys(S.items).length") == 3)
     # 재생목록 → 펼쳐서 그 구역에
     paste(page, 'https://www.youtube.com/playlist?list=PLtest00000000000000000000000000'); page.wait_for_timeout(1800)
     it = page.evaluate("Object.values(S.items).map(i => i.vid)")
@@ -74,7 +77,8 @@ with sync_playwright() as pw:
     check('상자 안내글: Ctrl+V는 캔버스에 바로', page.evaluate("document.querySelector('#vbx .vbx-hint-pc').textContent").startswith('PC에서 Ctrl+V는 캔버스에 바로'))
     # 글 칸에 붙여넣기는 글(캔버스로 안 감)
     page.evaluate("Canvas.addText(M.zonesOf(UI.tab)[0].id)"); page.wait_for_timeout(300)
-    page.evaluate("""() => { const ed = document.querySelector('#st-inner .wbw.k-text .wbw-ed'); ed.focus(); const dt = new DataTransfer(); dt.setData('text/plain', 'https://youtu.be/dQw4w9WgXcQ'); ed.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); }""")
+    # v4.12: 붙여넣기는 편집 칸(글을 치는 곳 — .wbw-ed 안의 contenteditable)에서 — 전에는 껍데기 .wbw-ed에 보내 판으로 갔는데 같은 영상이라 건너뛰어 통과했던 것
+    page.evaluate("""() => { const ed = [...document.querySelectorAll('#st-inner .wbw.k-text .wbw-ed *')].find(e => e.isContentEditable); ed.focus(); const dt = new DataTransfer(); dt.setData('text/plain', 'https://youtu.be/dQw4w9WgXcQ'); ed.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); }""")
     page.wait_for_timeout(300)
     check('글 칸에 붙여넣기는 위젯을 만들지 않음', page.evaluate("Object.values(S.items).filter(i => i.kind === 'video').length") == 3)
     # 구역이 없으면(안내 탭) → 상자

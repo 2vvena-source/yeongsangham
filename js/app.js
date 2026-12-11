@@ -1,7 +1,7 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일 · 공용: 안내 · 휴지통) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v4.11.3';
+const VERSION = 'v4.12';
 // v2.8 색 고르기 창(Picker)은 작가 앱 picker.js 그대로(js/ed/picker.js — index.html에서 먼저) — util.js 대화상자 · 편집기가 함께 씀
 // v2.9 ↗(새 탭으로 열기) — 작가 12/8 ‘X 옆 박스 아이콘을 써 주신 화살표로(영상함도 전부)’. icons.js는 그대로 두고 영상함이 그림 하나를 더 얹는다
 Icons.UI.out = '<path d="M7 17 17 7"/><path d="M9.5 7H17v7.5"/>';
@@ -262,8 +262,7 @@ const App = (() => {
     let entries = YTL.read(v.t); if (!entries.length) { U.toast('유튜브 링크가 없어요'); return; }
     if (entries.some(e => e.kind === 'playlist')) { U.toast('재생목록을 읽는 중…', 2000); const x = await YTL.expand(entries); entries = x.entries; x.lists.filter(l => l.failed).forEach(() => U.toast('재생목록을 읽지 못했어요 — 비공개 목록이면 ‘일부 공개’로 바꾸거나 담기 단추로', 4500)); }
     const r = Canvas.putEntries(entries, zoneId, null, null);
-    U.toast(r.added.length ? `영상 ${r.added.length}개를 ‘${z.name}’에 놓았어요` : '이미 있는 영상이에요', 3000, r.added.length ? { label: '되돌리기', fn: undo } : null);
-    if (r.added.length) requestAnimationFrame(() => Canvas.select(r.added[0]));
+    Canvas.sayPut(r, z, null);   // v4.12 같은 영상 알림(이미 있던 영상도 놓고 — 그 자리 · 가서 보기 · 되돌리기)
   }
 
   /* ---------- 링크 · 백업 ---------- */
