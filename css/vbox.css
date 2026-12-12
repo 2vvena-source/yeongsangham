@@ -1364,3 +1364,33 @@ body.vb-cropping .vb-tip{display:none!important}
 .tl-ghost .tl-gt small{font-size:11.5px;line-height:1.35;color:var(--ink-3)}
 .tl-ghost.ok .tl-gt small{color:var(--acc-a);font-weight:600}
 @media (max-width:760px){.tl-in{padding:12px 12px 44px}.tl-h h2{font-size:18px}.tl-sub{display:none}.tl-c{height:50px;font-size:11px}.tl-cn{left:5px;top:4px}.tl-ct{left:5px;bottom:4px}.tl-ct img{width:30px;height:18px;left:10px;bottom:6px}.tl-ct img:nth-child(2){left:5px;bottom:3px}.tl-c em{right:4px;top:4px}.tl-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.tl-days{padding-left:18px}.tl-knot{left:-17px}.tl-days:not(:empty)::before{left:4px}.cstage.vbx-on > .vb-tl{margin-right:0}}
+
+/* ---------- v6.1 보드(board.js — 작가 앱 css/wb.css ‘v7 보드’ · ‘v7.1 보드 격자’ 묶음 그대로 쓰고, 영상함 몫만 여기에) ----------
+   새 이름 없음(작가 css의 .wbboard · .wbbz · .wbgrid · .wbc · .wbg · .wbk · .wbb-empty · .wbl-bdc를 그대로) */
+.carpage.wbboard .secband.wbbz{min-height:0;padding:46px 26px 24px}   /* 영상함 구역 이름표(.lab — 띠 위 테에 매달림)를 비켜서 */
+.carpage.wbboard .secband.wbbz.wbz-off{padding:0;min-height:0}
+.carpage.wbboard .secband.wbbz > .wbb-empty{min-height:120px}
+.wbgrid > .wbw.wbc .wbw-rz,.wbgrid > .wbw.wbc .vb-wz{display:none}
+.wbgrid > .wbw.wbc > .wbw-h.fhead,.wbgrid > .wbg > .fhead{cursor:default;touch-action:auto}   /* 끌어 옮기기는 다음 판(v6.1.1) */
+/* 영상 카드 — 썸네일 + 메모 세 줄 + 채널 줄(몸만큼 — 작업대의 ‘칸에 드는 줄 수’ 셈은 쉼) */
+.wbgrid > .wbw.wbc.k-video > .wbw-b{flex:none;max-height:none;padding:0}
+.wbgrid > .wbw.wbc.k-video .vb-note{flex:none}
+.wbgrid > .wbw.wbc.k-video .vb-note .vb-memo:not(:focus){-webkit-line-clamp:3!important}
+/* 작업대 키를 따르는 카드(링크 · 파일 · 그림 · 문서 · 글 위젯 · 타래) — 몸이 칸을 채움(작가 css의 몸 480 · flex none을 풀어) */
+.wbgrid > .wbw.wbc:not(.k-video):not(.vb-bare) > .wbw-b{flex:1;max-height:none;min-height:0}
+/* 텍스트(테 없는 글자) — 보드에서는 종이 카드 한 장 */
+.wbgrid > .wbw.wbc.vb-bare{background:var(--sheet);border:1px solid var(--line);border-radius:var(--radius-lg);box-shadow:var(--shadow);padding:10px 12px;overflow:hidden}
+.wbgrid > .wbw.wbc.vb-bare.sel{outline:0;border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+/* 그룹 카드 안의 줄 — 영상 줄을 펼치면 썸네일 + 메모(작업대 위젯 몸) */
+.wbw.wbk.k-video > .wbw-b{padding:0 12px 12px 39px;max-height:none;display:flex;flex-direction:column}
+.wbw.wbk.k-video > .wbw-b .vb-th{border-radius:8px}
+.wbw.wbk.k-video > .wbw-b .vb-note{flex:none;padding:7px 2px 0}
+.wbk-h .wbw-ic{color:var(--fh)}
+.wbk-th[hidden]{display:none}
+/* 레이어 창 머리 — 보드 알약(.wbl-bdc)이 더해져도 닫기(X)가 창 밖으로 밀리지 않게: 창 폭이 좁으면 보드를 보는 동안만 ‘레이어’ 글자를 쉼(아이콘은 남음) */
+#wbl{container-type:inline-size}
+@container (max-width:352px){
+  #wbl .wbl-h{gap:6px}   /* 기본 폭(292)에서 탭 알약이 ‘기…’로 잘리던 것도 함께 — 여러 개 고르기 단추(v5.2)가 들어오며 꽉 찼던 자리 */
+  #wbl .wbl-h:has(> .wbl-bdc:not([hidden])){gap:5px}
+  #wbl .wbl-h:has(> .wbl-bdc:not([hidden])) > b{display:none}
+}

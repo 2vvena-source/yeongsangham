@@ -1,0 +1,295 @@
+/* ============================================================
+   board.js · 보드 — 작업대(자유 캔버스) 옆의 ‘정갈하게 보는 곳’. 작가 앱 작업실 견본 v7 · v7.1(wbboard.js)의 결 그대로:
+     판 = 세로 줄(폭 300 이상 — 판 폭에 맞춰 늘어남 · 사이 24) × 24px 눈금 · 카드마다 제자리 bp { c: 줄, r: 눈금 }(작업대 자리 x · y와 따로) ·
+     카드 키는 눈금에 맞춰 올림 · 한 줄 안에서 겹치면 아래 것이 밀려 내려감 · 빈 자리는 빈 채로(위로 당겨 채우지 않음) ·
+     자리가 없는 카드(처음 · 막 올라온 것)는 가장 짧은 줄 끝 — 그 자리는 바로 적어 둠(되돌리기 기록 없이 — 겹친 차례 z처럼) · 좁은 화면에서 줄이 모자라면 마지막 줄로 모여 보임(자리는 그대로).
+     모양은 작가 앱 css/wb.css의 ‘v7 보드’ · ‘v7.1 보드 격자’ 묶음 그대로(.wbgrid · .wbw.wbc · .wbg · .wbk · .wbb-empty) — 영상함 몫은 vbox.css 몇 줄.
+   작가 12/13 01:28 v6.1 물음 답 ‘둘 다 가’:
+     물음 1 가 — 구역에 놓인 것이 처음부터 전부 카드(작업대에서 닫아 둔 것만 빠짐 · 카드의 X = 보드에서만 내리기 nob · 레이어 창의 눈으로 다시 올림)
+     물음 2 가 — 그룹 = 카드 한 장(그룹 색 머리 + 안의 것 한 줄씩 · 줄을 누르면 그 자리에서 펼쳐져 위젯 몸 그대로 — 펼침은 이 기기만 UI.bopen)
+   이렇게 둬요(물음 그림과 같이 보낸 것): 주소 줄 [작업대]를 끄면 보드 · 다시 누르면 작업대(소분류마다 · 이 기기만 UI.forms) · 카드 몸 = 작업대 위젯 몸(Canvas.widgetEl) ·
+     ‘전체’는 지금 것 하나(보드에서 눌러도 같은 ‘전체’ — 작업실 견본의 보드 ‘전체’는 들이지 않음) · 스크랩존도 같은 보드.
+   이번 판(v6.1)에 없는 것: 카드 끌어 옮기기 · 그룹 카드에 넣기(v6.1.1) · 그룹 카드 편집(줄 차례 · 빼기) · 보드 구역 끄기 움직임 · 미리보기 칸의 보드 그림(v6.1.2).
+   ============================================================ */
+const Board = (() => {
+  const { $, $$, el, esc } = U;
+  const ic = (k, c = 'ic') => Icons.ui(k, c);
+  const U8 = 24, GX = 24, GY = 24, MINW = 300;   // 작업실 견본 v7.1 그대로 — 눈금 24 · 줄 사이 24 · 카드 폭 300 이상
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const eul = w => { const t = String(w || ''), c = t.charCodeAt(t.length - 1); return (c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 > 0 : /[013678]$/.test(t)) ? '을' : '를'; };
+  const G = { ro: null, rq: new Set(), raf: 0 };
+
+  /* ---------- 켜짐(소분류마다 · 이 기기만) ---------- */
+  const pageId = () => { const p = typeof Canvas !== 'undefined' ? Canvas.curPage() : null; return p ? p.id : null; };
+  function form(pid = pageId()) { return pid && (UI.forms || {})[pid] === 'board' ? 'board' : 'desk'; }
+  // 보드를 그리는가 — 그 소분류가 보드이고, 탭 · 이어보기일 때(‘전체’는 지금 것 하나 · 타임라인 · 안내는 판이 숨음)
+  function on() { return !UI.tl && !UI.guide && Canvas.view() !== 'all' && form() === 'board'; }
+  async function setForm(board, o = {}) {
+    const pid = o.page || pageId(); if (!pid) return;
+    if (typeof Docs !== 'undefined' && Docs.textLive && o.render !== false) await Docs.stopText();   // 고치던 글은 저장하고(작업실 견본 switchForm)
+    UI.forms = Object.assign({}, UI.forms || {}); if (board) UI.forms[pid] = 'board'; else delete UI.forms[pid]; saveUI();
+    if (o.render === false) return;
+    Canvas.select(null);
+    if (Canvas.view() === 'all') Canvas.setView(UI.view0 === 'stream' ? 'stream' : 'tab'); else App.render();   // ‘전체’에서 누르면 전체 전 보기의 그 모양으로
+  }
+  function toggle() { setForm(form() !== 'board'); }
+  // 주소 줄 [작업대] — 작업실 견본 그대로 켜짐(포인트 색 테) = 작업대 · 끄면 보드
+  function paintBtn() {
+    const b = $('#formbtn'); if (!b) return; const bd = form() === 'board';
+    b.setAttribute('aria-pressed', String(!bd)); b.classList.toggle('on', !bd);
+    b.title = bd ? '보드 — 격자 칸에 카드 · 누르면 작업대(자유 캔버스)' : '작업대 — 자유 캔버스 · 끄면 보드(격자 칸에 카드)';
+  }
+
+  /* ---------- 보드에 보이는 것(물음 1 가) ---------- */
+  //   위젯: 작업대에서 닫지 않았고(hidden) · 보드에서 내리지 않았고(nob) · 든 그룹도 둘 다 아니면. 그룹: hidden · nob 둘 다 아니면
+  function offOf(it) {
+    if (!it) return true;
+    if (it.kind) { const g = M.liveGroup(it); return !!(it.hidden || it.nob || (g && (g.hidden || g.nob))); }
+    return !!(it.hidden || it.nob);
+  }
+  // 처음 자리를 정할 때의 차례 = 작업대에서 읽는 차례(위 → 아래, 같은 줄이면 왼쪽 → 오른쪽 — ‘전체’ 카드와 같은 셈)
+  const rowKey = it => [Math.floor((it.y || 0) / 120), it.x || 0];
+  const byDesk = (a, b) => { const A = rowKey(a), B = rowKey(b); return A[0] - B[0] || A[1] - B[1] || (a.createdAt || 0) - (b.createdAt || 0); };
+  function unitsOf(zid) {
+    const W = M.looseOf(zid).filter(w => !offOf(w)).map(w => ({ id: w.id, k: 'w', it: w }));
+    const Gs = M.groupsOf(zid).filter(g => !offOf(g)).map(g => ({ id: g.id, k: 'g', it: g, kids: M.membersOf(g.id).filter(w => !w.hidden && !w.nob).sort(byDesk) }));
+    return [...W, ...Gs].sort((a, b) => byDesk(a.it, b.it));
+  }
+  const count = zids => zids.reduce((n, zid) => n + unitsOf(zid).length, 0);
+
+  /* ---------- 그리기(Canvas.paintBand가 보드일 때 부름) ---------- */
+  //   띠(.secband) 안에 이름표(작업대 것 그대로) + .wbgrid(카드는 저마다 제자리). 다시 그려도 그 카드 상자는 그대로 다시 씀(작업대 위젯처럼 — 본문을 다시 읽지 않아 깜빡이지 않음)
+  function paintBand(band, z) {
+    band.classList.add('wbbz'); band.style.height = '';
+    $$(':scope > .wbw, :scope > .frame, :scope > .vb-zhint, :scope > .wbin', band).forEach(x => x.remove());   // 작업대 것(작업대로 돌아가면 다시 그림)
+    const units = unitsOf(z.id);
+    let grid = $(':scope > .wbgrid', band), em = $(':scope > .wbb-empty', band);
+    if (!units.length) {
+      if (grid) grid.remove();
+      const any = !M.zoneEmpty(z.id), html = any ? `${ic('eye')}<span>보드에 올린 것이 없어요 — 레이어 창에서 눈을 켜면 여기에 카드로 보여요</span>` : `${ic('clip')}<span>비어 있어요 — 상자에서 끌어다 놓거나, 유튜브 링크를 붙여넣어(Ctrl+V) 담으세요</span>`;
+      if (!em) { em = el('<div class="wbb-empty"></div>'); band.appendChild(em); }
+      if (em._h !== html) { em.innerHTML = html; em._h = html; }
+      return;
+    }
+    if (em) em.remove();
+    if (!grid) { grid = el(`<div class="wbgrid" data-key="z:${esc(z.id)}"></div>`); band.appendChild(grid); }
+    const keep = new Map(); $$(':scope > [data-bc]', grid).forEach(c => { if (!c.classList.contains('wbc-out')) keep.set(c.dataset.bc, c); });
+    const cards = [];
+    units.forEach((u, i) => {
+      let e = keep.get(u.id); keep.delete(u.id);
+      if (e && e.dataset.bk !== u.k) { e.remove(); e = null; }
+      e = u.k === 'w' ? widgetCard(u.it, e) : groupCard(u.it, u.kids, e);
+      if (e.parentElement !== grid) grid.appendChild(e);
+      cards.push({ id: u.id, k: u.k, el: e, it: u.it, order: i });
+    });
+    keep.forEach(e => out(e));   // 내려간 카드는 제자리에서 옅어짐 — 다른 카드는 그 자리를 채우러 움직이지 않음
+    grid._cards = cards;
+    layGrid(grid);
+    watch(grid);
+  }
+  function out(e) {
+    if (still() || e._x == null) { e.remove(); return; }
+    e.classList.remove('wbc-mv', 'wbc-in', 'sel'); e.classList.add('wbc-out');
+    setTimeout(() => { if (e.classList.contains('wbc-out')) e.remove(); }, 240);
+  }
+
+  /* ---------- 카드: 위젯(작업대 위젯과 같은 몸 — 머리의 X만 ‘보드에서 내리기’) ---------- */
+  function widgetCard(w, e) {
+    if (!e) {
+      e = Canvas.widgetEl(w); e.classList.add('wbc'); e.dataset.bc = w.id; e.dataset.bk = 'w';
+      e.style.left = ''; e.style.top = ''; e.style.zIndex = '';
+      const x = $(':scope > .wbw-h .wbw-x', e); if (x) { x.title = '보드에서 내리기 — 작업대에는 그대로'; x.setAttribute('aria-label', '보드에서 내리기'); }
+      const h = $(':scope > .wbw-h', e); if (h && h.title) h.title = h.title.replace('끌어서 옮기기 · ', '');   // 끌어 옮기기는 다음 판(v6.1.1)
+    }
+    Canvas.paint(e, w);
+    sizeCard(e, w);
+    return e;
+  }
+  // 카드 키 — 영상 · 텍스트는 몸만큼(썸네일 + 메모 세 줄 · 글자만큼), 그 밖(링크 · 파일 · 그림 · 문서 · 글 위젯 · 타래)은 작업대 키 그대로(한 줄 · 카드 모양 · 사진 맞추기가 키를 따름)
+  function sizeCard(e, w) {
+    const auto = w.kind === 'video' || Canvas.isBare(w);
+    const h = auto ? '' : Math.max(44, w.h || 180) + 'px';
+    if (e.style.height !== h) e.style.height = h;
+  }
+
+  /* ---------- 카드: 그룹(물음 2 가 — 카드 한 장) ---------- */
+  function groupCard(g, kids, e) {
+    const nm = g.name || '그룹';
+    if (!e) {
+      e = el(`<section class="wbg" data-bc="${esc(g.id)}" data-bk="g" data-wg="${esc(g.id)}" role="group"><div class="wbg-h fhead" title="두 번 누르면 이름 바꾸기 · 우클릭 메뉴"><span class="wbw-ic">${ic('frame')}</span><b class="fname"></b><span class="fcnt"></span><button type="button" class="wbw-x fbtn" title="보드에서 내리기 — 작업대에는 그대로" aria-label="보드에서 내리기">${ic('x', '')}</button></div><div class="wbg-b"></div></section>`);
+      wireGroup(e, g.id);
+    }
+    e.style.setProperty('--fh', Groups.hueCss(g.hue));
+    $(':scope > .fhead .fname', e).textContent = nm; $(':scope > .fhead .fcnt', e).textContent = `${kids.length}개`;
+    e.setAttribute('aria-label', `${nm} — 그룹 · ${kids.length}개`);
+    e.classList.toggle('sel', Canvas.V.sel === g.id);
+    fillRows($(':scope > .wbg-b', e), g, kids);
+    return e;
+  }
+  function fillRows(bd, g, kids) {
+    const keep = new Map(); $$(':scope > [data-kid]', bd).forEach(r => keep.set(r.dataset.kid, r));
+    let after = null;
+    kids.forEach(w => {
+      const open = !!(UI.bopen || {})[w.id]; let r = keep.get(w.id); keep.delete(w.id);
+      if (r && r.classList.contains('open') !== open) { r.remove(); r = null; }
+      if (!r) r = rowEl(w, open);
+      paintRow(r, w);
+      if (after ? after.nextElementSibling !== r : bd.firstElementChild !== r) { if (after) after.after(r); else bd.prepend(r); }
+      after = r;
+    });
+    keep.forEach(r => r.remove());
+    let em = $(':scope > .wbg-empty', bd);
+    if (!kids.length) { const any = M.membersOf(g.id).length; const t = any ? '보드에 올린 것이 없어요 — 레이어 창에서 이 그룹 안 줄의 눈을 켜요' : '빈 그룹이에요 — 작업대에서 위젯을 이 상자 안으로 끌어 넣어요'; if (!em) { em = el('<p class="wbg-empty"></p>'); bd.appendChild(em); } em.textContent = t; }
+    else if (em) em.remove();
+  }
+  // 그룹 카드 안의 한 줄 — 그림 · 이름 · 옅은 한 줄(메모 첫 줄 · 없으면 채널 · 주소 · 종류) · 작은 썸네일 · › — 누르면 펼쳐져 위젯 몸 그대로(그 자리에서 메모 · 썸네일 = 보면서 메모)
+  function rowEl(w, open) {
+    const r = el(`<div class="wbw wbk k-${esc(w.kind)}${open ? ' open' : ''}" data-wb="${esc(w.id)}" data-kid="${esc(w.id)}" role="group"><div class="wbw-h wbk-h" role="button" tabindex="0" aria-expanded="${open}" title="${open ? '접기' : '펼치기'} · 우클릭 메뉴"><span class="wbw-ic">${Canvas.iconOf(w)}</span><span class="wbk-tx"><b class="wbw-t"></b><small class="wbk-sub"></small></span><span class="wbk-th" hidden></span><span class="wbk-cv">${ic('chevron')}</span></div></div>`);
+    if (open) { r.appendChild(el('<div class="wbw-b"></div>')); Canvas.fillBody(r, w); }
+    wireRow(r, w.id);
+    return r;
+  }
+  function subOf(w) {
+    const memo = (w.memo || '').split('\n').map(x => x.trim()).find(Boolean); if (memo) return memo;
+    if (w.kind === 'video') return [w.channel, w.dur].filter(Boolean).join(' · ');
+    if (w.kind === 'link') return Scrap.hostOf(w.url || '');
+    if (w.kind === 'image') return '그림';
+    if (w.kind === 'file') return `${Scrap.fileKind(w).label} · ${Scrap.sizeText(w.size)}`;
+    if (w.kind === 'doc') return `문서 · ${(w.chars || 0).toLocaleString('ko-KR')}자`;
+    if (w.kind === 'tarae' && typeof Tarae !== 'undefined') return `타래 · ${Tarae.countOf(w.id) || '0장'}`;
+    return w.prev || '';
+  }
+  function thOf(w) {
+    if (w.kind === 'video') return M.thumbSrc(w) || '';
+    if (w.kind === 'image') return Scrap.cached(w.blob) || '';
+    if (w.kind === 'link') return w.image || '';
+    return '';
+  }
+  function paintRow(r, w) {
+    const t = $(':scope > .wbk-h .wbw-t', r); if (t && !t.classList.contains('editing')) t.textContent = Canvas.title(w);
+    const open = r.classList.contains('open'), sub = $(':scope > .wbk-h .wbk-sub', r), s = open ? '' : subOf(w);   // 펼친 줄은 몸에 다 보이므로 옅은 한 줄은 걷음
+    if (sub.textContent !== s) sub.textContent = s;
+    const th = $(':scope > .wbk-h .wbk-th', r), src = open ? '' : thOf(w);
+    if (th._src !== src) { th._src = src; th.hidden = !src; th.style.backgroundImage = src ? `url("${src.replace(/"/g, '%22')}")` : ''; }
+    r.classList.toggle('sel', Canvas.V.sel === w.id);
+    r.setAttribute('aria-label', `${Canvas.title(w)} — 그룹 안`);
+    if (open) Canvas.paint(r, w);
+  }
+  async function toggleRow(id) {
+    const r = $(`#st-inner .wbk[data-kid="${CSS.escape(id)}"]`), w = S.items[id]; if (!r || !w) return;
+    if (r.classList.contains('editing') && document.activeElement && r.contains(document.activeElement)) document.activeElement.blur();   // 쓰던 메모는 저장하고
+    UI.bopen = Object.assign({}, UI.bopen || {}); const open = !UI.bopen[id]; if (open) UI.bopen[id] = true; else delete UI.bopen[id]; saveUI();
+    const nu = rowEl(w, open); paintRow(nu, w);
+    const had = r.contains(document.activeElement); r.replaceWith(nu);
+    if (had) { const h = $(':scope > .wbk-h', nu); try { h.focus({ preventScroll: true }); } catch (er) { /* */ } }
+    const grid = nu.closest('.wbgrid'); if (grid) layGrid(grid);
+  }
+  function openAll(gid, open) {
+    const g = S.groups[gid]; if (!g) return;
+    UI.bopen = Object.assign({}, UI.bopen || {}); M.membersOf(gid).forEach(w => { if (open) UI.bopen[w.id] = true; else delete UI.bopen[w.id]; }); saveUI();
+    App.render();
+  }
+
+  /* ---------- 손놀림 ---------- */
+  //   누르면 고름(포인트 색 테 · 레이어 창의 그 줄) · X = 보드에서 내리기 · 머리 우클릭(폰은 길게) = 카드 메뉴 · 위젯 카드의 몸은 작업대 위젯과 같음(canvas.js wire)
+  function wireGroup(e, gid) {
+    const head = $(':scope > .fhead', e);
+    e.addEventListener('pointerdown', ev => { if (ev.button !== 0 && ev.pointerType === 'mouse') return; if (ev.target.closest('.wbk')) return; Canvas.select(gid, false); }, true);
+    $(':scope > .fhead .wbw-x', e).addEventListener('click', ev => { ev.stopPropagation(); unboard(gid, 'g'); });
+    head.addEventListener('contextmenu', ev => { ev.preventDefault(); ev.stopPropagation(); groupMenu(gid, ev.clientX, ev.clientY); });
+    U.longPress(head, ev => groupMenu(gid, ev.clientX, ev.clientY));
+    head.addEventListener('dblclick', ev => { if (ev.target.closest('.wbw-x')) return; Groups.rename(gid); });
+  }
+  function wireRow(r, id) {
+    const head = $(':scope > .wbk-h', r);
+    r.addEventListener('pointerdown', ev => { if (ev.button !== 0 && ev.pointerType === 'mouse') return; Canvas.select(id, false); }, true);
+    head.addEventListener('click', ev => { ev.stopPropagation(); toggleRow(id); });
+    head.addEventListener('keydown', ev => { if (ev.target !== head || (ev.key !== 'Enter' && ev.key !== ' ')) return; ev.preventDefault(); toggleRow(id); });
+    head.addEventListener('contextmenu', ev => { ev.preventDefault(); ev.stopPropagation(); Canvas.widgetMenu(id, ev.clientX, ev.clientY); });
+    U.longPress(head, ev => Canvas.widgetMenu(id, ev.clientX, ev.clientY));
+    const body = $(':scope > .wbw-b', r);
+    if (body) body.addEventListener('contextmenu', ev => { const ce = ev.target.closest('[contenteditable]'); if (r.classList.contains('editing') || (ce && ce.isContentEditable)) return; ev.preventDefault(); ev.stopPropagation(); Canvas.widgetMenu(id, ev.clientX, ev.clientY); });
+  }
+  // 그룹 카드 메뉴(작업실 견본 그대로 — 지우기는 레이어 창에서)
+  async function groupMenu(gid, x, y) {
+    const g = S.groups[gid]; if (!g) return;
+    const r = await U.menu([{ header: `${g.name || '그룹'} — 그룹` }, { id: 'rename', label: '이름 바꾸기', icon: 'edit', hint: '두 번 누르기' }, { id: 'color', label: '색 바꾸기', icon: 'pal' }, { id: 'oall', label: '모두 펼치기', icon: 'chevron' }, { id: 'call', label: '모두 접기', icon: 'fold' }, 'sep', { id: 'desk', label: '작업대에서 보기', icon: 'tools' }, { id: 'off', label: '보드에서 내리기', icon: 'eyeoff', hint: 'X' }, 'sep', { label: '지우기는 레이어 창에서', dim: true }], x, y);
+    if (r === 'rename') Groups.rename(gid); else if (r === 'color') Groups.color(gid);
+    else if (r === 'oall') openAll(gid, true); else if (r === 'call') openAll(gid, false);
+    else if (r === 'desk') showOnDesk(gid); else if (r === 'off') unboard(gid, 'g');
+  }
+
+  /* ---------- 보드에서 내리기 · 올리기 · 작업대에서 보기 ---------- */
+  const nameOf = (it, k) => (k === 'g' ? (it.name || '그룹') : Canvas.title(it));
+  function unboard(id, k) {
+    const coll = k === 'g' ? 'groups' : 'items', it = S[coll][id]; if (!it) return; const nm = nameOf(it, k);
+    if (typeof Docs !== 'undefined' && Docs.textLive === id) Docs.stopText();
+    tx(`‘${nm}’${eul(nm)} 보드에서 내렸어요 — 작업대에는 그대로`, put => put(coll, id, Object.assign({}, it, { nob: true })));
+    if (Canvas.V.sel === id) Canvas.select(null);
+  }
+  // 레이어 창의 눈(보드를 보는 동안) — 보드에 올림. 작업대에서 닫아 둔 것이면 작업대에서도 다시 보이게(물음 1 가: 작업대에서 닫아 둔 것은 보드에도 없으므로) · 든 그룹도 함께
+  function onboard(id, k) {
+    const coll = k === 'g' ? 'groups' : 'items', it = S[coll][id]; if (!it) return; const nm = nameOf(it, k);
+    const g = k === 'g' ? null : M.liveGroup(it), desk = !!(it.hidden || (g && g.hidden));
+    tx(`‘${nm}’${eul(nm)} 보드에 올렸어요${desk ? ' — 작업대에서도 다시 보여요' : ''}`, put => {
+      if (g && (g.hidden || g.nob)) { const ng = Object.assign({}, g); delete ng.nob; if (ng.hidden) { ng.hidden = false; ng.z = M.topZ(g.zone) + 1; } put('groups', g.id, ng); }
+      const n = Object.assign({}, it); delete n.nob; if (n.hidden) { n.hidden = false; n.z = (k === 'g' ? M.topZ(it.zone) : g ? M.topZin(g.id) : M.topZ(it.zone)) + 1; } put(coll, id, n);
+    });
+  }
+  function eye(id, k) { const it = (k === 'g' ? S.groups : S.items)[id]; if (!it) return; if (offOf(it)) onboard(id, k); else unboard(id, k); }
+  async function showOnDesk(id) { await setForm(false); requestAnimationFrame(() => Canvas.goTo(id)); }
+  const gcard = id => $(`#st-inner .wbg[data-wg="${CSS.escape(id)}"]`);
+
+  /* ---------- 격자(작업실 견본 v7.1 layGrid · solve 그대로) ---------- */
+  function layGrid(grid) {
+    if (!grid || !grid.isConnected) return; const W = grid.clientWidth; if (!W) return;   // 판이 숨어 있으면(타임라인 · 안내) 보일 때 다시
+    const n = Math.max(1, Math.floor((W + GX) / (MINW + GX))), cw = Math.floor((W - (n - 1) * GX) / n);
+    grid._n = n; grid._cw = cw; grid._w0 = W;
+    const cards = (grid._cards || []).filter(c => c.el.isConnected && c.el.parentElement === grid);
+    cards.forEach(c => { c.el.style.width = cw + 'px'; c.el.style.minHeight = ''; });
+    cards.forEach(c => { c.h = c.el.offsetHeight; c.rows = Math.max(2, Math.ceil((c.h + GY) / U8)); });
+    cards.forEach(c => { c.el.style.minHeight = (c.rows * U8 - GY) + 'px'; });   // 카드 키를 눈금에 맞춰 올림(같은 줄의 카드 사이가 늘 24)
+    const { P, news } = solve(n, cards);
+    cards.forEach(c => { const p = P.get(c.id); if (p) setXY(c.el, p, cw, grid._laid); });
+    const bot = Math.max(0, ...cards.map(c => { const p = P.get(c.id); return p ? p.r + c.rows : 0; }));
+    const h = Math.max(U8 * 2, bot * U8 - GY + 6) + 'px'; if (grid.style.height !== h) grid.style.height = h;
+    grid._laid = true;
+    persist(n, news, P);
+  }
+  const posOf = it => { const p = it && it.bp; return p && Number.isFinite(p.c) && Number.isFinite(p.r) && p.c >= 0 && p.r >= 0 ? { c: Math.floor(p.c), r: Math.floor(p.r) } : null; };
+  function solve(n, cards) {
+    const P = new Map(), cols = Array.from({ length: n }, () => []), news = [];
+    const lay = (col, c, r) => { cols[col].push({ r, rows: c.rows }); P.set(c.id, { c: col, r }); };
+    const by = new Map(), at = col => { if (!by.has(col)) by.set(col, []); return by.get(col); };
+    const fresh = [];
+    cards.forEach(c => { const w = posOf(c.it); if (w) at(Math.min(w.c, n - 1)).push({ c, key: w.r }); else fresh.push(c); });
+    by.forEach((L, col) => { L.sort((a, z) => a.key - z.key || a.c.order - z.c.order); let bot = 0; L.forEach(x => { const r = Math.max(x.key, bot); lay(col, x.c, r); bot = r + x.c.rows; }); });   // 한 줄 안에서 겹치면 아래 것이 밀려 내려감
+    fresh.forEach(c => { news.push(c); let best = 0, bb = Infinity; for (let i = 0; i < n; i++) { const bt = Math.max(0, ...cols[i].map(q => q.r + q.rows)); if (bt < bb) { bb = bt; best = i; } } lay(best, c, bb); });   // 자리가 없으면 가장 짧은 줄 끝
+    return { P, news };
+  }
+  function setXY(e, p, cw, laid) {
+    const x = p.c * (cw + GX), y = p.r * U8;
+    if (e._x === x && e._y === y && e.style.left === x + 'px') return;
+    const first = e._x == null;
+    e.classList.toggle('wbc-mv', !first && !still());   // 자리가 바뀐 카드는 미끄러져 감(처음 놓을 때는 바로)
+    e.style.left = x + 'px'; e.style.top = y + 'px'; e._x = x; e._y = y;
+    if (first && laid && !still()) { e.classList.add('wbc-in'); setTimeout(() => e.classList.remove('wbc-in'), 300); }   // 막 올라온 카드 — 제자리에서 나타남
+  }
+  // 처음 자리 = 바로 적어 둠(되돌리기 기록 없이 — Store.write). 다시 그리면 그 자리 그대로
+  function persist(n, news, P) {
+    news.forEach(c => { const p = P.get(c.id); if (!p) return; const coll = c.k === 'g' ? 'groups' : 'items', cur = S[coll][c.id]; if (!cur) return; const st = posOf(cur); if (st && st.c === p.c && st.r === p.r) return; Store.write(coll, c.id, Object.assign({}, cur, { bp: { c: p.c, r: p.r } })); });
+  }
+  // 카드 키가 바뀌면(메모를 쓰거나 줄을 펼치면 · 그림이 늦게 오면) 그 판만 다시 셈 · 판 폭이 바뀌면(상자 · 미리보기 칸 · 창 크기) 줄 수 · 줄 폭을 다시 셈
+  function watch(grid) {
+    if (!window.ResizeObserver) return;
+    if (!G.ro) G.ro = new ResizeObserver(ents => {
+      ents.forEach(en => { const t = en.target, g = t.classList.contains('wbgrid') ? (Math.abs(t.clientWidth - (t._w0 || 0)) >= 1 ? t : null) : t.parentElement; if (g && g.classList.contains('wbgrid')) G.rq.add(g); });
+      if (G.raf || !G.rq.size) return;
+      G.raf = requestAnimationFrame(() => { G.raf = 0; const q = [...G.rq]; G.rq.clear(); q.forEach(g => { if (g.isConnected) layGrid(g); }); });
+    });
+    if (!grid._ob) { grid._ob = true; G.ro.observe(grid); }
+    (grid._cards || []).forEach(c => { if (!c.el._ob) { c.el._ob = true; G.ro.observe(c.el); } });
+  }
+
+  return { on, form, setForm, toggle, paintBtn, offOf, unitsOf, count, paintBand, unboard, onboard, eye, showOnDesk, gcard, layGrid, U8, GX, MINW };
+})();
