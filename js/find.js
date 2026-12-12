@@ -91,20 +91,28 @@ const Find = (() => {
 
   /* ---------- 창 ---------- */
   // 맞는 것 전부(줄 수는 draw가 W.lim까지)
-  function rowsFor(q) {
-    const P = pool(); q = String(q || '').trim();
+  //   v5.0 st = 상태 칩(작가 12/12 12:29 ‘찾기에서 볼 것 · 보는 중 · 정리 중 · 다시 볼 것으로 분류’) — 'none'(볼 것) · 'ing' · 'sort' · 'again' = 그 상태의 영상(판 · 타래의 장)만.
+  //   칸이 비었으면 그 상태의 영상 전부 — 언제 볼지를 정한 것이 먼저(가까운 날부터) · 나머지는 전처럼(지금 공간 → 최근 것)
+  const stIs = (i, st) => !!i && When.isVid(i) && (st === 'none' ? !When.stOf(i) : When.stOf(i) === st);
+  const byWhen = (a, b) => { const x = When.whenOf(a.i), y = When.whenOf(b.i); return x && y ? (x < y ? -1 : x > y ? 1 : 0) : x ? -1 : y ? 1 : 0; };
+  function rowsFor(q, st) {
+    let P = pool(); q = String(q || '').trim();
+    if (st) { P = P.filter(r => !r.box && !r.g && stIs(r.i, st)); if (!q) return P.sort(byWhen); }
     return q ? filter(q, P) : P.filter(r => !r.box);
   }
+  const SCHIP = [['', '전체'], ['none', '볼 것'], ['ing', '보는 중'], ['sort', '정리 중'], ['again', '다시 볼 것']];
   function draw() {
-    if (!cur) return; const W = cur, inp = $('#f-q', W.d), list = $('.vb-fl', W.d), q = (inp && inp.value || '').trim(), step = q ? PAGE : RECENT;
-    const all = rowsFor(q); if (!W.lim) W.lim = step;
+    if (!cur) return; const W = cur, inp = $('#f-q', W.d), list = $('.vb-fl', W.d), q = (inp && inp.value || '').trim(), step = q || W.st ? PAGE : RECENT;
+    const all = rowsFor(q, W.st); if (!W.lim) W.lim = step;
+    $$('.vb-fst button', W.d).forEach(b => { const on = b.dataset.s === (W.st || ''); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });   // v5.0 상태 칩
     W.rows = all.slice(0, W.lim); W.at = W.rows.length ? Math.min(W.at, W.rows.length - 1) : -1; if (W.at < 0 && W.rows.length) W.at = 0;
     const more = all.length - W.rows.length;
-    $('.vb-fhd', W.d).textContent = q ? (all.length ? `찾은 것 ${all.length}개${more > 0 ? ` — ${W.rows.length}개 보는 중` : ''}` : '') : '최근에 담은 것';
+    const stn = W.st ? (SCHIP.find(c => c[0] === W.st) || ['', ''])[1] : '';
+    $('.vb-fhd', W.d).textContent = q ? (all.length ? (stn ? `찾은 것 ${all.length}개 · ${stn}${more > 0 ? ` — ${W.rows.length}개까지` : ''}` : `찾은 것 ${all.length}개${more > 0 ? ` — ${W.rows.length}개 보는 중` : ''}`) : '') : stn ? (all.length ? `${stn} ${all.length}개${more > 0 ? ` — ${W.rows.length}개까지` : ''}` : '') : '최근에 담은 것';   // v5.0 상태 칩을 고르면 ‘…개 보는 중’ 대신 ‘…개까지’(상태 이름 ‘보는 중’과 헷갈리지 않게)
     const st = list.scrollTop;
-    list.innerHTML = (W.rows.map((r, k) => `<button type="button" class="drow vb-frow${k === W.at ? ' on' : ''}" role="option" aria-selected="${k === W.at}" data-k="${k}">${iconOf(r)}<span class="vb-ft"><b>${esc(titleOf(r))}</b>${(() => { const s = snipOf(r, q); return s ? `<i>${s}</i>` : ''; })()}</span><small>${esc(whereOf(r))}</small></button>`).join('')
+    list.innerHTML = (W.rows.map((r, k) => { const tg = r.i ? When.tags(r.i) : { st: '', when: '' }; return `<button type="button" class="drow vb-frow${k === W.at ? ' on' : ''}" role="option" aria-selected="${k === W.at}" data-k="${k}">${iconOf(r)}<span class="vb-ft"><b>${tg.st}${esc(titleOf(r))}</b>${(() => { const s = snipOf(r, q); return s ? `<i>${s}</i>` : ''; })()}</span><small>${esc(whereOf(r))}${tg.when ? ` · <span class="vb-fwhen${tg.late ? ' late' : ''}">${esc(tg.when)}</span>` : ''}</small></button>`; }).join('')
       + (more > 0 ? `<button type="button" class="drow vb-fmore" data-a="more" title="${more}개가 더 있어요">${Icons.ui('chevron', 'ic')}<span>더 보기 — ${Math.min(step, more)}개 더${more > step ? ` (남은 것 ${more}개)` : ''}</span></button>` : ''))
-      || `<div class="hint vb-fnone">${q ? '맞는 것이 없어요 — 다른 낱말로, 또는 초성(ㅎㄱ)으로 찾아보세요' : '아직 담은 것이 없어요'}</div>`;
+      || `<div class="hint vb-fnone">${q ? (W.st ? `‘${stn}’ 영상 중에는 맞는 것이 없어요 — 위 칩에서 ‘전체’를 누르면 다 찾아요` : '맞는 것이 없어요 — 다른 낱말로, 또는 초성(ㅎㄱ)으로 찾아보세요') : W.st ? `‘${stn}’인 영상이 없어요` : '아직 담은 것이 없어요'}</div>`;
     if (W.keep) { list.scrollTop = st; W.keep = false; }   // ‘더 보기’ 뒤에는 보던 자리 그대로
     if (typeof Scrap !== 'undefined' && Scrap.wireIcon) Scrap.wireIcon(list);   // 사이트 그림이 안 오면 글자 표로(레이어 창과 같게)
     if (U.fades) U.fades();   // 넘치면 끝만 흐리게(작가 .dlist 그대로 — 스크롤 막대 없음)
@@ -115,9 +123,9 @@ const Find = (() => {
   }
   function open() {
     if (cur) { const i = $('#f-q', cur.d); if (i) { i.focus(); i.select(); } return; }
-    const W = { d: null, done: null, rows: [], at: 0, lim: 0, keep: false }; cur = W;
+    const W = { d: null, done: null, rows: [], at: 0, lim: 0, keep: false, st: '' }; cur = W;
     if (typeof Docs !== 'undefined' && Docs.ready && typeof Hangul === 'undefined') Docs.ready().then(() => { if (cur === W) draw(); }, () => {});   // 작가 Hangul(초성 · 낱말 앞) — 오면 다시 그림
-    U.dialog({ title: '찾기', text: '영상함 · 스크랩존 · 상자 전부에서 — 누르면 그 자리로 가서 반짝여요', cls: 'vb-find', fields: [{ id: 'q', label: '찾기', placeholder: '제목 · 채널 · 메모 · 이름 — 초성(ㅎㄱ)도 돼요' }], body: '<div class="vb-fhd"></div><div class="dlist vb-fl" role="listbox" aria-label="찾은 것"></div>', ok: '가서 보기', focus: false, onMount: (d, done) => {
+    U.dialog({ title: '찾기', text: '영상함 · 스크랩존 · 상자 전부에서 — 누르면 그 자리로 가서 반짝여요', cls: 'vb-find', fields: [{ id: 'q', label: '찾기', placeholder: '제목 · 채널 · 메모 · 이름 — 초성(ㅎㄱ)도 돼요' }], body: `<div class="vb-fst" role="group" aria-label="상태로 보기">${SCHIP.map(([k, n]) => `<button type="button" data-s="${k}" aria-pressed="false">${k ? When.dot(k === 'none' ? '' : k) : ''}<span>${n}</span></button>`).join('')}</div><div class="vb-fhd"></div><div class="dlist vb-fl" role="listbox" aria-label="찾은 것"></div>`, ok: '가서 보기', focus: false, onMount: (d, done) => {
       W.d = d; W.done = done;
       { const bd = $('.dlg-body', d), f = $('.dlg-f', d); if (bd && f) f.after(bd); }   // 찾기 칸이 위 · 줄은 그 아래(작가 wb.js 문서 고르는 창 그대로)
       const inp = $('#f-q', d); inp.setAttribute('autocomplete', 'off'); inp.setAttribute('spellcheck', 'false');
@@ -126,8 +134,9 @@ const Find = (() => {
         if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); ev.stopPropagation(); mark(W.at + (ev.key === 'ArrowDown' ? 1 : -1)); }
         else if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); ev.stopPropagation(); const r = W.rows[W.at]; if (r) go(r); }
       });
+      $('.vb-fst', d).addEventListener('click', ev => { const b = ev.target.closest('button[data-s]'); if (!b) return; const s2 = b.dataset.s; W.st = W.st === s2 ? '' : s2; W.at = 0; W.lim = 0; draw(); inp.focus({ preventScroll: true }); });   // v5.0 상태 칩 — 한 번 더 누르면 전체
       $('.vb-fl', d).addEventListener('click', ev => {
-        if (ev.target.closest('.vb-fmore')) { const q = ($('#f-q', d).value || '').trim(); W.lim = (W.lim || 0) + (q ? PAGE : RECENT); W.keep = true; draw(); inp.focus({ preventScroll: true }); return; }   // 더 보기 — 줄을 더 붙이고 찾기 칸으로(↑ ↓ · Enter 그대로)
+        if (ev.target.closest('.vb-fmore')) { const q = ($('#f-q', d).value || '').trim(); W.lim = (W.lim || 0) + (q || W.st ? PAGE : RECENT); W.keep = true; draw(); inp.focus({ preventScroll: true }); return; }   // 더 보기 — 줄을 더 붙이고 찾기 칸으로(↑ ↓ · Enter 그대로)
         const b = ev.target.closest('.vb-frow'); if (!b) return; const r = W.rows[+b.dataset.k]; if (r) go(r);
       });
       draw(); setTimeout(() => { if (cur === W) inp.focus(); }, 0);

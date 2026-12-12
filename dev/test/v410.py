@@ -65,7 +65,7 @@ with sync_playwright() as pw:
     page.goto(URL); page.wait_for_timeout(1500)
     Z = W("Canvas.curZone().id")
     W(seed_js(Z)); page.wait_for_timeout(500)
-    check('씨앗 — 영상 위젯 셋 · 재생목록 위젯 · 타래(영상 장 둘) · 판 표시 v4.1x', sorted(W("Object.values(S.items).filter(i => i.zone).map(i => i.id)")) == ['wpl', 'wtr', 'wv1', 'wv2', 'wv3'] and 'v4.1' in W("document.body.innerText"), W("Object.keys(S.items)"))
+    check('씨앗 — 영상 위젯 셋 · 재생목록 위젯 · 타래(영상 장 둘) · 판 표시 v4.1x', sorted(W("Object.values(S.items).filter(i => i.zone).map(i => i.id)")) == ['wpl', 'wtr', 'wv1', 'wv2', 'wv3'] and W("document.body.innerText.includes(VERSION) && (() => { const m = /^v(\\d+)\\.(\\d+)/.exec(VERSION); return !!m && (+m[1] > 4 || (+m[1] === 4 && +m[2] >= 10)); })()"), W("Object.keys(S.items)"))
 
     g0 = W("(() => { let t; try { t = typeof YT; } catch (e) { t = 'err'; } return [t, typeof YTL, typeof YTL.parse, 'YT' in window]; })()")
     check('(v4.10.1) 앱은 전역 이름 YT를 쓰지 않음(유튜브 재생기 것 — 링크 읽기 묶음은 YTL)', g0 == ['undefined', 'object', 'function', False], g0)

@@ -398,8 +398,9 @@ const Tarae = (() => {
     else if (K === 'image') items.push({ id: 'view', label: '크게 보기', icon: 'full' });
     else if (K === 'file') items.push({ id: 'url', label: '열기(새 탭)', icon: 'out', dim: !fok }, { id: 'copy', label: '받는 주소 복사', icon: 'copy', dim: !fok });
     else if (K === 'doc') items.push({ id: 'doc', label: '문서 창으로 열기', icon: 'full' });
-    items.push({ id: 'rename', label: `${(RN[K] || RN.video)[1]} 바꾸기`, icon: 'edit' }, { id: 'memo', label: '아래에 메모 끼우기', svg: 'memo' }, ...brItems(p, kids), { id: 'out', label: '판으로 꺼내기', icon: 'ungroup', hint: '타래 위젯 옆에' }, 'sep', { id: 'del', label: '장 지우기', icon: 'trash', danger: true });
+    items.push({ id: 'rename', label: `${(RN[K] || RN.video)[1]} 바꾸기`, icon: 'edit' }, ...(K === 'video' ? When.menuItems(p) : []), { id: 'memo', label: '아래에 메모 끼우기', svg: 'memo' }, ...brItems(p, kids), { id: 'out', label: '판으로 꺼내기', icon: 'ungroup', hint: '타래 위젯 옆에' }, 'sep', { id: 'del', label: '장 지우기', icon: 'trash', danger: true });   // v5.0 영상 장 — 언제 볼지 · 상태
     const r = await U.menu(items, x, y);
+    if (When.onMenu(pid, r, x, y)) return;
     if (r === 'open') open(tid, pid);
     else if (r === 'go') Canvas.goTo(tid);
     else if (r === 'yt') { const c = S.items[pid]; if (c) window.open(c.url || `https://www.youtube.com/watch?v=${c.vid}`, '_blank', 'noopener'); }
@@ -604,7 +605,7 @@ const Tarae = (() => {
   }
   const elOf = id => (cur && !cur.closed && cur.line ? cur.line.querySelector(`.vb-msheet[data-wb="${CSS.escape(id)}"]`) : null);   // docs.js startText — 판에 없는 글(메모 장)의 종이
   function paintPage(li, p, i) {
-    const K = p.kind || 'video', sig = JSON.stringify([i, K, ptitle(p), p.url, p.channel, p.name, sigOf(p), metaOf(p)]);
+    const K = p.kind || 'video', sig = JSON.stringify([i, K, ptitle(p), p.url, p.channel, p.name, sigOf(p), metaOf(p), p.when || '', p.st || '', When.day]);   // v5.0 언제 볼지 · 상태
     if (li.dataset.sig !== sig) {
       li.dataset.sig = sig;
       $('.trl-knot', li).textContent = String(i + 1);
@@ -613,6 +614,7 @@ const Tarae = (() => {
         const src = M.thumbSrc(p); cv.href = p.url || `https://www.youtube.com/watch?v=${p.vid}`; cv.title = typeof Watch !== 'undefined' && Watch.can(p) ? '누르면 고르기 — 보면서 메모 · 유튜브에서 보기' : '유튜브에서 보기(새 탭)';   // v4.10
         cv.innerHTML = (src ? `<img src="${esc(src)}" alt="" decoding="async" loading="lazy">` : `${Canvas.PLAY}<small>${esc(p.vid || '')}</small>`) + (p.dur ? `<span class="vb-dur">${esc(p.dur)}</span>` : '') + (p.kind2 && p.kind2 !== 'video' ? `<span class="vb-kind">${esc(YTL.kindLabel(p.kind2))}</span>` : '');
         cv.classList.toggle('none', !src); cv.style.setProperty('--vh', String(hue(p.vid)));
+        When.badge(cv, p);   // v5.0 상태 알약(그림 칸 왼쪽 위)
       } else {   // v4.3 판의 그 위젯 그림 칸 그대로 — 링크 · 파일 = 새 탭(파일은 다 오른 뒤에) · 그림 = 크게 보기 · 문서 = 문서 창(wireWin)
         const fok = K === 'file' && Scrap.fileState(p) === 'ok' && p.url;
         if (K === 'link' && p.url) cv.href = p.url; else if (fok) cv.href = p.url; else cv.removeAttribute('href');
@@ -624,7 +626,8 @@ const Tarae = (() => {
       }
       $('.trl-title', li).textContent = ptitle(p);
       $('.trl-more', li).setAttribute('aria-label', `${i + 1}장 메뉴`);
-      const meta = metaOf(p); $('.vb-ch', li).textContent = meta; $('.vb-meta', li).classList.toggle('vb-empty', !meta);   // v4.6.2 hidden 대신 표(메모를 쓰는 중에는 이 줄에 ‘@12:40처럼…’ 알림 — 작가 [hidden]은 !important)
+      const meta = metaOf(p); $('.vb-ch', li).textContent = meta; $('.vb-meta', li).classList.toggle('vb-empty', !meta && !(K === 'video' && When.whenOf(p)));
+      if (K === 'video') When.chip($('.vb-meta', li), p);   // v5.0 언제 볼지(채널 줄 오른쪽 끝 — 안 정했으면 마우스를 올릴 때만 흐리게)   // v4.6.2 hidden 대신 표(메모를 쓰는 중에는 이 줄에 ‘@12:40처럼…’ 알림 — 작가 [hidden]은 !important)
     }
     const m = $('.vb-tmemo', li); if (m) Memo.paint(m, p);   // v4.6 시각 표(쓰는 중이면 그대로) · v4.11 서식 있는 메모는 서식 그대로(읽기만 — 누르면 보기 창에서 고침: memo.js)
   }

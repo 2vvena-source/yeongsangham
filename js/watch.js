@@ -92,6 +92,7 @@ const Watch = (() => {
       <div class="vw-main"><div class="vw-pl"></div><div class="vw-side"><div class="vw-tools"><button type="button" class="vw-now" title="보고 있는 시각을 메모에 넣기"><span>@ 지금 시각</span><b>0:00</b></button><small>누르면 메모에 들어가요</small><span class="vw-save" aria-live="polite"></span></div><div class="vw-mbox"><div class="vw-bar ebar" hidden><div class="wr-bar" role="toolbar" aria-label="메모 서식"><div class="wr-toolsw"><div class="wr-tools" role="group" aria-label="도구"></div></div></div></div><div class="vb-memo vw-memo" contenteditable="false" spellcheck="false" aria-label="메모" data-ph="보면서 메모 — ‘@ 지금 시각’을 누르면 그 장면이 적혀요"></div></div></div></div>
       <span class="wbl-rz" aria-hidden="true" title="끌어서 크기"></span></aside>`);
     document.body.append(bd, h);
+    When.watchBtn(h);   // v5.0 머리줄 상태 단추(보는 중 · 정리 중 · 다시 볼 것 — 볼 것이면 흐린 ‘상태’)
     memo = $('.vw-memo', h); mbox = $('.vw-mbox', h);
     $('[data-close]', h).addEventListener('click', () => close());
     $('[data-big]', h).addEventListener('click', () => setBig(!isBig()));
@@ -243,6 +244,7 @@ const Watch = (() => {
   function paint() {
     const w = cur && itemOf(cur.id); if (!w) return;
     const b = $('.wbl-h b', h), nm = nameOf(w); if (b.textContent !== nm) { b.textContent = nm; b.title = nm; }
+    When.paintWatch(h, w);   // v5.0
     memoSync(w); fade();
   }
   // 앱이 다시 그릴 때마다(app.js render) — 이름 · 메모를 맞추고, 그 위젯이 없어졌으면 닫음

@@ -1,0 +1,54 @@
+/* v5 물음 그림용 모양(아직 앱에 없음) — 앱 토큰만 씀 */
+/* 언제 볼지 — 위젯 아래 줄 날짜(그림 1 처음 설계: 달력 그림 + 글자, 지나면 붉게) */
+.mk-when{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;color:var(--ink-2);white-space:nowrap;border-radius:6px;padding:1px 4px 1px 2px;margin-left:-2px;cursor:pointer}
+.mk-when svg{width:14px;height:14px;flex:none}
+.mk-when.today{color:var(--acc-a);font-weight:700}
+.mk-when.soon{color:var(--acc-a)}
+.mk-when.late{color:var(--danger);font-weight:700}
+.mk-when.ghost{color:var(--ink-3);font-weight:500;border:1px dashed var(--line-2);padding:0 6px 0 4px}
+.mk-when.ghost.on{color:var(--acc-a);border-color:var(--acc-a);background:color-mix(in srgb,var(--acc-a) 8%,var(--paper))}
+.mk-when.done{color:var(--acc-c);font-weight:700}
+/* 고르는 작은 창 */
+.mk-pop{position:fixed;z-index:120;width:256px;background:var(--paper);border:1px solid var(--line-2);border-radius:12px;box-shadow:var(--shadow-2);padding:10px;font-size:12.5px;color:var(--ink)}
+.mk-pop .mk-q{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.mk-pop .mk-q button{border:1px solid var(--line);background:var(--paper-2);border-radius:9px;padding:6px 8px;text-align:left;display:flex;flex-direction:column;gap:1px;font:500 13px/1.3 var(--font-gm);color:var(--ink)}
+.mk-pop .mk-q button small{font-size:11px;color:var(--ink-3);font-weight:500}
+.mk-pop .mk-q button.hov{border-color:var(--acc-a);background:color-mix(in srgb,var(--acc-a) 9%,var(--paper))}
+.mk-pop .mk-mh{display:flex;align-items:center;justify-content:space-between;padding:0 2px 6px;font-weight:700;font-size:13px}
+.mk-pop .mk-mh span{color:var(--ink-3);font-size:15px;padding:0 6px}
+.mk-pop .mk-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.mk-pop .mk-g .wd{font-size:11px;color:var(--ink-3);padding:2px 0 4px}
+.mk-pop .mk-g .d{font-size:12.5px;line-height:28px;height:28px;border-radius:8px;color:var(--ink);font-variant-numeric:tabular-nums}
+.mk-pop .mk-g .d.o{color:var(--line-2)}
+.mk-pop .mk-g .d.p{color:var(--ink-3)}
+.mk-pop .mk-g .d.t{box-shadow:inset 0 0 0 1.5px var(--acc-a);color:var(--acc-a);font-weight:700}
+.mk-pop .mk-g .d.s{background:var(--acc-a);color:var(--on-accent);font-weight:700}
+.mk-pop .mk-g .d.h{background:var(--paper-2)}
+.mk-pop .mk-f{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);margin-top:8px;padding-top:7px;font-size:12px;color:var(--ink-2)}
+.mk-pop .mk-f span{padding:3px 4px}
+/* 소분류 타일 · 탭의 작은 수(더한 것) */
+.mk-dot{position:absolute;top:-5px;right:-7px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--acc-a);color:#fff;font:700 10.5px/17px var(--font-gm);text-align:center;font-style:normal;box-shadow:0 0 0 2px var(--paper)}
+.tb .tile{position:relative}
+.mk-tdot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc-a);margin-left:5px;vertical-align:2px}
+/* 상태 — 나: 다 봄 하나 */
+.mk-chk{position:absolute;left:8px;top:8px;width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.95);background:rgba(20,18,14,.28);box-shadow:0 1px 4px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;color:#fff}
+.mk-chk svg{width:15px;height:15px;stroke-width:2.6}
+.mk-chk.on{background:var(--acc-c);border-color:var(--acc-c)}
+.mk-donebadge{position:absolute;left:8px;top:8px;display:flex;align-items:center;gap:4px;padding:2px 9px 2px 3px;border-radius:13px;background:var(--acc-c);color:#fff;font:700 12px/20px var(--font-gm);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.mk-donebadge i{width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center}
+.mk-donebadge svg{width:13px;height:13px;stroke-width:2.8}
+.wbw.mk-done .vb-th img{filter:saturate(.35) brightness(1.08) opacity(.6)}
+.wbw.mk-done .wbw-t,.wbw.mk-done .vb-memo{color:var(--ink-3)}
+/* 상태 — 다: 알약 넷 */
+.mk-pill{display:inline-flex;align-items:center;gap:5px;border:1px solid currentColor;border-radius:11px;padding:0 8px 0 7px;font:700 11.5px/19px var(--font-gm);white-space:nowrap}
+.mk-pill::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.mk-pill.ing{color:var(--acc-a)}
+.mk-pill.done{color:var(--ink-3)}
+.mk-pill.again{color:var(--danger)}
+.mk-pill.todo{color:var(--ink-2)}
+/* 물음 그림의 칸 머리(가 · 나 · 다) */
+.mk-col{position:fixed;z-index:50;font:700 15px/1.3 var(--font-gm);color:var(--ink);display:flex;align-items:center;gap:8px}
+.mk-col em{font-style:normal;display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:var(--ink);color:var(--paper);font-size:13.5px}
+.mk-col em.star{background:var(--acc-b)}
+.mk-col small{font-size:12.5px;font-weight:500;color:var(--ink-2)}
+.mk-legchip{display:inline-flex;flex-wrap:wrap;gap:4px 10px;margin-top:3px}

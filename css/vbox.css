@@ -20,17 +20,7 @@
 .vb-note .vb-memo:empty::before{content:'메모 — 누르면 여기에 써요';color:var(--ink-3)}
 .vb-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-3)}
 .vb-meta .vb-ch{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
-.vb-when{font-family:var(--font-note);font-size:16px;line-height:1;color:var(--accent);display:inline-flex;align-items:center;gap:3px}
-.vb-when.over{color:var(--danger)}
-.vb-when .ic{width:12px;height:12px}
-.vb-st{display:inline-flex;align-items:center;gap:5px;font-size:11px;line-height:1.5;padding:0 7px;border-radius:999px;border:1px solid var(--line-2);color:var(--ink-2);white-space:nowrap;background:var(--paper)}
-.vb-st::before{content:'';width:6px;height:6px;border-radius:50%;border:1.3px solid currentColor;box-sizing:border-box}
-.vb-st.doing{border-color:var(--accent);color:var(--accent)}
-.vb-st.doing::before{background:linear-gradient(90deg,var(--accent) 50%,transparent 50%)}
-.vb-st.done{color:var(--ink)}
-.vb-st.done::before{background:var(--ink-3);border-color:var(--ink-3)}
-.vb-st.again{border-color:var(--acc-b);color:var(--acc-b)}
-.vb-st.again::before{border-radius:2px;background:var(--acc-b)}
+/* (v1 설계 그림의 .vb-when · .vb-st 자리 모양은 v5.0에서 아래 ‘v5.0 언제 볼지 · 상태’ 절로 바뀜) */
 /* 위젯 머리의 재생 그림 — 프레임 머리의 접기 단추 자리(.wbw-ic) */
 .wbw.k-video .wbw-ic{color:var(--fh)}
 
@@ -1085,3 +1075,96 @@ body:has(> #vw:not([hidden])) > .backdrop:not(:has(> .trl-dlg)){z-index:76}
   --quote-sz:calc(1em + 2px);--sm1-sz:1em;--sm2-sz:.94em;--sm3-sz:.88em;--sm1-lh:var(--lp);--sm2-lh:var(--lp);--sm3-lh:var(--lp);--code-lh:var(--lp)}
 .trl-dlg.vb .vb-tmemo .vb-med.edoc{--lp:22.4px}
 .vb-med .eend{display:none}
+
+/* ---------- v5.0 언제 볼지 · 상태(when.js — 작가 12/12 12:29 v5 물음 답) ----------
+   언제 볼지 = 아래 줄(채널 줄) 오른쪽 끝. 안 정한 영상은 칸 자리만 잡아 두고 안 보임(visibility) — 마우스를 위젯에 올린 동안만 흐린 ‘언제 볼지’(줄이 움찔하지 않게).
+   상태 = 썸네일 왼쪽 위 알약. 볼 것은 표시 없음 — 썸네일에 마우스를 올린 동안만 흐린 ‘상태’. 카드 · 찾기 줄은 보기만. */
+.wbw.k-video .vb-meta,.trl-dlg.vb .trl-sheet .vb-meta{flex-wrap:nowrap}
+.wbw.k-video .vb-meta .vb-ch,.trl-dlg.vb .trl-sheet .vb-meta .vb-ch{min-width:0;flex:0 1 auto}
+.vb-when{margin-left:auto;margin-right:-5px;flex:none;display:inline-flex;align-items:center;gap:4px;padding:0 5px;border:0;border-radius:6px;background:transparent;font:inherit;font-size:12px;line-height:inherit;color:var(--ink-2);white-space:nowrap;cursor:pointer}
+.vb-when .ic{width:13px;height:13px;flex:none}
+button.vb-when:hover,button.vb-when.on{background:var(--paper-2);color:var(--ink)}
+button.vb-when:focus-visible{outline:2px solid var(--accent);outline-offset:0}
+.vb-when.today{color:var(--acc-a);font-weight:700}
+.vb-when.soon{color:var(--acc-a)}
+.vb-when.late{color:var(--danger);font-weight:700}
+button.vb-when.today:hover,button.vb-when.soon:hover{color:var(--acc-a)}
+button.vb-when.late:hover{color:var(--danger)}
+.vb-when.ghost{visibility:hidden;color:var(--ink-3);font-weight:500}
+.vb-when.ghost.on,.vb-when.ghost:focus-visible{visibility:visible}
+@media (hover:hover) and (pointer:fine){.wbw.k-video:hover .vb-when.ghost,.trl-dlg.vb .trl-sheet:hover .vb-when.ghost{visibility:visible}}
+.wbw.k-video.editing .vb-when.ghost{visibility:hidden}   /* 메모를 쓰는 동안은 아래 줄을 조용히 */
+.vb-cbody > .vb-when{margin:0;align-self:flex-start;cursor:inherit;font-size:11.5px;padding:0}
+/* 상태 알약 */
+.vb-st{position:absolute;left:8px;top:8px;z-index:2;display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 9px 0 6px;border-radius:11px;font:700 11.5px/22px var(--font-body);color:var(--on-accent);box-shadow:0 1px 4px rgba(0,0,0,.25);white-space:nowrap;cursor:pointer;user-select:none;-webkit-user-select:none}
+.vb-st .ic{width:13px;height:13px;stroke-width:2.2}
+.vb-st.st-ing{background:var(--acc-a)}
+.vb-st.st-sort{background:var(--acc-c)}
+.vb-st.st-again{background:var(--acc-b)}
+.vb-st.ghost{background:rgba(20,18,14,.55);color:#F7F6F2;font-weight:500;opacity:0;transition:opacity .12s}
+.vb-st.ghost i{width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 1.5px currentColor;flex:none;margin:0 1px}
+@media (hover:hover) and (pointer:fine){.vb-th:hover > .vb-st.ghost{opacity:1}.vb-st:not(.ghost):hover{filter:brightness(1.08)}}
+.vb-st.ghost:focus-visible{opacity:1}
+.vb-st:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.vb-th > .vb-kind ~ .vb-st{top:34px}
+span.vb-st:not([role]){cursor:inherit;box-shadow:0 1px 3px rgba(0,0,0,.22)}
+.vb-card .vb-st{left:7px;top:7px}
+.trl-dlg.vb .trl-cover > .vb-st{left:6px;top:6px;height:20px;line-height:20px;font-size:11px;padding:0 8px 0 5px}
+/* 상태 점(메뉴 · 찾기 칩) */
+.vb-sdot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;background:var(--ink-3)}
+.vb-sdot.st-ing{background:var(--acc-a)}
+.vb-sdot.st-sort{background:var(--acc-c)}
+.vb-sdot.st-again{background:var(--acc-b)}
+.vb-sdot.st-none{background:transparent;box-shadow:inset 0 0 0 1.5px var(--ink-3)}
+.menu .vb-sdot{margin:0 4px}
+/* 언제 볼지 작은 창 */
+.vb-whp{position:fixed;z-index:101;width:260px;box-sizing:border-box;background:var(--paper);border:1px solid var(--line-2);border-radius:12px;box-shadow:var(--shadow-2);padding:10px;font-size:12.5px;color:var(--ink)}
+.vb-whp button{font:inherit;color:inherit;cursor:pointer}
+.vb-whq{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.vb-whq button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 9px;border:1px solid var(--line);border-radius:9px;background:var(--paper-2);text-align:left}
+.vb-whq button b{font-weight:500;font-size:13px}
+.vb-whq button small{font-size:11px;color:var(--ink-3)}
+.vb-whq button:hover,.vb-whq button:focus-visible{border-color:var(--acc-a);background:color-mix(in srgb,var(--acc-a) 9%,var(--paper));outline:0}
+.vb-whq button.s{border-color:var(--acc-a);box-shadow:inset 0 0 0 1px var(--acc-a)}
+.vb-whm{display:flex;align-items:center;justify-content:space-between;padding:0 0 6px}
+.vb-whm b{font-weight:700;font-size:13px}
+.vb-whm button{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border:0;border-radius:7px;background:transparent;color:var(--ink-2)}
+.vb-whm button:hover{background:var(--paper-2);color:var(--ink)}
+.vb-whm .ic{width:15px;height:15px}
+.vb-whg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.vb-whg .wd{font-size:11px;color:var(--ink-3);padding:2px 0 4px}
+.vb-whg .d{height:29px;border:0;border-radius:8px;background:transparent;font-size:12.5px;font-variant-numeric:tabular-nums;padding:0}
+.vb-whg .d:hover,.vb-whg .d:focus-visible{background:var(--paper-2);outline:0}
+.vb-whg .d.p{color:var(--ink-3)}
+.vb-whg .d.o{color:var(--line-2)}
+.vb-whg .d.t{box-shadow:inset 0 0 0 1.5px var(--acc-a);color:var(--acc-a);font-weight:700}
+.vb-whg .d.s,.vb-whg .d.s:hover{background:var(--acc-a);color:var(--on-accent);font-weight:700}
+.vb-whf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-top:7px;border-top:1px solid var(--line)}
+.vb-whf button{border:0;background:transparent;padding:4px 6px;border-radius:7px;color:var(--ink-2);font-size:12px}
+.vb-whf button:hover{background:var(--paper-2);color:var(--danger)}
+.vb-whf button[disabled]{color:var(--ink-3);opacity:.6;cursor:default;background:transparent}
+.vb-whk{font-size:11px;color:var(--ink-3)}
+@media (hover:none){.vb-whk{display:none}}
+/* 보기 창 머리줄 상태 단추 */
+#vw .wbl-b.vw-st{width:auto;height:24px;gap:4px;padding:0 9px 0 7px;margin-right:2px;border-radius:12px;font:600 12px/1 var(--font-body);color:var(--ink-3);box-shadow:inset 0 0 0 1px var(--line-2)}
+#vw .wbl-b.vw-st .ic{width:13px;height:13px;stroke-width:2.2}
+#vw .wbl-b.vw-st i{width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 1.5px currentColor;flex:none}
+#vw .wbl-b.vw-st:hover{color:var(--ink);background:var(--paper-2)}
+#vw .wbl-b.vw-st.st-ing,#vw .wbl-b.vw-st.st-sort,#vw .wbl-b.vw-st.st-again{color:var(--on-accent);box-shadow:none}
+#vw .wbl-b.vw-st.st-ing{background:var(--acc-a)}
+#vw .wbl-b.vw-st.st-sort{background:var(--acc-c)}
+#vw .wbl-b.vw-st.st-again{background:var(--acc-b)}
+#vw .wbl-b.vw-st[hidden]{display:none}
+/* 찾기 — 상태 칩 · 줄의 상태 · 날짜 */
+.dlg.vb-find .vb-fst{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.dlg.vb-find .vb-fst button{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border:1px solid var(--line-2);border-radius:999px;background:var(--paper);font:inherit;font-size:12px;color:var(--ink-2);cursor:pointer}
+.dlg.vb-find .vb-fst button .vb-sdot{width:8px;height:8px}
+.dlg.vb-find .vb-fst button:hover{border-color:var(--ink-3);color:var(--ink)}
+.dlg.vb-find .vb-fst button.on{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+.dlg.vb-find .vb-fst button.on .vb-sdot.st-none{box-shadow:inset 0 0 0 1.5px var(--paper)}
+.dlg.vb-find .vb-ft > b .vb-fx{font-style:normal;display:inline-block;margin-right:6px;padding:0 6px;border-radius:8px;font-size:10.5px;font-weight:700;line-height:16px;vertical-align:1px;color:var(--on-accent)}
+.vb-fx.st-ing{background:var(--acc-a)}
+.vb-fx.st-sort{background:var(--acc-c)}
+.vb-fx.st-again{background:var(--acc-b)}
+.dlg.vb-find .vb-fwhen{color:var(--acc-a)}
+.dlg.vb-find .vb-fwhen.late{color:var(--danger)}

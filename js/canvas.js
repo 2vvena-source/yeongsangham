@@ -253,17 +253,18 @@ const Canvas = (() => {
     return c;
   }
   function paintCard(c, w, t, z, tr, ti) {
-    const sig = JSON.stringify([w.kind, w.title, w.name, w.vid, w.dur, w.kind2, M.thumbSrc(w), w.memo, w.url, w.channel, w.image, w.blob, w.size, w.kind === 'file' ? Scrap.fileState(w) : '', w.prev, w.dprev, w.chars, t.name, z.name, tr ? [Tarae.nameOf(tr), ti] : 0]); if (c.dataset.sig === sig) return; c.dataset.sig = sig;
+    const sig = JSON.stringify([w.kind, w.title, w.name, w.vid, w.dur, w.kind2, M.thumbSrc(w), w.memo, w.url, w.channel, w.image, w.blob, w.size, w.kind === 'file' ? Scrap.fileState(w) : '', w.prev, w.dprev, w.chars, t.name, z.name, tr ? [Tarae.nameOf(tr), ti] : 0, w.when || '', w.st || '', When.day]); if (c.dataset.sig === sig) return; c.dataset.sig = sig;
     { let chip = $('.vb-ctr', c); if (tr) { if (!chip) { chip = el(`<span class="vb-ctr">${Icons.svg('tarae', 'ic')}<span></span></span>`); $('.vb-cw', c).before(chip); } $('span', chip).textContent = `${Tarae.nameOf(tr)} · ${ti + 1}장`; } else if (chip) chip.remove(); }   // v4 타래의 장 — ‘타래 이름 · n장’ 표
     const th = $('.vb-th', c); c.classList.toggle('k-link', w.kind === 'link'); c.classList.toggle('k-image', w.kind === 'image'); c.classList.toggle('k-file', w.kind === 'file'); c.classList.toggle('k-doc', w.kind === 'doc');
     if (w.kind === 'link') { th.href = w.url || '#'; th.title = '열기(새 탭)'; th.classList.remove('none'); th.innerHTML = Scrap.lthHtml(w); Scrap.wireLth(th, w); }
     else if (w.kind === 'doc') { th.removeAttribute('href'); th.title = '문서 창으로 열기'; th.classList.remove('none'); th.innerHTML = `<span class="vb-dpage"><b>${esc(w.name || '문서')}</b><span>${esc((tr ? w.dprev : w.prev) || '비어 있어요')}</span></span>`; }   // v2.8 문서 — 첫머리 글 한 장
     else if (w.kind === 'file') { const ok = Scrap.fileState(w) === 'ok'; if (ok) th.href = w.url; else th.removeAttribute('href'); th.title = ok ? '열기(새 탭)' : '올리는 중'; th.classList.remove('none'); th.innerHTML = Scrap.fileBan(w); }
     else if (w.kind === 'image') { th.removeAttribute('href'); th.title = '크게 보기'; th.classList.remove('none'); const d = Scrap.cached(w.blob); th.innerHTML = d ? `<img src="${d}" alt="">` : ''; if (!d) Scrap.blob(w.blob).then(x => { if (x && th.isConnected) th.innerHTML = `<img src="${x}" alt="">`; }); }
-    else { th.href = w.url || `https://www.youtube.com/watch?v=${w.vid}`; th.title = THT(w); th.innerHTML = thumbInner(w) + `<span class="vb-play" aria-hidden="true">${PLAY}</span>`; th.classList.toggle('none', !M.thumbSrc(w)); tint(th, w); }
+    else { th.href = w.url || `https://www.youtube.com/watch?v=${w.vid}`; th.title = THT(w); th.innerHTML = thumbInner(w) + `<span class="vb-play" aria-hidden="true">${PLAY}</span>`; th.classList.toggle('none', !M.thumbSrc(w)); tint(th, w); When.badge(th, w, false); }   // v5.0 상태 알약(보기만)
     $('.vb-ct', c).textContent = title(w);
     const sub2 = w.kind === 'link' ? Scrap.hostOf(w.url || '') : w.kind === 'image' ? '그림' : w.kind === 'file' ? `${Scrap.fileKind(w).label} · ${Scrap.sizeText(w.size)}` : w.kind === 'doc' ? `문서 · ${(w.chars || 0).toLocaleString('ko-KR')}자` : w.channel || '';
     const m = $('.vb-cm', c); const memo = (w.memo || '').split('\n').map(x => x.trim()).find(Boolean) || ''; m.textContent = memo || sub2; m.hidden = !(memo || sub2); m.classList.toggle('ch', !memo);
+    When.chip($('.vb-cbody', c), w, false, m.nextSibling);   // v5.0 언제 볼지(정한 영상만 — 보기만)
     $('.vb-cw span', c).textContent = `${t.name} › ${z.name}`;
     c.setAttribute('aria-label', `${title(w)} — ${t.name} › ${z.name}${tr ? ` · ${Tarae.nameOf(tr)} ${ti + 1}장` : ''}`);
   }
@@ -415,7 +416,7 @@ const Canvas = (() => {
   }
   function place(e, w) { e.style.left = (w.x || 0) + 'px'; e.style.top = (w.y || 0) + 'px'; e.style.width = (w.w || 300) + 'px'; if (isBare(w)) { e.style.height = ''; e.style.setProperty('--ts', String(tsOf(w))); } else e.style.height = (w.h || 180) + 'px'; e.style.zIndex = String(w.z || 0); }   // v4.2 텍스트는 글 높이 그대로(h는 고친 뒤에 잰 값)
   function paint(e, w) {
-    const sig = JSON.stringify([w.title, w.name, w.vid, w.channel, w.dur, w.kind2, M.thumbSrc(w), w.memo, w.body, w.url, w.mat || 0]);   // v4.11 mat = 서식 있는 메모의 때
+    const sig = JSON.stringify([w.title, w.name, w.vid, w.channel, w.dur, w.kind2, M.thumbSrc(w), w.memo, w.body, w.url, w.mat || 0, w.when || '', w.st || '', When.day]);   // v4.11 mat = 서식 있는 메모의 때 · v5.0 언제 볼지 · 상태(날이 바뀌면 day — ‘내일’ → ‘오늘’)
     e.classList.toggle('sel', V.sel === w.id);
     e.setAttribute('aria-label', `${title(w)} — ${isBare(w) ? '텍스트' : (KIND[w.kind] || KIND.text).n} 위젯`);
     const t = $('.wbw-t', e); if (t && !t.classList.contains('editing')) t.textContent = title(w);
@@ -427,8 +428,9 @@ const Canvas = (() => {
     if (w.kind === 'tarae') { Tarae.paintWidget(e, w); return; }   // v4 표지 · 장 수 · 장 제목(장이 바뀌어도 다시 그림)
     if (e.dataset.sig === sig) return; e.dataset.sig = sig;
     if (w.kind === 'video') {
-      const th = $('.vb-th', e); if (th) { th.href = w.url || `https://www.youtube.com/watch?v=${w.vid}`; th.innerHTML = thumbInner(w); th.classList.toggle('none', !M.thumbSrc(w)); tint(th, w); }
+      const th = $('.vb-th', e); if (th) { th.href = w.url || `https://www.youtube.com/watch?v=${w.vid}`; th.innerHTML = thumbInner(w); th.classList.toggle('none', !M.thumbSrc(w)); tint(th, w); When.badge(th, w); }   // v5.0 상태 알약(썸네일 왼쪽 위 — 볼 것은 마우스를 올릴 때만 흐린 ‘상태’)
       const ch = $('.vb-ch', e); if (ch) { ch.textContent = w.channel || ''; ch.hidden = !w.channel; }
+      When.chip($('.vb-meta', e), w);   // v5.0 언제 볼지(아래 줄 오른쪽 끝 — 안 정했으면 마우스를 올릴 때만 흐리게)
       const memo = $('.vb-memo', e); if (memo) Memo.paint(memo, w);   // v4.6 메모 속 12:40 = 누르는 시각 표(쓰는 중이면 그대로) · v4.11 서식 있는 메모는 서식 그대로(읽기만 — 누르면 보기 창에서 고침: memo.js)
     }
   }
@@ -445,13 +447,14 @@ const Canvas = (() => {
     if (w.kind === 'tarae') { Tarae.fillWidget(e, w); return; }   // v4 타래 — 누르면 타래 창
     const body = $('.wbw-b', e); body.innerHTML = '';
     if (w.kind === 'video') {
-      const th = el(`<a class="vb-th ${M.thumbSrc(w) ? '' : 'none'}" href="${esc(w.url || '')}" target="_blank" rel="noopener" title="${THT(w)}" draggable="false">${thumbInner(w)}</a>`); tint(th, w); body.appendChild(th);
+      const th = el(`<a class="vb-th ${M.thumbSrc(w) ? '' : 'none'}" href="${esc(w.url || '')}" target="_blank" rel="noopener" title="${THT(w)}" draggable="false">${thumbInner(w)}</a>`); tint(th, w); body.appendChild(th); When.badge(th, w);
       th.addEventListener('click', ev => { if (typeof Watch !== 'undefined') Watch.thumb(w.id, ev, th); });   // v4.10 누르면 고르는 칸이 먼저(보면서 메모 · 유튜브에서 보기 — watch.js)
       const note = el(`<div class="vb-note"><div class="vb-memo" contenteditable="plaintext-only" spellcheck="false" aria-label="메모"></div><div class="vb-meta"><span class="vb-ch"></span></div></div>`);
       body.appendChild(note);
       const memo = $('.vb-memo', note);
       wireText(e, memo, w.id, 'memo'); VTime.wireMemo(memo, () => wNow(w.id));   // v4.6 시각 표를 누르면 유튜브 그 장면부터
       Memo.paint(memo, w);   // v4.11 글이면 전처럼(시각 표) · 서식 있는 메모면 서식 그대로
+      When.chip($('.vb-meta', note), w);   // v5.0 언제 볼지
       requestAnimationFrame(() => VTime.fitNote(note));   // v4.6.2 메모는 칸에 드는 줄 수만큼(반쯤 잘린 줄 없이)
     }
     e.dataset.sig = '';
@@ -722,6 +725,7 @@ const Canvas = (() => {
     const bare = isBare(w);   // v4.2 텍스트 — 이름 대신 ‘고치기’(두 번 누르기와 같음 · 폰은 길게 누른 메뉴에서) · 배율을 바꿨으면 ‘크기 처음대로’
     if (bare) { items.push({ id: 'tedit', label: '고치기', icon: 'edit', hint: '두 번 누르기' }); if (Math.abs(tsOf(w) - 1) > 0.005) items.push({ id: 'tsreset', label: '크기 처음대로', icon: 'full', hint: `${Math.round(tsOf(w) * 100)}%` }); }
     else items.push({ id: 'rename', label: K === 'video' || K === 'link' ? '제목 바꾸기' : '이름 바꾸기', icon: 'edit' });
+    if (K === 'video') items.push(...When.menuItems(w));   // v5.0 언제 볼지… · 상태 ›(마우스가 없는 폰 · 아이패드는 이 길로)
     if (bare || K === 'tarae') { /* 텍스트는 창으로 크게 쓰기 없이 · 타래 창 열기는 맨 위 알약으로 */ }
     else if (K === 'link') items.push({ id: 'open', label: '열기(새 탭)', icon: 'out' }, { id: 'memo', label: '메모 쓰기', svg: 'memo' }, { id: 'copy', label: '주소 복사', icon: 'copy' });
     else if (K === 'image') items.push({ id: 'view', label: '크게 보기', icon: 'full' });
@@ -734,6 +738,7 @@ const Canvas = (() => {
     if (typeof Pick !== 'undefined' && view() !== 'all') items.push({ id: 'pick', label: '여러 개 고르기', icon: 'picks', hint: matchMedia('(hover: hover) and (pointer: fine)').matches ? 'Shift' : '' });   // v4.8 골라서 한 번에 지우기(pick.js) — 귀띔은 짧게(메뉴 폭 216px: ‘Shift+누르기’면 이름이 잘림)
     const pr = U.menu(items, x, y); dressMenu(items.some(it => it && (it.id === 'tjoin' || it.id === 'topen')));
     const r = await pr;
+    if (When.onMenu(id, r, x, y)) return;   // v5.0
     if (r === 'memo') {
       const cur = wNow(id); if (cur && (cur.kind === 'link' || cur.kind === 'file') && (cur.h || 0) < 64) { tx('메모 칸 열기', put => put('items', id, Object.assign({}, cur, { h: 120 })), { quiet: true }); render(); }   // 한 줄이면 메모가 보이는 높이로
       requestAnimationFrame(() => { const e = elOf(id); const m = e && $('.vb-memo', e); if (m) { m.focus(); const sel = window.getSelection(); if (sel && m.lastChild) { sel.selectAllChildren(m); sel.collapseToEnd(); } } });

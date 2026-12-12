@@ -78,7 +78,7 @@ with sync_playwright() as pw:
     page.goto(URL); page.wait_for_timeout(1500)
     Z = W("Canvas.curZone().id")
     W(seed_js(Z)); page.wait_for_timeout(500)
-    check('씨앗 — 영상 위젯 셋 · 타래(영상 장 둘) · 판 표시 v4.1x · memo.js', sorted(W("Object.values(S.items).filter(i => i.zone).map(i => i.id)")) == ['wtr', 'wv1', 'wv2', 'wv3'] and 'v4.1' in W("document.body.innerText") and W("typeof Memo === 'object' && typeof Memo.put") == 'function', W("Object.keys(S.items)"))
+    check('씨앗 — 영상 위젯 셋 · 타래(영상 장 둘) · 판 표시 v4.1x · memo.js', sorted(W("Object.values(S.items).filter(i => i.zone).map(i => i.id)")) == ['wtr', 'wv1', 'wv2', 'wv3'] and W("document.body.innerText.includes(VERSION) && (() => { const m = /^v(\\d+)\\.(\\d+)/.exec(VERSION); return !!m && (+m[1] > 4 || (+m[1] === 4 && +m[2] >= 10)); })()") and W("typeof Memo === 'object' && typeof Memo.put") == 'function', W("Object.keys(S.items)"))
 
     # ---------- ① 편집기 + 서식 줄 ----------
     gets0 = W("window.__fbGets || 0")
