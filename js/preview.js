@@ -28,6 +28,7 @@ const Preview = (() => {
     });
     const extW = Math.max(900, ...bands.flatMap(b => b.ws.map(w => (w.x || 0) + (w.w || 300)).concat(b.gs.map(g => { const x = Groups.box(g); return x.x + x.w; }))));
     const extH = Math.max(520, bands.reduce((s, b) => s + b.h, 0));
+    const par = w => { if (typeof PhotoFit === 'undefined') return 'xMidYMid slice'; const c = PhotoFit.of(w), a = v => (v < 0.4 ? 'Min' : v > 0.6 ? 'Max' : 'Mid'); return `x${a(c.x)}Y${a(c.y)} ${c.s < 0.5 ? 'meet' : 'slice'}`; };   // v5.2 사진 맞추기(cov)를 대강 — 미리보기 칸은 작은 그림이라 세 자리면 됨
     const k = Math.min(W / extW, H / extH); const f = v => (v * k).toFixed(1); const g = v => Math.max(2, v * k).toFixed(1);
     let s = '', y0 = 0;
     bands.forEach((b, i) => {
@@ -45,11 +46,11 @@ const Preview = (() => {
           const src = w.kind === 'image' ? (typeof Scrap !== 'undefined' ? Scrap.cached(w.blob) : null) : w.kind === 'file' ? (/^image\//.test(w.type || '') && w.url && w.state !== 'up' ? w.url : '') : (w.image || '');
           const gh = Math.max(0, hh - HEAD - (w.kind === 'image' ? 58 : 76));
           s += `<rect class="d" x="${f(x)}" y="${f(y + HEAD)}" width="${g(ww)}" height="${g(gh)}"/>`;
-          if (src) s += `<image href="${esc(src)}" x="${f(x)}" y="${f(y + HEAD)}" width="${g(ww)}" height="${g(gh)}" preserveAspectRatio="xMidYMid slice"/>`;
+          if (src) s += `<image href="${esc(src)}" x="${f(x)}" y="${f(y + HEAD)}" width="${g(ww)}" height="${g(gh)}" preserveAspectRatio="${w.kind === 'image' ? par(w) : 'xMidYMid slice'}"/>`;
         } else if (w.kind === 'video' || w.kind === 'tarae') {   // 영상은 머리 아래 16:9 썸네일 자리(그림이 없거나 늦으면 옅은 면) · v4 타래는 첫 장 표지(16:7)
-          const tr = w.kind === 'tarae', th = Math.min(ww * (tr ? 7 : 9) / 16, Math.max(0, hh - HEAD)), src = tr ? (typeof Tarae !== 'undefined' ? Tarae.coverOf(w.id) : null) : M.thumbSrc(w);
+          const tr = w.kind === 'tarae', th = tr ? Math.max(0, hh - HEAD - 60) : Math.min(ww * 9 / 16, Math.max(0, hh - HEAD)), src = tr ? (typeof Tarae !== 'undefined' ? Tarae.coverOf(w.id) : null) : M.thumbSrc(w);   // v5.2 타래 표지는 남는 키를 다 받음(줄 표 · 제목 두 줄 ≈ 60)
           s += `<rect class="d" x="${f(x)}" y="${f(y + HEAD)}" width="${g(ww)}" height="${g(th)}"/>`;
-          if (src) s += `<image href="${esc(src)}" x="${f(x)}" y="${f(y + HEAD)}" width="${g(ww)}" height="${g(th)}" preserveAspectRatio="xMidYMid slice"/>`;
+          if (src) s += `<image href="${esc(src)}" x="${f(x)}" y="${f(y + HEAD)}" width="${g(ww)}" height="${g(th)}" preserveAspectRatio="${tr ? par(w) : 'xMidYMid slice'}"/>`;
         }
       });
       y0 += b.h;

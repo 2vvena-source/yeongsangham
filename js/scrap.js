@@ -160,7 +160,8 @@ const Scrap = (() => {
   }
   function fillImage(e, w, wireText) {
     const body = $('.wbw-b', e); body.innerHTML = '';
-    const th = el(`<button type="button" class="vb-th vb-ith" title="크게 보기"><span class="vb-iload">${ic('image')}</span></button>`); body.appendChild(th);
+    const th = el(`<button type="button" class="vb-th vb-ith vb-crop" title="크게 보기"><span class="vb-iload">${ic('image')}</span></button>`); body.appendChild(th);   // v5.2 그림 칸 = 창(사진은 꽉 차게 · 사진 맞추기 — photofit.js)
+    if (typeof PhotoFit !== 'undefined') body.appendChild(PhotoFit.chip(w.id));   // 그림 칸에 마우스 → 오른쪽 위 ‘사진 맞추기’(단추 안에 단추를 못 넣어 옆에 두고 칸 위에 띄움)
     const note = el(`<div class="vb-note"><div class="vb-memo" contenteditable="plaintext-only" spellcheck="false" aria-label="메모" data-ph="메모 — 누르면 여기에 써요"></div><div class="vb-meta"><span class="vb-ch"></span></div></div>`); body.appendChild(note);
     const memo = $('.vb-memo', note); memo.textContent = w.memo || ''; wireText(e, memo, w.id, 'memo');
     note.appendChild(Memo.winBtn(w.id));   // v5.1
@@ -168,10 +169,10 @@ const Scrap = (() => {
     e.dataset.sig = '';
   }
   function paintImage(e, w) {
-    const sig = JSON.stringify([w.blob, w.memo, w.iw, w.ih, w.mat || 0]); if (e.dataset.sig === sig) return; e.dataset.sig = sig;
+    const sig = JSON.stringify([w.blob, w.memo, w.iw, w.ih, w.mat || 0, w.cov || 0]); if (e.dataset.sig === sig) return; e.dataset.sig = sig;   // v5.2 cov = 사진 맞추기
     const th = $('.vb-ith', e), ch = $('.vb-ch', e);
     if (ch) ch.textContent = `그림${w.ow ? ` · ${w.ow}×${w.oh}` : ''}`;
-    const put = d => { if (!th || !th.isConnected && !e.isConnected) return; th.innerHTML = d ? `<img src="${d}" alt="" decoding="async" draggable="false">` : `<span class="vb-iload bad">${ic('image')}<small>그림을 불러오지 못했어요</small></span>`; };
+    const put = d => { if (!th || !th.isConnected && !e.isConnected) return; th.innerHTML = d ? (typeof PhotoFit !== 'undefined' ? PhotoFit.imageHtml(w, d) : `<img src="${d}" alt="" decoding="async" draggable="false">`) : `<span class="vb-iload bad">${ic('image')}<small>그림을 불러오지 못했어요</small></span>`; };
     const d = cached(w.blob); if (d) put(d); else blob(w.blob).then(put);
     const memo = $('.vb-memo', e); if (memo) Memo.paint(memo, w);   // v5.1
   }

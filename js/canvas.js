@@ -728,9 +728,11 @@ const Canvas = (() => {
     if (K === 'video') items.push(...When.menuItems(w));   // v5.0 언제 볼지… · 상태 ›(마우스가 없는 폰 · 아이패드는 이 길로)
     // v5.1 링크 · 그림 · 파일 — ‘창에서 메모 쓰기’(보기 창: 위에 그 링크 · 그림 · 파일, 아래에 서식 줄 + 메모 · 마우스가 없는 폰 · 아이패드는 이 길로). 서식 있는 메모는 그 자리에서 못 고치므로 ‘메모 쓰기’ 대신 이것만
     const rich = typeof Memo !== 'undefined' && Memo.rich(w), mwin = { id: 'mwin', label: '창에서 메모 쓰기', icon: 'popup' };
-    if (bare || K === 'tarae') { /* 텍스트는 창으로 크게 쓰기 없이 · 타래 창 열기는 맨 위 알약으로 */ }
+    const crop = { id: 'crop', label: '사진 맞추기', icon: 'crop' }, canCrop = typeof PhotoFit !== 'undefined' && PhotoFit.can(w);   // v5.2 타래 표지 · 그림 — 창에 맞춰 자르기(photofit.js · 마우스가 없는 폰 · 아이패드는 이 길로)
+    if (bare) { /* 텍스트는 창으로 크게 쓰기 없이 */ }
+    else if (K === 'tarae') { if (canCrop) items.push(crop); }   // 타래 창 열기는 맨 위 알약으로
     else if (K === 'link') items.push({ id: 'open', label: '열기(새 탭)', icon: 'out' }, ...(rich ? [] : [{ id: 'memo', label: '메모 쓰기', svg: 'memo' }]), mwin, { id: 'copy', label: '주소 복사', icon: 'copy' });
-    else if (K === 'image') items.push({ id: 'view', label: '크게 보기', icon: 'full' }, mwin);
+    else if (K === 'image') items.push({ id: 'view', label: '크게 보기', icon: 'full' }, ...(canCrop ? [crop] : []), mwin);
     else if (K === 'doc') items.push({ id: 'opendoc', label: '문서 창으로 열기', icon: 'full' });
     else if (K === 'file') { const ok = Scrap.fileState(w) === 'ok'; items.push({ id: 'open', label: '열기(새 탭)', icon: 'out', dim: !ok }, ...(rich ? [] : [{ id: 'memo', label: '메모 쓰기', svg: 'memo' }]), mwin, { id: 'copy', label: '받는 주소 복사', icon: 'copy', dim: !ok }); }
     else if (K === 'text') items.push({ id: 'big', label: '창으로 크게 쓰기', icon: 'full' });   // v3 글 위젯 — 작가 건의(12/8) ‘창으로 크게 쓰기’
@@ -749,6 +751,7 @@ const Canvas = (() => {
     else if (r === 'open') { if (w.url && (w.kind !== 'file' || Scrap.fileState(w) === 'ok')) window.open(w.url, '_blank', 'noopener'); }
     else if (r === 'copy') { if (!w.url || (w.kind === 'file' && Scrap.fileState(w) !== 'ok')) return; try { await navigator.clipboard.writeText(w.url); U.toast('주소를 복사했어요'); } catch (e) { U.prompt('주소', '주소', w.url); } }
     else if (r === 'view') Scrap.view(id);
+    else if (r === 'crop') PhotoFit.edit(id);   // v5.2
     else if (r === 'opendoc') Docs.open(id);
     else if (r === 'big') Docs.open(id);
     else if (r === 'tedit') { select(id, false); requestAnimationFrame(() => Docs.startText(id)); }

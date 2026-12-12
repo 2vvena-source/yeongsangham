@@ -1229,3 +1229,43 @@ span.vb-st:not([role]){cursor:inherit;box-shadow:0 1px 3px rgba(0,0,0,.22)}
   #vw.big[data-k="image"] .vw-pl{flex:none;aspect-ratio:var(--ar,4/3);max-height:42vh;border-bottom:1px solid var(--line)}
   #vw.big .vw-img{inset:0;width:100%;height:100%}
 }
+
+/* ---------- v5.2 사진 맞추기(js/photofit.js — 작가 12/12 16:30 건의 · 16:53 ‘1 가 맞음 · 사진 같은 것도 크롭 영역을 창 영역에 맞춰서 · 대부분의 이미지 크롭 프로그램처럼(썸네일 편집 등)’) ---------- */
+/* 타래 표지 = 창 — 위젯 키를 따라감(비율에 안 묶임 · 처음 16:7은 v5.1까지). 줄 표 · 제목 두 줄은 아래에 제 키만큼 */
+.wbw.k-tarae .wbw-b > .vb-th{aspect-ratio:auto;flex:1 1 0;min-height:44px}
+/* 창(컨테이너) 안의 사진 — --ar 사진 가로/세로 · --s 크기(0 사진 전체 · 1 꽉 채움 · 3 세 배) · --fx --fy 사진을 창의 어디에 붙일지(0 왼쪽 · 위 끝 · .5 가운데 · 1 오른쪽 · 아래 끝).
+   창보다 큰 쪽은 남는 만큼 × --fx(빈 데가 안 생김) · 작은 쪽은 가운데 — photofit.js geo()와 같은 셈. 위젯 크기를 바꾸면 CSS만으로 따라감 */
+.vb-crop{container-type:size;overflow:hidden}
+.vb-crop > img.vb-ci{
+  --fit:min(100cqw, 100cqh * var(--ar, 1.7778));
+  --fill:max(100cqw, 100cqh * var(--ar, 1.7778));
+  --cw:calc((var(--fit) + (var(--fill) - var(--fit)) * min(var(--s, 1), 1)) * max(var(--s, 1), 1));
+  --ch:calc(var(--cw) / var(--ar, 1.7778));
+  position:absolute;max-width:none;max-height:none;object-fit:fill;width:var(--cw);height:var(--ch);
+  left:calc(min(0px, (100cqw - var(--cw)) * var(--fx, .5)) + max(0px, (100cqw - var(--cw)) / 2));
+  top:calc(min(0px, (100cqh - var(--ch)) * var(--fy, .5)) + max(0px, (100cqh - var(--ch)) / 2))}
+.wbw.k-image .wbw-b{position:relative}
+/* 칸에 마우스 → 오른쪽 위 ‘사진 맞추기’ 칩(마우스가 있을 때만 — 폰 · 아이패드는 우클릭 · 길게 누른 메뉴) */
+.vb-cropb{position:absolute;z-index:3;top:8px;right:8px;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px 0 7px;border:1px solid var(--line-2);border-radius:8px;background:var(--paper);color:var(--ink-2);box-shadow:var(--shadow);font:600 11.5px/1 var(--font-body);white-space:nowrap;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .12s ease}
+.vb-cropb .ic{width:14px;height:14px;flex:none}
+.vb-cropb:hover{color:var(--ink);border-color:var(--ink-3)}
+@media (hover:hover) and (pointer:fine){.wbw.k-tarae .wbw-b > .vb-th:hover > .vb-cropb,.wbw.k-image .vb-ith:hover ~ .vb-cropb,.vb-cropb:hover,.vb-cropb:focus-visible{opacity:1;pointer-events:auto}}
+.wbw.editing .vb-cropb,.wbw.sizing .vb-cropb,.wbw.moving .vb-cropb,body.vb-picking .vb-cropb,body.vb-cropping .vb-cropb{display:none}
+/* 사진 맞추기 창 — 화면이 어두워지고 창만 밝게 · 창 밖으로 넘친 사진은 흐리게(자르는 프로그램 결) · 아래 막대 */
+.vb-cropx{position:fixed;inset:0;z-index:9500;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;outline:none}
+.vb-cropx.dragging{cursor:grabbing}
+.vb-cx-i{position:fixed;display:block;max-width:none;max-height:none;pointer-events:none;-webkit-user-drag:none}
+.vb-cx-w{position:fixed;pointer-events:none;box-shadow:0 0 0 200vmax rgba(18,16,13,.62);outline:2px solid #fff}
+.vb-cx-w::before,.vb-cx-w::after{content:'';position:absolute;opacity:0;transition:opacity .15s ease}
+.vb-cx-w::before{top:0;bottom:0;left:33.333%;right:33.333%;border-left:1px solid rgba(255,255,255,.6);border-right:1px solid rgba(255,255,255,.6)}
+.vb-cx-w::after{left:0;right:0;top:33.333%;bottom:33.333%;border-top:1px solid rgba(255,255,255,.6);border-bottom:1px solid rgba(255,255,255,.6)}
+.vb-cropx.dragging .vb-cx-w::before,.vb-cropx.dragging .vb-cx-w::after{opacity:1}
+.vb-cx-h{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:6px;padding:7px 12px 7px 10px;border-radius:999px;background:rgba(28,24,20,.66);color:#fff;font:600 12.5px/1 var(--font-body);white-space:nowrap;transition:opacity .25s ease}
+.vb-cx-h .ic{width:16px;height:16px;flex:none}
+.vb-cropx.vb-cx-quiet .vb-cx-h{opacity:0}
+.vb-cx-bar{position:fixed;display:flex;align-items:center;flex-wrap:wrap;gap:8px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:7px 8px 7px 12px;border-radius:12px;background:var(--paper);border:1px solid var(--line-2);box-shadow:var(--shadow-2);font:600 12px/1 var(--font-body);color:var(--ink-2);cursor:default}
+.vb-cx-bar input[type=range]{width:150px;height:22px;margin:0;padding:0;accent-color:var(--accent);background:transparent;border:0}
+.vb-cx-t{white-space:nowrap}
+.vb-cx-sep{width:1px;height:18px;background:var(--line)}
+@media (max-width:520px){.vb-cx-bar{justify-content:center}.vb-cx-bar input[type=range]{flex:1;width:auto;min-width:140px}.vb-cx-sep{display:none}}
+body.vb-cropping .vb-tip{display:none!important}

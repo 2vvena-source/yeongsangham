@@ -36,7 +36,7 @@ const Tarae = (() => {
   const sv = (c = 'ic') => Icons.svg('tarae', c);
   const short = (s, n = 24) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
   const touch = () => { try { return matchMedia('(hover: none) and (pointer: coarse)').matches; } catch (e) { return false; } };
-  const SIZE = { w: 300, h: 256 };   // 새 타래 위젯(표지 16:7 · 줄 표 · 제목 두 줄)
+  const SIZE = { w: 300, h: 256 };   // 새 타래 위젯(표지 · 줄 표 · 제목 두 줄 — v5.2 표지는 남는 키를 다 받음)
   const isTr = w => !!w && w.kind === 'tarae' && !w.trashed;
   const isPage = p => !!p && !!p.tarae && !p.zone && !p.trashed;
   const nameOf = w => (w && String(w.name || '').trim()) || '이름 없는 타래';
@@ -215,7 +215,7 @@ const Tarae = (() => {
     return out;
   }
 
-  /* ---------- 판의 타래 위젯(겹친 종이 — vbox.css .wbw.k-tarae): 표지(첫 장 썸네일 16:7) · ‘타래 · n장 · 길이 합’ + 매듭 · 장 제목을 → 로 이어 두 줄 ---------- */
+  /* ---------- 판의 타래 위젯(겹친 종이 — vbox.css .wbw.k-tarae): 표지(첫 장 썸네일 — v5.2부터 위젯 키를 따라가는 창 · 사진 맞추기) · ‘타래 · n장 · 길이 합’ + 매듭 · 장 제목을 → 로 이어 두 줄 ---------- */
   function fillWidget(e, w) {
     const b = $('.wbw-b', e); b.innerHTML = ''; b.title = '누르면 타래 창';
     b.addEventListener('click', ev => { if (ev.button || Canvas.V.drag) return; open(e.dataset.wb); });
@@ -233,14 +233,16 @@ const Tarae = (() => {
   }
   function paintWidget(e, w) {
     const V = tree(w.id), L = V.main, N = L.filter(isNum), first = N[0] || null, br = V.brN;   // v4.4 판에는 본줄만 + ‘갈래 n’(작가 12/9 23:43 ④ ★)
-    const sig = JSON.stringify([L.map(p => isNum(p) ? [p.id, p.kind, ptitle(p), sigOf(p)] : [p.id, 'm', L.length && !N.length ? memoName(p) : '']), br, M.itemSpace(w)]); if (e.dataset.sig === sig) return; e.dataset.sig = sig;
-    const n = N.length, m = L.length - n, tt = total(L), b = $('.wbw-b', e), face = faceOf(first);
+    const sig = JSON.stringify([L.map(p => isNum(p) ? [p.id, p.kind, ptitle(p), sigOf(p)] : [p.id, 'm', L.length && !N.length ? memoName(p) : '']), br, M.itemSpace(w), w.cov || 0, first && first.cov || 0]); if (e.dataset.sig === sig) return; e.dataset.sig = sig;   // v5.2 사진 맞추기(cov)
+    const crop = typeof PhotoFit !== 'undefined' ? PhotoFit.face(w, first) : '';   // v5.2 첫 장이 영상 · 그림이면 표지 = 창(위젯 키를 따라감)에 맞춘 사진 — 보이는 자리 · 크기는 cov(photofit.js)
+    const n = N.length, m = L.length - n, tt = total(L), b = $('.wbw-b', e), face = crop || faceOf(first);
     const knots = L.slice(0, 9).map(p => isNum(p) ? '<i class="on"></i>' : '<i class="m"></i>').join('') + (L.length > 9 ? '<em>…</em>' : '');   // v4.1 메모는 작은 네모 매듭
     const head = [n ? `${n}장` : m ? `메모 ${m}` : '', br ? `갈래 ${br}` : '', n && tt ? tt : ''].filter(Boolean).join(' · ');
-    b.innerHTML = `<div class="vb-th${face ? '' : ' vb-trnone'}${first && !isVid(first) ? ` vb-tk-${first.kind}` : ''}">${face || sv('ic')}</div>`
+    b.innerHTML = `<div class="vb-th${crop ? ' vb-crop' : ''}${face ? '' : ' vb-trnone'}${first && !isVid(first) ? ` vb-tk-${first.kind}` : ''}">${face || sv('ic')}</div>`
       + `<div class="vb-trh">${sv('ic')}<span>${head ? `타래 · ${head}` : '빈 타래'}</span>${L.length ? `<span class="vb-knots" aria-hidden="true">${knots}</span>` : ''}</div>`
       + `<div class="vb-trb">${n ? N.map((p, i) => `${i + 1}장 ${esc(isVid(p) ? (p.title || p.vid || '') : ptitle(p))}`).join(' → ') : m ? esc(memoName(L[0])) : M.itemSpace(w) === 'scrap' ? '위젯을 여기에 끌어다 놓거나, 눌러서 링크 · 그림 · 문서를 이어 붙여요' : '영상 위젯을 여기에 끌어다 놓거나, 눌러서 링크를 이어 붙여요'}</div>`;
     const th = $('.vb-th', b);
+    if (crop && PhotoFit.can(w)) th.appendChild(PhotoFit.chip(w.id));   // v5.2 표지에 마우스 → 오른쪽 위 ‘사진 맞추기’
     if (first && isVid(first)) th.style.setProperty('--vh', String(hue(first.vid)));
     else if (first && first.kind === 'link') Scrap.wireLth(th, first);   // 대표 그림이 안 오면 사이트 띠로
     else if (first && first.kind === 'image' && !Scrap.cached(first.blob)) Scrap.blob(first.blob).then(d => { if (!d || !e.isConnected) return; const cw = S.items[w.id]; if (cw) { e.dataset.sig = ''; paintWidget(e, cw); } });
