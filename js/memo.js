@@ -9,6 +9,9 @@
      · 본문은 있는데 memo와 다르면(옛 판이 글만 고친 것) 글이 이긴다 — 글로 보이고, 보기 창에서 그 글부터 고친다(다음 저장에 mat이 지워짐).
      · 본문을 못 읽었으면(다른 기기가 막 고침 · 인터넷) 글로 덮어쓰지 않는다 — 읽기만 · 조금 뒤 다시 읽음(load의 wait).
    자료 이사 없음(새 칸 mat 하나 · 서식이 생긴 메모에만).
+   v5.1(작가 12/12 12:29 v5 물음 3 ‘가 — 창에서 썼으면’): 스크랩존의 링크 · 그림 · 파일 메모(판의 위젯 · 타래의 장)도 같은 길 — 보기 창(watch.js)에서 같은 편집기로 쓰고,
+     서식이 생기면 본문 + mat · 판 · 타래의 메모 칸은 서식 그대로 읽기만(누르면 창) · 서식 없는 메모는 전처럼 그 자리에서. 시각 링크(@12:40)만 영상의 것.
+     메모 칸 오른쪽 위의 ‘창으로’ 단추(winBtn — 마우스를 올리면 보임)도 여기서.
    ============================================================ */
 const Memo = (() => {
   const { el } = U;
@@ -17,6 +20,9 @@ const Memo = (() => {
   const clone = x => JSON.parse(JSON.stringify(x));
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const okVid = w => (w && (w.kind || 'video') === 'video' && w.vid && /^[\w-]{11}$/.test(w.vid) && (w.kind2 || 'video') !== 'playlist' ? w.vid : '');
+  const DOCK = /^(link|image|file)$/;   // v5.1 링크 · 그림 · 파일 — 메모를 창에서 쓰는 것(시각 링크는 없음)
+  const isDoc = w => !!(w && DOCK.test(w.kind || ''));
+  const can = w => !!okVid(w) || isDoc(w);   // 서식 메모를 둘 수 있는 것 — 틀 수 있는 영상 · 링크 · 그림 · 파일
   const set = v => v !== undefined && v !== null && v !== false && v !== '' && v !== 0 && !(Array.isArray(v) && !v.length);
   // 이 영상의 시각 링크인가 → { vid, t }
   const mine = (r, vid) => { if (!r || !r.link || !vid) return null; const L = VTime.parseLink(r.link); return L && L.vid === vid ? L : null; };
@@ -194,12 +200,12 @@ const Memo = (() => {
   }
   function paint(box, w) {
     if (!box || !w) return;
-    if (!w.mat || !okVid(w) || !w.id) { plainBox(box); VTime.fill(box, w.memo, w); return; }
+    if (!w.mat || !can(w) || !w.id) { plainBox(box); VTime.fill(box, w.memo, w); return; }
     const sig = JSON.stringify([w.mat, w.memo || '', w.vid || '', w.dur || '']);
     if (box._mr && box._mr.sig === sig) return;
     if (!box._mr) {
       if (document.activeElement === box) box.blur();
-      box._mr = { sig: '', ed: null, tries: 0 }; box.setAttribute('contenteditable', 'false'); box.classList.add('vb-rich'); box.title = '서식 있는 메모 — 누르면 보기 창에서 고쳐요'; wire(box);
+      box._mr = { sig: '', ed: null, tries: 0 }; box.setAttribute('contenteditable', 'false'); box.classList.add('vb-rich'); box.title = okVid(w) ? '서식 있는 메모 — 누르면 보기 창에서 고쳐요' : '서식 있는 메모 — 누르면 창에서 고쳐요'; wire(box);
     }
     const R = box._mr; R.sig = sig; box.dataset.mid = w.id;
     const asText = () => { if (R.ed) { try { R.ed.destroy(); } catch (e) { /* */ } R.ed = null; box.innerHTML = ''; box._vt = null; } VTime.fill(box, w.memo, w); more(box); };
@@ -221,5 +227,13 @@ const Memo = (() => {
     }).catch(() => { /* 글로 보인 채 */ });
   }
 
-  return { MAXP, okVid, fromPlain, toPlain, isFancy, tidy, linkify, load, put, bodyOf, seedNew, paint, plainBox, rich: w => !!(w && w.mat && okVid(w)) };
+  /* ---------- v5.1 ‘창으로’ 단추 — 링크 · 그림 · 파일 메모 칸 오른쪽 위(마우스를 올리면 보임 · vbox.css) → 보기 창에서 그 메모(끝에 커서) ---------- */
+  function winBtn(id, cls) {
+    const b = el(`<button type="button" class="vb-mwin${cls ? ' ' + cls : ''}" title="창에서 메모 쓰기 — 서식 · 크게 보기" aria-label="창에서 메모 쓰기">${Icons.ui('full', 'ic')}</button>`);
+    b.addEventListener('pointerdown', ev => ev.stopPropagation());   // 판 · 타래 창의 누르기(고르기 풀기 · 끌기)와 섞이지 않게 — 위젯 고르기(잡는 단계)는 그대로
+    b.addEventListener('click', ev => { ev.preventDefault(); ev.stopPropagation(); if (typeof Watch !== 'undefined' && Watch.edit) Watch.edit(id); });
+    return b;
+  }
+
+  return { MAXP, okVid, can, isDoc, fromPlain, toPlain, isFancy, tidy, linkify, load, put, bodyOf, seedNew, paint, plainBox, winBtn, rich: w => !!(w && w.mat && can(w)) };
 })();

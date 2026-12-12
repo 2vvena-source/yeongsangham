@@ -393,10 +393,11 @@ const Tarae = (() => {
     if (from !== 'win') items.push({ id: 'open', label: '타래 창에서 보기', svg: 'tarae' });
     if (from === 'card') items.push({ id: 'go', label: '작업대의 타래 자리로', icon: 'move' });
     const K = p.kind, fok = K !== 'file' || Scrap.fileState(p) === 'ok';   // v4.3 장마다 판의 그 위젯 메뉴와 같은 열기
+    const mwin = { id: 'mwin', label: '창에서 메모 쓰기', icon: 'popup' };   // v5.1 링크 · 그림 · 파일 장의 메모도 보기 창에서(판의 위젯 메뉴와 같음)
     if (K === 'video') items.push({ id: 'yt', label: '유튜브에서 보기', icon: 'out' });
-    else if (K === 'link') items.push({ id: 'url', label: '열기(새 탭)', icon: 'out' }, { id: 'copy', label: '주소 복사', icon: 'copy' });
-    else if (K === 'image') items.push({ id: 'view', label: '크게 보기', icon: 'full' });
-    else if (K === 'file') items.push({ id: 'url', label: '열기(새 탭)', icon: 'out', dim: !fok }, { id: 'copy', label: '받는 주소 복사', icon: 'copy', dim: !fok });
+    else if (K === 'link') items.push({ id: 'url', label: '열기(새 탭)', icon: 'out' }, mwin, { id: 'copy', label: '주소 복사', icon: 'copy' });
+    else if (K === 'image') items.push({ id: 'view', label: '크게 보기', icon: 'full' }, mwin);
+    else if (K === 'file') items.push({ id: 'url', label: '열기(새 탭)', icon: 'out', dim: !fok }, mwin, { id: 'copy', label: '받는 주소 복사', icon: 'copy', dim: !fok });
     else if (K === 'doc') items.push({ id: 'doc', label: '문서 창으로 열기', icon: 'full' });
     items.push({ id: 'rename', label: `${(RN[K] || RN.video)[1]} 바꾸기`, icon: 'edit' }, ...(K === 'video' ? When.menuItems(p) : []), { id: 'memo', label: '아래에 메모 끼우기', svg: 'memo' }, ...brItems(p, kids), { id: 'out', label: '판으로 꺼내기', icon: 'ungroup', hint: '타래 위젯 옆에' }, 'sep', { id: 'del', label: '장 지우기', icon: 'trash', danger: true });   // v5.0 영상 장 — 언제 볼지 · 상태
     const r = await U.menu(items, x, y);
@@ -407,6 +408,7 @@ const Tarae = (() => {
     else if (r === 'url') { const c = S.items[pid]; if (c && c.url && (c.kind !== 'file' || Scrap.fileState(c) === 'ok')) window.open(c.url, '_blank', 'noopener'); }
     else if (r === 'copy') { const c = S.items[pid]; if (!c || !c.url || (c.kind === 'file' && Scrap.fileState(c) !== 'ok')) return; try { await navigator.clipboard.writeText(c.url); U.toast('주소를 복사했어요'); } catch (e) { U.prompt('주소', '주소', c.url); } }
     else if (r === 'view') Scrap.view(pid);
+    else if (r === 'mwin') { if (typeof Watch !== 'undefined') Watch.edit(pid); }   // v5.1
     else if (r === 'doc') openDoc(pid);
     else if (r === 'rename') renamePage(pid);
     else if (r === 'memo') addMemo(tid, pid);
@@ -587,6 +589,7 @@ const Tarae = (() => {
       VTime.wireMemo(m, () => S.items[pid]);   // v4.6 메모 속 12:40 — 누르면 유튜브 그 장면부터
     }
     $('.trl-cover', li).addEventListener('dragstart', ev => ev.preventDefault());
+    if (/^(link|image|file)$/.test(kind)) $('.trl-more', li).before(Memo.winBtn(pid, 'vb-mwin-t'));   // v5.1 메모를 창에서(장 종이에 마우스를 올리면 제목 줄 오른쪽 · ⋯ 앞)
     li.appendChild(insBtn());
     return li;
   }

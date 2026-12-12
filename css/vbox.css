@@ -1168,3 +1168,64 @@ span.vb-st:not([role]){cursor:inherit;box-shadow:0 1px 3px rgba(0,0,0,.22)}
 .vb-fx.st-again{background:var(--acc-b)}
 .dlg.vb-find .vb-fwhen{color:var(--acc-a)}
 .dlg.vb-find .vb-fwhen.late{color:var(--danger)}
+
+/* ---------- v5.1 링크 · 그림 · 파일 메모를 창에서(작가 12/12 12:29 v5 물음 3 ‘가 — 창에서 썼으면’ · watch.js · memo.js winBtn) ----------
+   판 · 타래의 메모 칸 오른쪽 위 ‘창으로’(마우스를 올리면) → 보기 창: 위 = 그 링크 카드 · 그림 · 파일, 아래 = 서식 줄 + 메모(영상 메모와 같은 것). 서식 있는 메모는 판에서 읽기만(누르면 창). */
+.wbw.k-link .vb-note,.wbw.k-image .vb-note{position:relative}
+.vb-mwin{position:absolute;top:5px;right:6px;z-index:2;width:24px;height:24px;display:inline-grid;place-items:center;padding:0;border:1px solid var(--line-2);border-radius:7px;background:var(--paper);color:var(--ink-2);box-shadow:var(--shadow);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .12s ease}
+.vb-mwin .ic{width:14px;height:14px;stroke-width:1.9}
+@media (hover:hover) and (pointer:fine){
+  .vb-note:hover > .vb-mwin,.trl-dlg.vb .trl-sheet:hover .vb-mwin-t{opacity:1;pointer-events:auto}
+  .vb-mwin:hover{color:var(--ink);background:var(--paper-2)}
+}
+.vb-mwin:focus-visible{opacity:1;pointer-events:auto;outline:2px solid var(--accent);outline-offset:1px}
+.wbw.editing .vb-mwin,body.vb-picking .vb-mwin{display:none}   /* 그 자리에서 쓰는 중 · 여러 개 고르는 중에는 없음 */
+.trl-dlg.vb .trl-sh .vb-mwin-t{position:static;flex:none;width:28px;height:26px;border:0;background:transparent;box-shadow:none;color:var(--ink-3)}   /* 타래 창 — 장 종이에 마우스를 올리면 제목 줄 ⋯ 앞에(작가 .trl-more 크기) */
+.trl-dlg.vb .trl-sh .vb-mwin-t .ic{width:15px;height:15px}
+@media (hover:hover) and (pointer:fine){.trl-dlg.vb .trl-sh .vb-mwin-t:hover{background:var(--paper-2);color:var(--ink)}}
+.trl-dlg.vb .trl-sheet:has(.vb-tmemo:focus) .vb-mwin-t{opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.vb-mwin{transition:none}}
+/* 서식 있는 메모 — 카드 모양 링크 · 그림 위젯에서는 글 메모와 같은 두 줄까지(대표 그림 · 그림이 줄지 않게) · 메모 모양 링크 · 파일은 칸에 드는 만큼(넘치면 아래 끝 옅게) */
+.wbw.k-link.f-card .vb-note .vb-memo.vb-rich,.wbw.k-image .vb-note .vb-memo.vb-rich{max-height:calc(2 * 1.55em)}
+/* 보기 창의 위 칸 — 링크 카드 · 파일(판의 카드 부품 .vb-lth · .vb-lban 그대로) */
+#vw[data-k="link"] .vw-pl,#vw[data-k="file"] .vw-pl{aspect-ratio:auto;background:var(--paper);border-bottom:1px solid var(--line)}
+#vw .vw-card{display:flex;flex-direction:column;min-width:0;text-decoration:none;color:inherit;cursor:pointer}
+#vw div.vw-card{cursor:progress}
+#vw .vw-ban{display:block;position:relative;flex:none;height:118px}
+#vw[data-k="file"] .vw-ban{height:96px}
+#vw[data-k="file"] .vw-ban > img{object-fit:contain}
+#vw .vw-ctx{display:flex;flex-direction:column;gap:3px;min-width:0;padding:10px 14px 12px}
+#vw .vw-ctx b{font:700 14px/1.4 var(--font-gm);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vw .vw-ctx .d{font-size:12.5px;line-height:1.5;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere}
+#vw .vw-ctx .u{font-size:11.5px;line-height:1.45;color:var(--acc-a);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vw[data-k="file"] .vw-ctx .u{color:var(--ink-3)}
+@media (hover:hover){#vw a.vw-card:hover .vw-ctx b{text-decoration:underline;text-underline-offset:2px}#vw a.vw-card:hover .vw-ban > img{filter:brightness(1.05)}}
+#vw .vw-card:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* 그림 — 그 비율대로(작은 창은 키 300까지) · 누르면 크게 보기 */
+#vw[data-k="image"] .vw-pl{aspect-ratio:var(--ar,4/3);max-height:300px;background:color-mix(in srgb,var(--paper-3) 80%,var(--paper));border-bottom:1px solid var(--line)}
+#vw .vw-img{position:absolute;inset:0;display:block;width:100%;height:100%;padding:0;border:0;background:transparent;cursor:zoom-in}
+#vw .vw-img img{display:block;width:100%;height:100%;object-fit:contain;-webkit-user-drag:none;user-select:none}
+#vw .vw-img:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* 큰 창 — 왼쪽에 카드를 가운데 크게 · 그림은 왼쪽 칸 가득 */
+#vw.big[data-k="link"] .vw-pl,#vw.big[data-k="file"] .vw-pl{display:flex;align-items:center;justify-content:center;padding:28px;background:var(--paper-2);border-bottom:0}
+#vw.big .vw-card{width:min(100%,640px);max-height:100%;border:1px solid var(--line-2);border-radius:14px;overflow:hidden;background:var(--paper);box-shadow:var(--shadow)}
+#vw.big .vw-ban{height:auto;aspect-ratio:1.91/1;max-height:46vh}
+#vw.big[data-k="file"] .vw-ban{aspect-ratio:16/9}
+#vw.big .vw-ctx{gap:6px;padding:16px 20px 18px}
+#vw.big .vw-ctx b{font-size:18px;line-height:1.4;white-space:normal}
+#vw.big .vw-ctx .d{font-size:14px;line-height:1.6;-webkit-line-clamp:6}
+#vw.big .vw-ctx .u{font-size:12.5px}
+#vw.big[data-k="image"] .vw-pl{aspect-ratio:auto;max-height:none;border-bottom:0}
+#vw.big .vw-img{inset:18px;width:auto;height:auto}
+@media (max-width:760px){
+  #vw.float .vw-ban{height:84px}
+  #vw.float[data-k="file"] .vw-ban{height:72px}
+  #vw.float[data-k="image"] .vw-pl{max-height:30vh}
+  #vw.big[data-k="link"] .vw-pl,#vw.big[data-k="file"] .vw-pl{flex:none;aspect-ratio:auto;padding:0;background:var(--paper);border-bottom:1px solid var(--line)}
+  #vw.big .vw-card{width:100%;border:0;border-radius:0;box-shadow:none}
+  #vw.big .vw-ban{aspect-ratio:auto;height:120px;max-height:none}
+  #vw.big .vw-ctx b{font-size:15px}
+  #vw.big .vw-ctx .d{font-size:13px;-webkit-line-clamp:3}
+  #vw.big[data-k="image"] .vw-pl{flex:none;aspect-ratio:var(--ar,4/3);max-height:42vh;border-bottom:1px solid var(--line)}
+  #vw.big .vw-img{inset:0;width:100%;height:100%}
+}

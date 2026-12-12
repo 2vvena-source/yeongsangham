@@ -69,18 +69,19 @@ const Scrap = (() => {
     const th = el(`<a class="vb-th vb-lth" target="_blank" rel="noopener" draggable="false" title="열기(새 탭)"></a>`); body.appendChild(th);
     const note = el(`<div class="vb-note"><div class="vb-memo" contenteditable="plaintext-only" spellcheck="false" aria-label="메모" data-ph="메모 — 누르면 여기에 써요"></div><div class="vb-meta"><span class="vb-ch"></span></div></div>`); body.appendChild(note);
     const memo = $('.vb-memo', note); memo.textContent = w.memo || ''; wireText(e, memo, w.id, 'memo');
+    note.appendChild(Memo.winBtn(w.id));   // v5.1 메모 칸 오른쪽 위 ‘창으로’(마우스를 올리면) — 보기 창에서 서식 · 크게
     th.addEventListener('dragstart', ev => ev.preventDefault());
     e.dataset.sig = '';
   }
   function paintLink(e, w) {
     reform(e, w.h || ROW_H);
-    const sig = JSON.stringify([w.url, w.title, w.image, w.icon, w.memo, w.desc]); if (e.dataset.sig === sig) return; e.dataset.sig = sig;
+    const sig = JSON.stringify([w.url, w.title, w.image, w.icon, w.memo, w.desc, w.mat || 0]); if (e.dataset.sig === sig) return; e.dataset.sig = sig;   // v5.1 mat = 서식 있는 메모의 때
     const host = hostOf(w.url || ''), f = fileOf(w.url || '');
     const ico = $('.wbw-ic', e); if (ico) { ico.innerHTML = iconHtml(w); wireIcon(ico); }
     const hs = $('.vb-lhost', e); if (hs) hs.textContent = f ? f.label.replace(/^구글 /, '') : host;
     const th = $('.vb-lth', e); if (th) { th.href = w.url || '#'; th.innerHTML = lthHtml(w); wireLth(th, w); }
     const ch = $('.vb-ch', e); if (ch) ch.textContent = f ? `${f.label} · ${host}` : host;
-    const memo = $('.vb-memo', e); if (memo && !memo.matches(':focus') && memo.textContent !== (w.memo || '')) memo.textContent = w.memo || '';
+    const memo = $('.vb-memo', e); if (memo) Memo.paint(memo, w);   // v5.1 서식 있는 메모는 서식 그대로(읽기만 — 누르면 창) · 없으면 전처럼 글(쓰는 중이면 그대로)
   }
   function newLink(entry, zone, pos, free) {   // entry: { url, title, desc, image, icon } → 위젯 문서
     const big = !!(entry.image && okUrl(entry.image));
@@ -101,14 +102,23 @@ const Scrap = (() => {
       tip.innerHTML = `<b>${esc(w.name || '파일')}</b><span class="u">${esc(k.label)} · ${esc(sizeText(w.size))}${d ? ` · ${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()} 올림` : ''}</span>${memo ? `<span class="m">${esc(memo)}</span>` : ''}<span class="h">${st === 'ok' ? '↗ 열기(새 탭) · ' : esc(metaText(w, st)) + ' · '}끌어서 옮기기 · 두 번 누르면 이름</span>`;
     }
     tip.classList.add('on'); tipFor = id;
-    const r = ($('.wbw-h', e) || e).getBoundingClientRect(); const tw = Math.min(420, Math.max(240, r.width + 40));
+    placeTip(e);
+  }
+  // 이름표 자리 — 머리 줄 아래(모자라면 위). v5.1 손이 메모 칸 위에 있으면 위젯 밖(위 · 모자라면 아래)에 — 메모와 오른쪽 위 ‘창으로’ 단추를 가리지 않게
+  function placeTip(e) {
+    if (!tip) return;
+    const r = ($('.wbw-h', e) || e).getBoundingClientRect(), tw = Math.min(420, Math.max(240, r.width + 40));
     tip.style.width = tw + 'px';
-    let x = Math.min(Math.max(8, r.left), innerWidth - tw - 8); let y = r.bottom + 6;
-    const th = tip.offsetHeight; if (y + th > innerHeight - 8) y = Math.max(8, r.top - th - 6);
+    const x = Math.min(Math.max(8, r.left), innerWidth - tw - 8), th = tip.offsetHeight;
+    let y = null;
+    if (e._tipNote) { const R = e.getBoundingClientRect(); y = R.top - th - 6; if (y < 8) { y = R.bottom + 6; if (y + th > innerHeight - 8) y = null; } }
+    if (y === null) { y = r.bottom + 6; if (y + th > innerHeight - 8) y = Math.max(8, r.top - th - 6); }
     tip.style.left = x + 'px'; tip.style.top = y + 'px';
   }
   function wireTip(e, id) {
-    e.addEventListener('pointerenter', ev => { if (ev.pointerType === 'touch') return; clearTimeout(tipT); tipT = setTimeout(() => showTip(e, id), 380); });
+    const over = ev => { const t = ev.type === 'pointerenter' ? document.elementFromPoint(ev.clientX, ev.clientY) : ev.target; return !!(t && t.closest && t.closest('.vb-note')); };   // pointerenter의 target은 위젯 자신 — 손 아래 것을 봄
+    e.addEventListener('pointerenter', ev => { if (ev.pointerType === 'touch') return; e._tipNote = over(ev); clearTimeout(tipT); tipT = setTimeout(() => showTip(e, id), 380); });
+    e.addEventListener('pointermove', ev => { if (ev.pointerType === 'touch') return; const on = over(ev); if (on === !!e._tipNote) return; e._tipNote = on; if (tipFor === id && tip && tip.classList.contains('on')) placeTip(e); }, { passive: true });   // v5.1
     e.addEventListener('pointerleave', hideTip);
     e.addEventListener('pointerdown', hideTip, true);
   }
@@ -153,16 +163,17 @@ const Scrap = (() => {
     const th = el(`<button type="button" class="vb-th vb-ith" title="크게 보기"><span class="vb-iload">${ic('image')}</span></button>`); body.appendChild(th);
     const note = el(`<div class="vb-note"><div class="vb-memo" contenteditable="plaintext-only" spellcheck="false" aria-label="메모" data-ph="메모 — 누르면 여기에 써요"></div><div class="vb-meta"><span class="vb-ch"></span></div></div>`); body.appendChild(note);
     const memo = $('.vb-memo', note); memo.textContent = w.memo || ''; wireText(e, memo, w.id, 'memo');
+    note.appendChild(Memo.winBtn(w.id));   // v5.1
     th.addEventListener('click', ev => { ev.stopPropagation(); view(w.id); });
     e.dataset.sig = '';
   }
   function paintImage(e, w) {
-    const sig = JSON.stringify([w.blob, w.memo, w.iw, w.ih]); if (e.dataset.sig === sig) return; e.dataset.sig = sig;
+    const sig = JSON.stringify([w.blob, w.memo, w.iw, w.ih, w.mat || 0]); if (e.dataset.sig === sig) return; e.dataset.sig = sig;
     const th = $('.vb-ith', e), ch = $('.vb-ch', e);
     if (ch) ch.textContent = `그림${w.ow ? ` · ${w.ow}×${w.oh}` : ''}`;
     const put = d => { if (!th || !th.isConnected && !e.isConnected) return; th.innerHTML = d ? `<img src="${d}" alt="" decoding="async" draggable="false">` : `<span class="vb-iload bad">${ic('image')}<small>그림을 불러오지 못했어요</small></span>`; };
     const d = cached(w.blob); if (d) put(d); else blob(w.blob).then(put);
-    const memo = $('.vb-memo', e); if (memo && !memo.matches(':focus') && memo.textContent !== (w.memo || '')) memo.textContent = w.memo || '';
+    const memo = $('.vb-memo', e); if (memo) Memo.paint(memo, w);   // v5.1
   }
   // 그림 파일들 → 저장소(blobs) + 위젯. 자리는 손 아래(pos)부터 옆으로. bad(files) = 그림으로 못 읽은 것(heic 등) — v2.7 파일로 올린다
   async function addImages(files, zone, pos, free, done, bad) {
@@ -211,6 +222,7 @@ const Scrap = (() => {
     const th = el(`<a class="vb-th vb-lth" target="_blank" rel="noopener" draggable="false" title="열기(새 탭)"></a>`); body.appendChild(th);
     const note = el(`<div class="vb-note"><div class="vb-memo" contenteditable="plaintext-only" spellcheck="false" aria-label="메모" data-ph="메모 — 누르면 여기에 써요"></div><div class="vb-meta"><span class="vb-ch"></span></div></div>`); body.appendChild(note);
     const memo = $('.vb-memo', note); memo.textContent = w.memo || ''; wireText(e, memo, w.id, 'memo');
+    note.appendChild(Memo.winBtn(w.id));   // v5.1
     th.addEventListener('dragstart', ev => ev.preventDefault());
     th.addEventListener('click', ev => { const cw = S.items[w.id]; if (!cw || fileState(cw) !== 'ok') ev.preventDefault(); });   // 다 오르기 전에는 안 열림
     e.dataset.sig = '';
@@ -223,10 +235,10 @@ const Scrap = (() => {
     const hs = $('.vb-lhost', e); if (hs) hs.textContent = upText(w, st);
     const ch = $('.vb-ch', e); if (ch) ch.textContent = metaText(w, st);
     const ob = $('.wbw-o', e); if (ob) ob.disabled = st !== 'ok';
-    const sig = JSON.stringify([w.name, w.ext, w.url, w.memo, w.type, st]); if (e.dataset.sig === sig) return; e.dataset.sig = sig;
+    const sig = JSON.stringify([w.name, w.ext, w.url, w.memo, w.type, st, w.mat || 0]); if (e.dataset.sig === sig) return; e.dataset.sig = sig;
     const ico = $('.wbw-ic', e); if (ico) ico.innerHTML = fileBadge(w);
     const th = $('.vb-lth', e); if (th) { if (st === 'ok' && w.url) th.href = w.url; else th.removeAttribute('href'); th.innerHTML = fileBan(w); }
-    const memo = $('.vb-memo', e); if (memo && !memo.matches(':focus') && memo.textContent !== (w.memo || '')) memo.textContent = w.memo || '';
+    const memo = $('.vb-memo', e); if (memo) Memo.paint(memo, w);   // v5.1
   }
   // 올리는 중 막대 · 글자만 다시(화면 자료는 그대로)
   function progress(id) { const e = document.querySelector(`#st-inner .wbw[data-wb="${CSS.escape(id)}"]`); const w = S.items[id]; if (e && w) paintFile(e, w); }
@@ -271,21 +283,27 @@ const Scrap = (() => {
   }
   // 위젯을 쓸 때마다(Store.write) — 지운 그림 · 파일은 정리 표에, 되돌리면 표에서 지움. 올리는 중에 지우면 멈춤
   const refOf = w => (!w || w.trashed) ? null : (w.kind === 'file' && w.path && w.url) ? 'f:' + w.path : (w.kind === 'image' && w.blob) ? 'b:' + w.blob : (w.kind === 'doc' && w.id) ? 'd:' + w.id : (w.kind === 'text' && w.at && w.id) ? 'd:' + w.id : ((w.kind || 'video') === 'video' && w.mat && w.id) ? 'd:' + w.id : null;   // v2.8 문서 = 본문(bodies) · v2.10 편집기로 고친 글 위젯도 · v4.11 서식 있는 영상 메모(mat)도 — 서식이 없어지거나 위젯을 지우면 본문은 하루 뒤 정리
+  // v5.1 링크 · 그림 · 파일의 서식 있는 메모(mat)도 본문(bodies — 그 위젯 id) — 그림 · 파일은 저장소 것과 둘이 된다 → 위젯 하나의 정리 거리 전부(refsOf).
+  //   정리 표(gone)의 칸 이름: 첫째 거리는 전처럼 위젯 id · 링크 · 그림 · 파일의 메모 본문은 ‘id~m’(그림 · 파일과 같은 위젯이 둘을 한꺼번에 놓을 수 있으므로)
+  const memoRef = w => (!w || w.trashed || !w.id || !w.mat || !/^(link|image|file)$/.test(w.kind || '')) ? null : 'd:' + w.id;
+  const refsOf = w => [refOf(w), memoRef(w)].filter(Boolean);
+  const goneKey = (id, r, w) => (r.startsWith('d:') && w && /^(link|image|file)$/.test(w.kind || '') ? id + '~m' : id);
   function onItemWrite(id, prev, body) {
     if (prev && prev.kind === 'file' && !body && ups.has(id)) { const c = ups.get(id).ctl; if (c && c.cancel) c.cancel(); }
-    const a = refOf(prev), b = refOf(body);
-    if (a && a !== b) { if (!body && typeof Trash !== 'undefined' && Trash.keeps(id, prev)) return;   // v4.9 휴지통으로 간 것 — 그림 · 파일 · 본문은 휴지통에 있는 동안 그대로 둔다(완전히 지울 때 release로 표에 올림)
-      Store.write('gone', id, { id, ref: a, item: id, at: Date.now() }); }
-    else if (b && S.gone && S.gone[id]) Store.write('gone', id, null);
+    const A = refsOf(prev), B = refsOf(body);
+    const gone = A.filter(r => !B.includes(r)), wrote = new Set();
+    if (gone.length && !(!body && typeof Trash !== 'undefined' && Trash.keeps(id, prev)))   // v4.9 휴지통으로 간 것 — 그림 · 파일 · 본문은 휴지통에 있는 동안 그대로 둔다(완전히 지울 때 release로 표에 올림)
+      gone.forEach(r => { const k = goneKey(id, r, prev); wrote.add(k); Store.write('gone', k, { id: k, ref: r, item: id, at: Date.now() }); });
+    B.forEach(r => { const k = goneKey(id, r, body); if (!wrote.has(k) && S.gone && S.gone[k]) Store.write('gone', k, null); });   // 되돌아온 것(되돌리기 · 되살리기)은 표에서 지움
   }
   // v4.9 휴지통에서 완전히 지운 위젯 · 장 — 그 그림 · 파일 · 본문을 정리 표에(다른 위젯 · 휴지통의 다른 것이 아직 쓰면 sweep이 남겨 둠)
-  function release(d) { const a = refOf(d); if (a && d && d.id) Store.write('gone', d.id, { id: d.id, ref: a, item: d.id, at: Date.now() }); }
+  function release(d) { if (!d || !d.id) return; refsOf(d).forEach(r => { const k = goneKey(d.id, r, d); Store.write('gone', k, { id: k, ref: r, item: d.id, at: Date.now() }); }); }
   // 정리 — 표에 적힌 지 하루가 지났고 아무 위젯도 안 쓰면 저장소에서 지운다(파일 · 그림 칸). 저장소가 이어진 뒤 · 한 시간마다
   let sweeping = false, sweepT = 0;
   async function sweep() {
     if (sweeping || Store.mode !== 'db' || !Store.synced || !Store.canWrite) return; sweeping = true;
     try {
-      const now = Date.now(), live = new Set(Object.values(S.items).map(refOf).filter(Boolean).concat(typeof Trash !== 'undefined' ? Trash.refs() : []));   // v4.9 휴지통에 있는 것도 ‘쓰는 중’
+      const now = Date.now(), live = new Set(Object.values(S.items).flatMap(refsOf).concat(typeof Trash !== 'undefined' ? Trash.refs() : []));   // v4.9 휴지통에 있는 것도 ‘쓰는 중’ · v5.1 위젯 하나에 거리 둘(그림 + 메모 본문)
       for (const [gid, g] of Object.entries(S.gone || {})) {
         if (!g || !g.ref || live.has(g.ref)) { Store.write('gone', gid, null); continue; }   // 되돌아왔거나 다른 위젯이 씀
         if (now - (g.at || 0) < DAY) continue;
@@ -358,5 +376,5 @@ const Scrap = (() => {
   }
 
   return { ROW_H, hostOf, fileOf, titleOf, title, iconHtml, wireIcon, lthHtml, wireLth, formOf, reform, fillLink, paintLink, newLink, wireTip, hideTip, blob, cached, shrink, fillImage, paintImage, addImages, view, read, readText, okUrl,
-    MAX_FILE, isImg, fileKind, fileBadge, fileBan, fileState, sizeText, metaText, fillFile, paintFile, addFiles, onItemWrite, refOf, release, sweep, startSweep, get uploading() { return ups.size; } };
+    MAX_FILE, isImg, fileKind, fileBadge, fileBan, fileState, sizeText, metaText, fillFile, paintFile, addFiles, onItemWrite, refOf, refsOf, release, sweep, startSweep, get uploading() { return ups.size; } };
 })();

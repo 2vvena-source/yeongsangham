@@ -35,7 +35,7 @@ const Trash = (() => {
     pgs.forEach(p => del('items', p.id)); del('items', w.id);
   }
   const keeps = (id, prev) => { const e = T()[id] || (prev && prev.tarae ? T()[prev.tarae] : null); return !!e && docsOf(e).some(d => d.id === id); };
-  const refs = () => { const out = []; if (typeof Scrap === 'undefined' || !Scrap.refOf) return out; Object.values(T()).forEach(e => { if (e && e.w) docsOf(e).forEach(d => { const r = Scrap.refOf(d); if (r) out.push(r); }); }); return out; };
+  const refs = () => { const out = []; if (typeof Scrap === 'undefined' || !Scrap.refsOf) return out; Object.values(T()).forEach(e => { if (e && e.w) docsOf(e).forEach(d => out.push(...Scrap.refsOf(d))); }); return out; };   // v5.1 위젯 하나에 거리 둘(그림 · 파일 + 메모 본문)
 
   /* ---------- 되살리기 ---------- */
   function targetOf(e) {   // 되살릴 구역 — 있던 구역 → 지금 보는 구역(같은 공간일 때) → 그 공간의 첫 구역

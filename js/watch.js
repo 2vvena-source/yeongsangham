@@ -24,6 +24,9 @@
      v4.10.1: 유튜브 재생기 script(iframe_api)는 전역에 var YT를 둔다 — 영상함의 링크 읽기 묶음이 같은 이름(const YT)이라 script가 서지 않던 것. 묶음 이름을 YTL로(그대로 둠).
      v4.10.3: 그 script에 빈 자리를 주면 script가 iframe 주소에 이 화면의 주소 전체를 forigin으로 실어 유튜브에 보낸다(v4.10~v4.10.2) → iframe을 여기서 직접 만든다.
      v4.10.4: 그 script를 아예 쓰지 않는다 — 남의 script가 영상함 화면 안에서 돌면 이 화면의 주소를 언제든 읽을 수 있다(script는 유튜브가 그때그때 바꾼다). 영상 칸과는 postMessage로 직접 말한다.
+   v5.1(작가 12/12 12:29 v5 물음 3 ‘가 — 창에서 썼으면’): 스크랩존의 링크 · 그림 · 파일 메모도 이 창에서 — 위 = 그 링크 카드(대표 그림 · 제목 · 설명 · 주소 — 누르면 새 탭) ·
+     그림(누르면 크게) · 파일(종류 · 크기 — 누르면 새 탭), 아래 = 영상 메모와 같은 서식 줄 + 편집기 · 크게 보기(왼쪽 그 얼굴 · 오른쪽 메모). ‘@ 지금 시각’ 자리에는 ‘링크를 보면서 메모’.
+     여는 길 = 판 · 타래 메모 칸 오른쪽 위 ‘창으로’(memo.js winBtn) · 우클릭 ‘창에서 메모 쓰기’ · 서식 있는 메모 누르기(edit). 저장은 영상 메모와 같은 memo.js(서식이 없으면 memo 글만).
    ============================================================ */
 const Watch = (() => {
   const { $, el, esc } = U;
@@ -36,9 +39,14 @@ const Watch = (() => {
   const short = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
   // 앱 안에서 틀 수 있는 것 = 영상 하나(재생목록 위젯은 아님) — 판의 위젯 · 타래의 장 둘 다 items의 한 줄
   const okVid = w => (w && (w.kind || 'video') === 'video' && w.vid && /^[\w-]{11}$/.test(w.vid) && (w.kind2 || 'video') !== 'playlist' ? w.vid : '');
-  const itemOf = id => { const w = id ? S.items[id] : null; return okVid(w) ? w : null; };
+  const DOCK = /^(link|image|file)$/;   // v5.1 영상이 아닌 것 — 위에 그 얼굴(링크 카드 · 그림 · 파일) · 아래에 메모
+  const okDoc = w => !!(w && DOCK.test(w.kind || ''));
+  const vidOf = id => { const w = id ? S.items[id] : null; return okVid(w) ? w : null; };   // 틀 수 있는 영상
+  const itemOf = id => { const w = id ? S.items[id] : null; return okVid(w) || okDoc(w) ? w : null; };   // 이 창에 뜰 수 있는 것(v5.1 링크 · 그림 · 파일도)
   const can = w => !!okVid(w);
-  const nameOf = w => w.title || `제목 없음 · ${w.vid}`;
+  const nameOf = w => (okDoc(w) ? (w.kind === 'link' ? Scrap.title(w) : (w.name || (w.kind === 'image' ? '그림' : '파일'))) : (w.title || `제목 없음 · ${w.vid}`));
+  const SAY = { link: '링크를 보면서 메모', image: '그림을 보면서 메모', file: '파일을 보면서 메모' };   // v5.1 ‘@ 지금 시각’ 자리의 글
+  const PH = { video: '보면서 메모 — ‘@ 지금 시각’을 누르면 그 장면이 적혀요', doc: '메모 — 굵게 · 목록 · 색은 위 서식 줄에서' };
   const urlOf = (w, t) => (t > 0 ? VTime.urlT(w.vid, t) : (w.url || `https://www.youtube.com/watch?v=${w.vid}`));
 
   let h = null, bd = null, memo = null, mbox = null;   // 창 · 큰 창의 뒤 막 · 메모 칸 · 메모 상자
@@ -52,7 +60,7 @@ const Watch = (() => {
   /* ---------- ① 고르는 칸 ---------- */
   // 고른 그 누름 안에서 바로 연다(메뉴가 닫히며 내는 알림 u-menuclose는 누름 처리 중에 옴) — 사파리는 누름 밖에서 여는 새 탭을 막는다
   function ask(id, x, y, t) {
-    const w = itemOf(id); if (!w) return false;
+    const w = vidOf(id); if (!w) return false;
     const at = t != null ? `${VTime.fmt(t)}부터 · ` : '';
     U.menu([{ header: short(nameOf(w), 26) }, { id: 'in', label: '보면서 메모', icon: 'play', hint: at + '앱 안에서' }, { id: 'yt', label: '유튜브에서 보기', icon: 'out', hint: at + '새 탭' }], x, y);
     const m = U.menuEl(); if (!m) return true;
@@ -60,7 +68,7 @@ const Watch = (() => {
     const on = ev => {
       if (!ev.detail || ev.detail.el !== m) return;
       document.removeEventListener('u-menuclose', on);
-      const r = ev.detail.id, c = itemOf(id); if (!c) return;
+      const r = ev.detail.id, c = vidOf(id); if (!c) return;
       if (r === 'in') open(id, t); else if (r === 'yt') window.open(urlOf(c, t || 0), '_blank', 'noopener');
     };
     document.addEventListener('u-menuclose', on);
@@ -69,7 +77,7 @@ const Watch = (() => {
   // 썸네일을 눌렀을 때(canvas.js · tarae.js) — 보통 누름만. 받았으면 true(브라우저의 새 탭은 막음)
   function thumb(id, ev, at) {
     if (!ev || ev.defaultPrevented || ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return false;
-    if (!itemOf(id)) return false;
+    if (!vidOf(id)) return false;
     ev.preventDefault();
     let x = ev.clientX, y = ev.clientY;
     if (!x && !y && at && at.getBoundingClientRect) { const r = at.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; }   // 자판(Enter)으로 누른 것 — 썸네일 가운데
@@ -77,7 +85,7 @@ const Watch = (() => {
   }
   // 메모 속 시각 단추(vtime.js) — 그 영상이 보기 창에 떠 있으면 그 장면으로, 아니면 고르는 칸
   function chip(w, t, ev) {
-    if (!okVid(w) || !w.id || !itemOf(w.id)) return false;
+    if (!okVid(w) || !w.id || !vidOf(w.id)) return false;
     if (isOpen() && cur.vid === w.vid && cur.state !== 'err') { open(w.id, t); return true; }
     const r = ev && ev.target && ev.target.getBoundingClientRect ? ev.target.getBoundingClientRect() : null;
     return ask(w.id, r ? r.left : (ev ? ev.clientX : 0), r ? r.bottom + 4 : (ev ? ev.clientY : 0), t);
@@ -119,7 +127,7 @@ const Watch = (() => {
     memo.addEventListener('blur', () => { if (ms && ms.plain) save(); });
     // 메모에서 @는 시각(@12:40)을 쓰는 글자(v4.6.2) — 작가 편집기가 @에 띄우는 ‘문서 링크’ 찾기는 이 창에서는 바로 닫는다(편집기의 Esc = ‘그냥 @ 글자로’ · 화면에 그려지기 전에 닫혀 보이지 않음)
     memo.addEventListener('input', ev => {
-      if (!ms || !ms.ed || ev.inputType !== 'insertText' || !ev.data || !String(ev.data).endsWith('@') || !document.querySelector('.slash.atm')) return;
+      if (!ms || !ms.ed || !cur || !cur.vid || ev.inputType !== 'insertText' || !ev.data || !String(ev.data).endsWith('@') || !document.querySelector('.slash.atm')) return;   // v5.1 링크 · 그림 · 파일 메모는 편집기 그대로(@ = 문서 링크 — 글 위젯과 같음)
       const a = document.activeElement; if (a && ms.host && ms.host.contains(a)) a.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
     });
     // v4.11.3 글자로 친 @1:20 — 뒤에 띄어쓰기 · 문장부호(숫자 · 쌍점이 아닌 글자)를 치거나 Enter를 누르면 바로 단추(▶ 1:20)로(vtime.js typed).
@@ -128,7 +136,7 @@ const Watch = (() => {
     let kd = null;
     const typedNow = k => {
       const my = ms; if (!my || !my.ed || my.plain || my.hold || imeOn || my.ed.popOpen || document.querySelector('.slash, body > .menu, .pick')) return;
-      const w = itemOf(my.id); if (!w) return;
+      const w = vidOf(my.id); if (!w) return;   // 영상 메모만(v5.1 링크 · 그림 · 파일 메모에는 시각이 없음)
       let r = null; try { r = VTime.typed(memo, w, k); } catch (e) { console.warn('typed', e); r = null; }
       if (r && r.far) U.toast(`@${r.far} — 이 영상(${r.max})보다 뒤라 단추로 바꾸지 않았어요`, 3200);
     };
@@ -184,7 +192,7 @@ const Watch = (() => {
     tb.addEventListener('scroll', barFade, { passive: true });
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { barFade(); fade(); }).observe(mbox);
     // 영상 자리의 단추(틀 수 없을 때)
-    $('.vw-pl', h).addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if (b.hasAttribute('data-yt')) out(); else if (b.hasAttribute('data-retry')) { const w = cur && itemOf(cur.id); if (w) { cur.state = 'load'; load(w, 0); } } });
+    $('.vw-pl', h).addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if (b.classList.contains('vw-img')) { if (cur && !cur.vid) Scrap.view(cur.id); return; } if (b.hasAttribute('data-yt')) out(); else if (b.hasAttribute('data-retry')) { const w = cur && vidOf(cur.id); if (w) { cur.state = 'load'; load(w, 0); } } });   // v5.1 그림 = 누르면 크게 보기
   }
   // Esc — 큰 창에서는 작은 창으로(메모를 쓰는 중 · 떠 있는 메뉴 · 작은 창 · 대화상자는 제 Esc 먼저)
   document.addEventListener('keydown', ev => {
@@ -196,7 +204,7 @@ const Watch = (() => {
       return;
     }
     if (!isBig()) return;
-    if ((memo && ev.target && ev.target.nodeType === 1 && memo.contains(ev.target)) || document.querySelector('body > .menu, body > .pick, body > .bpop, body > .slash, .backdrop:not([hidden]) .dlg:not(.trl-dlg)')) return;
+    if ((memo && ev.target && ev.target.nodeType === 1 && memo.contains(ev.target)) || document.querySelector('body > .menu, body > .pick, body > .bpop, body > .slash, body > .vb-lb, .backdrop:not([hidden]) .dlg:not(.trl-dlg)')) return;   // v5.1 그림 크게 보기(.vb-lb)는 제 Esc
     ev.preventDefault(); ev.stopPropagation(); setBig(false);
   }, true);
   window.addEventListener('resize', () => { if (isOpen()) place(); });
@@ -244,8 +252,51 @@ const Watch = (() => {
   function paint() {
     const w = cur && itemOf(cur.id); if (!w) return;
     const b = $('.wbl-h b', h), nm = nameOf(w); if (b.textContent !== nm) { b.textContent = nm; b.title = nm; }
-    When.paintWatch(h, w);   // v5.0
+    head(w);   // v5.1 머리 그림 · ↗ 단추(영상 · 링크 · 그림 · 파일)
+    When.paintWatch(h, w);   // v5.0(영상이 아니면 숨김)
+    if (!cur.vid && faceSig(w) !== cur.fs) { face(w); place(); }   // v5.1 링크 제목 · 대표 그림 · 파일 올리기가 바뀌면(다른 기기 · 다 오름)
     memoSync(w); fade();
+  }
+  // v5.1 머리줄 — 그림(영상 ▶ · 링크는 사이트 그림 · 그림 · 파일 종류 표)과 ↗(영상 = 유튜브 · 링크 · 파일 = 새 탭 · 그림은 없음 — 위의 그림을 누르면 크게)
+  function head(w) {
+    const ico = $('.wbl-ic', h), K = okDoc(w) ? w.kind : 'video';
+    const hi = K === 'link' ? Scrap.iconHtml(w) : K === 'file' ? Scrap.fileBadge(w) : ic(K === 'image' ? 'image' : 'play');
+    if (ico._h !== hi) { ico.innerHTML = hi; ico._h = hi; if (K === 'link') Scrap.wireIcon(ico); }
+    const ob = $('[data-out]', h), fok = K !== 'file' || Scrap.fileState(w) === 'ok';
+    const tt = K === 'video' ? '유튜브에서 열기(새 탭) — 보던 곳부터' : K === 'link' ? '링크 열기(새 탭)' : K === 'file' ? (fok ? '파일 열기(새 탭)' : '올리는 중이에요') : '';
+    ob.hidden = K === 'image'; ob.disabled = !fok;
+    if (ob.title !== tt) { ob.title = tt; ob.setAttribute('aria-label', K === 'video' ? '유튜브에서 열기' : K === 'link' ? '링크 열기' : '파일 열기'); }
+  }
+  // v5.1 위 칸의 모양 — 영상(영상 칸) ↔ 링크 · 그림 · 파일(그 얼굴). 바뀔 때만 위 칸을 비우고 ‘@ 지금 시각’ · 메모 안내 글을 맞춤
+  function setKind(k) {
+    if (h.dataset.k === k) return;
+    h.dataset.k = k;
+    const v = k === 'video', pl = $('.vw-pl', h);
+    $('.vw-now', h).hidden = !v;
+    memo.dataset.ph = v ? PH.video : PH.doc;
+    pl.innerHTML = ''; pl.style.removeProperty('--ar');
+  }
+  const shortUrl = u => { let t = String(u || ''); try { t = decodeURI(t); } catch (e) { /* 그대로 */ } return t.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, ''); };
+  const faceSig = w => JSON.stringify([w.kind, w.url, w.title, w.desc, w.image, w.icon, w.blob, w.iw, w.ih, w.name, w.size, w.kind === 'file' ? Scrap.fileState(w) : '']);
+  // v5.1 위 칸 = 그 링크 · 그림 · 파일의 얼굴(판의 위젯 카드와 같은 부품 — scrap.js lthHtml · fileBan)
+  function face(w) {
+    const pl = $('.vw-pl', h); if (cur) cur.fs = faceSig(w);
+    if (w.kind === 'image') {   // 그림 — 그 비율대로(작은 창은 키를 줄여 둠) · 누르면 크게 보기
+      const ar = w.iw && w.ih ? w.iw / w.ih : w.ow && w.oh ? w.ow / w.oh : 4 / 3;
+      pl.style.setProperty('--ar', String(Math.round(ar * 1000) / 1000));
+      pl.innerHTML = `<button type="button" class="vw-img" title="크게 보기" aria-label="그림 크게 보기"><span class="vb-iload">${ic('image')}</span></button>`;
+      const id = w.id, put = d => { const b = $('.vw-img', pl); if (!b || !cur || cur.id !== id) return; b.innerHTML = d ? `<img src="${d}" alt="" decoding="async" draggable="false">` : `<span class="vb-iload bad">${ic('image')}<small>그림을 불러오지 못했어요</small></span>`; };
+      const d = Scrap.cached(w.blob); if (d) put(d); else Scrap.blob(w.blob).then(put);
+      return;
+    }
+    pl.style.removeProperty('--ar');
+    if (w.kind === 'link') {   // 링크 카드 — 대표 그림(없으면 사이트 색 바탕 + 사이트 그림) · 제목 · 설명 · 주소, 누르면 새 탭
+      pl.innerHTML = `<a class="vw-card" href="${esc(w.url || '#')}" target="_blank" rel="noopener" title="링크 열기(새 탭)" draggable="false"><span class="vw-ban vb-lth">${Scrap.lthHtml(w)}</span><span class="vw-ctx"><b>${esc(Scrap.title(w))}</b>${w.desc ? `<span class="d">${esc(w.desc)}</span>` : ''}<span class="u">${esc(shortUrl(w.url))}</span></span></a>`;
+      Scrap.wireLth($('.vw-ban', pl), w);
+      return;
+    }
+    const st = Scrap.fileState(w), ok = st === 'ok' && !!w.url, tag = ok ? 'a' : 'div';   // 파일 — 종류 표(그림 파일은 그 그림) · 이름 · 종류 · 크기, 다 오른 뒤 누르면 새 탭
+    pl.innerHTML = `<${tag} class="vw-card"${ok ? ` href="${esc(w.url)}" target="_blank" rel="noopener" title="파일 열기(새 탭)"` : ' title="올리는 중이에요"'} draggable="false"><span class="vw-ban vb-lth">${Scrap.fileBan(w)}</span><span class="vw-ctx"><b>${esc(w.name || '파일')}</b><span class="u">${esc(Scrap.metaText(w, st))}</span></span></${tag}>`;
   }
   // 앱이 다시 그릴 때마다(app.js render) — 이름 · 메모를 맞추고, 그 위젯이 없어졌으면 닫음
   function render() { if (!isOpen()) return; if (!itemOf(cur.id)) { close(); return; } paint(); }
@@ -254,7 +305,9 @@ const Watch = (() => {
   function open(id, t, o) {
     const w = itemOf(id); if (!w) return false;
     build();
-    const sameVid = isOpen() && cur.vid === w.vid && cur.state !== 'err', sameId = isOpen() && cur.id === id;
+    if (!okVid(w)) return openDoc(w, o);   // v5.1 링크 · 그림 · 파일
+    const sameVid = isOpen() && !!cur.vid && cur.vid === w.vid && cur.state !== 'err', sameId = isOpen() && cur.id === id;
+    if (!isOpen() || !cur.vid) setKind('video');   // v5.1 링크 · 그림 · 파일을 보던 창이면 그 얼굴을 걷고 영상 자리로
     h.hidden = false; shape(); tick();
     if (sameVid) {   // 같은 영상(판의 위젯 ↔ 타래의 장) — 영상은 그대로 두고 메모만 그 자리 것으로(쓰던 메모는 그 위젯에 먼저 저장 — memoOpen)
       if (!sameId) { cur.id = id; memoOpen(w, o); } else if (o && o.focus) memoFocus();
@@ -264,7 +317,18 @@ const Watch = (() => {
     memoOpen(w, o); paint(); load(w, t || 0, !!(o && o.quiet));
     return true;
   }
-  // 판 · 타래의 서식 있는 메모를 누름(memo.js) — 그 영상으로 열고(틀지는 않음) 메모 끝에 커서
+  // v5.1 링크 · 그림 · 파일 — 영상은 멈추고 치운 뒤 위 칸에 그 얼굴 · 아래에 그 메모(이미 그것이면 메모 끝에 커서만)
+  function openDoc(w, o) {
+    const id = w.id;
+    if (isOpen() && cur.id === id) { h.hidden = false; if (o && o.focus) memoFocus(); paint(); return true; }
+    kill(); clearInterval(tk); tk = 0;
+    cur = { id, vid: '', kind: w.kind, state: 'doc', pend: null, fs: '' };
+    setKind(w.kind); face(w);
+    h.hidden = false; shape();
+    memoOpen(w, o); paint(); sync();
+    return true;
+  }
+  // 판 · 타래의 서식 있는 메모를 누름(memo.js) — 그 영상으로 열고(틀지는 않음) 메모 끝에 커서 · v5.1 링크 · 그림 · 파일은 그 얼굴과 메모(‘창으로’ · ‘창에서 메모 쓰기’도 이 길)
   const edit = id => open(id, null, { quiet: true, focus: true });
   function close() {
     if (!h || h.hidden) return;
@@ -359,10 +423,13 @@ const Watch = (() => {
   }
   function tick() { if (tk) return; tk = setInterval(() => { if (!isOpen()) return; const b = $('.vw-now b', h), s = VTime.fmt(now()); if (b.textContent !== s) b.textContent = s; }, 500); }
   // ‘@ 지금 시각’은 영상이 준비된 동안만(불러오는 중 · 틀 수 없을 때는 쉼)
-  function sync() { if (!h) return; const ok = !!(cur && cur.state === 'ok'), nb = $('.vw-now', h); nb.disabled = !ok; if (!ok) $('b', nb).textContent = '0:00'; $('.vw-tools small', h).textContent = ok ? '누르면 메모에 들어가요' : cur && cur.state === 'err' ? '영상을 틀 수 없어요' : '영상을 불러오는 중…'; }
+  function sync() { if (!h) return; if (cur && !cur.vid) { $('.vw-now', h).disabled = true; const sm = $('.vw-tools small', h), t = SAY[cur.kind] || ''; if (sm.textContent !== t) sm.textContent = t; return; }   // v5.1 링크 · 그림 · 파일 — ‘링크를 보면서 메모’
+    const ok = !!(cur && cur.state === 'ok'), nb = $('.vw-now', h); nb.disabled = !ok; if (!ok) $('b', nb).textContent = '0:00'; $('.vw-tools small', h).textContent = ok ? '누르면 메모에 들어가요' : cur && cur.state === 'err' ? '영상을 틀 수 없어요' : '영상을 불러오는 중…'; }
   // 머리줄 ↗ — 보던 곳부터 유튜브 새 탭(창의 영상은 멈춤 — 소리가 겹치지 않게)
   function out() {
-    const w = cur && itemOf(cur.id); if (!w) return; const t = Math.floor(now());
+    const w = cur && itemOf(cur.id); if (!w) return;
+    if (!cur.vid) { if (w.kind === 'image') Scrap.view(w.id); else if (w.url && (w.kind !== 'file' || Scrap.fileState(w) === 'ok')) window.open(w.url, '_blank', 'noopener'); return; }   // v5.1
+    const t = Math.floor(now());
     if (cur.state === 'ok' && link) link.cmd('pauseVideo');
     window.open(urlOf(w, t), '_blank', 'noopener');
   }
@@ -511,7 +578,7 @@ const Watch = (() => {
   // ‘@ 지금 시각’ — 보고 있는 시각을 그 영상의 시각 링크(▶ 3:27)로: 쓰는 중이면 커서 자리에, 아니면 맨 끝 새 줄에 넣고 바로 이어 쓰게 둠
   function stamp() {
     if (!cur || cur.state !== 'ok' || !ms) return;
-    const w = itemOf(cur.id); if (!w) return;
+    const w = vidOf(cur.id); if (!w) return;
     if (ms.plain) { stampPlain(); return; }
     if (!ms.ed || ms.hold) { U.toast('메모를 여는 중이에요 — 잠시 뒤에 눌러 주세요', 2400); return; }
     const host = ms.host, t = Math.floor(now()), inMemo = a => (a && host.contains(a.bt) ? a : null);
@@ -569,5 +636,5 @@ const Watch = (() => {
   }
   const mine = (sp, L) => { const w = ownerOf(sp); return !!(w && w.vid === L.vid); };
 
-  return { ask, thumb, chip, open, edit, close, render, setBig, can, isOpen, link: tlink, mine, get big() { return isBig(); }, get id() { return cur ? cur.id : null; }, get memoEd() { return ms ? ms.ed : null; }, now };
+  return { ask, thumb, chip, open, edit, close, render, setBig, can, isOpen, link: tlink, mine, get big() { return isBig(); }, get id() { return cur ? cur.id : null; }, get kind() { return cur ? (cur.vid ? 'video' : cur.kind) : null; }, get memoEd() { return ms ? ms.ed : null; }, now };
 })();

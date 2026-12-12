@@ -383,7 +383,7 @@ const VTime = (() => {
   async function ask(at) {
     if (!at || cur) return;
     const sel = at.r.collapsed ? '' : at.r.toString().replace(/\s+/g, ' ').trim();
-    const own = at.host.closest('#vw') && typeof Watch !== 'undefined' && Watch.id ? S.items[Watch.id] : null;   // v4.11 보기 창의 메모 — 처음 고른 영상 = 보고 있는 그 영상
+    const ow = at.host.closest('#vw') && typeof Watch !== 'undefined' && Watch.id ? S.items[Watch.id] : null, own = okVid(ow) ? ow : null;   // v4.11 보기 창의 메모 — 처음 고른 영상 = 보고 있는 그 영상(v5.1 링크 · 그림 · 파일 메모면 전처럼 앞의 영상)
     const pv = own || prevVideo(idOf(at.host));
     const v = await pick({ pre: pv, text: sel && sel.length <= 80 ? sel : '' });
     if (!v) { if (at.bt.isConnected) { at.bt.focus({ preventScroll: true }); const s = getSelection(); s.removeAllRanges(); s.addRange(at.r); } return; }

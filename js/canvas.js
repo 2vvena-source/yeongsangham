@@ -726,11 +726,13 @@ const Canvas = (() => {
     if (bare) { items.push({ id: 'tedit', label: '고치기', icon: 'edit', hint: '두 번 누르기' }); if (Math.abs(tsOf(w) - 1) > 0.005) items.push({ id: 'tsreset', label: '크기 처음대로', icon: 'full', hint: `${Math.round(tsOf(w) * 100)}%` }); }
     else items.push({ id: 'rename', label: K === 'video' || K === 'link' ? '제목 바꾸기' : '이름 바꾸기', icon: 'edit' });
     if (K === 'video') items.push(...When.menuItems(w));   // v5.0 언제 볼지… · 상태 ›(마우스가 없는 폰 · 아이패드는 이 길로)
+    // v5.1 링크 · 그림 · 파일 — ‘창에서 메모 쓰기’(보기 창: 위에 그 링크 · 그림 · 파일, 아래에 서식 줄 + 메모 · 마우스가 없는 폰 · 아이패드는 이 길로). 서식 있는 메모는 그 자리에서 못 고치므로 ‘메모 쓰기’ 대신 이것만
+    const rich = typeof Memo !== 'undefined' && Memo.rich(w), mwin = { id: 'mwin', label: '창에서 메모 쓰기', icon: 'popup' };
     if (bare || K === 'tarae') { /* 텍스트는 창으로 크게 쓰기 없이 · 타래 창 열기는 맨 위 알약으로 */ }
-    else if (K === 'link') items.push({ id: 'open', label: '열기(새 탭)', icon: 'out' }, { id: 'memo', label: '메모 쓰기', svg: 'memo' }, { id: 'copy', label: '주소 복사', icon: 'copy' });
-    else if (K === 'image') items.push({ id: 'view', label: '크게 보기', icon: 'full' });
+    else if (K === 'link') items.push({ id: 'open', label: '열기(새 탭)', icon: 'out' }, ...(rich ? [] : [{ id: 'memo', label: '메모 쓰기', svg: 'memo' }]), mwin, { id: 'copy', label: '주소 복사', icon: 'copy' });
+    else if (K === 'image') items.push({ id: 'view', label: '크게 보기', icon: 'full' }, mwin);
     else if (K === 'doc') items.push({ id: 'opendoc', label: '문서 창으로 열기', icon: 'full' });
-    else if (K === 'file') { const ok = Scrap.fileState(w) === 'ok'; items.push({ id: 'open', label: '열기(새 탭)', icon: 'out', dim: !ok }, { id: 'memo', label: '메모 쓰기', svg: 'memo' }, { id: 'copy', label: '받는 주소 복사', icon: 'copy', dim: !ok }); }
+    else if (K === 'file') { const ok = Scrap.fileState(w) === 'ok'; items.push({ id: 'open', label: '열기(새 탭)', icon: 'out', dim: !ok }, ...(rich ? [] : [{ id: 'memo', label: '메모 쓰기', svg: 'memo' }]), mwin, { id: 'copy', label: '받는 주소 복사', icon: 'copy', dim: !ok }); }
     else if (K === 'text') items.push({ id: 'big', label: '창으로 크게 쓰기', icon: 'full' });   // v3 글 위젯 — 작가 건의(12/8) ‘창으로 크게 쓰기’
     items.push('sep');
     if (M.liveGroup(w)) items.push({ id: 'out', label: '그룹에서 빼기', icon: 'ungroup' });   // v3 그룹 안의 위젯 — 상자 옆으로(작가 v7.2)
@@ -739,7 +741,8 @@ const Canvas = (() => {
     const pr = U.menu(items, x, y); dressMenu(items.some(it => it && (it.id === 'tjoin' || it.id === 'topen')));
     const r = await pr;
     if (When.onMenu(id, r, x, y)) return;   // v5.0
-    if (r === 'memo') {
+    if (r === 'mwin' || (r === 'memo' && typeof Memo !== 'undefined' && Memo.rich(wNow(id)))) { if (typeof Watch !== 'undefined') Watch.edit(id); }   // v5.1
+    else if (r === 'memo') {
       const cur = wNow(id); if (cur && (cur.kind === 'link' || cur.kind === 'file') && (cur.h || 0) < 64) { tx('메모 칸 열기', put => put('items', id, Object.assign({}, cur, { h: 120 })), { quiet: true }); render(); }   // 한 줄이면 메모가 보이는 높이로
       requestAnimationFrame(() => { const e = elOf(id); const m = e && $('.vb-memo', e); if (m) { m.focus(); const sel = window.getSelection(); if (sel && m.lastChild) { sel.selectAllChildren(m); sel.collapseToEnd(); } } });
     }
