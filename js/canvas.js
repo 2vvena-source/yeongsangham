@@ -824,7 +824,7 @@ const Canvas = (() => {
     const land = ents => {
       const g = gid && gNow(gid) && gNow(gid).zone === z.id ? gNow(gid) : null;
       const r = putEntries(ents, z.id, pos, null, g ? g.id : null);
-      sayPut(r, z, g ? g.id : null);   // v4.12 같은 영상 알림
+      sayPut(r, z, pos, g ? g.id : null);   // v4.12 같은 영상 알림 · v4.12.1 이미 있으면 넣지 않고 가서 보기 · 그래도 넣기
     };
     const lists = entries.filter(e => e.kind === 'playlist' && typeof YTAPI !== 'undefined' && YTAPI.ok());
     const now = entries.filter(e => !lists.includes(e)); if (now.length) land(now);
@@ -832,11 +832,11 @@ const Canvas = (() => {
   }
   /* ---------- v2.6 스크랩존: 붙여넣기 · 끌어 놓기 · 그림 올리기 · v2.7 파일 올리기 ---------- */
   // 읽은 것(Scrap.read) → 구역에. 링크는 손 자리부터 세로로(대표 그림이 있으면 카드로 옆에) · 링크 없는 글은 메모 · 파일은 한 줄로 이어서(올리는 중) · 영상은 영상 위젯 · 그림은 줄여 저장
-  function placeScrap(r, zoneId, pos, gid) {   // v3 gid = 그 그룹 안으로(상자 안의 것 아래로 차례로 — Groups.placeIn)
+  function placeScrap(r, zoneId, pos, gid, o = {}) {   // v3 gid = 그 그룹 안으로(상자 안의 것 아래로 차례로 — Groups.placeIn) · v4.12.1 o.force = 이미 있는 링크도(알림의 ‘그래도 넣기’)
     const z = S.zones[zoneId]; if (!z) return false;
     const g = gid && gNow(gid) && gNow(gid).zone === zoneId ? gNow(gid) : null; gid = g ? g.id : null;
-    const added = [], dup = [];
-    const links = r.links.filter(l => { const ex = M.findUrl(l.url); if (ex) { dup.push(ex.id); return false; } return true; });
+    const added = [], dup = [], dupL = [];
+    const links = r.links.filter(l => { const ex = o.force ? null : M.findUrl(l.url); if (ex) { dup.push(ex.id); dupL.push(l); return false; } return true; });
     let cur = pos ? { x: pos.x, y: pos.y } : null;   // 다음 놓을 자리(한 줄 링크는 아래로 · 카드는 옆으로) — 있는 위젯과 겹치지 않게(freeNear)
     if (links.length || r.text) tx(null, put => {
       const fresh = [];
@@ -858,20 +858,22 @@ const Canvas = (() => {
       const nl = added.length - (r.text ? 1 : 0);
       const parts = []; if (nl > 0) parts.push(`링크 ${nl}개`); if (r.text) parts.push('메모');
       const msg = parts.length ? `${parts.join(' · ')}를 ‘${g ? (g.name || '그룹') : z.name}’에 놓았어요` : '';
-      U.toast([msg, dup.length ? (msg ? `이미 있는 링크 ${dup.length}개는 건너뜀` : (dup.length === 1 ? '이미 있는 링크예요' : `이미 있는 링크 ${dup.length}개`)) : ''].filter(Boolean).join(' · '), 3200, added.length ? { label: '되돌리기', fn: undo } : null);
-      if (added.length) { setZone(z.id); requestAnimationFrame(() => select(added[added.length - 1])); } else if (dup.length) requestAnimationFrame(() => { select(dup[0]); flash(elOf(dup[0])); });
+      if (!dup.length) U.toast(msg, 3200, { label: '되돌리기', fn: undo });
+      else dupSay({ head: msg, ids: dup, what: '링크', again: () => placeScrap({ links: dupL, text: '', yt: [], files: [], uploads: [] }, zoneId, added.length ? null : pos, gid, { force: true }) });   // v4.12.1 이미 있는 링크 — 가서 보기 · 그래도 넣기(작가 10:35 ‘스크랩존도’)
+      if (added.length) { setZone(z.id); requestAnimationFrame(() => select(added[added.length - 1])); }
     }
     if (r.files.length) { const c0 = cur || pos; Scrap.addImages(r.files, zoneId, null, (zz, W, H, extra) => freeNear(zz, W, H, c0, extra), docs => putImages(docs, z, gid), bad => putFiles(bad, z, (zz, W, H, extra) => freeNear(zz, W, H, c0, extra), gid)); }
     return true;
   }
   // v2.7 파일들 → 파일 위젯(올리는 중)을 바로 놓고 차례로 올림(scrap.js). 같은 이름 · 크기가 이미 있으면 그것을 보여 줌. → [{ id, doc }]
-  function putFiles(files, z, posFn, gid) {   // v3 gid = 그 그룹 안으로
-    return Scrap.addFiles(files, z.id, posFn, (list, dup) => {
+  function putFiles(files, z, posFn, gid, force) {   // v3 gid = 그 그룹 안으로 · v4.12.1 force = 같은 이름 · 크기가 있어도(알림의 ‘그래도 넣기’)
+    return Scrap.addFiles(files, z.id, posFn, (list, dup, dupF) => {
       const g = gid && gNow(gid) && gNow(gid).zone === z.id ? gNow(gid) : null;
-      if (list.length) tx(list.length === 1 ? `‘${list[0].doc.name}’${eulOf(list[0].doc.name)} 올려요 — ‘${g ? (g.name || '그룹') : z.name}’` : `파일 ${list.length}개를 ‘${g ? (g.name || '그룹') : z.name}’에 올려요`, put => { const gp = g ? Groups.placeIn(g.id, list.map(d => d.doc)) : null; list.forEach(d => put('items', d.id, d.doc)); if (gp) put('groups', g.id, gp); });
-      if (dup.length) U.toast(list.length ? `이미 있는 파일 ${dup.length}개는 건너뜀` : (dup.length === 1 ? '이미 있는 파일이에요' : `이미 있는 파일 ${dup.length}개`), 3200);
-      if (list.length) { setZone(z.id); requestAnimationFrame(() => select(list[list.length - 1].id)); } else if (dup.length) requestAnimationFrame(() => { select(dup[0]); flash(elOf(dup[0])); });
-    });
+      const lab = list.length === 1 ? `‘${list[0].doc.name}’${eulOf(list[0].doc.name)} 올려요 — ‘${g ? (g.name || '그룹') : z.name}’` : `파일 ${list.length}개를 ‘${g ? (g.name || '그룹') : z.name}’에 올려요`;
+      if (list.length) tx(lab, put => { const gp = g ? Groups.placeIn(g.id, list.map(d => d.doc)) : null; list.forEach(d => put('items', d.id, d.doc)); if (gp) put('groups', g.id, gp); });
+      if (dup.length) dupSay({ head: list.length ? lab : '', ids: dup, what: '파일', again: () => putFiles(dupF || [], z, posFn, gid, true) });   // v4.12.1 같은 이름 · 크기 — 가서 보기 · 그래도 넣기
+      if (list.length) { setZone(z.id); requestAnimationFrame(() => select(list[list.length - 1].id)); }
+    }, force);
   }
   function putImages(docs, z, gid) {   // v3 gid = 그 그룹 안으로
     const g = gid && gNow(gid) && gNow(gid).zone === z.id ? gNow(gid) : null; const where = g ? (g.name || '그룹') : z.name;
@@ -916,42 +918,58 @@ const Canvas = (() => {
     });
     inp.click();
   }
-  // 담을 것들을 구역에 놓는다 → { added, filled, dups }. 이미 있는 영상은 그것의 빈 제목 · 채널 · 길이도 채움.
-  //   v4.12(작가 12/12 00:18 ‘어디에 있는지 알려 주든지, 일단 올려는 주되 경고 알림 — 아예 영상이 안 올라가니까 답답’): 이미 있는 영상도 새로 놓는다(전에는 건너뜀).
-  //   dups = [{ e, id }] — 놓기 전에 이미 있던 것(알림의 자리 · 가서 보기). o.also(put, del) = 같은 되돌리기에 함께 쓸 것(상자에서 놓을 때 상자 줄 빼기)
+  // 담을 것들을 구역에 놓는다 → { added, filled, dups }. 이미 있는 영상은 새로 만들지 않고 그것의 빈 제목 · 채널 · 길이만 채움(dups — 알림의 자리 · 가서 보기 · 그래도 넣기).
+  //   v4.12.1(작가 12/12 10:35 ‘그래도 넣기 단추로 — 확인 메시지 한 번 더 · 가서 보기도 여기서 · 바로 넣어지지 않아도 됨’ — v4.12의 ‘일단 놓기’를 물림):
+  //   o.force = 이미 있어도 새로(알림의 ‘그래도 넣기’) · 줄에 again이 붙은 것도(상자에 ‘그래도 넣기’로 담은 것 — 다시 묻지 않음) · 한 번에 붙인 것 안의 같은 영상은 하나만
+  //   o.also(put, del, placed) = 같은 되돌리기에 함께 쓸 것(placed = 실제로 놓은 줄들 — 상자에서 놓을 때 그 줄만 상자에서 빼기)
   function putEntries(entries, zone, pos, label, gid, o = {}) {   // v3 gid = 그 그룹 안으로(상자 안의 것 아래로 차례로 · 상자는 다 보이게 커짐 — 같은 되돌리기)
-    const added = [], filled = [], dups = [];
+    const added = [], filled = [], dups = [], placed = [], seen = new Set();
     tx(label || null, (put, del) => {
       let p = pos; let k = 0; const fresh = [], gIn = !!(gid && gNow(gid) && gNow(gid).zone === zone);
       entries.forEach(e => {
-        const ex = M.sameVids(e.vid).find(i => !added.includes(i.id));   // 이번에 놓은 것 말고 이미 있던 것
-        if (ex) { if (needFill(ex, e)) put('items', ex.id, mergeIn(ex, e)); filled.push(ex.id); dups.push({ e, id: ex.id }); }
+        if (!o.force && !e.again) {
+          if (seen.has(e.vid)) return; seen.add(e.vid);
+          const ex = M.findVid(e.vid);
+          if (ex) { if (needFill(ex, e)) put('items', ex.id, mergeIn(ex, e)); filled.push(ex.id); dups.push({ e, id: ex.id }); return; }
+        }
         const id = uid('w'); const doc = newVideo(e, zone, p ? { x: p.x + (k % 3) * 16, y: p.y + (k % 3) * 16 } : null);
         if (gIn) fresh.push({ id, doc }); else put('items', id, doc);   // 구역 판이면 바로(다음 영상의 빈 자리 셈에 들어가게)
-        added.push(id); k++;
+        added.push(id); placed.push(e); k++;
       });
       if (gIn && fresh.length) { const gp = Groups.placeIn(gid, fresh.map(f => f.doc)); fresh.forEach(f => put('items', f.id, f.doc)); if (gp) put('groups', gid, gp); }
-      if (o.also) o.also(put, del);
+      if (o.also) o.also(put, del, placed);
     }, { quiet: true });
     if (typeof YTAPI !== 'undefined' && added.length) YTAPI.fillSoon();
     return { added, filled, dups };
   }
-  // v4.12 같은 영상 알림 — 영상을 판에 놓은 뒤의 알림 한 곳(Ctrl+V · 스크랩존에 붙인 유튜브 · ‘영상 담기’ 창 · 상자에서 놓기).
-  //   같은 영상이 이미 있었으면 놓은 것은 그대로 두고 ‘‘구역’에 놓았어요 — 같은 영상이 소분류 › 탭에도 있어요’ + 가서 보기(있던 것 — Find.same: 찾기 창의 ‘있는 곳’ · 가기 그대로) · 되돌리기(이번에 놓은 것 빼기).
-  //   o.ok = 같은 영상이 없을 때의 알림(없으면 ‘영상 n개를 ○○에 놓았어요’) + 되돌리기
-  function sayPut(r, z, gid, o = {}) {
+  // v4.12.1 같은 것 알림 한 모양(영상 · 스크랩존의 링크 · 파일 · 상자 담기가 함께 씀): 이미 있으면 넣지 않고
+  //   하나 = ‘이미 소분류 › 탭에 있어요’(두 곳 이상 ‘… 외 n곳에’) · 여럿 = ‘이미 있는 영상 k개예요 — 첫 것은 …’ + 가서 보기(있던 것 — Find.same) · 그래도 넣기(again)
+  //   함께 넣은 것이 있으면 ‘(head) · k개는 이미 있어 건너뜀’ + 가서 보기 · 그래도 넣기 · 되돌리기. 8초(손을 올려 두면 그대로)
+  function dupSay({ head = '', ids, again, what = '영상', places = 1, skip = '건너뜀' }) {
+    const k = ids.length; if (!k) return false;
+    const s = Find.same(ids[0]), w = s.where + (places > 1 ? ` 외 ${places - 1}곳` : '');
+    const msg = head ? `${head} · ${k}개는 이미 있어 ${skip}` : k === 1 ? `이미 ${w}에 있어요` : `이미 있는 ${what} ${k}개예요 — 첫 것은 ${s.where}`;
+    const acts = [{ label: '가서 보기', fn: s.go }, { label: '그래도 넣기', fn: again }]; if (head) acts.push({ label: '되돌리기', fn: undo });
+    U.toast(msg, 8000, acts); return true;
+  }
+  // 영상을 판에 놓은 뒤의 알림 한 곳(Ctrl+V · 스크랩존에 붙인 유튜브 · ‘영상 링크 붙여넣기’ 창 · 상자에서 놓기). o.ok = 같은 영상이 없을 때의 알림 · o.skip = 건너뛴 것의 말(상자에서 놓기 ‘상자에 그대로 둠’)
+  //   o.againAlso(put, del, entries) = ‘그래도 넣기’로 놓을 때 같은 되돌리기에 함께 쓸 것(상자 줄 빼기)
+  function sayPut(r, z, pos, gid, o = {}) {
     const g = gid && gNow(gid) && gNow(gid).zone === z.id ? gNow(gid) : null, name = g ? (g.name || '그룹') : z.name;
     const n = r.added.length, d = r.dups || [], k = d.length;
-    if (!n) { U.toast('담을 영상이 없어요'); return; }
-    setZone(z.id);
-    if (!k) U.toast(o.ok || `영상 ${n}개를 ‘${name}’에 놓았어요`, 3200, { label: '되돌리기', fn: undo });
+    if (n) setZone(z.id);
+    if (!k) U.toast(o.ok || (n ? `영상 ${n}개를 ‘${name}’에 놓았어요` : '담을 영상이 없어요'), 3200, n ? { label: '되돌리기', fn: undo } : null);
     else {
-      const s = Find.same(d[0].id), m = M.sameVids(d[0].e.vid).filter(i => !r.added.includes(i.id)).length, w = s.where + (m > 1 ? ` 외 ${m - 1}곳` : '');
-      const head = n === 1 ? `‘${name}’에 놓았어요` : `영상 ${n}개를 ‘${name}’에 놓았어요`;
-      const tail = k > 1 ? `${k}개는 이미 있던 영상이에요(첫 것은 ${s.where})` : n === 1 ? `같은 영상이 ${w}에도 있어요` : `1개는 ${w}에도 있어요`;
-      U.toast(`${head} — ${tail}`, 8000, [{ label: '가서 보기', fn: s.go }, { label: '되돌리기', fn: undo }]);
+      const again = () => {
+        const z2 = S.zones[z.id]; if (!z2) { U.toast('놓을 구역이 없어요'); return; }
+        const g2 = g && gNow(g.id) && gNow(g.id).zone === z2.id ? g.id : null, es = d.map(x => x.e);
+        const r2 = putEntries(es, z2.id, n ? null : pos, null, g2, { force: true, also: o.againAlso ? (put, del) => o.againAlso(put, del, es) : null }); if (!r2.added.length) return;
+        setZone(z2.id); U.toast(r2.added.length === 1 ? `같은 영상을 ‘${name}’에 하나 더 놓았어요` : `같은 영상 ${r2.added.length}개를 ‘${name}’에 더 놓았어요`, 3200, { label: '되돌리기', fn: undo });
+        requestAnimationFrame(() => select(r2.added[r2.added.length - 1]));
+      };
+      dupSay({ head: n ? `영상 ${n}개를 ‘${name}’에 놓았어요` : '', ids: d.map(x => x.id), again, places: M.sameVids(d[0].e.vid).length, skip: o.skip });
     }
-    requestAnimationFrame(() => select(r.added[n - 1]));
+    if (n) requestAnimationFrame(() => select(r.added[n - 1]));
   }
 
   /* ---------- 탭 · 구역 · 소분류 손질 ---------- */
@@ -1010,7 +1028,7 @@ const Canvas = (() => {
   async function renamePage() { const p = curPage(); if (!p) return; const v = await U.prompt('소분류 이름', '이름', p.name); if (!v) return; tx('소분류 이름', put => put('pages', p.id, Object.assign({}, S.pages[p.id], { name: v })), { quiet: true }); }
   async function pageMenu(x, y) { const r = await U.menu([{ id: 'rename', label: '이름 바꾸기', icon: 'edit' }], x, y); if (r === 'rename') renamePage(); }
 
-  return { V, view, setView, goTo, jump, adoptTab, render, curPage, curTab, curZone, setZone, select, pick, reveal, elOf, isBare, fitBare, freeSpot, takenOf, closeWidget, showWidget, removeWidget, removeWidgets, renameWidget, widgetMenu, dropAt, markDrop, putEntries, sayPut, pasteAt, pasteClip, placeScrap, pickImages, pickFiles, putFiles, addText, newVideo, pickTab, addTab, tabMenu, addZone, renameZone, renameTab, zoneMenu, toggleZone, wake, raise, raiseGroup, fillHost, stepPage, title, fitBand, PLAY,
+  return { V, view, setView, goTo, jump, adoptTab, render, curPage, curTab, curZone, setZone, select, pick, reveal, elOf, isBare, fitBare, freeSpot, takenOf, closeWidget, showWidget, removeWidget, removeWidgets, renameWidget, widgetMenu, dropAt, markDrop, putEntries, sayPut, dupSay, pasteAt, pasteClip, placeScrap, pickImages, pickFiles, putFiles, addText, newVideo, pickTab, addTab, tabMenu, addZone, renameZone, renameTab, zoneMenu, toggleZone, wake, raise, raiseGroup, fillHost, stepPage, title, fitBand, PLAY,
     hopStart, hopMove, hopEdge, hopEnd, roOf, flash, moveWidget,
     freeNear, pointer: () => ({ x: lastP.x, y: lastP.y }) };   // v3.2 잘라내기 · 복사 · 붙여넣기(clip.js)   // v3.1 구역끼리 끌어 옮기기(groups.js 상자도) · 옮기기 창(movepick.js)
 })();

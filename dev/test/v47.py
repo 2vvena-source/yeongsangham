@@ -75,7 +75,7 @@ with sync_playwright() as pw:
     # ④ 이미 있는 영상 · 재생목록 · 유튜브가 아닌 주소(스크랩존에 링크로 — 작가 답 ‘나’)
     n0 = len(boxvids())
     fresh_go(BASE + '?sx=' + quote('https://youtu.be/aBcDeFgHiJk'))
-    check('판에 이미 있는 영상 — v4.12부터는 상자에 담고 알림에 그 자리(‘같은 영상이 …에도 있어요’)', len(boxvids()) == n0 + 1 and any('같은 영상이' in t and '에도 있어요' in t for t in toasts()), toasts())
+    check('판에 이미 있는 영상 — 다시 담지 않음 · 알림에 그 자리(v4.12.1 ‘이미 …에 있어요’ + 가서 보기 · 그래도 넣기)', len(boxvids()) == n0 and any(t.startswith('이미 ') and '에 있어요' in t for t in toasts()), toasts())
     fresh_go(BASE + '?su=' + quote('https://www.youtube.com/playlist?list=PLtest00000000000000000000000000'), 2600)
     check('재생목록을 공유하면 펼쳐 담음(이미 있는 것은 건너뜀)', 'pl000000003' in boxvids() and boxvids().count('pl000000001') == 1, boxvids())
     n0 = len(boxvids())

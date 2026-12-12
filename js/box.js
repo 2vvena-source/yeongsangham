@@ -127,42 +127,48 @@ const Box = (() => {
     }
     return r;
   }
-  // v4.12 같은 영상 알림(작가 12/12 00:18 ‘어디에 있는지 알려 주든지, 일단 올려는 주되 경고 알림 — 아예 영상이 안 올라가니까 답답’):
-  //   판(타래 장 포함)에 이미 있는 영상도 상자에 담고 알림에 그 자리 + 가서 보기 · 되돌리기 — 그것의 빈 제목 · 채널 · 길이도 채움.
-  //   상자에 이미 있는 영상만은 또 담지 않음(같은 상자에 같은 줄 둘 — 빈 제목 · 채널 · 길이만 채움) — ‘이미 상자에 있는 영상이에요’ + 가서 보기(상자를 열고 그 줄을 반짝)
-  function ingestEntries(entries, { quietIfNone = false, label = '' } = {}) {
+  // v4.12 같은 영상 알림 · v4.12.1(작가 12/12 10:35 ‘그래도 넣기 단추로 — 확인 메시지 한 번 더 · 가서 보기도 여기서 · 바로 넣어지지 않아도 됨’):
+  //   판(타래 장 포함)에 이미 있는 영상은 담지 않고 ‘이미 소분류 › 탭에 있어요’ + 가서 보기 · 그래도 넣기(그 줄에 again — 판에 놓을 때 다시 묻지 않음) — 그것의 빈 제목 · 채널 · 길이는 채움.
+  //   상자에 이미 있는 영상은 또 담지 않음(같은 상자에 같은 줄 둘) — ‘이미 상자에 있는 영상이에요’ + 가서 보기(상자를 열고 그 줄을 반짝). force = 그 ‘그래도 넣기’
+  function ingestEntries(entries, { quietIfNone = false, label = '', force = false } = {}) {
     let added = 0, filled = 0; const onBoard = [], inBox = [];
     if (!entries.length) return { added, filled };
     tx(null, put => {
       entries.forEach(e => {
-        const bx = M.boxVid(e.vid);
+        const bx = force ? null : M.boxVid(e.vid);
         if (bx) { if (needFill(bx, e)) { put('box', bx.id, mergeIn(bx, e)); filled++; } inBox.push({ e, id: bx.id }); return; }
-        const ex = M.findVid(e.vid);
-        if (ex) { if (needFill(ex, e)) { put('items', ex.id, mergeIn(ex, e)); filled++; } onBoard.push({ e, id: ex.id }); }
-        const id = uid('b'); put('box', id, { vid: e.vid, kind: e.kind || 'video', url: YTL.url({ vid: e.vid, kind: e.kind || 'video', t: e.t || '' }), title: e.title || '', tguess: !!(e.tguess && e.title), channel: e.channel || '', dur: e.dur || '', thumb: null, at: Date.now(), by: Store.uid || null }); added++;
+        const ex = force ? null : M.findVid(e.vid);
+        if (ex) { if (needFill(ex, e)) { put('items', ex.id, mergeIn(ex, e)); filled++; } onBoard.push({ e, id: ex.id }); return; }
+        const id = uid('b'), row = { vid: e.vid, kind: e.kind || 'video', url: YTL.url({ vid: e.vid, kind: e.kind || 'video', t: e.t || '' }), title: e.title || '', tguess: !!(e.tguess && e.title), channel: e.channel || '', dur: e.dur || '', thumb: null, at: Date.now(), by: Store.uid || null };
+        if (force) row.again = true;
+        put('box', id, row); added++;
       });
     }, { quiet: true });
-    const k1 = onBoard.length, k2 = inBox.length, parts = [];
-    if (label && added) parts.push(`${label} — 영상 ${added}개를 상자에 담았어요`); else if (added) parts.push(`영상 ${added}개를 상자에 담았어요`);
-    if (k1) { const s = Find.same(onBoard[0].id), m = M.sameVids(onBoard[0].e.vid).length, w = s.where + (m > 1 ? ` 외 ${m - 1}곳` : ''); parts[0] += ' — ' + (k1 > 1 ? `${k1}개는 판에도 있는 영상이에요(첫 것은 ${s.where})` : added === 1 ? `같은 영상이 ${w}에도 있어요` : `1개는 ${w}에도 있어요`); }
-    if (k2) parts.push(added ? `${k2}개는 이미 상자에 있어 건너뜀` : k2 === 1 ? '이미 상자에 있는 영상이에요' : `이미 상자에 있는 영상 ${k2}개예요`);
-    if (k2 && !added && filled) parts.push('제목 · 채널 · 길이를 채웠어요');
-    let acts = []; if (added && !UI.box) acts.push({ label: '상자 열기', fn: () => open(true) }); if (added) acts.push({ label: '되돌리기', fn: undo });   // v4.8 잘못 담은 것(재생목록)을 바로 물림 — 채우기는 되돌리기 줄에 없으니 이 담기가 맨 위
-    if (k1) acts = [{ label: '가서 보기', fn: Find.same(onBoard[0].id).go }, { label: '되돌리기', fn: undo }];
-    else if (k2 && !added) acts = [{ label: '가서 보기', fn: Find.same(inBox[0].id).go }];
-    if (parts.length || !quietIfNone) U.toast(parts.join(' · ') || '담을 영상이 없어요', k1 || (k2 && !added) ? 8000 : added > 1 ? 6000 : 3200, acts.length > 1 ? acts : acts[0] || null);
+    const k1 = onBoard.length, k2 = inBox.length;
+    const head = !added ? '' : label ? `${label} — 영상 ${added}개를 상자에 담았어요` : force ? (added === 1 ? '같은 영상을 상자에 하나 더 담았어요' : `같은 영상 ${added}개를 상자에 더 담았어요`) : `영상 ${added}개를 상자에 담았어요`;
+    if (k1) Canvas.dupSay({ head, ids: onBoard.concat(inBox).map(x => x.id), places: M.sameVids(onBoard[0].e.vid).length, again: () => ingestEntries(onBoard.map(x => x.e), { force: true }) });
+    else {
+      const parts = []; if (head) parts.push(head);
+      if (k2) parts.push(added ? `${k2}개는 이미 상자에 있어 건너뜀` : k2 === 1 ? '이미 상자에 있는 영상이에요' : `이미 상자에 있는 영상 ${k2}개예요`);
+      if (k2 && !added && filled) parts.push('제목 · 채널 · 길이를 채웠어요');
+      let acts = []; if (added && !UI.box) acts.push({ label: '상자 열기', fn: () => open(true) }); if (added) acts.push({ label: '되돌리기', fn: undo });   // v4.8 잘못 담은 것(재생목록)을 바로 물림 — 채우기는 되돌리기 줄에 없으니 이 담기가 맨 위
+      if (k2 && !added) acts = [{ label: '가서 보기', fn: Find.same(inBox[0].id).go }];
+      if (parts.length || !quietIfNone) U.toast(parts.join(' · ') || '담을 영상이 없어요', k2 && !added ? 8000 : added > 1 ? 6000 : 3200, acts.length > 1 ? acts : acts[0] || null);
+    }
     if (typeof YTAPI !== 'undefined') YTAPI.fillSoon();
     render();
     return { added, filled };
   }
-  function entryOf(b) { return { vid: b.vid, kind: b.kind || 'video', url: b.url, title: b.title || '', tguess: !!b.tguess, channel: b.channel || '', dur: b.dur || '', thumb: b.thumb || null }; }
+  function entryOf(b) { return { vid: b.vid, kind: b.kind || 'video', url: b.url, title: b.title || '', tguess: !!b.tguess, channel: b.channel || '', dur: b.dur || '', thumb: b.thumb || null, again: !!b.again, row: b.id }; }   // v4.12.1 again · row(놓은 줄만 상자에서 빼려고)
   function drop(ids, zone, pos, gid) {   // v3 gid = 그 그룹 안으로(상자 안의 것 아래)
     const rows = ids.map(id => S.box[id]).filter(Boolean); if (!rows.length) return;
     const z = S.zones[zone]; if (!z) return; const g = gid && S.groups[gid] && S.groups[gid].zone === zone ? S.groups[gid] : null;
     const said = rows.length === 1 ? `‘${rows[0].title || '영상'}’${eulOf(rows[0].title || '영상')} ‘${g ? (g.name || '그룹') : z.name}’에 놓았어요` : `영상 ${rows.length}개를 ‘${g ? (g.name || '그룹') : z.name}’에 놓았어요`;
-    // v4.12 놓기와 상자 줄 빼기를 한 되돌리기로(전에는 둘 — 알림의 되돌리기가 상자 줄만 돌려놓고 놓은 위젯은 남았음) · 같은 영상이 이미 있으면 그 자리 알림(Canvas.sayPut)
-    const r = Canvas.putEntries(rows.map(entryOf), zone, pos, said, g ? g.id : null, { also: (put, del) => rows.forEach(b => del('box', b.id)) });
-    Canvas.sayPut(r, z, g ? g.id : null, { ok: said });
+    // v4.12 놓기와 상자 줄 빼기를 한 되돌리기로(전에는 둘 — 알림의 되돌리기가 상자 줄만 돌려놓고 놓은 위젯은 남았음)
+    // v4.12.1 판에 이미 있는 영상의 줄은 놓지 않고 상자에 그대로 — 알림의 ‘그래도 넣기’로 놓으면 그때 그 줄을 뺌(같은 되돌리기)
+    const unrow = (put, del, es) => es.forEach(e => { if (e.row) del('box', e.row); });
+    const r = Canvas.putEntries(rows.map(entryOf), zone, pos, said, g ? g.id : null, { also: unrow });
+    Canvas.sayPut(r, z, pos, g ? g.id : null, { ok: said, skip: '상자에 그대로 둠', againAlso: unrow });
     render();
   }
   function putAll() { const z = Canvas.curZone(); if (!z) { U.toast('먼저 구역이 있어야 해요'); return; } const rows = M.boxRows(); if (!rows.length) return; drop(rows.map(r => r.id), z.id, null); }

@@ -232,19 +232,19 @@ const Scrap = (() => {
   function progress(id) { const e = document.querySelector(`#st-inner .wbw[data-wb="${CSS.escape(id)}"]`); const w = S.items[id]; if (e && w) paintFile(e, w); }
   const why = e => { const c = e && e.code; return c === 'local' ? '공유 저장소에 이어지지 않았어요' : c === 'unauthorized' ? '저장소가 받지 않았어요(100MB 미만인지 봐 주세요)' : c === 'quota_exceeded' ? '저장소 한도가 찼어요' : (c === 'retry_limit_exceeded' || c === 'unknown') ? '인터넷이 끊겼거나 느려요' : (c || '까닭을 모르겠어요'); };
   // 파일들 → 위젯(올리는 중)을 바로 놓고(done(올릴 것, 이미 있는 것)) 차례로 올린다. 다 오르면 받는 주소를 위젯에 적는다(되돌리기 칸에는 안 넣음)
-  function addFiles(files, zone, posFn, done) {
+  function addFiles(files, zone, posFn, done, force) {   // v4.12.1 force = 같은 이름 · 크기가 있어도 올림(알림의 ‘그래도 넣기’) · done(out, dup, dupF — 건너뛴 파일들)
     const list = [...files].filter(Boolean); if (!list.length) return [];
     if (Store.mode !== 'db') { U.toast('파일은 공유 저장소에 이어졌을 때만 올릴 수 있어요 — 잠시 뒤 다시 해 주세요', 4500); return []; }
     const big = list.filter(f => f.size >= MAX_FILE);
     if (big.length) U.toast(big.length === 1 ? `‘${big[0].name}’은 100MB가 넘어요 — 드라이브에 두고 링크로 넣어 주세요` : `100MB가 넘는 파일 ${big.length}개는 뺐어요 — 드라이브에 두고 링크로 넣어 주세요`, 5000);
-    const dup = [], out = [];
+    const dup = [], dupF = [], out = [];
     list.filter(f => f.size < MAX_FILE).forEach(f => {
-      const name = (f.name || '파일').slice(0, 200); const ex = M.findFile(name, f.size); if (ex) { dup.push(ex.id); return; }
+      const name = (f.name || '파일').slice(0, 200); const ex = force ? null : M.findFile(name, f.size); if (ex) { dup.push(ex.id); dupF.push(f); return; }
       const id = uid('w'), p = posFn(zone, 300, ROW_H, out.map(d => ({ x: d.doc.x, y: d.doc.y, w: d.doc.w, h: d.doc.h })));
       out.push({ id, file: f, doc: { kind: 'file', zone, x: p.x, y: p.y, w: 300, h: ROW_H, z: M.topZ(zone) + 1 + out.length, hidden: false, name, size: f.size, type: f.type || '', ext: extOf(name), path: `files/${uid('f')}`, url: '', state: 'up', memo: '', createdAt: Date.now(), by: Store.uid || null } });
     });
     out.forEach((d, i) => ups.set(d.id, { p: 0, q: i > 0 || running, ctl: {} }));
-    done(out, dup);
+    done(out, dup, dupF);
     if (out.length) { out.forEach(d => queue.push(d)); batch.n += out.length; if (!running) next(); }
     return out;
   }

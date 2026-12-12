@@ -88,7 +88,7 @@ with sync_playwright() as pw:
     page.mouse.move(BX + 900, BY + 120)
     page.evaluate(PASTEF, [[['계약서 초안.pdf', 'application/pdf', 12009]], '계약서 초안.pdf'])
     page.wait_for_timeout(300)
-    check('같은 이름 · 크기 → ‘이미 있는 파일이에요’ · 새로 안 만듦', page.evaluate(f"{FILES}.length") == n0 and '이미 있는 파일' in page.evaluate(TOAST), page.evaluate(TOAST))
+    check('같은 이름 · 크기 → 새로 안 만듦 · ‘이미 …에 있어요’ + 가서 보기 · 그래도 넣기(v4.12.1)', page.evaluate(f"{FILES}.length") == n0 and page.evaluate(TOAST).startswith('이미 ') and '에 있어요' in page.evaluate(TOAST) and page.evaluate("[...document.querySelectorAll('#toast .tact')].map(b => b.textContent)") == ['가서 보기', '그래도 넣기'], page.evaluate(TOAST))
     page.evaluate(PASTEF, [[['아이폰 사진.heic', 'image/heic', 5000]], ''])
     page.wait_for_timeout(600)
     st = page.evaluate(f"(() => {{ const e = {EL('아이폰 사진.heic')}; const w = {F('아이폰 사진.heic')}; return w && e ? [w.state, e.querySelector('.vb-fbadge').textContent] : null; }})()")

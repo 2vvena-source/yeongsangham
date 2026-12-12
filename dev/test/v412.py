@@ -1,12 +1,14 @@
-# v4.12 시험 — 같은 영상 알림(작가 12/9 13:51 ‘같은 영상이 이미 있으면 알려 주세요’ · 12/12 00:18 ‘어디에 있는지 알려 주든지, 일단 올려는 주되 경고 알림 — 아예 영상이 안 올라가니까 답답’)
-#   ① Ctrl+V — 같은 구역에 있는 영상도 새로 놓음 · 알림 ‘‘기본’에 놓았어요 — 같은 영상이 소분류 › 탭에도 있어요’ + 가서 보기 · 되돌리기 · 새 것이 골라짐 · 가서 보기 = 있던 것을 고름
-#   ② 다른 소분류에 있는 것 — 알림에 그 소분류 › 탭 · 가서 보기 = 그 소분류로
-#   ③ 타래의 장으로 있는 것 — ‘타래 ‘이름’ · 소분류 › 탭’ · 가서 보기 = 타래 창의 그 장 · M.findVid가 장도 찾음
-#   ④ 두 곳 이상 — ‘… 외 1곳에도’ · ⑤ 섞어 붙이기 — ‘영상 2개를 … — 1개는 …에도’ · 알림의 되돌리기 = 이번에 놓은 것 전부
+# v4.12 · v4.12.1 시험 — 같은 영상 알림(작가 12/9 13:51 ‘같은 영상이 이미 있으면 알려 주세요 · 확인 버튼 누르면 넣는 게 가능은 하게’
+#   · 12/12 10:35 ‘그래도 넣기 단추로 — 확인 메시지 한 번 더 · 가서 보기도 여기서 · 바로 넣어지지 않아도 됨’ — v4.12의 ‘일단 놓기’를 물림)
+#   ① Ctrl+V — 같은 구역에 있는 영상은 넣지 않음 · ‘이미 소분류 › 탭에 있어요’ + 가서 보기 · 그래도 넣기 · 가서 보기 = 있던 것을 고름
+#      · 그래도 넣기 = 하나 더(골라짐) + ‘같은 영상을 ‘기본’에 하나 더 놓았어요’ + 되돌리기 · 그 되돌리기 = 그것만 빠짐
+#   ② 다른 소분류에 있는 것 — 알림에 그 소분류 › 탭 · 가서 보기 = 그 소분류로   ③ 타래의 장 — ‘타래 ‘이름’ · …’ · 가서 보기 = 타래 창 · M.findVid가 장도 찾음
+#   ④ 두 곳 이상 — ‘… 외 1곳에 있어요’   ⑤ 섞어 붙이기 — 새것만 놓고 ‘영상 1개를 … · 1개는 이미 있어 건너뜀’ + 가서 보기 · 그래도 넣기 · 되돌리기
+#      · 다 이미 있던 여럿 — ‘이미 있는 영상 2개예요 — 첫 것은 …’ · 처음 보는 영상은 전과 같음 · 한 번에 붙인 같은 링크 둘은 하나만
 #   ⑥ ‘＋ 위젯 › 영상 링크 붙여넣기’ 창도 같음
-#   ⑦ 상자에 담기 — 판에 있는 영상도 담고 그 자리 알림(가서 보기 · 되돌리기) · 상자에 이미 있는 영상만은 또 담지 않음 — ‘이미 상자에 있는 영상이에요’ + 가서 보기(상자의 그 줄 반짝)
-#   ⑧ 상자에서 판에 놓기 — 같은 영상이면 알림 · 놓기와 상자 줄 빼기가 되돌리기 한 번(전에는 둘)
-#   ⑨ 스크랩존 — 영상함에만 있는 영상은 알림 없음(공간마다 따로 · v2.6) · 스크랩존 안에서 같은 영상이면 알림
+#   ⑦ 상자에 담기 — 판에 있는 영상은 담지 않고 알림(가서 보기 · 그래도 넣기) · 그래도 넣기 = 상자에 줄(again) · 상자에 이미 있는 것 — ‘이미 상자에 있는 영상이에요’ + 가서 보기(줄 반짝)
+#   ⑧ 상자에서 놓기 — again 줄은 묻지 않고 놓음(되돌리기 한 번에 위젯 · 줄 둘 다) · 판에 있는 영상의 줄은 놓지 않고 상자에 그대로 + 알림 · 그래도 넣기 = 놓고 그 줄을 뺌(되돌리기 한 번에 둘 다)
+#   ⑨ 스크랩존 — 영상함에만 있는 영상은 묻지 않음(공간마다 따로) · 스크랩존 안의 같은 영상 · 같은 링크 · 같은 파일 = 넣지 않고 가서 보기 · 그래도 넣기
 #   ⑩ 안내 글 · 콘솔 오류 없음
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
@@ -18,8 +20,8 @@ def check(name, cond, extra=''):
     print(('PASS ' if cond else 'FAIL ') + name + (' — ' + str(extra) if extra != '' else ''))
     if not cond: ok = False
 
-TOASTS = """window.__toasts = []; window.__last = '';
-new MutationObserver(() => { const t = document.getElementById('toast'); const s = t && t.classList.contains('on') ? (t.querySelector('span') || t).textContent : ''; if (s && s !== window.__last) { window.__last = s; window.__toasts.push(s); } if (!s) window.__last = ''; }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });"""
+MK = "const mk = ([n, t, b]) => new File([typeof b === 'number' ? new Uint8Array(b) : b], n, { type: t });"
+PASTEF = "([specs, text]) => { " + MK + " const dt = new DataTransfer(); specs.forEach(s => dt.items.add(mk(s))); if (text) dt.setData('text/plain', text); document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); }"
 
 def seed_js(Z):
     v = lambda i, zone, x, y, vid, t, z: f"put('items', '{i}', {{ kind: 'video', zone: {zone}, x: {x}, y: {y}, w: 300, h: 268, z: {z}, hidden: false, vid: '{vid}', kind2: 'video', url: 'https://www.youtube.com/watch?v={vid}', title: '{t}', tguess: false, channel: '채널 가', dur: '3:33', thumb: null, memo: '', createdAt: Date.now() - {90000 - z * 1000} }});"
@@ -40,13 +42,13 @@ def seed_js(Z):
 
 with sync_playwright() as pw:
     b, ctx, page, errs, srv = launch(pw, width=1360, height=1000, scale=1)
-    ctx.add_init_script(TOASTS)
     W = page.evaluate
     toast = lambda: W("(() => { const t = document.getElementById('toast'); return t && t.classList.contains('on') ? (t.querySelector('span') || t).textContent : ''; })()")
     acts = lambda: W("[...document.querySelectorAll('#toast.on .tact')].map(b => b.textContent)")
     vids_in = lambda zone, vid: W(f"Object.values(S.items).filter(i => i.zone === '{zone}' && i.vid === '{vid}').map(i => i.id)")
     nitems = lambda: W("Object.keys(S.items).length")
     boxvids = lambda: W("Object.values(S.box).map(b => b.vid)")
+    ASK = ['가서 보기', '그래도 넣기']
     def tact(label):
         page.click(f'#toast.on .tact:has-text("{label}")'); page.wait_for_timeout(500)
     def home():
@@ -59,21 +61,25 @@ with sync_playwright() as pw:
     check('M.findVid가 타래의 장도 찾음(판에 없고 장으로만 있는 영상)', W("(M.findVid('pl000000002') || {}).id") == 'pg2' and W("M.sameVids('dQw4w9WgXcQ').map(i => i.id)") == ['wv1'], W("(M.findVid('pl000000002') || {}).id"))
 
     # ---------- ① 같은 구역에 있는 영상을 Ctrl+V ----------
+    W("Canvas.select('wv3')")
+    n0 = nitems()
     paste(page, 'https://youtu.be/dQw4w9WgXcQ'); page.wait_for_timeout(600)
-    ids = vids_in(Z, 'dQw4w9WgXcQ'); new1 = [i for i in ids if i != 'wv1']
-    check('이미 있는 영상도 새로 놓음(전에는 건너뜀) — 같은 영상 위젯이 둘', len(ids) == 2 and len(new1) == 1, ids)
-    check(f'알림 ‘‘{ZN}’에 놓았어요 — 같은 영상이 {HERE}에도 있어요’ + 가서 보기 · 되돌리기', toast() == f'‘{ZN}’에 놓았어요 — 같은 영상이 {HERE}에도 있어요' and acts() == ['가서 보기', '되돌리기'], [toast(), acts()])
-    check('새로 놓은 것이 골라져 있음', new1 and W("Canvas.V.sel") == new1[0], W("Canvas.V.sel"))
+    check('이미 있는 영상은 넣지 않음(v4.12.1 — 바로 넣지 않고 물음)', nitems() == n0 and vids_in(Z, 'dQw4w9WgXcQ') == ['wv1'], nitems() - n0)
+    check(f'알림 ‘이미 {HERE}에 있어요’ + 가서 보기 · 그래도 넣기', toast() == f'이미 {HERE}에 있어요' and acts() == ASK, [toast(), acts()])
     tact('가서 보기')
     check('‘가서 보기’ → 있던 것(wv1)을 고름', W("Canvas.V.sel") == 'wv1' and W("UI.page") == P1, [W("Canvas.V.sel"), W("UI.page")])
-    W("undo()"); page.wait_for_timeout(300)
-    check('되돌리기(Ctrl+Z) → 새로 놓은 것만 빠짐', vids_in(Z, 'dQw4w9WgXcQ') == ['wv1'], vids_in(Z, 'dQw4w9WgXcQ'))
+    paste(page, 'https://youtu.be/dQw4w9WgXcQ'); page.wait_for_timeout(600)
+    tact('그래도 넣기')
+    ids = vids_in(Z, 'dQw4w9WgXcQ'); new1 = [i for i in ids if i != 'wv1']
+    check('‘그래도 넣기’ → 같은 영상이 하나 더 · 새것이 골라짐', len(ids) == 2 and len(new1) == 1 and W("Canvas.V.sel") == new1[0], [ids, W("Canvas.V.sel")])
+    check(f'그 뒤 알림 ‘같은 영상을 ‘{ZN}’에 하나 더 놓았어요’ + 되돌리기', toast() == f'같은 영상을 ‘{ZN}’에 하나 더 놓았어요' and acts() == ['되돌리기'], [toast(), acts()])
+    tact('되돌리기')
+    check('그 되돌리기 → 하나 더 넣은 것만 빠짐', vids_in(Z, 'dQw4w9WgXcQ') == ['wv1'] and nitems() == n0, vids_in(Z, 'dQw4w9WgXcQ'))
 
     # ---------- ② 다른 소분류에 있는 영상 ----------
-    W("window.__toasts = []")
     paste(page, 'https://www.youtube.com/watch?v=zzzzzzzzzz9'); page.wait_for_timeout(600)
     FAR = W("Find.same('wv9').where")
-    check(f'다른 소분류에 있는 것 — 여기에 놓고 알림에 ‘{FAR}’', len(vids_in(Z, 'zzzzzzzzzz9')) == 1 and toast() == f'‘{ZN}’에 놓았어요 — 같은 영상이 {FAR}에도 있어요' and FAR == '회귀물 자료 › 참고', [toast(), FAR])
+    check(f'다른 소분류에 있는 것 — 넣지 않고 ‘이미 {FAR}에 있어요’', vids_in(Z, 'zzzzzzzzzz9') == [] and toast() == f'이미 {FAR}에 있어요' and FAR == '회귀물 자료 › 참고' and acts() == ASK, [toast(), FAR])
     tact('가서 보기')
     check('‘가서 보기’ → 그 소분류로 가서 그 위젯을 고름', W("UI.page") == 'p2' and W("Canvas.V.sel") == 'wv9', [W("UI.page"), W("Canvas.V.sel")])
     home()
@@ -81,75 +87,104 @@ with sync_playwright() as pw:
     # ---------- ③ 타래의 장으로 있는 영상 ----------
     paste(page, 'https://youtu.be/pl000000001'); page.wait_for_timeout(600)
     TW = W("Find.same('pg1').where")
-    check('타래의 장으로 있는 것 — 놓고 알림에 ‘타래 ‘고백 장면 모음’ · 소분류 › 탭’', len(vids_in(Z, 'pl000000001')) == 1 and toast() == f'‘{ZN}’에 놓았어요 — 같은 영상이 {TW}에도 있어요' and TW.startswith('타래 ‘고백 장면 모음’ · '), [toast(), TW])
+    check('타래의 장으로 있는 것 — 넣지 않고 ‘이미 타래 ‘고백 장면 모음’ · 소분류 › 탭에 있어요’', vids_in(Z, 'pl000000001') == [] and toast() == f'이미 {TW}에 있어요' and TW.startswith('타래 ‘고백 장면 모음’ · '), [toast(), TW])
     tact('가서 보기'); page.wait_for_timeout(400)
     check('‘가서 보기’ → 타래 창이 열림(그 장)', W("Tarae.isOpen('wtr')"), W("Tarae.isOpen('wtr')"))
     W("Tarae.close && Tarae.close()"); page.keyboard.press('Escape'); page.wait_for_timeout(300); home()
 
     # ---------- ④ 두 곳 이상 ----------
-    paste(page, 'https://youtu.be/kJQP7kiw5Fk'); page.wait_for_timeout(500)
+    paste(page, 'https://youtu.be/kJQP7kiw5Fk'); page.wait_for_timeout(500); tact('그래도 넣기')
     paste(page, 'https://youtu.be/kJQP7kiw5Fk'); page.wait_for_timeout(600)
-    check('세 번째로 놓으면 ‘… 외 1곳에도 있어요’ · 위젯 셋', len(vids_in(Z, 'kJQP7kiw5Fk')) == 3 and toast() == f'‘{ZN}’에 놓았어요 — 같은 영상이 {HERE} 외 1곳에도 있어요', [toast(), vids_in(Z, 'kJQP7kiw5Fk')])
-    W("undo(); undo()"); page.wait_for_timeout(300)
+    check('두 곳에 있으면 ‘이미 … 외 1곳에 있어요’', len(vids_in(Z, 'kJQP7kiw5Fk')) == 2 and toast() == f'이미 {HERE} 외 1곳에 있어요', [toast(), vids_in(Z, 'kJQP7kiw5Fk')])
+    W("undo()"); page.wait_for_timeout(300)
+    check('되돌려 하나로', len(vids_in(Z, 'kJQP7kiw5Fk')) == 1)
 
-    # ---------- ⑤ 섞어 붙이기 · 알림의 되돌리기 ----------
+    # ---------- ⑤ 섞어 붙이기 ----------
     n0 = nitems()
     paste(page, 'https://youtu.be/aBcDeFgHiJk https://youtu.be/qqqqqqqqqq1'); page.wait_for_timeout(600)
-    check('섞어 붙이기 — 둘 다 놓음 · ‘영상 2개를 … — 1개는 …에도 있어요’', nitems() == n0 + 2 and toast() == f'영상 2개를 ‘{ZN}’에 놓았어요 — 1개는 {HERE}에도 있어요' and acts() == ['가서 보기', '되돌리기'], [toast(), nitems() - n0])
-    tact('되돌리기')
-    check('알림의 되돌리기 → 이번에 놓은 둘 다 빠짐', nitems() == n0 and vids_in(Z, 'aBcDeFgHiJk') == ['wv3'], nitems() - n0)
+    check('섞어 붙이기 — 새것만 놓음 · ‘영상 1개를 ‘기본’에 놓았어요 · 1개는 이미 있어 건너뜀’ + 가서 보기 · 그래도 넣기 · 되돌리기', nitems() == n0 + 1 and vids_in(Z, 'aBcDeFgHiJk') == ['wv3'] and toast() == f'영상 1개를 ‘{ZN}’에 놓았어요 · 1개는 이미 있어 건너뜀' and acts() == ['가서 보기', '그래도 넣기', '되돌리기'], [toast(), acts(), nitems() - n0])
+    tact('그래도 넣기')
+    check('섞어 붙인 뒤의 ‘그래도 넣기’ → 건너뛴 것도 놓음', nitems() == n0 + 2 and len(vids_in(Z, 'aBcDeFgHiJk')) == 2, nitems() - n0)
+    W("undo(); undo()"); page.wait_for_timeout(300)
+    check('되돌려 처음대로', nitems() == n0, nitems() - n0)
     paste(page, 'https://youtu.be/dQw4w9WgXcQ https://youtu.be/aBcDeFgHiJk'); page.wait_for_timeout(600)
-    check('둘 다 이미 있던 것 — ‘2개는 이미 있던 영상이에요(첫 것은 …)’', toast() == f'영상 2개를 ‘{ZN}’에 놓았어요 — 2개는 이미 있던 영상이에요(첫 것은 {HERE})', toast())
-    W("undo()"); page.wait_for_timeout(300)
-    paste(page, 'https://youtu.be/qqqqqqqqqq3'); page.wait_for_timeout(600)
-    check('처음 보는 영상은 전과 같음 — ‘영상 1개를 ‘기본’에 놓았어요’ + 되돌리기', toast() == f'영상 1개를 ‘{ZN}’에 놓았어요' and acts() == ['되돌리기'], [toast(), acts()])
+    check('다 이미 있던 여럿 — ‘이미 있는 영상 2개예요 — 첫 것은 …’ + 가서 보기 · 그래도 넣기 · 아무것도 안 놓음', nitems() == n0 and toast() == f'이미 있는 영상 2개예요 — 첫 것은 {HERE}' and acts() == ASK, [toast(), nitems() - n0])
+    paste(page, 'https://youtu.be/qqqqqqqqqq3 https://youtu.be/qqqqqqqqqq3'); page.wait_for_timeout(600)
+    check('처음 보는 영상은 전과 같음 · 한 번에 붙인 같은 링크 둘은 하나만', toast() == f'영상 1개를 ‘{ZN}’에 놓았어요' and acts() == ['되돌리기'] and len(vids_in(Z, 'qqqqqqqqqq3')) == 1, [toast(), acts(), vids_in(Z, 'qqqqqqqqqq3')])
     W("undo()"); page.wait_for_timeout(300)
 
     # ---------- ⑥ ＋ 위젯 › 영상 링크 붙여넣기 창 ----------
     page.click('#wbadd'); page.wait_for_timeout(300); page.click('.menu button:has-text("영상 링크 붙여넣기")'); page.wait_for_timeout(400)
     page.fill('.dlg textarea', 'https://youtu.be/dQw4w9WgXcQ'); page.click('.dlg button:has-text("담기")'); page.wait_for_timeout(600)
-    check('‘영상 링크 붙여넣기’ 창도 — 놓고 알림(가서 보기 · 되돌리기)', len(vids_in(Z, 'dQw4w9WgXcQ')) == 2 and toast() == f'‘{ZN}’에 놓았어요 — 같은 영상이 {HERE}에도 있어요' and acts() == ['가서 보기', '되돌리기'], [toast(), acts()])
+    check('‘영상 링크 붙여넣기’ 창도 — 넣지 않고 물음(가서 보기 · 그래도 넣기)', vids_in(Z, 'dQw4w9WgXcQ') == ['wv1'] and toast() == f'이미 {HERE}에 있어요' and acts() == ASK, [toast(), acts()])
+    tact('그래도 넣기')
+    check('그 창에서도 ‘그래도 넣기’ → 하나 더', len(vids_in(Z, 'dQw4w9WgXcQ')) == 2, vids_in(Z, 'dQw4w9WgXcQ'))
     W("undo()"); page.wait_for_timeout(300)
 
     # ---------- ⑦ 상자에 담기 ----------
     W("Box.open(true)"); page.wait_for_timeout(400)
+    nb = len(boxvids())
     paste_box(page, 'https://youtu.be/dQw4w9WgXcQ'); page.wait_for_timeout(600)
-    check('상자 — 판에 있는 영상도 담고 알림에 그 자리 + 가서 보기 · 되돌리기', boxvids().count('dQw4w9WgXcQ') == 1 and toast() == f'영상 1개를 상자에 담았어요 — 같은 영상이 {HERE}에도 있어요' and acts() == ['가서 보기', '되돌리기'], [toast(), acts(), boxvids()])
+    check('상자 — 판에 있는 영상은 담지 않고 ‘이미 …에 있어요’ + 가서 보기 · 그래도 넣기', len(boxvids()) == nb and toast() == f'이미 {HERE}에 있어요' and acts() == ASK, [toast(), acts(), boxvids()])
+    tact('그래도 넣기')
+    BX = W("(Object.values(S.box).find(b => b.vid === 'dQw4w9WgXcQ') || {}).id")
+    check('상자의 ‘그래도 넣기’ → 줄이 생기고(again) ‘같은 영상을 상자에 하나 더 담았어요’', BX and W(f"S.box['{BX}'].again === true") and toast() == '같은 영상을 상자에 하나 더 담았어요', [toast(), BX])
     paste_box(page, 'https://youtu.be/dQw4w9WgXcQ'); page.wait_for_timeout(600)
     check('상자에 이미 있는 영상 — 또 담지 않음 · ‘이미 상자에 있는 영상이에요’ + 가서 보기', boxvids().count('dQw4w9WgXcQ') == 1 and toast() == '이미 상자에 있는 영상이에요' and acts() == ['가서 보기'], [toast(), acts()])
     tact('가서 보기')
-    BX = W("Object.values(S.box).find(b => b.vid === 'dQw4w9WgXcQ').id")
     check('‘가서 보기’ → 상자의 그 줄이 반짝', W(f"!!document.querySelector('#vbx .vbx-r[data-id=\"{BX}\"].vb-fflash')"), BX)
 
     # ---------- ⑧ 상자에서 판에 놓기 ----------
     nb, n0 = len(boxvids()), nitems()
     W(f"Box.drop(['{BX}'], '{Z}', null)"); page.wait_for_timeout(600)
-    check('상자 줄을 놓으면 — 같은 영상이어도 놓고(줄은 상자에서 빠짐) 알림 · 가서 보기 · 되돌리기', nitems() == n0 + 1 and len(boxvids()) == nb - 1 and toast() == f'‘{ZN}’에 놓았어요 — 같은 영상이 {HERE}에도 있어요' and acts() == ['가서 보기', '되돌리기'], [toast(), nitems() - n0, len(boxvids())])
+    check('그래도 넣기로 담은 줄(again)은 묻지 않고 놓음 · 줄은 상자에서 빠짐', nitems() == n0 + 1 and len(boxvids()) == nb - 1 and acts() == ['되돌리기'], [toast(), nitems() - n0, len(boxvids())])
     tact('되돌리기')
-    check('알림의 되돌리기 한 번 → 놓은 위젯도 빠지고 상자 줄도 돌아옴(전에는 줄만)', nitems() == n0 and len(boxvids()) == nb and W(f"!!S.box['{BX}']"), [nitems() - n0, len(boxvids())])
+    check('알림의 되돌리기 한 번 → 놓은 위젯도 빠지고 상자 줄도 돌아옴', nitems() == n0 and W(f"!!S.box['{BX}']"), [nitems() - n0, len(boxvids())])
+    W(f"(() => tx(null, (put, del) => del('box', '{BX}'), {{ quiet: true }}))()"); page.wait_for_timeout(200)
     paste_box(page, 'https://youtu.be/qqqqqqqqqq7'); page.wait_for_timeout(500)
     B7 = W("Object.values(S.box).find(b => b.vid === 'qqqqqqqqqq7').id")
-    n0 = nitems()
+    W("Box.open(false)"); page.wait_for_timeout(200)
+    paste(page, 'https://youtu.be/qqqqqqqqqq7'); page.wait_for_timeout(500)   # 같은 영상을 판에 먼저 놓음(상자 줄은 그대로)
+    W("Box.open(true)"); page.wait_for_timeout(300)
+    nb, n0 = len(boxvids()), nitems()
     W(f"Box.drop(['{B7}'], '{Z}', null)"); page.wait_for_timeout(600)
-    t7 = toast()
-    check('처음 보는 영상을 상자에서 놓으면 전과 같은 알림 + 되돌리기', nitems() == n0 + 1 and t7.endswith(f'‘{ZN}’에 놓았어요') and acts() == ['되돌리기'], [t7, acts()])
+    check('판에 이미 있는 영상의 줄 — 놓지 않고 상자에 그대로 · ‘이미 …에 있어요’ + 가서 보기 · 그래도 넣기', nitems() == n0 and len(boxvids()) == nb and W(f"!!S.box['{B7}']") and toast() == f'이미 {HERE}에 있어요' and acts() == ASK, [toast(), acts(), nitems() - n0])
+    tact('그래도 넣기')
+    check('‘그래도 넣기’ → 놓고 그 줄을 상자에서 뺌', nitems() == n0 + 1 and not W(f"!!S.box['{B7}']") and toast() == f'같은 영상을 ‘{ZN}’에 하나 더 놓았어요', [toast(), nitems() - n0])
     tact('되돌리기')
-    check('그 되돌리기도 한 번에 둘 다(위젯 빠짐 · 줄 돌아옴)', nitems() == n0 and W(f"!!S.box['{B7}']"), nitems() - n0)
-    W("Box.open(false)"); page.wait_for_timeout(300)
+    check('그 되돌리기 한 번 → 위젯 빠지고 줄 돌아옴', nitems() == n0 and W(f"!!S.box['{B7}']"), nitems() - n0)
+    W(f"Box.drop(['{B7}'], '{Z}', null)"); page.wait_for_timeout(400)
+    W("Box.putAll && 0"); W("Box.open(false)"); page.wait_for_timeout(300)
 
     # ---------- ⑨ 스크랩존 ----------
     W("(() => { App.setSpace('scrap'); UI.page = 'ps'; UI.tab = 'ts'; App.render(); Canvas.setZone('zs'); })()"); page.wait_for_timeout(400)
     paste(page, 'https://youtu.be/dQw4w9WgXcQ'); page.wait_for_timeout(700)
-    check('스크랩존 — 영상함에만 있는 영상은 알림 없이 놓음(공간마다 따로)', len(vids_in('zs', 'dQw4w9WgXcQ')) == 1 and toast() == '영상 1개를 ‘기본’에 놓았어요', toast())
+    check('스크랩존 — 영상함에만 있는 영상은 묻지 않고 놓음(공간마다 따로)', len(vids_in('zs', 'dQw4w9WgXcQ')) == 1 and toast() == '영상 1개를 ‘기본’에 놓았어요', toast())
     paste(page, 'https://youtu.be/dQw4w9WgXcQ'); page.wait_for_timeout(700)
     SW = W("Find.same(Object.values(S.items).find(i => i.zone === 'zs' && i.vid === 'dQw4w9WgXcQ').id).where")
-    check('스크랩존 안에서 같은 영상 — 놓고 알림에 스크랩존의 자리', len(vids_in('zs', 'dQw4w9WgXcQ')) == 2 and toast() == f'‘기본’에 놓았어요 — 같은 영상이 {SW}에도 있어요' and SW == '모은 링크 › 기본', [toast(), SW])
+    check('스크랩존 안의 같은 영상 — 넣지 않고 ‘이미 모은 링크 › 기본에 있어요’ + 가서 보기 · 그래도 넣기', len(vids_in('zs', 'dQw4w9WgXcQ')) == 1 and toast() == f'이미 {SW}에 있어요' and SW == '모은 링크 › 기본' and acts() == ASK, [toast(), SW])
+    tact('그래도 넣기')
+    check('스크랩존 영상 ‘그래도 넣기’ → 둘', len(vids_in('zs', 'dQw4w9WgXcQ')) == 2)
+    LINKS = "Object.values(S.items).filter(i => i.kind === 'link' && i.zone === 'zs')"
+    paste(page, 'https://www.munpia.com/page/notice'); page.wait_for_timeout(500)
+    n0 = W(f"{LINKS}.length")
+    paste(page, 'https://www.munpia.com/page/notice'); page.wait_for_timeout(500)
+    check('같은 링크 — 넣지 않고 ‘이미 모은 링크 › 기본에 있어요’ + 가서 보기 · 그래도 넣기', W(f"{LINKS}.length") == n0 and toast() == f'이미 {SW}에 있어요' and acts() == ASK, [toast(), acts()])
+    tact('그래도 넣기')
+    check('링크 ‘그래도 넣기’ → 같은 링크가 둘 · ‘링크 1개를 ‘기본’에 놓았어요’', W(f"{LINKS}.length") == n0 + 1 and toast() == '링크 1개를 ‘기본’에 놓았어요', [toast(), W(f"{LINKS}.length") - n0])
+    FILES = "Object.values(S.items).filter(i => i.kind === 'file' && i.zone === 'zs')"
+    W(PASTEF, [[['계약서 초안.pdf', 'application/pdf', 12009]], '계약서 초안.pdf']); page.wait_for_timeout(1500)
+    f0 = W(f"{FILES}.length")
+    W(PASTEF, [[['계약서 초안.pdf', 'application/pdf', 12009]], '계약서 초안.pdf']); page.wait_for_timeout(500)
+    check('같은 이름 · 크기 파일 — 넣지 않고 ‘이미 …에 있어요’ + 가서 보기 · 그래도 넣기', f0 >= 1 and W(f"{FILES}.length") == f0 and toast() == f'이미 {SW}에 있어요' and acts() == ASK, [toast(), acts(), f0])
+    tact('그래도 넣기'); page.wait_for_timeout(1500)
+    check('파일 ‘그래도 넣기’ → 같은 파일이 둘(올림)', W(f"{FILES}.length") == f0 + 1, W(f"{FILES}.length") - f0)
     home()
 
     # ---------- ⑩ 안내 · 오류 ----------
     W("Guide.open(true)"); page.wait_for_timeout(300)
     g = W("document.querySelector('#guide .vb-gl li').textContent")
-    check('안내 ‘담기’ 줄에 같은 영상 알림(가서 보기 · 되돌리기 · 상자는 또 담지 않음)', '같은 영상이 이미 있어도 그대로 놓고' in g and '가서 보기' in g and '되돌리기' in g and '상자에 이미 있는 영상만은 또 담지 않아요' in g, g)
+    check('안내 ‘담기’ 줄 — 넣지 않고 알려 줌 · 가서 보기 · 그래도 넣기', '같은 영상이 이미 있으면 넣지 않고' in g and '가서 보기' in g and '그래도 넣기' in g, g)
     W("Guide.open(false)")
     bad = [e for e in errs if 'favicon' not in e and 'fonts.googleapis' not in e]
     check('콘솔 오류 없음', not bad, bad)

@@ -85,7 +85,8 @@ with sync_playwright() as pw:
     check('웹 페이지에서 복사한 링크 → 글자가 제목 · 유튜브 주소는 영상 위젯(제목 저절로)', st == [['리디 로맨스 신간'], ['dQw4w9WgXcQ:Rick Astley - Never Gonna Give You Up']], st)
     n0 = page.evaluate(f"{LINKS}.length")
     page.evaluate(PASTE, ["https://www.munpia.com/page/notice", ""]); page.wait_for_timeout(400)
-    check('이미 있는 링크 → 새로 안 만듦 · 알림', page.evaluate(f"{LINKS}.length") == n0 and '이미 있는 링크' in page.evaluate("document.getElementById('toast').textContent"), page.evaluate("document.getElementById('toast').textContent"))
+    tt = page.evaluate("document.getElementById('toast').textContent")
+    check('이미 있는 링크 → 새로 안 만듦 · 알림에 그 자리 + 가서 보기 · 그래도 넣기(v4.12.1)', page.evaluate(f"{LINKS}.length") == n0 and tt.startswith('이미 ') and '에 있어요' in tt and page.evaluate("[...document.querySelectorAll('#toast .tact')].map(b => b.textContent)") == ['가서 보기', '그래도 넣기'], tt)
     # ④ 글만 → 메모 · 그림 → 줄여 저장
     page.evaluate(PASTE, ["공모전 마감 12/20\n표지 의뢰 메일 보내기", ""]); page.wait_for_timeout(400)
     check('링크 없는 글 → 메모(글 위젯)', page.evaluate("Object.values(S.items).filter(i => i.kind === 'text').map(i => i.body)") == ['공모전 마감 12/20\n표지 의뢰 메일 보내기'])

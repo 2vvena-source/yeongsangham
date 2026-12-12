@@ -57,12 +57,14 @@ with sync_playwright() as pw:
     paste(page, 'https://www.youtube.com/watch?v=kJQP7kiw5Fk https://www.youtube.com/shorts/aBcDeFgHiJk'); page.wait_for_timeout(1200)
     it = page.evaluate("Object.values(S.items).map(i => [i.vid, i.zone])")
     check('캔버스 밖에서 붙여넣기 → 지금 구역(기본)에 위젯 둘 더', len(it) == 3 and sum(1 for x in it if x[1] == zones[0][0]) == 2, it)
-    # 같은 링크 다시 → v4.12부터는 그래도 놓고 알림에 그 자리(작가 12/12 00:18 ‘아예 영상이 안 올라가니까 답답’) — 알림의 되돌리기로 물림
+    # 같은 링크 다시 → v4.12.1: 넣지 않고 ‘이미 …에 있어요’ + 가서 보기 · 그래도 넣기(작가 12/12 10:35) — 그래도 넣기 → 하나 더 · 그 되돌리기
     paste(page, 'https://youtu.be/dQw4w9WgXcQ'); page.wait_for_timeout(500)
     tt = page.evaluate("document.getElementById('toast').textContent")
-    check('이미 있는 영상도 놓고(v4.12) 알림에 그 자리 · 가서 보기 · 되돌리기', page.evaluate("Object.keys(S.items).length") == 4 and '같은 영상이' in tt and '에도 있어요' in tt and page.evaluate("[...document.querySelectorAll('#toast .tact')].map(b => b.textContent)") == ['가서 보기', '되돌리기'], tt)
+    check('이미 있는 영상은 넣지 않고(v4.12.1) 알림에 그 자리 · 가서 보기 · 그래도 넣기', page.evaluate("Object.keys(S.items).length") == 3 and tt.startswith('이미 ') and '에 있어요' in tt and page.evaluate("[...document.querySelectorAll('#toast .tact')].map(b => b.textContent)") == ['가서 보기', '그래도 넣기'], tt)
+    page.click('#toast .tact:has-text("그래도 넣기")'); page.wait_for_timeout(300)
+    check('그래도 넣기 → 같은 영상이 하나 더', page.evaluate("Object.keys(S.items).length") == 4)
     page.click('#toast .tact:has-text("되돌리기")'); page.wait_for_timeout(300)
-    check('알림의 되돌리기 → 방금 놓은 같은 영상만 빠짐', page.evaluate("Object.keys(S.items).length") == 3)
+    check('그 알림의 되돌리기 → 하나 더 넣은 것만 빠짐', page.evaluate("Object.keys(S.items).length") == 3)
     # 재생목록 → 펼쳐서 그 구역에
     paste(page, 'https://www.youtube.com/playlist?list=PLtest00000000000000000000000000'); page.wait_for_timeout(1800)
     it = page.evaluate("Object.values(S.items).map(i => i.vid)")
