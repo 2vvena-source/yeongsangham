@@ -15,7 +15,8 @@ const Timeline = (() => {
   const KIND = { link: '링크', image: '그림', file: '파일', doc: '문서', video: '유튜브' }, KORDER = ['link', 'image', 'file', 'doc', 'video'];
   const CHUNK = 60;
   let host = null;
-  const st = { base: null, sel: null, days: [], byId: new Map(), sched: new Map(), shown: 0, sig: '', sp: '', hold: false, idleT: 0, capT: 0, raf: 0, io: null, fresh: false };
+  const st = { base: null, sel: null, days: [], byId: new Map(), sched: new Map(), shown: 0, sig: '', sp: '', hold: false, idleT: 0, capT: 0, raf: 0, io: null, fresh: false,
+    hov: null, hovAt: 0, focAt: 0, dsrc: null, dg: null, flashK: null, flashT: 0, foldT: 0 };   // v6.0.2 마우스 아래 카드 · 키보드 초점(Delete — 나중 것) · 끄는 것 · 놓은 날 반짝
 
   /* ---------- 날짜 ---------- */
   const p2 = n => String(n).padStart(2, '0');
@@ -105,6 +106,13 @@ const Timeline = (() => {
     }, { passive: true });
     if ('ResizeObserver' in window) { let q = 0; new ResizeObserver(() => { if (q) return; q = requestAnimationFrame(() => { q = 0; fitEnd(); }); }).observe(host); }
     if ('IntersectionObserver' in window) { st.io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) more(); }, { root: host, rootMargin: '900px 0px' }); st.io.observe($('.tl-more', host)); }
+    // v6.0.2 타임라인에서 바로 다루기 — 우클릭한 카드에 테(메뉴가 무엇의 것인지) · 마우스 아래 카드(Delete) · 끌어 놓기(달력의 날 = 그날 볼 것)
+    host.addEventListener('contextmenu', ev => { const c = ev.target.closest && ev.target.closest('.tl-days .vb-card'); if (c) mark(c); }, true);
+    host.addEventListener('pointerover', ev => { if (ev.pointerType === 'touch') return; st.hov = (ev.target.closest && ev.target.closest('.tl-days .vb-card')) || null; st.hovAt = performance.now(); });
+    host.addEventListener('pointerleave', () => { st.hov = null; st.hovAt = performance.now(); });
+    host.addEventListener('focusin', ev => { if (ev.target.closest && ev.target.closest('.tl-days .vb-card')) st.focAt = performance.now(); });   // Delete는 마우스 · 키보드 중 나중에 움직인 쪽의 카드(우클릭으로 초점이 남은 카드를 지우지 않게)
+    document.addEventListener('keydown', onKey);
+    U.drag(host, { skip: ev => !(st.dsrc = dragSrc(ev)), onStart: dragStart, onMove: dragMove, onEnd: dragEnd });
   }
 
   /* ---------- 그리기 ---------- */
@@ -156,14 +164,16 @@ const Timeline = (() => {
     if (!host) return;
     const tk = todayKey(), now = day0(Date.now()), byKey = new Map(st.days.map(g => [g.key, g]));
     let h = WD.map((w, i) => `<span class="tl-wd${i === 0 ? ' sun' : i === 6 ? ' sat' : ''}" role="columnheader">${w}</span>`).join('');
+    const dg = st.dg;
     for (let i = 0; i < 14; i++) {
       const d = addDays(st.base, i), k = dkey(d), g = byKey.get(k), n = g ? g.list.length : 0, fut = d > now;
       const lab = d.getDate() === 1 || i === 0 || i === 7 ? `${d.getMonth() + 1}/${d.getDate()}` : String(d.getDate());
       const pl = fut ? (st.sched && st.sched.get(k)) || [] : [], np = pl.length;
       const th = (g ? g.list : pl).map(thumbOf).filter(Boolean).slice(0, 3);
       const lb = dayLabel(k);
-      const tip = n ? ` — ${counts(g.list)}` : np ? ` — 볼 영상 ${np}: ${pl.slice(0, 3).map(r => Canvas.title(r.i) || '영상').join(' · ')}${np > 3 ? ' …' : ''}` : fut ? '' : ' — 담은 것 없음';
-      h += `<button type="button" role="gridcell" class="tl-c${k === tk ? ' today' : ''}${k === st.sel ? ' sel' : ''}${fut ? ' fut' : ''}${n ? ' has' : ''}${np ? ' plan' : ''}${d.getDay() === 0 ? ' sun' : ''}" data-k="${k}"${n || np ? '' : ' disabled'} title="${esc(lb.b + tip)}" aria-label="${esc(lb.b + (n ? ` ${n}개` : np ? ` 볼 영상 ${np}개` : ''))}"><span class="tl-cn">${lab}</span><span class="tl-ct">${th.map(s => `<img src="${esc(s)}" alt="" loading="lazy" draggable="false">`).join('')}</span>${n > 1 || np > 1 ? `<em>${n || np}</em>` : ''}</button>`;
+      const tip = n ? ` — ${counts(g.list)}` : np ? ` — 볼 영상 ${np}: ${pl.slice(0, 3).map(r => Canvas.title(r.i) || '영상').join(' · ')}${np > 3 ? ' …' : ''} · 끌어서 다른 날에 놓으면 그날로` : fut ? '' : ' — 담은 것 없음';
+      const dz = dg ? (k >= tk && k !== dg.from ? ' dz' : '') + (dg.k === k ? ' over' : '') + (dg.from === k ? ' tl-lift' : '') : '';   // v6.0.2 끄는 동안 — 놓을 수 있는 날(오늘 · 앞날)
+      h += `<button type="button" role="gridcell" class="tl-c${k === tk ? ' today' : ''}${k === st.sel ? ' sel' : ''}${fut ? ' fut' : ''}${n ? ' has' : ''}${np ? ' plan' : ''}${d.getDay() === 0 ? ' sun' : ''}${dz}${st.flashK === k ? ' tl-hit' : ''}" data-k="${k}"${n || np ? '' : ' disabled'} title="${esc(lb.b + tip)}" aria-label="${esc(lb.b + (n ? ` ${n}개` : np ? ` 볼 영상 ${np}개` : ''))}"><span class="tl-cn">${lab}</span><span class="tl-ct">${th.map(s => `<img src="${esc(s)}" alt="" loading="lazy" draggable="false">`).join('')}</span>${n > 1 || np > 1 ? `<em>${n || np}</em>` : ''}</button>`;
     }
     $('.tl-calg', host).innerHTML = h;
     const a = st.base, b = addDays(st.base, 13);
@@ -188,7 +198,7 @@ const Timeline = (() => {
     if (r.box) { c = Canvas.card(Object.assign({}, r.b, { id: r.id }), { name: '상자' }, { name: '' }); c.dataset.box = '1'; }
     else { const tr = r.page ? r.host : null, ti = tr ? Math.max(0, Tarae.pages(tr.id).findIndex(p => p.id === r.id)) : 0; c = Canvas.card(r.i, r.t, r.z, tr, ti); }
     const cw = $('.vb-cw span', c); if (cw) cw.textContent = r.box ? '상자' : `${r.p.name || ''} › ${r.t.name || ''}`;
-    const cb = $('.vb-cbody', c); if (cb) { cb.title = r.box ? '상자에서 보기' : '작업대의 이 자리로'; cb.insertAdjacentHTML('beforeend', `<span class="tl-at">${r.at ? hm(r.at) : ''}</span>`); }
+    const cb = $('.vb-cbody', c); if (cb) { cb.title = r.box ? '상자에서 보기 · 우클릭 메뉴' : `작업대의 이 자리로${isVidR(r) ? ' · 끌어서 달력의 날에 놓으면 그날 볼 것' : ''} · 우클릭 메뉴`; cb.insertAdjacentHTML('beforeend', `<span class="tl-at">${r.at ? hm(r.at) : ''}</span>`); }   // v6.0.2 끌어 놓기 · 우클릭 귀띔
     if (!r.box) { const gp = M.liveGroup(r.host); if (r.host.hidden || (gp && gp.hidden)) { c.classList.add('tl-off'); if (cb) cb.title = '닫아 둔 것 — 누르면 레이어 창의 그 줄'; } }
     return c;
   }
@@ -251,7 +261,7 @@ const Timeline = (() => {
   const absTop = el => host.scrollTop + el.getBoundingClientRect().top - host.getBoundingClientRect().top;
   // 날 목록을 굴리면 — 읽는 날(달력 아래로 처음 보이는 날)의 주가 달력 위 줄 · 맨 위면 오늘의 주
   function sync() {
-    if (!host || host.hidden || st.hold) return;
+    if (!host || host.hidden || st.hold || st.dg) return;   // v6.0.2 끄는 동안은 달력이 손 아래에서 바뀌지 않게
     let k;
     if (host.scrollTop < 8) k = todayKey();
     else {
@@ -261,6 +271,137 @@ const Timeline = (() => {
     }
     if (k === st.sel && +st.base === +sunday(fromKey(k))) { paintToday(); return; }
     st.sel = k; st.base = sunday(fromKey(k)); paintCal();
+  }
+
+  /* ---------- v6.0.2 타임라인에서 바로 다루기(작가 12/12 22:43 ‘타임라인 내에서도 영상 언제 볼지 설정하는 것(드래그&드랍, 우클릭) · 삭제 등 — 조작이 더 잘 됐으면’) ----------
+     · 우클릭(폰은 길게) = 카드 메뉴(canvas.js cardMenu — 언제 볼지… · 상태 › · 지우기 · 닫아 둔 것은 다시 켜기 · 상자 카드는 boxMenu) — 메뉴가 뜬 카드에 테
+     · Delete(맥 delete = Backspace) = 마우스를 올린 카드(키보드로 옮겨 간 카드가 먼저) — 위젯은 휴지통 30일 · 타래의 장은 장 지우기 · 상자 카드는 상자에서 빼기(다 알림 되돌리기)
+     · 끌어 놓기(마우스 · 펜 — 손가락은 굴리기): 영상 카드 → 달력의 날(오늘 · 앞날) = 그날 볼 것 · 볼 날 칸 → 다른 날 = 그날 볼 영상째 옮김
+       지난 날 · 같은 날은 안 놓임 · 접어 둔 달력은 끄는 동안 펼쳤다가 놓은 것을 보여 주고 다시 접음 · ‹ › 위에 잠깐 머물면 한 주씩 · Esc = 그만 */
+  const isVidR = r => !!r && !r.box && !!r.i && When.isVid(r.i);
+  function mark(c) {
+    $$('.vb-card.tl-on', host).forEach(x => x.classList.remove('tl-on')); c.classList.add('tl-on');
+    const off = () => { c.classList.remove('tl-on'); document.removeEventListener('pointerdown', off, true); document.removeEventListener('keydown', kd, true); };
+    const kd = ev => { if (ev.key === 'Escape' || ev.key === 'Enter' || ev.key === ' ') setTimeout(off, 0); };
+    setTimeout(() => { document.addEventListener('pointerdown', off, true); document.addEventListener('keydown', kd, true); }, 0);
+  }
+  function onKey(ev) {
+    if (ev.defaultPrevented || (ev.key !== 'Delete' && ev.key !== 'Backspace') || ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey) return;
+    if (!UI.tl || UI.guide || !host || host.hidden || st.dg) return;
+    const t = ev.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ''))) return;
+    if (document.querySelector('.backdrop, body > .menu, .vb-whp, .vb-cropx') || (t && t.closest && t.closest('#vw, #vbx, .vb-doc, .edoc'))) return;   // 창 · 메뉴 · 언제 볼지 창 · 보기 창 · 상자는 제 키
+    const a = document.activeElement, fc = a && a !== document.body && host.contains(a) && a.closest ? a.closest('.tl-days .vb-card') : null;
+    const hc = st.hov && st.hov.isConnected && st.hov.matches(':hover') ? st.hov : null;
+    const c = fc && st.focAt > st.hovAt ? fc : hc; if (!c) return;   // 나중에 움직인 쪽 — 마우스를 카드 밖으로 옮겼으면 아무 일 없음
+    ev.preventDefault(); del(c.dataset.card, !!c.dataset.box);
+  }
+  function del(id, box) {
+    if (!id) return;
+    if (box) { if (S.box && S.box[id]) Box.remove(id); return; }
+    const w = S.items[id]; if (!w) return;
+    if (Tarae.isPage(w)) Tarae.removePage(id); else Canvas.removeWidget(id);
+  }
+  // 상자 카드 우클릭 — 상자에서 보기 · 유튜브에서 보기 · 상자에서 빼기(상자에 담긴 줄은 아직 위젯이 아니어서 언제 볼지 없음)
+  async function boxMenu(id, x, y) {
+    const b = S.box && S.box[id]; if (!b) return;
+    const r = await U.menu([{ header: b.title || `제목 없음 · ${b.vid}` }, { id: 'box', label: '상자에서 보기', svg: 'drawer' }, { id: 'yt', label: '유튜브에서 보기', icon: 'out' }, 'sep', { id: 'rm', label: '상자에서 빼기', icon: 'x', danger: true, hint: UI.tl ? 'Delete' : '' }], x, y);
+    if (r === 'box') { const e = st.byId.get(id); if (e) Find.go(e, true); else Box.open(true); }
+    else if (r === 'yt') { const c = S.box[id]; if (c) window.open(c.url || YTL.url({ vid: c.vid, kind: c.kind || 'video' }), '_blank', 'noopener'); }
+    else if (r === 'rm') { if (S.box[id]) Box.remove(id); }
+  }
+  // 카드 메뉴 ‘작업대의 이 자리로’ — 카드를 누른 것과 같은 길(닫아 둔 것은 레이어 창 줄 · 타래의 장은 타래 창)
+  function go(id) { const r = st.byId.get(id); if (r) Find.go(r, true); else Canvas.goTo(id); }
+
+  // 끌 수 있는 것 — 영상 카드(판 위젯 · 타래의 장) · 볼 날 칸(그날 볼 영상째)
+  function dragSrc(ev) {
+    if (!UI.tl || UI.guide || !host || ev.pointerType === 'touch') return null;
+    const t = ev.target; if (!t || !t.closest) return null;
+    const c = t.closest('.tl-days .vb-card');
+    if (c) { const r = st.byId.get(c.dataset.card); return isVidR(r) ? { list: [r], from: null, el: c } : null; }
+    const cell = t.closest('.tl-c.fut.plan');
+    if (cell) { const L = ((st.sched && st.sched.get(cell.dataset.k)) || []).filter(isVidR); return L.length ? { list: L, from: cell.dataset.k, el: null } : null; }
+    return null;
+  }
+  function dragStart(mv) {
+    const s = st.dsrc; if (!s || !host) return;
+    const d = st.dg = Object.assign({}, s, { x: mv.clientX, y: mv.clientY, k: null, unfold: false, navB: null, navT: 0, raf: 0 });
+    const r0 = s.list[0], src = thumbOf(r0), n = s.list.length;
+    d.g = U.el(`<div class="vb-ghost tl-ghost"><div class="vb-th ${src ? '' : 'none'}">${src ? `<img src="${esc(src)}" alt="">` : Canvas.PLAY}</div><div class="tl-gt"><b></b><small></small></div></div>`);
+    $('b', d.g).textContent = n > 1 ? `볼 영상 ${n} — ${dayLabel(s.from).b}` : (Canvas.title(r0.i) || '영상');
+    document.body.appendChild(d.g); document.body.classList.add('vb-dragging');
+    if (d.el) d.el.classList.add('tl-lift');
+    const cal = $('.tl-cal', host); cal.classList.add('tl-dz');
+    if (UI.tlfold) { d.unfold = true; clearTimeout(st.foldT); cal.classList.remove('fold'); $('.tl-calw', host).setAttribute('aria-hidden', 'false'); }   // 접어 둔 달력은 끄는 동안만 펼침(UI.tlfold는 그대로)
+    paintCal();
+    document.addEventListener('keydown', dragKey, true);
+    dragMove(mv);
+  }
+  function dragMove(mv) {
+    const d = st.dg; if (!d) return;
+    d.x = mv.clientX; d.y = mv.clientY;
+    d.g.style.left = (d.x + 14) + 'px'; d.g.style.top = (d.y - 20) + 'px';
+    aim(); edge();
+  }
+  // 손 아래의 날 칸 — 놓을 수 있는 날(오늘 · 앞날 · 다른 날)이면 테 + 귀띔 · ‹ › 위에 잠깐 머물면 한 주씩
+  function aim() {
+    const d = st.dg; if (!d || !host) return;
+    const tk = todayKey(), at = el => { const r = el.getBoundingClientRect(); return r.width > 0 && d.x >= r.left && d.x <= r.right && d.y >= r.top && d.y <= r.bottom; };
+    let k = null, why = '';
+    const c = $$('.tl-c[data-k]', host).find(at);
+    if (c) { const ck = c.dataset.k; if (ck < tk) why = '지난 날에는 못 놓아요'; else if (ck === d.from) why = '다른 날 칸에 놓으면 그날로'; else k = ck; }
+    d.k = k;
+    $$('.tl-c.over', host).forEach(x => { if (x.dataset.k !== k) x.classList.remove('over'); });
+    if (k) { const x = $(`.tl-c[data-k="${k}"]`, host); if (x) x.classList.add('over'); }
+    d.g.classList.toggle('ok', !!k);
+    const lb = k ? dayLabel(k) : null;
+    $('small', d.g).textContent = k ? `${lb.b}${lb.t ? ` · ${lb.t}` : ''}${d.from ? '로 옮기기' : '에 볼 것'}` : why || (d.from ? '다른 날 칸에 놓으면 그날로' : '달력의 날에 놓으면 그날 볼 것');
+    const nb = $$('.tl-w', host).find(b => { const r = b.getBoundingClientRect(); return r.width > 0 && d.x >= r.left - 4 && d.x <= r.right + 4 && d.y >= r.top - 4 && d.y <= r.bottom + 4; }) || null;
+    if (nb !== d.navB) {
+      if (d.navB) d.navB.classList.remove('tl-navon'); clearTimeout(d.navT); d.navB = nb;
+      if (nb) {
+        nb.classList.add('tl-navon');
+        const step = () => { if (st.dg !== d || d.navB !== nb) return; st.base = addDays(st.base || sunday(Date.now()), 7 * +nb.dataset.w); paintCal(); aim(); d.navT = setTimeout(step, 750); };
+        d.navT = setTimeout(step, 550);
+      }
+    }
+  }
+  // 달력이 위에 붙지 않는 낮은 화면 — 맨 위 가장자리에 손이 오면 위로 굴려 달력을 보여 줌
+  function edge() {
+    const d = st.dg; if (!d || d.raf) return;
+    const tick = () => {
+      d.raf = 0; if (st.dg !== d) return;
+      const gap = d.y - host.getBoundingClientRect().top;
+      if (calH() || gap > 56 || host.scrollTop <= 0) return;
+      host.scrollTop -= Math.ceil((56 - Math.max(0, gap)) / 4) + 2; aim();
+      d.raf = requestAnimationFrame(tick);
+    };
+    d.raf = requestAnimationFrame(tick);
+  }
+  function dragEnd(mv) {
+    const d = st.dg; if (!d) return;
+    d.x = mv.clientX; d.y = mv.clientY; aim();
+    const k = d.k; dragOff(d);
+    if (k) setDay(d.list, k, d.from);
+  }
+  const dragKey = ev => { if (ev.key !== 'Escape' || !st.dg) return; ev.preventDefault(); ev.stopPropagation(); dragOff(st.dg); };   // Esc = 그만(놓지 않음)
+  function dragOff(d) {
+    clearTimeout(d.navT); if (d.raf) cancelAnimationFrame(d.raf);
+    if (d.navB) d.navB.classList.remove('tl-navon');
+    d.g.remove(); document.body.classList.remove('vb-dragging'); document.removeEventListener('keydown', dragKey, true);
+    if (d.el) d.el.classList.remove('tl-lift');
+    st.dg = null;
+    if (!host) return;
+    $('.tl-cal', host).classList.remove('tl-dz');
+    if (d.unfold) { clearTimeout(st.foldT); st.foldT = setTimeout(() => { if (!st.dg) paintFold(); }, 1200); }   // 놓은 것을 잠깐 보여 주고 다시 접음
+    paintCal();
+  }
+  // 놓기 = 언제 볼지(그날) — 되돌리기 한 번 · 알림(끌어 놓은 것은 놓인 자리가 손에서 멀 수 있어 알려 줌) · 놓은 날 칸 반짝
+  function setDay(list, k, from) {
+    const ids = list.map(r => r.id).filter(id => When.isVid(S.items[id]) && When.whenOf(S.items[id]) !== k); if (!ids.length) return;
+    const L = When.label(k), t0 = Canvas.title(S.items[ids[0]]) || '영상';
+    const msg = from ? `${ids.length > 1 ? `볼 영상 ${ids.length}개` : `‘${t0}’`} — ${L.full}에 볼 것으로 옮겼어요` : `‘${t0}’ — ${L.full}에 볼 것`;
+    st.flashK = k; clearTimeout(st.flashT); st.flashT = setTimeout(() => { st.flashK = null; }, 1500);
+    tx(msg, put => ids.forEach(id => { const w = S.items[id]; if (w) put('items', id, Object.assign({}, w, { when: k })); }));
   }
 
   /* ---------- 열기 · 닫기 ---------- */
@@ -279,5 +420,5 @@ const Timeline = (() => {
     if (Math.abs(d) > lim) host.scrollTop = top - Math.sign(d) * lim;
     host.scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
-  return { open, render, close: () => open(false), get on() { return !!UI.tl; }, get state() { return { base: st.base && dkey(st.base), sel: st.sel, shown: st.shown, days: st.days.length }; } };
+  return { open, render, close: () => open(false), boxMenu, go, get on() { return !!UI.tl; }, get state() { return { base: st.base && dkey(st.base), sel: st.sel, shown: st.shown, days: st.days.length, drag: !!st.dg }; } };
 })();

@@ -139,10 +139,11 @@ const When = (() => {
     if (typeof r === 'string' && r.startsWith('st:')) { setSt(id, r.slice(3)); return true; }
     return false;
   }
-  // 그 영상의 날짜 칩(판 위젯 · 열린 타래 창의 장) — 보이면 거기에 작은 창을 붙임
+  // 그 영상의 날짜 칩(판 위젯 · 열린 타래 창의 장 · v6.0.2 타임라인 카드) — 보이는 것이 있으면 거기에 작은 창을 붙임(없으면 누른 자리)
   function anchorOf(id) {
-    const q = CSS.escape(id), b = document.querySelector(`.trl-pg[data-pg="${q}"] .vb-when, #st-inner .wbw[data-wb="${q}"] .vb-when`);
-    if (!b) return null; const r = b.getBoundingClientRect(); return r.width && r.height && r.bottom > 0 && r.top < innerHeight ? b : null;
+    const q = CSS.escape(id);
+    for (const b of document.querySelectorAll(`.trl-pg[data-pg="${q}"] .vb-when, #st-inner .wbw[data-wb="${q}"] .vb-when, .vb-tl .vb-card[data-card="${q}"] .vb-when`)) { const r = b.getBoundingClientRect(); if (r.width && r.height && r.bottom > 0 && r.top < innerHeight) return b; }   // 타임라인을 연 동안 판은 숨어 있음(크기 0) — 보이는 것만
+    return null;
   }
 
   /* ---------- 언제 볼지 작은 창 ---------- */

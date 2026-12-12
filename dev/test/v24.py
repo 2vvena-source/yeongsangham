@@ -180,7 +180,7 @@ with sync_playwright() as pw:
     page.screenshot(path=os.path.join(SHOTS, 'v24_all.png'))
     # 카드 메뉴
     page.click('#st-inner .vb-card:nth-child(2) .vb-cbody', button='right'); page.wait_for_timeout(300)
-    check('카드 우클릭 메뉴: 작업대의 이 자리로 · 유튜브에서 보기 · 제목 바꾸기 · 다른 구역으로…(v3.1) · 잘라내기 · 복사(v3.2) · 닫기', page.evaluate("[...document.querySelectorAll('.menu button')].map(b => b.textContent.trim())")[:7] == ['작업대의 이 자리로', '유튜브에서 보기', '제목 바꾸기', '다른 구역으로…탭 · 소분류도', '잘라내기Ctrl+X', '복사Ctrl+C', '닫기 — 눈 끄기'], page.evaluate("[...document.querySelectorAll('.menu button')].map(b => b.textContent.trim())"))
+    check('카드 우클릭 메뉴: 작업대의 이 자리로 · 유튜브에서 보기 · 제목 바꾸기 · 언제 볼지… · 상태(v6.0.2) · 다른 구역으로…(v3.1) · 잘라내기 · 복사(v3.2) · 닫기 · 지우기(v6.0.2)', page.evaluate("[...document.querySelectorAll('body > .menu > button')].map(b => b.textContent.trim())") == ['작업대의 이 자리로', '유튜브에서 보기', '제목 바꾸기', '언제 볼지…', '상태볼 것', '다른 구역으로…탭 · 소분류도', '잘라내기Ctrl+X', '복사Ctrl+C', '닫기 — 눈 끄기', '지우기'], page.evaluate("[...document.querySelectorAll('body > .menu > button')].map(b => b.textContent.trim())"))
     page.keyboard.press('Escape'); page.wait_for_timeout(200)
     # 붙여넣기(전체에서) → 지금 구역에 · 카드가 늘어남
     page.mouse.move(900, 700); paste(page, 'https://youtu.be/kJQP7kiw5Fk'); page.wait_for_timeout(1300)

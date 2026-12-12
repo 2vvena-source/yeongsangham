@@ -1348,4 +1348,19 @@ body.vb-cropping .vb-tip{display:none!important}
 .vb-tl .vb-card.tl-off{opacity:.6}
 .tl-more{height:1px}
 .tl-empty{padding:32px 0 8px;text-align:center;font-size:13.5px;line-height:1.75;color:var(--ink-3)}
+/* v6.0.2 타임라인에서 바로 다루기 — 우클릭한 카드 테 · 끌어 놓기(달력의 날 = 그날 볼 것 — 놓을 수 있는 날은 점선, 손 아래 날은 채움) · 놓은 날 반짝 */
+.vb-tl .vb-card.tl-on{box-shadow:0 0 0 2px var(--acc-a),var(--shadow)}
+.vb-tl .vb-card.tl-lift{opacity:.45}
+.tl-cal.tl-dz .tl-c:not(.dz){opacity:.38}
+.tl-cal.tl-dz .tl-c.dz{outline:1.5px dashed color-mix(in srgb,var(--acc-a) 55%,transparent);outline-offset:-4px;background:color-mix(in srgb,var(--acc-a) 4%,transparent);color:var(--ink-2)}
+.tl-cal.tl-dz .tl-c.dz.over{background:color-mix(in srgb,var(--acc-a) 16%,var(--paper));box-shadow:inset 0 0 0 2px var(--acc-a);outline-color:transparent}
+.tl-cal.tl-dz .tl-c.tl-lift{opacity:.3}
+.tl-nav .tl-w.tl-navon{background:color-mix(in srgb,var(--acc-a) 16%,transparent);color:var(--acc-a)}
+.tl-c.tl-hit{animation:tlhit 1.4s ease}
+@keyframes tlhit{0%,45%{background:color-mix(in srgb,var(--acc-a) 24%,var(--paper));box-shadow:inset 0 0 0 2px var(--acc-a)}}
+.tl-ghost{width:280px}
+.tl-ghost .tl-gt{display:flex;flex-direction:column;gap:3px;min-width:0}
+.tl-ghost .tl-gt b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-ghost .tl-gt small{font-size:11.5px;line-height:1.35;color:var(--ink-3)}
+.tl-ghost.ok .tl-gt small{color:var(--acc-a);font-weight:600}
 @media (max-width:760px){.tl-in{padding:12px 12px 44px}.tl-h h2{font-size:18px}.tl-sub{display:none}.tl-c{height:50px;font-size:11px}.tl-cn{left:5px;top:4px}.tl-ct{left:5px;bottom:4px}.tl-ct img{width:30px;height:18px;left:10px;bottom:6px}.tl-ct img:nth-child(2){left:5px;bottom:3px}.tl-c em{right:4px;top:4px}.tl-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.tl-days{padding-left:18px}.tl-knot{left:-17px}.tl-days:not(:empty)::before{left:4px}.cstage.vbx-on > .vb-tl{margin-right:0}}

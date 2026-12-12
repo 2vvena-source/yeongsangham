@@ -288,12 +288,18 @@ const Canvas = (() => {
     });
   }
   function flash(e) { if (!e) return; e.classList.remove('vb-flash'); void e.offsetWidth; e.classList.add('vb-flash'); setTimeout(() => e.classList.remove('vb-flash'), 1700); }
+  // 카드 우클릭(전체 보기 · v6.0 타임라인) — v6.0.2 언제 볼지… · 상태 ›(영상) · 지우기 · 닫아 둔 것은 다시 켜기(작가 12/12 22:43 ‘타임라인 내에서도 언제 볼지 · 삭제 등’)
   async function cardMenu(id, x, y) {
+    if (!S.items[id] && S.box && S.box[id]) { if (typeof Timeline !== 'undefined') Timeline.boxMenu(id, x, y); return; }   // v6.0.2 타임라인의 상자 카드
     const w = wNow(id); if (!w) return;
-    if (Tarae.isPage(w)) { Tarae.pageMenu(id, x, y, 'card'); return; }   // v4 타래의 장 — 장 메뉴
+    if (Tarae.isPage(w)) { Tarae.pageMenu(id, x, y, 'card'); return; }   // v4 타래의 장 — 장 메뉴(언제 볼지 · 상태 · 장 지우기도)
     const open = w.kind === 'image' ? { id: 'yt', label: '크게 보기', icon: 'full' } : w.kind === 'doc' ? { id: 'yt', label: '문서 창으로 열기', icon: 'full' } : { id: 'yt', label: w.kind === 'link' || w.kind === 'file' ? '열기(새 탭)' : '유튜브에서 보기', icon: 'out', dim: w.kind === 'file' && Scrap.fileState(w) !== 'ok' };
-    const r = await U.menu([{ header: title(w) }, { id: 'go', label: '작업대의 이 자리로', icon: 'move' }, open, { id: 'rename', label: w.kind === 'image' || w.kind === 'file' || w.kind === 'doc' ? '이름 바꾸기' : '제목 바꾸기', icon: 'edit' }, { id: 'move', label: '다른 구역으로…', icon: 'fwd', hint: '탭 · 소분류도' }, { id: 'ccut', label: '잘라내기', svg: 'scissors', hint: 'Ctrl+X' }, { id: 'ccopy', label: '복사', icon: 'copy', hint: 'Ctrl+C' }, 'sep', { id: 'close', label: '닫기 — 눈 끄기', icon: 'eyeoff' }], x, y);
-    if (r === 'go') goTo(id);
+    const gp = M.liveGroup(w), off = !!(w.hidden || (gp && gp.hidden)), tl = !!UI.tl && !UI.guide;
+    const r = await U.menu([{ header: title(w) }, { id: 'go', label: '작업대의 이 자리로', icon: 'move' }, open, { id: 'rename', label: w.kind === 'image' || w.kind === 'file' || w.kind === 'doc' ? '이름 바꾸기' : '제목 바꾸기', icon: 'edit' }, ...When.menuItems(w), { id: 'move', label: '다른 구역으로…', icon: 'fwd', hint: '탭 · 소분류도' }, { id: 'ccut', label: '잘라내기', svg: 'scissors', hint: 'Ctrl+X' }, { id: 'ccopy', label: '복사', icon: 'copy', hint: 'Ctrl+C' }, 'sep', off ? { id: 'show', label: '다시 켜기 — 눈 켜기', icon: 'eye' } : { id: 'close', label: '닫기 — 눈 끄기', icon: 'eyeoff' }, { id: 'del', label: '지우기', icon: 'trash', danger: true, hint: tl ? 'Delete' : '' }], x, y);
+    if (When.onMenu(id, r, x, y)) return;   // v6.0.2 언제 볼지 · 상태(판의 위젯 메뉴와 같은 길)
+    if (r === 'go') { if (tl && typeof Timeline !== 'undefined') Timeline.go(id); else goTo(id); }   // 타임라인은 카드를 누른 것과 같은 길(닫아 둔 것은 레이어 창 줄)
+    else if (r === 'show') showWidget(id);
+    else if (r === 'del') removeWidget(id);   // v6.0.2 휴지통 30일 · 알림 되돌리기(판의 Delete와 같음)
     else if (r === 'move') moveWidget(id);   // v3.1 옮기기 창
     else if (r === 'ccut') Clip.take('cut', 'w', id);   // v3.2
     else if (r === 'ccopy') Clip.take('copy', 'w', id);
