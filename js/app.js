@@ -1,7 +1,7 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일 · 공용: 안내 · 휴지통) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v5.2';
+const VERSION = 'v5.2.1';
 // v2.8 색 고르기 창(Picker)은 작가 앱 picker.js 그대로(js/ed/picker.js — index.html에서 먼저) — util.js 대화상자 · 편집기가 함께 씀
 // v2.9 ↗(새 탭으로 열기) — 작가 12/8 ‘X 옆 박스 아이콘을 써 주신 화살표로(영상함도 전부)’. icons.js는 그대로 두고 영상함이 그림 하나를 더 얹는다
 Icons.UI.out = '<path d="M7 17 17 7"/><path d="M9.5 7H17v7.5"/>';
@@ -132,6 +132,13 @@ const App = (() => {
       else if (ev.altKey && !typing && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) { ev.preventDefault(); Nav.go(ev.key === 'ArrowLeft' ? -1 : 1); }
       else if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && ev.key.toLowerCase() === 'f' && !typing && !document.querySelector('.backdrop, body > .menu')) { ev.preventDefault(); Find.open(); }   // v4.5 판에서 Ctrl+F = 찾기(문서 창 · 편집기 · 글 칸 · 다른 창에서는 브라우저 찾기 그대로)
       else if (ev.key === 'Escape' && !typing && !document.querySelector('.backdrop, body > .menu')) { Canvas.select(null); }
+      else if ((ev.key === 'Delete' || ev.key === 'Backspace') && !typing && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !UI.guide && !document.querySelector('.backdrop, body > .menu, .vb-cropx') && !(t && t.closest && t.closest('#vw, #vbx'))) {
+        // v5.2.1 판에서 누른 위젯 · 그룹 + Delete(맥 키보드의 delete = Backspace) = 지우기 — 휴지통으로 30일 · 알림의 되돌리기(작가 12/12 20:00 ‘클릭하고 delete면 아예 삭제 · 레이어 끄는 것 X’)
+        //   여러 개 고르는 중(pick.js)은 제 Delete가 먼저 · 글을 쓰는 중 · 창(타래 창 · 휴지통 …) · 메뉴 · 보기 창 · 상자 · 사진 맞추기에서는 그대로. 그룹은 상자만(작가 앱 그대로 묻고 — 안의 것은 그 자리에)
+        const id = Canvas.V.sel, w = id && S.items[id];
+        if (w && w.kind && !w.trashed) { ev.preventDefault(); Canvas.removeWidget(id); }
+        else if (id && S.groups && S.groups[id] && typeof Groups !== 'undefined') { ev.preventDefault(); Groups.remove(id); }
+      }
     });
     window.addEventListener('resize', U.debounce(() => paintToc(), 150));
   }
