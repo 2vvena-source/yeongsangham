@@ -74,7 +74,7 @@ const Clip = (() => {
   // Ctrl+C · Ctrl+X — 판에서 고른 위젯 · 그룹(글 칸 · 창 · 고른 글이 있으면 원래대로)
   function onCopyCut(ev, mode) {
     if (forced != null) { try { ev.clipboardData.setData('text/plain', forced); ev.preventDefault(); } catch (e) { /* */ } return; }
-    if (UI.guide || blocked(ev.target) || blocked(document.activeElement)) return;
+    if (UI.guide || UI.tl || blocked(ev.target) || blocked(document.activeElement)) return;
     const s = getSelection(); if (s && !s.isCollapsed && String(s).trim()) return;
     const id = Canvas.V.sel; if (!id) return;
     const kind = gNow(id) ? 'g' : wNow(id) ? 'w' : null; if (!kind) return;
@@ -105,7 +105,7 @@ const Clip = (() => {
     if (dt && dt.files && dt.files.length) return false;
     const t = norm(dt ? (dt.getData('text/plain') || dt.getData('text')) : '');
     if (t && t !== norm(c.sig) && !mine.has(t)) return false;   // 다른 데서 새로 복사해 왔음 → 원래 붙여넣기(이 화면이 전에 적은 글이면 지금 클립)
-    if (UI.guide) { U.toast('안내 화면에는 붙일 수 없어요 — 소분류를 열고 붙여 주세요', 2600); return true; }
+    if (UI.guide || UI.tl) { U.toast(`${UI.guide ? '안내 화면' : '타임라인'}에는 붙일 수 없어요 — 소분류를 열고 붙여 주세요`, 2600); return true; }
     const sz = sizeOf(c); const tgt = fromPointer(sz.w, sz.h);
     if (!tgt) { U.toast('붙일 구역이 없어요 — 구역을 먼저 만들어 주세요', 2600); return true; }
     void pasteTo(tgt); return true;
@@ -219,7 +219,7 @@ const Clip = (() => {
     const cut = c.mode === 'cut';
     bar.setAttribute('aria-label', cut ? '잘라 둔 것' : '복사해 둔 것');
     bar.innerHTML = `<span class="vb-clipic">${cut ? Icons.svg('scissors', 'ic') : ic('copy')}</span><b class="cnt">${cut ? '잘라 둔 것' : '복사해 둔 것'}</b><span class="vb-clipt" title="${esc(c.title)}">‘${esc(short(c.title, 28))}’</span><i class="sep"></i>`
-      + `<button type="button" data-a="paste" title="지금 구역의 빈 자리에 — 마우스 자리에 붙이려면 Ctrl+V · 다른 곳은 그 자리에서 우클릭 › 붙여넣기"${UI.guide ? ' disabled' : ''}>${ic('paste')}<span>여기에 붙여넣기</span></button>`
+      + `<button type="button" data-a="paste" title="지금 구역의 빈 자리에 — 마우스 자리에 붙이려면 Ctrl+V · 다른 곳은 그 자리에서 우클릭 › 붙여넣기"${UI.guide || UI.tl ? ' disabled' : ''}>${ic('paste')}<span>여기에 붙여넣기</span></button>`
       + `<button type="button" data-a="x" title="${cut ? '잘라내기 그만두기(Esc)' : '클립 비우기'}">${ic('x')}<span>${cut ? '취소' : '비우기'}</span></button>`;
     place(bar);
   }

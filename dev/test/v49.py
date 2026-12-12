@@ -92,7 +92,7 @@ with sync_playwright() as pw:
 
     # ---------- ② 여는 곳 ----------
     toc = W("[...document.querySelectorAll('#toc > *')].map(e => e.matches('.tsep') ? '—' + e.textContent.trim() : e.textContent.trim())")
-    check('차례 — ‘공용’ 아래 안내 다음에 휴지통 타일(맨 끝)', toc[-3:] == ['—공용', '안내', '휴지통'] and W("!!document.querySelector('#toc [data-trash] .tile svg')"), toc)
+    check('차례 — ‘공용’ 아래 안내 다음에 휴지통 타일(맨 끝 — v6.0부터 사이에 타임라인)', toc[-1] == '휴지통' and '—공용' in toc and toc.index('안내') > toc.index('—공용') and toc[toc.index('안내') + 1:-1] in ([], ['타임라인']) and W("!!document.querySelector('#toc [data-trash] .tile svg')"), toc)
     check('휴지통 타일 덧말에 지금 개수', '지금 3개' in W("document.querySelector('#toc [data-trash]').title"), W("document.querySelector('#toc [data-trash]').title"))
     page.click('#gear'); page.wait_for_timeout(250)
     ml = W("[...document.querySelectorAll('body > .menu [role=menuitem]')].map(e => e.textContent.trim())")

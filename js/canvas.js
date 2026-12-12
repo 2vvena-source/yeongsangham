@@ -273,6 +273,7 @@ const Canvas = (() => {
     { const pg = wNow(id); if (pg && Tarae.isPage(pg)) { const tid = pg.tarae; if (!wNow(tid)) return; goTo(tid); requestAnimationFrame(() => requestAnimationFrame(() => Tarae.open(tid, id))); return; } }   // v4 타래의 장 — 그 타래 자리로 가서 창의 그 장
     const g = !wNow(id) && gNow(id) ? gNow(id) : null;   // v3.1 그룹 상자도(옮기기 창 ‘가서 보기’)
     const w = g || wNow(id); if (!w) return; const z = S.zones[w.zone]; const t = z && S.tabs[z.tab]; if (!t) return;
+    UI.tl = false;   // v6.0 타임라인에서 왔으면 판으로
     UI.view = UI.view0 === 'stream' ? 'stream' : 'tab'; UI.page = t.page; UI.tab = t.id; UI.zone[t.id] = z.id; saveUI();
     V.streamTab = t.id; V.sel = null;
     if (typeof App !== 'undefined') App.render(); else render();
@@ -824,7 +825,7 @@ const Canvas = (() => {
   const lastP = { x: -1, y: -1 };
   document.addEventListener('pointermove', ev => { if (ev.pointerType === 'touch') return; lastP.x = ev.clientX; lastP.y = ev.clientY; }, { passive: true });
   function pasteAt(text) {
-    if (UI.guide) return false;
+    if (UI.guide || UI.tl) return false;   // v6.0 타임라인에서는 상자로
     const entries = YTL.read(text); if (!entries.length) return false;
     const d = lastP.x >= 0 ? dropAt(lastP.x, lastP.y) : null; const z = d ? S.zones[d.zone] : curZone(); if (!z) return false;
     const pos = d ? { x: d.x, y: d.y } : null;
@@ -893,14 +894,14 @@ const Canvas = (() => {
   }
   // 붙여넣기(스크랩존 · 글 칸 밖) — 마우스가 구역 띠 위면 그 자리, 아니면 지금 구역. 놓을 것이 없거나 구역이 없으면 false
   function pasteClip(dt) {
-    if (UI.guide || M.space() !== 'scrap') return false;
+    if (UI.guide || UI.tl || M.space() !== 'scrap') return false;
     const r = Scrap.read(dt); if (!r.files.length && !r.uploads.length && !r.dirs && !r.links.length && !r.yt.length && !r.text) return false;
     const d = lastP.x >= 0 ? dropAt(lastP.x, lastP.y) : null; const z = d ? S.zones[d.zone] : curZone(); if (!z) return false;
     return placeScrap(r, z.id, d ? { x: d.x, y: d.y } : null, d && d.group);
   }
   // 끌어 놓기(스크랩존) — 그림 · 파일(v2.7) · 주소창의 주소 · 웹 페이지의 링크 · 글을 구역 띠에
   function wireDrop(cv) {
-    const ok = ev => M.space() === 'scrap' && !UI.guide && view() !== 'all' && ev.dataTransfer && [...ev.dataTransfer.types].some(t => t === 'Files' || t === 'text/uri-list' || t === 'text/plain' || t === 'text/html');
+    const ok = ev => M.space() === 'scrap' && !UI.guide && !UI.tl && view() !== 'all' && ev.dataTransfer && [...ev.dataTransfer.types].some(t => t === 'Files' || t === 'text/uri-list' || t === 'text/plain' || t === 'text/html');
     // v2.9(작가 12/8 ‘파일을 끌어 놓으면 그냥 열려 버림’): 판 어디에 놓아도 받는다 — 구역 띠 위면 그 자리, 아니면 지금 구역의 빈 자리(띠에 불이 들어옴)
     const curBand = () => { const z = curZone(); return z ? $(`#st-inner .secband[data-sec="${CSS.escape(z.id)}"]`) : null; };
     cv.addEventListener('dragover', ev => { if (!ok(ev)) return; ev.preventDefault(); ev.dataTransfer.dropEffect = 'copy'; const d = dropAt(ev.clientX, ev.clientY); markDrop(d ? d.band : curBand(), d && d.group); });
@@ -986,7 +987,8 @@ const Canvas = (() => {
   /* ---------- 탭 · 구역 · 소분류 손질 ---------- */
   function pickTab(id) {
     const t = S.tabs[id]; if (!t) return;
-    if (view() === 'stream' && t.page === UI.page && $(`#st-inner .vb-tsec[data-tsec="${CSS.escape(id)}"]`)) { select(null); adoptTab(id); V.streamTab = id; jump(id, true); return; }   // 이어보기: 그 탭 자리로 굴러감
+    const wasTl = !!UI.tl; UI.tl = false;   // v6.0 타임라인에서 ‘위로’ 등 — 판으로
+    if (!wasTl && view() === 'stream' && t.page === UI.page && $(`#st-inner .vb-tsec[data-tsec="${CSS.escape(id)}"]`)) { select(null); adoptTab(id); V.streamTab = id; jump(id, true); return; }   // 이어보기: 그 탭 자리로 굴러감
     UI.tab = id; UI.page = t.page; saveUI(); select(null); App.render();
   }
   async function addTab() {
@@ -1039,7 +1041,9 @@ const Canvas = (() => {
   async function renamePage() { const p = curPage(); if (!p) return; const v = await U.prompt('소분류 이름', '이름', p.name); if (!v) return; tx('소분류 이름', put => put('pages', p.id, Object.assign({}, S.pages[p.id], { name: v })), { quiet: true }); }
   async function pageMenu(x, y) { const r = await U.menu([{ id: 'rename', label: '이름 바꾸기', icon: 'edit' }], x, y); if (r === 'rename') renamePage(); }
 
-  return { V, view, setView, goTo, jump, adoptTab, render, curPage, curTab, curZone, setZone, select, pick, reveal, elOf, isBare, fitBare, freeSpot, takenOf, closeWidget, showWidget, removeWidget, removeWidgets, renameWidget, widgetMenu, dropAt, markDrop, putEntries, sayPut, dupSay, pasteAt, pasteClip, placeScrap, pickImages, pickFiles, putFiles, addText, newVideo, pickTab, addTab, tabMenu, addZone, renameZone, renameTab, zoneMenu, toggleZone, wake, raise, raiseGroup, fillHost, stepPage, title, fitBand, PLAY,
+  // v6.0 타임라인(timeline.js)이 쓰는 카드 — 전체 보기 카드 그대로(썸네일 누르기 · 우클릭 메뉴 · 길게 누르기 같음)
+  function card(w, t, z, tr, ti) { const c = cardEl(w.id); paintCard(c, w, t, z, tr, ti); return c; }
+  return { V, view, setView, goTo, card, jump, adoptTab, render, curPage, curTab, curZone, setZone, select, pick, reveal, elOf, isBare, fitBare, freeSpot, takenOf, closeWidget, showWidget, removeWidget, removeWidgets, renameWidget, widgetMenu, dropAt, markDrop, putEntries, sayPut, dupSay, pasteAt, pasteClip, placeScrap, pickImages, pickFiles, putFiles, addText, newVideo, pickTab, addTab, tabMenu, addZone, renameZone, renameTab, zoneMenu, toggleZone, wake, raise, raiseGroup, fillHost, stepPage, title, fitBand, PLAY,
     hopStart, hopMove, hopEdge, hopEnd, roOf, flash, moveWidget,
     freeNear, pointer: () => ({ x: lastP.x, y: lastP.y }) };   // v3.2 잘라내기 · 복사 · 붙여넣기(clip.js)   // v3.1 구역끼리 끌어 옮기기(groups.js 상자도) · 옮기기 창(movepick.js)
 })();

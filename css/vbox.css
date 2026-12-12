@@ -105,6 +105,7 @@
 @keyframes vb-blink{0%,100%{opacity:1}50%{opacity:.25}}
 @media (max-width:760px){.vb-sync .vb-synct{display:none}.top .tabsx{display:none}}
 .lib-bar.vb-dim > :not(.abar-l){opacity:.35;pointer-events:none}
+.lib-bar.vb-tldim > :not(.abar-l):not(#boxbtn){opacity:.35;pointer-events:none}   /* v6.0 타임라인 — 상자 단추는 그대로 */
 /* 차례 접기 */
 .stage.vb-notoc > .toc{display:none}
 /* 구역 띠: 지금 구역 이름표는 진하게 · 놓을 자리 */
@@ -1269,3 +1270,63 @@ span.vb-st:not([role]){cursor:inherit;box-shadow:0 1px 3px rgba(0,0,0,.22)}
 .vb-cx-sep{width:1px;height:18px;background:var(--line)}
 @media (max-width:520px){.vb-cx-bar{justify-content:center}.vb-cx-bar input[type=range]{flex:1;width:auto;min-width:140px}.vb-cx-sep{display:none}}
 body.vb-cropping .vb-tip{display:none!important}
+
+/* ---------- v6.0 공용 타임라인(js/timeline.js — 설계서 요구 16 · 17 · 작가 12/12 16:53 ‘날마다 매듭 + 상단 달력(2주 — 고른 주 + 그다음 주) · 스크랩존 칩’) ---------- */
+.vb-tl{flex:1;position:relative;overflow:auto;scrollbar-width:none;overscroll-behavior:contain}
+.vb-tl::-webkit-scrollbar{display:none}
+.cstage:not(.vb-tlon) > .vb-tl{display:none}
+.cstage.vb-tlon > .canvas,.cstage.vb-tlon > .wbpv,.cstage.vb-tlon > #wbl{display:none!important}
+.cstage.vbx-on > .vb-tl{margin-right:272px;transition:margin-right .3s cubic-bezier(.3,.7,.2,1)}
+.tl-in{max-width:1080px;margin:0 auto;padding:18px 28px 56px}
+.tl-h{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.tl-h h2{margin:0;font:700 21px/1.2 var(--font-gm);color:var(--ink)}
+.tl-sub{font-size:13px;color:var(--ink-3);padding-top:3px}
+.tl-chips{margin-left:auto}
+/* 달력 — 두 줄(고른 주 + 그다음 주) · 큰 화면은 위에 붙어 있음 */
+.tl-cal{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px 12px 12px;margin:0 0 20px}
+@media (min-height:700px){.tl-cal{position:sticky;top:8px;z-index:3;box-shadow:var(--shadow)}}
+.tl-calh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 8px}
+.tl-m{font:700 14px/1.3 var(--font-gm);color:var(--ink)}
+.tl-nav{display:flex;align-items:center;gap:4px}
+.tl-nav .ibtn{height:28px}
+.tl-nav .tl-w{width:30px;padding:0;justify-content:center}
+.tl-nav .tl-w .ic{width:16px;height:16px}
+.tl-calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.tl-wd{text-align:center;font:500 11px/1.4 var(--font-body);color:var(--ink-3);padding:0 0 2px}
+.tl-wd.sun{color:color-mix(in srgb,#c0392b 65%,var(--ink-3))}
+.tl-c{position:relative;display:block;height:62px;border:0;border-radius:9px;background:var(--paper-2);padding:0;text-align:left;font:600 12px/1.2 var(--font-body);color:var(--ink-2);cursor:pointer;overflow:hidden;transition:box-shadow .12s ease,background .12s ease}
+.tl-c:disabled{cursor:default;background:transparent;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink-3);font-weight:500}
+.tl-c.fut:disabled{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--line) 55%,transparent);color:color-mix(in srgb,var(--ink-3) 55%,transparent)}
+.tl-cn{position:absolute;left:7px;top:5px}   /* 단추는 글을 가운데로 놓아서 — 날 숫자는 왼쪽 위에 박아 둠 */
+.tl-c.sun .tl-cn{color:color-mix(in srgb,#c0392b 65%,var(--ink-3))}
+.tl-c.has:hover{box-shadow:inset 0 0 0 1.5px var(--ink-3)}
+.tl-c.today{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc-a) 55%,transparent)}
+.tl-c.today .tl-cn{color:var(--acc-a)}
+.tl-c.sel{box-shadow:inset 0 0 0 2px var(--acc-a);background:color-mix(in srgb,var(--acc-a) 8%,var(--paper))}
+.tl-ct{position:absolute;left:8px;bottom:6px;width:64px;height:30px;pointer-events:none}
+.tl-ct img{position:absolute;left:16px;bottom:8px;width:42px;height:24px;object-fit:cover;border-radius:4px;box-shadow:0 0 0 1.5px var(--paper);background:var(--paper-3)}
+.tl-ct img:nth-child(2){left:8px;bottom:4px}
+.tl-ct img:nth-child(3){left:0;bottom:0}
+.tl-ct img:first-child{z-index:3}.tl-ct img:nth-child(2){z-index:2}
+.tl-c em{position:absolute;right:7px;top:5px;font-style:normal;font:700 11px/1.2 var(--font-body);color:var(--acc-a)}
+/* 날마다 매듭 + 카드(전체 보기 카드 그대로) */
+.tl-days{position:relative;padding-left:24px}
+.tl-days:not(:empty)::before{content:'';position:absolute;left:6px;top:8px;bottom:0;width:2px;border-radius:1px;background:var(--line-2)}
+.tl-day{position:relative;margin:0 0 24px}
+.tl-dh{position:relative;display:flex;align-items:baseline;gap:8px;margin:0 0 10px;font:500 12.5px/1.3 var(--font-body);color:var(--ink-3)}
+.tl-knot{position:absolute;left:-23px;top:4px;width:8px;height:8px;border-radius:50%;background:var(--paper);border:2.5px solid var(--ink-2)}
+.tl-day.today .tl-knot{border-color:var(--acc-a);background:var(--acc-a)}
+.tl-dh b{font:700 15px/1.3 var(--font-gm);color:var(--ink);border-radius:6px;padding:0 2px;margin:0 -2px}
+.tl-dh .t{color:var(--acc-a);font-weight:700}
+.tl-day.tl-flash > .tl-dh b{animation:tlflash 1.4s ease}
+@keyframes tlflash{0%,45%{background:color-mix(in srgb,var(--acc-a) 20%,transparent)}100%{background:transparent}}
+.tl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(186px,1fr));gap:12px}
+.tl-kind + .tl-kind{margin-top:12px}
+.tl-kl{display:block;margin:0 0 6px;font:600 11.5px/1.2 var(--font-body);color:var(--ink-3)}
+.vb-tl .vb-card{position:relative}
+.vb-tl .vb-cw{max-width:calc(100% - 44px)}
+.tl-at{position:absolute;right:10px;bottom:11px;font:600 11px/1 var(--font-body);color:var(--ink-3);font-variant-numeric:tabular-nums;pointer-events:none}
+.vb-tl .vb-card.tl-off{opacity:.6}
+.tl-more{height:1px}
+.tl-empty{padding:32px 0 8px;text-align:center;font-size:13.5px;line-height:1.75;color:var(--ink-3)}
+@media (max-width:760px){.tl-in{padding:12px 12px 44px}.tl-h h2{font-size:18px}.tl-sub{display:none}.tl-c{height:50px;font-size:11px}.tl-cn{left:5px;top:4px}.tl-ct{left:5px;bottom:4px}.tl-ct img{width:30px;height:18px;left:10px;bottom:6px}.tl-ct img:nth-child(2){left:5px;bottom:3px}.tl-c em{right:4px;top:4px}.tl-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.tl-days{padding-left:18px}.tl-knot{left:-17px}.tl-days:not(:empty)::before{left:4px}.cstage.vbx-on > .vb-tl{margin-right:0}}

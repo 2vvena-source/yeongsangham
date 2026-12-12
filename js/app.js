@@ -1,7 +1,7 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일 · 공용: 안내 · 휴지통) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v5.2.1';
+const VERSION = 'v6.0';
 // v2.8 색 고르기 창(Picker)은 작가 앱 picker.js 그대로(js/ed/picker.js — index.html에서 먼저) — util.js 대화상자 · 편집기가 함께 씀
 // v2.9 ↗(새 탭으로 열기) — 작가 12/8 ‘X 옆 박스 아이콘을 써 주신 화살표로(영상함도 전부)’. icons.js는 그대로 두고 영상함이 그림 하나를 더 얹는다
 Icons.UI.out = '<path d="M7 17 17 7"/><path d="M9.5 7H17v7.5"/>';
@@ -16,14 +16,14 @@ const App = (() => {
   const Nav = { list: [], i: -1, lock: false,
     load() { try { const j = JSON.parse(sessionStorage.getItem('vbox.nav') || 'null'); if (j && Array.isArray(j.list)) { this.list = j.list.slice(-100); this.i = Math.min(j.i, this.list.length - 1); } } catch (e) { /* */ } },
     save() { try { sessionStorage.setItem('vbox.nav', JSON.stringify({ list: this.list, i: this.i })); } catch (e) { /* */ } },
-    here() { return UI.guide ? { guide: true } : { page: UI.page || null, tab: UI.tab || null }; },
-    same: (a, b) => !!a && !!b && !!a.guide === !!b.guide && (a.guide || (a.page === b.page && a.tab === b.tab)),
-    note() { if (this.lock) return; const h = this.here(); if (!h.guide && !h.page) return; if (this.same(this.list[this.i], h)) return; this.list = this.list.slice(0, this.i + 1); this.list.push(h); if (this.list.length > 100) this.list.shift(); this.i = this.list.length - 1; this.save(); this.paint(); },
-    go(d) { let j = this.i + d; while (this.list[j] && !this.list[j].guide && !S.pages[this.list[j].page]) j += d;   // 지워진 소분류는 건너뜀
+    here() { return UI.guide ? { guide: true } : UI.tl ? { tl: true, sp: M.space() } : { page: UI.page || null, tab: UI.tab || null }; },   // v6.0 타임라인도 다녀간 자리
+    same: (a, b) => !!a && !!b && !!a.guide === !!b.guide && !!a.tl === !!b.tl && (a.guide || (a.tl ? a.sp === b.sp : (a.page === b.page && a.tab === b.tab))),
+    note() { if (this.lock) return; const h = this.here(); if (!h.guide && !h.tl && !h.page) return; if (this.same(this.list[this.i], h)) return; this.list = this.list.slice(0, this.i + 1); this.list.push(h); if (this.list.length > 100) this.list.shift(); this.i = this.list.length - 1; this.save(); this.paint(); },
+    go(d) { let j = this.i + d; while (this.list[j] && !this.list[j].guide && !this.list[j].tl && !S.pages[this.list[j].page]) j += d;   // 지워진 소분류는 건너뜀
       const e = this.list[j]; if (!e) { this.paint(); return; } this.i = j; this.lock = true;
-      try { if (e.guide) Guide.open(true); else { if (UI.guide) { UI.guide = false; $('#guide').hidden = true; } const ep = S.pages[e.page]; if (ep && M.pageSpace(ep) !== M.space()) { UI.mem[M.space()] = { page: UI.page, tab: UI.tab }; UI.space = M.pageSpace(ep); } UI.page = e.page; const t = S.tabs[e.tab]; UI.tab = t && t.page === e.page ? e.tab : ((M.tabsOf(e.page)[0] || {}).id || null); saveUI(); Canvas.select(null); render(); } }
+      try { if (e.guide) Guide.open(true); else if (e.tl) { if (e.sp && e.sp !== M.space()) { UI.mem[M.space()] = { page: UI.page, tab: UI.tab }; UI.space = e.sp; } Timeline.open(true); } else { if (UI.guide) { UI.guide = false; $('#guide').hidden = true; } UI.tl = false; const ep = S.pages[e.page]; if (ep && M.pageSpace(ep) !== M.space()) { UI.mem[M.space()] = { page: UI.page, tab: UI.tab }; UI.space = M.pageSpace(ep); } UI.page = e.page; const t = S.tabs[e.tab]; UI.tab = t && t.page === e.page ? e.tab : ((M.tabsOf(e.page)[0] || {}).id || null); saveUI(); Canvas.select(null); render(); } }
       finally { this.lock = false; this.save(); this.paint(); } },
-    paint() { const b = $('#nav-back'), f = $('#nav-fwd'); if (!b) return; const back = this.list.slice(0, this.i).some(e => e.guide || S.pages[e.page]), fwd = this.list.slice(this.i + 1).some(e => e.guide || S.pages[e.page]); b.disabled = !back; f.disabled = !fwd; b.title = back ? '뒤로 — 조금 전에 보던 곳 (Alt+←)' : '뒤로 갈 곳 없음'; f.title = fwd ? '앞으로 (Alt+→)' : '앞으로 갈 곳 없음'; }
+    paint() { const b = $('#nav-back'), f = $('#nav-fwd'); if (!b) return; const back = this.list.slice(0, this.i).some(e => e.guide || e.tl || S.pages[e.page]), fwd = this.list.slice(this.i + 1).some(e => e.guide || e.tl || S.pages[e.page]); b.disabled = !back; f.disabled = !fwd; b.title = back ? '뒤로 — 조금 전에 보던 곳 (Alt+←)' : '뒤로 갈 곳 없음'; f.title = fwd ? '앞으로 (Alt+→)' : '앞으로 갈 곳 없음'; }
   };
   const desk = { prompt: null, standalone: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true };   // PC · 폰 앱 설치(PWA — 브라우저가 beforeinstallprompt를 주면 톱니 메뉴에 항목)
 
@@ -132,7 +132,7 @@ const App = (() => {
       else if (ev.altKey && !typing && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) { ev.preventDefault(); Nav.go(ev.key === 'ArrowLeft' ? -1 : 1); }
       else if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && ev.key.toLowerCase() === 'f' && !typing && !document.querySelector('.backdrop, body > .menu')) { ev.preventDefault(); Find.open(); }   // v4.5 판에서 Ctrl+F = 찾기(문서 창 · 편집기 · 글 칸 · 다른 창에서는 브라우저 찾기 그대로)
       else if (ev.key === 'Escape' && !typing && !document.querySelector('.backdrop, body > .menu')) { Canvas.select(null); }
-      else if ((ev.key === 'Delete' || ev.key === 'Backspace') && !typing && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !UI.guide && !document.querySelector('.backdrop, body > .menu, .vb-cropx') && !(t && t.closest && t.closest('#vw, #vbx'))) {
+      else if ((ev.key === 'Delete' || ev.key === 'Backspace') && !typing && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !UI.guide && !UI.tl && !document.querySelector('.backdrop, body > .menu, .vb-cropx') && !(t && t.closest && t.closest('#vw, #vbx'))) {
         // v5.2.1 판에서 누른 위젯 · 그룹 + Delete(맥 키보드의 delete = Backspace) = 지우기 — 휴지통으로 30일 · 알림의 되돌리기(작가 12/12 20:00 ‘클릭하고 delete면 아예 삭제 · 레이어 끄는 것 X’)
         //   여러 개 고르는 중(pick.js)은 제 Delete가 먼저 · 글을 쓰는 중 · 창(타래 창 · 휴지통 …) · 메뉴 · 보기 창 · 상자 · 사진 맞추기에서는 그대로. 그룹은 상자만(작가 앱 그대로 묻고 — 안의 것은 그 자리에)
         const id = Canvas.V.sel, w = id && S.items[id];
@@ -153,17 +153,19 @@ const App = (() => {
     const cats = M.cats(); const pages = M.pages();
     const byCat = {}; pages.forEach(p => { (byCat[p.cat] = byCat[p.cat] || []).push(p); });
     let html = '';
-    const tile = p => `<button type="button" class="tb ${p.id === UI.page && !UI.guide ? 'on' : ''}" data-page="${esc(p.id)}" title="${esc(p.name)} — 두 번 누르면 이름 · 우클릭 메뉴 · 끌어서 차례"><span class="tile">${Icons.svg(p.icon || 'guide', 'ic')}</span><span class="nm">${esc(p.name)}</span></button>`;
+    const tile = p => `<button type="button" class="tb ${p.id === UI.page && !UI.guide && !UI.tl ? 'on' : ''}" data-page="${esc(p.id)}" title="${esc(p.name)} — 두 번 누르면 이름 · 우클릭 메뉴 · 끌어서 차례"><span class="tile">${Icons.svg(p.icon || 'guide', 'ic')}</span><span class="nm">${esc(p.name)}</span></button>`;
     cats.forEach(c => { html += `<div class="tsep" role="separator" data-cat="${esc(c.id)}" title="대분류 — 두 번 누르면 이름 · 우클릭 메뉴 · 끌어서 차례"><span>${esc(c.name)}</span></div>`; (byCat[c.id] || []).forEach(p => { html += tile(p); }); delete byCat[c.id]; });
     Object.keys(byCat).forEach(k => byCat[k].forEach(p => { html += tile(p); }));
     html += `<button type="button" class="tb add" data-add title="소분류 더하기"><span class="tile">${ic('plus')}</span><span class="nm">더하기</span></button>`;
     html += `<div class="tsep" role="separator"><span>공용</span></div><button type="button" class="tb ${UI.guide ? 'on' : ''}" data-guide title="안내"><span class="tile">${Icons.svg('question', 'ic')}</span><span class="nm">안내</span></button>`;
+    html += `<button type="button" class="tb ${UI.tl && !UI.guide ? 'on' : ''}" data-tl title="타임라인 — 날마다 담은 것"><span class="tile">${Icons.svg('clock', 'ic')}</span><span class="nm">타임라인</span></button>`;   // v6.0 공용 타임라인(timeline.js)
     { const tn = typeof Trash !== 'undefined' ? Trash.count() : 0; html += `<button type="button" class="tb" data-trash title="휴지통 — 판에서 지운 위젯이 30일 머물러요${tn ? ` · 지금 ${tn}개` : ''}"><span class="tile">${ic('trash')}</span><span class="nm">휴지통</span></button>`; }   // v4.9 휴지통(작가 12/10 19:46 ‘여는 곳: 가’ — 공용의 타일 + 톱니 메뉴)
     toc.innerHTML = html;
     $$('[data-page]', toc).forEach(b => { b.addEventListener('click', () => goPage(b.dataset.page)); b.addEventListener('dblclick', () => renamePage(b.dataset.page)); b.addEventListener('contextmenu', ev => { ev.preventDefault(); pageMenu(b.dataset.page, ev.clientX, ev.clientY); }); U.longPress(b, ev => pageMenu(b.dataset.page, ev.clientX, ev.clientY)); tileDrag(b, toc); });
     $$('[data-cat]', toc).forEach(s => { s.addEventListener('dblclick', () => renameCat(s.dataset.cat)); s.addEventListener('contextmenu', ev => { ev.preventDefault(); catMenu(s.dataset.cat, ev.clientX, ev.clientY); }); U.longPress(s, ev => catMenu(s.dataset.cat, ev.clientX, ev.clientY)); catDrag(s, toc); });
     $('[data-add]', toc).addEventListener('click', () => addPage());
     $('[data-guide]', toc).addEventListener('click', () => Guide.open(true));
+    { const tl = $('[data-tl]', toc); if (tl) tl.addEventListener('click', () => { toc.classList.remove('open'); Timeline.open(true); }); }
     { const tb = $('[data-trash]', toc); if (tb) tb.addEventListener('click', () => { toc.classList.remove('open'); if (typeof Trash !== 'undefined') Trash.open(); }); }
     paintToc();
   }
@@ -188,7 +190,7 @@ const App = (() => {
       tx(label, put => ids.forEach((pid, i) => put('pages', pid, Object.assign({}, S.pages[pid], { cat, order: (i + 1) * 1024 }))));
     } });
   }
-  function goPage(id) { const p = S.pages[id]; if (!p) return; $('#toc').classList.remove('open'); Guide.open(false); if (M.pageSpace(p) !== M.space()) { UI.mem[M.space()] = { page: UI.page, tab: UI.tab }; UI.space = M.pageSpace(p); } UI.page = id; const t = M.tabsOf(id); UI.tab = (t.find(x => x.id === UI.tab) || t[0] || {}).id || null; saveUI(); Canvas.select(null); render(); }
+  function goPage(id) { const p = S.pages[id]; if (!p) return; $('#toc').classList.remove('open'); UI.tl = false; Guide.open(false); if (M.pageSpace(p) !== M.space()) { UI.mem[M.space()] = { page: UI.page, tab: UI.tab }; UI.space = M.pageSpace(p); } UI.page = id; const t = M.tabsOf(id); UI.tab = (t.find(x => x.id === UI.tab) || t[0] || {}).id || null; saveUI(); Canvas.select(null); render(); }
   // v2.4 새 소분류 창(js/newpage.js — 작가 건의 12/7 23:05 ‘드롭다운 말고 직관적으로’): 미니 차례에서 새 타일이 놓일 자리를 바로 짚는다.
   //      대분류 · 자리(그 대분류 안 몇 번째)까지 한 번에. 새 대분류는 그 자리에서 이름. 한 번의 되돌리기로 대분류 · 소분류 · 차례가 함께 돌아감.
   //      preset = 구분선 메뉴 ‘여기에 소분류 더하기’로 온 대분류(그 묶음 맨 아래에서 시작)
@@ -244,6 +246,7 @@ const App = (() => {
     const page = Canvas.curPage(), tab = Canvas.curTab(page);
     const segs = [`<button type="button" class="pseg early" data-home>${M.space() === 'scrap' ? '스크랩존' : '영상함'}</button>`];
     if (UI.guide) segs.push(`<i>›</i><button type="button" class="pseg cur">안내</button>`);
+    else if (UI.tl) segs.push(`<i>›</i><button type="button" class="pseg cur">타임라인</button>`);   // v6.0
     else if (page) { segs.push(`<i>›</i><button type="button" class="pseg ${tab ? '' : 'cur'}" data-page="${esc(page.id)}">${esc(page.name)}</button>`); if (tab) segs.push(`<i>›</i><button type="button" class="pseg cur">${esc(tab.name)}</button>`); }
     const ps = $('#psegs'); ps.innerHTML = segs.join('');
     const home = $('[data-home]', ps); if (home) home.addEventListener('click', () => { Guide.open(false); const p = M.pages()[0]; if (p) goPage(p.id); });
@@ -252,7 +255,7 @@ const App = (() => {
     const tx2 = $('#tabsx'); tx2.innerHTML = `<div class="tscr"><button type="button" class="ttab ${!UI.guide && sp === 'video' ? 'on' : ''}" data-t="main">${Icons.svg('drawer', 'ic')}<span class="t"><b>영상함</b></span></button><button type="button" class="ttab ${!UI.guide && sp === 'scrap' ? 'on' : ''}" data-t="scrap" title="스크랩존 — 인터넷 링크 · 메모 · 유튜브 · 그림">${ic('bookmark')}<span class="t"><b>스크랩존</b></span></button><button type="button" class="ttab ${UI.guide ? 'on' : ''}" data-t="guide">${ic('help')}<span class="t"><b>안내</b></span></button></div>`;
     $$('.ttab', tx2).forEach(b => b.addEventListener('click', () => { if (b.dataset.t === 'guide') Guide.open(true); else setSpace(b.dataset.t === 'scrap' ? 'scrap' : 'video'); }));
     document.body.classList.toggle('vb-scrap', sp === 'scrap');
-    $('#stage').hidden = !!UI.guide; $('#libbar').classList.toggle('vb-dim', !!UI.guide);
+    $('#stage').hidden = !!UI.guide; $('#libbar').classList.toggle('vb-dim', !!UI.guide); $('#libbar').classList.toggle('vb-tldim', !UI.guide && !!UI.tl);   // v6.0 타임라인에서는 판 단추가 쉬고 상자 단추만 그대로
   }
   // v2.6 스크랩존 ＋ 위젯 › 링크 넣기 — 주소(여러 줄 · [제목](주소) · 윗줄이 제목)를 붙여넣으면 링크 위젯(유튜브 주소는 영상 위젯)
   async function linkDialog(zoneId) {
@@ -322,7 +325,7 @@ const App = (() => {
     return { n, added, over };
   }
 
-  function render() { renderToc(); renderPath(); Canvas.render(); Preview.render(); Box.render(); Layers.render(); if (typeof Trash !== 'undefined') Trash.render(); if (typeof Watch !== 'undefined') Watch.render(); Nav.note(); Nav.paint(); }
+  function render() { renderToc(); renderPath(); Canvas.render(); Preview.render(); Box.render(); Layers.render(); if (typeof Trash !== 'undefined') Trash.render(); if (typeof Watch !== 'undefined') Watch.render(); if (typeof Timeline !== 'undefined') Timeline.render(); Nav.note(); Nav.paint(); }
   return { boot, render, afterSync, addPage, goPage, setSpace, pasteDialog, linkDialog, renderPath, applyTheme, copyLink, exportData, importData, Nav, install, get canInstall() { return !!desk.prompt; }, get standalone() { return desk.standalone; } };
 })();
 document.addEventListener('DOMContentLoaded', () => App.boot());

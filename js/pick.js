@@ -18,7 +18,7 @@ const Pick = (() => {
   const busy = () => !!document.querySelector('.dlg, body > .menu, .pick, .spk, .vb-doc, .backdrop, .lightbox, .vb-lb');
 
   function start(id) {
-    if (UI.guide) { U.toast('안내 화면에는 고를 것이 없어요 — 소분류를 열고 해 주세요', 2800); return false; }
+    if (UI.guide || UI.tl) { U.toast(`${UI.guide ? '안내 화면' : '타임라인'}에는 고를 것이 없어요 — 소분류를 열고 해 주세요`, 2800); return false; }
     if (Canvas.view() === 'all') { U.toast('‘전체’ 보기에서는 고를 수 없어요 — ‘탭’이나 ‘이어보기’에서 해 주세요', 3200); return false; }
     if (!Canvas.curPage()) return false;
     if (!P) {
@@ -93,7 +93,7 @@ const Pick = (() => {
   // 판 · 레이어 창을 다시 그린 뒤(canvas.js render · layers.js render) — 판이 바뀌었으면 끝 · 지워진 것은 고른 것에서 빠짐 · 표시 다시
   function sync() {
     if (!P) { if (document.body.classList.contains('vb-picking') || $('#vb-pickbar')) paint(); return; }
-    if (UI.guide || P.ctx !== ctxNow()) { P = null; paint(); return; }
+    if (UI.guide || UI.tl || P.ctx !== ctxNow()) { P = null; paint(); return; }
     [...P.ids].forEach(id => { if (!wNow(id)) P.ids.delete(id); }); if (P.last && !P.ids.has(P.last)) P.last = null;
     paint();
   }
@@ -105,7 +105,7 @@ const Pick = (() => {
     const e = widOf(ev.target); if (!e) { shiftDown = null; return; }
     if (!P) {
       shiftDown = null;
-      if (!ev.shiftKey || ev.ctrlKey || ev.metaKey || ev.altKey || ev.pointerType !== 'mouse' || ev.button !== 0 || e.classList.contains('editing') || busy() || UI.guide) return;   // 글을 쓰는 중의 Shift+누르기는 글 고르기 그대로
+      if (!ev.shiftKey || ev.ctrlKey || ev.metaKey || ev.altKey || ev.pointerType !== 'mouse' || ev.button !== 0 || e.classList.contains('editing') || busy() || UI.guide || UI.tl) return;   // 글을 쓰는 중의 Shift+누르기는 글 고르기 그대로
       ev.preventDefault(); ev.stopPropagation(); shiftDown = e.dataset.wb; return;
     }
     ev.stopPropagation(); if (ev.pointerType === 'mouse') ev.preventDefault();   // 손가락은 막지 않음(판 굴리기)
