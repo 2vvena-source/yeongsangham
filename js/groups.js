@@ -76,6 +76,7 @@ const Groups = (() => {
   function layout(scope) {
     for (const fe of $$('.frame[data-fid]', scope || $('#st-inner') || document)) {
       if (fe.classList.contains('folded') || fe.classList.contains('fzoom')) continue;
+      if (!fe.getClientRects().length) continue;   // v6.0.3 숨은 판에서는 재지 않음(안쪽 판을 16px로 줄이지 않게)
       const body = bodyOf(fe), fc = hostOf(fe); let w = 0, h = 0;
       for (const ch of fc.children) { w = Math.max(w, ch.offsetLeft + ch.offsetWidth); h = Math.max(h, ch.offsetTop + ch.offsetHeight); }
       fc.style.width = Math.max(w + 16, body.clientWidth) + 'px'; fc.style.height = Math.max(h + 16, body.clientHeight) + 'px';

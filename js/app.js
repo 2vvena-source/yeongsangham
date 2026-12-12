@@ -1,7 +1,7 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일 · 공용: 안내 · 휴지통) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v6.0.2';
+const VERSION = 'v6.0.3';
 // v2.8 색 고르기 창(Picker)은 작가 앱 picker.js 그대로(js/ed/picker.js — index.html에서 먼저) — util.js 대화상자 · 편집기가 함께 씀
 // v2.9 ↗(새 탭으로 열기) — 작가 12/8 ‘X 옆 박스 아이콘을 써 주신 화살표로(영상함도 전부)’. icons.js는 그대로 두고 영상함이 그림 하나를 더 얹는다
 Icons.UI.out = '<path d="M7 17 17 7"/><path d="M9.5 7H17v7.5"/>';
@@ -329,7 +329,9 @@ const App = (() => {
   // v6.0.1 한 칸이 그리다 막혀도 나머지(특히 타임라인)는 그림 — 막힌 칸은 콘솔에 이름을 남김
   function render() {
     const run = (n, f) => { try { f(); } catch (e) { console.error(`[영상함] 그리다 막힘 — ${n}`, e); } };
-    run('차례', renderToc); run('주소', renderPath); run('판', () => Canvas.render()); run('미리보기 칸', () => Preview.render()); run('상자', () => Box.render()); run('레이어 창', () => Layers.render());
+    run('차례', renderToc); run('주소', renderPath);
+    { const cs = $('#cstage'); if (cs) cs.classList.toggle('vb-tlon', !!UI.tl); }   // v6.0.3 판을 그리기 전에 보이게 — 숨은 판을 재면 구역 띠가 가장 작은 높이(248)로 남아 위젯이 잘려 보임(작가 12/12 23:32 타임라인 카드 → 판)
+    run('판', () => Canvas.render()); run('미리보기 칸', () => Preview.render()); run('상자', () => Box.render()); run('레이어 창', () => Layers.render());
     if (typeof Trash !== 'undefined') run('휴지통', () => Trash.render());
     if (typeof Watch !== 'undefined') run('보기 창', () => Watch.render());
     if (typeof Timeline !== 'undefined') run('타임라인', () => Timeline.render());

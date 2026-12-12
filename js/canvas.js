@@ -274,7 +274,8 @@ const Canvas = (() => {
     const g = !wNow(id) && gNow(id) ? gNow(id) : null;   // v3.1 그룹 상자도(옮기기 창 ‘가서 보기’)
     const w = g || wNow(id); if (!w) return; const z = S.zones[w.zone]; const t = z && S.tabs[z.tab]; if (!t) return;
     UI.tl = false;   // v6.0 타임라인에서 왔으면 판으로
-    UI.view = UI.view0 === 'stream' ? 'stream' : 'tab'; UI.page = t.page; UI.tab = t.id; UI.zone[t.id] = z.id; saveUI();
+    { const cur = view(); UI.view = cur === 'all' ? (UI.view0 === 'stream' ? 'stream' : 'tab') : cur; }   // v6.0.3 전체에서 왔을 때만 ‘전체 전 보기’로 — 이어보기 · 탭은 그대로(전에는 타임라인 · 찾기에서 와도 옛 기억 view0를 따라 이어보기 → 탭으로 바뀔 수 있었음)
+    UI.page = t.page; UI.tab = t.id; UI.zone[t.id] = z.id; saveUI();
     V.streamTab = t.id; V.sel = null;
     if (typeof App !== 'undefined') App.render(); else render();
     requestAnimationFrame(() => {
@@ -368,6 +369,7 @@ const Canvas = (() => {
   // 위젯 · 상자의 아래 끝 + 36(적어도 248) — 끄는 동안 · 꺼 둔 띠 · 접고 펴는 움직임 중에는 그대로
   function fitBand(band) {
     if (band.classList.contains('wbz-off') || band.classList.contains('wbz-anim')) return;
+    if (!band.getClientRects().length) return;   // v6.0.3 숨은 판(타임라인 · 안내가 열린 동안)은 재지 않음 — 0으로 재어 줄이지 않게 · 보일 때 다시 그리며 잼
     let bottom = 0; $$(':scope > .wbw, :scope > .frame', band).forEach(e => { bottom = Math.max(bottom, e.offsetTop + e.offsetHeight); });
     band.style.height = Math.max(BAND_MIN, bottom + 36) + 'px';
   }
