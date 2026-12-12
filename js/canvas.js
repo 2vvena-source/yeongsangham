@@ -784,7 +784,7 @@ const Canvas = (() => {
   // v3 구역 판에서 차지한 네모 — 판에 바로 놓인 위젯 · 그룹 상자(접혔으면 이름표). 그룹 안의 위젯은 상자가 대신. skip = 셈하지 않을 것(옮기는 그것)
   function takenOf(zone, skip) { return [...M.looseOf(zone).filter(i => !i.hidden && i.id !== skip).map(i => ({ x: i.x || 0, y: i.y || 0, w: i.w || 300, h: i.h || 180 })), ...M.groupsOf(zone).filter(g => !g.hidden && g.id !== skip).map(g => Groups.box(g))]; }
   function freeSpot(zone, w, h, extra = [], fit = false, skip = null) {   // v3.2 skip = 셈에서 뺄 위젯 · 그룹(옮기는 그것) · 구역 안 빈 자리(왼쪽 위부터 줄맞춰) · extra = 아직 저장 전인 새 자리들 · fit = 판 폭 안에 다 들어가는 자리만(v3 그룹 상자 — 판 밖으로 나가 굴려야 보이지 않게)
-    const taken = takenOf(zone, skip).concat(extra), cv = canvasEl(), right = fit ? Math.max(w + 40, (cv ? cv.clientWidth : 1240) - 40) : Infinity;
+    const taken = takenOf(zone, skip).concat(extra), cv = canvasEl(), right = fit ? Math.max(w + 40, ((cv && cv.clientWidth) || 1240) - 40) : Infinity;   // v6.0.1 판이 숨어 있으면(타임라인) 폭 0 — 늘 쓰던 폭으로
     const hit = (x, y) => taken.some(t => x < t.x + t.w + 8 && x + w + 8 > t.x && y < t.y + t.h + 8 && y + h + 8 > t.y);
     for (let y = 40; y < 4000; y += 16) for (let x = 24; x < 1200 && x + w <= right; x += 16) if (!hit(x, y)) return { x: snap(x), y: snap(y) };
     return { x: 24, y: 40 };

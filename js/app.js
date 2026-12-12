@@ -1,7 +1,7 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일 · 공용: 안내 · 휴지통) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v6.0';
+const VERSION = 'v6.0.1';
 // v2.8 색 고르기 창(Picker)은 작가 앱 picker.js 그대로(js/ed/picker.js — index.html에서 먼저) — util.js 대화상자 · 편집기가 함께 씀
 // v2.9 ↗(새 탭으로 열기) — 작가 12/8 ‘X 옆 박스 아이콘을 써 주신 화살표로(영상함도 전부)’. icons.js는 그대로 두고 영상함이 그림 하나를 더 얹는다
 Icons.UI.out = '<path d="M7 17 17 7"/><path d="M9.5 7H17v7.5"/>';
@@ -19,9 +19,10 @@ const App = (() => {
     here() { return UI.guide ? { guide: true } : UI.tl ? { tl: true, sp: M.space() } : { page: UI.page || null, tab: UI.tab || null }; },   // v6.0 타임라인도 다녀간 자리
     same: (a, b) => !!a && !!b && !!a.guide === !!b.guide && !!a.tl === !!b.tl && (a.guide || (a.tl ? a.sp === b.sp : (a.page === b.page && a.tab === b.tab))),
     note() { if (this.lock) return; const h = this.here(); if (!h.guide && !h.tl && !h.page) return; if (this.same(this.list[this.i], h)) return; this.list = this.list.slice(0, this.i + 1); this.list.push(h); if (this.list.length > 100) this.list.shift(); this.i = this.list.length - 1; this.save(); this.paint(); },
+    // v6.0.1 타임라인끼리(영상함 ↔ 스크랩존) 뒤로 · 앞으로 오가면 차례 · 주소 · 타임라인을 다 다시 그림(전에는 타임라인만 오늘로 — 옛 공간이 남았음)
     go(d) { let j = this.i + d; while (this.list[j] && !this.list[j].guide && !this.list[j].tl && !S.pages[this.list[j].page]) j += d;   // 지워진 소분류는 건너뜀
       const e = this.list[j]; if (!e) { this.paint(); return; } this.i = j; this.lock = true;
-      try { if (e.guide) Guide.open(true); else if (e.tl) { if (e.sp && e.sp !== M.space()) { UI.mem[M.space()] = { page: UI.page, tab: UI.tab }; UI.space = e.sp; } Timeline.open(true); } else { if (UI.guide) { UI.guide = false; $('#guide').hidden = true; } UI.tl = false; const ep = S.pages[e.page]; if (ep && M.pageSpace(ep) !== M.space()) { UI.mem[M.space()] = { page: UI.page, tab: UI.tab }; UI.space = M.pageSpace(ep); } UI.page = e.page; const t = S.tabs[e.tab]; UI.tab = t && t.page === e.page ? e.tab : ((M.tabsOf(e.page)[0] || {}).id || null); saveUI(); Canvas.select(null); render(); } }
+      try { if (e.guide) Guide.open(true); else if (e.tl) { if (e.sp && e.sp !== M.space()) { UI.mem[M.space()] = { page: UI.page, tab: UI.tab }; UI.space = e.sp; saveUI(); } if (UI.tl && !UI.guide) { Canvas.select(null); render(); } else Timeline.open(true); } else { if (UI.guide) { UI.guide = false; $('#guide').hidden = true; } UI.tl = false; const ep = S.pages[e.page]; if (ep && M.pageSpace(ep) !== M.space()) { UI.mem[M.space()] = { page: UI.page, tab: UI.tab }; UI.space = M.pageSpace(ep); } UI.page = e.page; const t = S.tabs[e.tab]; UI.tab = t && t.page === e.page ? e.tab : ((M.tabsOf(e.page)[0] || {}).id || null); saveUI(); Canvas.select(null); render(); } }
       finally { this.lock = false; this.save(); this.paint(); } },
     paint() { const b = $('#nav-back'), f = $('#nav-fwd'); if (!b) return; const back = this.list.slice(0, this.i).some(e => e.guide || e.tl || S.pages[e.page]), fwd = this.list.slice(this.i + 1).some(e => e.guide || e.tl || S.pages[e.page]); b.disabled = !back; f.disabled = !fwd; b.title = back ? '뒤로 — 조금 전에 보던 곳 (Alt+←)' : '뒤로 갈 곳 없음'; f.title = fwd ? '앞으로 (Alt+→)' : '앞으로 갈 곳 없음'; }
   };
@@ -325,7 +326,15 @@ const App = (() => {
     return { n, added, over };
   }
 
-  function render() { renderToc(); renderPath(); Canvas.render(); Preview.render(); Box.render(); Layers.render(); if (typeof Trash !== 'undefined') Trash.render(); if (typeof Watch !== 'undefined') Watch.render(); if (typeof Timeline !== 'undefined') Timeline.render(); Nav.note(); Nav.paint(); }
+  // v6.0.1 한 칸이 그리다 막혀도 나머지(특히 타임라인)는 그림 — 막힌 칸은 콘솔에 이름을 남김
+  function render() {
+    const run = (n, f) => { try { f(); } catch (e) { console.error(`[영상함] 그리다 막힘 — ${n}`, e); } };
+    run('차례', renderToc); run('주소', renderPath); run('판', () => Canvas.render()); run('미리보기 칸', () => Preview.render()); run('상자', () => Box.render()); run('레이어 창', () => Layers.render());
+    if (typeof Trash !== 'undefined') run('휴지통', () => Trash.render());
+    if (typeof Watch !== 'undefined') run('보기 창', () => Watch.render());
+    if (typeof Timeline !== 'undefined') run('타임라인', () => Timeline.render());
+    run('뒤로 · 앞으로', () => { Nav.note(); Nav.paint(); });
+  }
   return { boot, render, afterSync, addPage, goPage, setSpace, pasteDialog, linkDialog, renderPath, applyTheme, copyLink, exportData, importData, Nav, install, get canInstall() { return !!desk.prompt; }, get standalone() { return desk.standalone; } };
 })();
 document.addEventListener('DOMContentLoaded', () => App.boot());

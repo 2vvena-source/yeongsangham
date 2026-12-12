@@ -15,7 +15,7 @@ const Timeline = (() => {
   const KIND = { link: '링크', image: '그림', file: '파일', doc: '문서', video: '유튜브' }, KORDER = ['link', 'image', 'file', 'doc', 'video'];
   const CHUNK = 60;
   let host = null;
-  const st = { base: null, sel: null, days: [], byId: new Map(), shown: 0, sig: '', sp: '', hold: false, idleT: 0, capT: 0, raf: 0, io: null, fresh: false };
+  const st = { base: null, sel: null, days: [], byId: new Map(), sched: new Map(), shown: 0, sig: '', sp: '', hold: false, idleT: 0, capT: 0, raf: 0, io: null, fresh: false };
 
   /* ---------- 날짜 ---------- */
   const p2 = n => String(n).padStart(2, '0');
@@ -30,7 +30,7 @@ const Timeline = (() => {
     if (k === 'none') return { b: '날짜 모름', t: '' };
     const d = fromKey(k), now = day0(Date.now()), diff = Math.round((now - d) / 864e5);
     const y = d.getFullYear() !== now.getFullYear() ? `${d.getFullYear()}년 ` : '';
-    return { b: `${y}${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}`, t: diff === 0 ? '오늘' : diff === 1 ? '어제' : '' };
+    return { b: `${y}${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}`, t: diff === 0 ? '오늘' : diff === 1 ? '어제' : diff === -1 ? '내일' : '' };
   }
 
   /* ---------- 모음 — 찾기(find.js pool)와 같은 모음에서 지금 공간의 것 ---------- */
@@ -67,14 +67,15 @@ const Timeline = (() => {
   function build() {
     if (host) return;
     host = U.el(`<div class="vb-tl" id="vbtl" role="region" aria-label="타임라인 — 날마다 담은 것" hidden><div class="tl-in">
-      <header class="tl-h"><h2>타임라인</h2><span class="tl-sub">날마다 담은 것</span>
+      <header class="tl-h"><h2>타임라인</h2><span class="tl-sub"></span>
         <span class="seg tl-chips" role="group" aria-label="어느 공간"><button type="button" data-sp="video">영상함</button><button type="button" data-sp="scrap">스크랩존</button></span></header>
       <section class="tl-cal" aria-label="달력 — 고른 주와 그다음 주">
-        <div class="tl-calh"><b class="tl-m"></b><span class="tl-nav">
+        <div class="tl-calh"><b class="tl-m"></b><span class="tl-pick" aria-live="polite"></span><span class="tl-nav">
           <button type="button" class="ibtn tl-w" data-w="-1" title="앞 주" aria-label="앞 주">${Icons.ui('back')}</button>
           <button type="button" class="ibtn tl-today" data-w="0" title="오늘이 든 주로">오늘</button>
-          <button type="button" class="ibtn tl-w" data-w="1" title="다음 주" aria-label="다음 주">${Icons.ui('fwd')}</button></span></div>
-        <div class="tl-calg" role="grid"></div></section>
+          <button type="button" class="ibtn tl-w" data-w="1" title="다음 주" aria-label="다음 주">${Icons.ui('fwd')}</button>
+          <button type="button" class="ibtn tl-fold" aria-expanded="true" title="달력 접기">${Icons.ui('chevron')}</button></span></div>
+        <div class="tl-calw"><div class="tl-calg" role="grid"></div></div></section>
       <div class="tl-days"></div>
       <div class="tl-more" aria-hidden="true"></div>
       <div class="tl-empty" hidden></div>
@@ -90,7 +91,8 @@ const Timeline = (() => {
       if (!w) { toToday(); return; }
       st.base = addDays(st.base || sunday(Date.now()), 7 * w); paintCal();
     });
-    $('.tl-calg', host).addEventListener('click', ev => { const c = ev.target.closest('.tl-c[data-k]'); if (c && !c.disabled) jump(c.dataset.k); });
+    $('.tl-calg', host).addEventListener('click', ev => { const c = ev.target.closest('.tl-c[data-k]'); if (!c || c.disabled) return; if (c.classList.contains('plan')) planMenu(c.dataset.k, c); else jump(c.dataset.k); });
+    $('.tl-fold', host).addEventListener('click', () => { UI.tlfold = !UI.tlfold; saveUI(); paintFold(); setTimeout(() => { fitEnd(); paintToday(); }, 280); });
     // 카드(글 쪽)를 누르면 판의 그 자리로 — 찾기와 같은 길(다른 공간 · 닫아 둔 것 · 타래의 장 · 상자 줄)
     host.addEventListener('click', ev => {
       const cb = ev.target.closest('.vb-cbody'); if (!cb) return; const c = cb.closest('.vb-card'); if (!c || !host.contains(c)) return;
@@ -111,15 +113,30 @@ const Timeline = (() => {
     const cs = $('#cstage'); if (cs) cs.classList.toggle('vb-tlon', on);
     if (!on) { if (host) host.hidden = true; return; }
     build(); host.hidden = false;
+    try { draw(); }
+    catch (e) {   // v6.0.1 그리다 막혀도 옛 공간의 그림을 남기지 않음 — 알리고 다음 그리기에서 다시
+      console.error('[영상함] 타임라인을 그리다 막힘', e);
+      st.sig = ''; st.sp = M.space();
+      const box = $('.tl-days', host); if (box) box.innerHTML = `<p class="tl-err">타임라인을 그리다 막혔어요. 이 화면을 캡처해 보내 주시면 고칠게요.<small>${esc(String((e && e.message) || e).slice(0, 160))}</small></p>`;
+    }
+  }
+  function draw() {
     if (st.fresh) { st.fresh = false; st.sel = todayKey(); st.base = sunday(Date.now()); st.shown = 0; st.sig = ''; host.scrollTop = 0; }   // 새로 열면 오늘부터(숨어 있던 동안의 굴림은 버림)
-    $$('.tl-chips button', host).forEach(b => { const o = b.dataset.sp === M.space(); b.classList.toggle('on', o); b.setAttribute('aria-pressed', String(o)); });
+    const sp = M.space();
+    $$('.tl-chips button', host).forEach(b => { const o = b.dataset.sp === sp; b.classList.toggle('on', o); b.setAttribute('aria-pressed', String(o)); });
+    $('.tl-sub', host).textContent = `${sp === 'scrap' ? '스크랩존' : '영상함'}에 날마다 담은 것`;
+    paintFold();
+    const spChanged = st.sp !== sp;
+    if (spChanged) { $('.tl-days', host).textContent = ''; }   // 공간이 바뀌면 옛 공간의 카드부터 걷음
     const list = entries();
-    const sig = JSON.stringify([M.space(), todayKey(), list.map(r => [r.id, r.at, r.box ? r.b.title : [r.i.title, r.i.name, r.i.memo, r.i.mat || 0, r.i.blob, r.i.image, r.i.st || '', r.i.when || '', r.i.hidden ? 1 : 0, r.p.name, r.t.name, r.host.name || ''], r.page ? r.host.id : 0])]);
-    const spChanged = st.sp !== M.space();
+    const sig = JSON.stringify([sp, todayKey(), list.map(r => [r.id, r.at, r.box ? r.b.title : [r.i.title, r.i.name, r.i.memo, r.i.mat || 0, r.i.blob, r.i.image, r.i.st || '', r.i.when || '', r.i.hidden ? 1 : 0, r.p.name, r.t.name, r.host.name || ''], r.page ? r.host.id : 0])]);
     if (sig === st.sig && !spChanged) { paintCal(); return; }
-    st.sig = sig; st.sp = M.space();
+    st.sig = sig; st.sp = sp;
     st.byId = new Map(list.map(r => [r.id, r]));
     st.days = groupDays(list);
+    // v6.0.1 볼 날 — ‘언제 볼지’로 날짜를 정한 영상(작가 12/12 21:11 ‘비어 있는 둘째 줄(앞날)에 그날 칸에 보이게 — 네’)
+    st.sched = new Map();
+    for (const r of list) { if (r.box || r.i.kind !== 'video') continue; const k = When.whenOf(r.i); if (!k) continue; let L = st.sched.get(k); if (!L) st.sched.set(k, L = []); L.push(r); }
     if (spChanged) { st.sel = todayKey(); st.base = sunday(Date.now()); st.shown = 0; host.scrollTop = 0; }
     if (!st.base) st.base = sunday(Date.now());
     if (!st.sel) st.sel = todayKey();
@@ -128,6 +145,13 @@ const Timeline = (() => {
     host.scrollTop = top;
     paintCal();
   }
+  // 달력 접기(작가 12/12 21:11 ‘위에 고정된 달력은 접는 게 가능하게’) — 접으면 머리 줄만(그달 · 고른 날 · 오늘 · 펼치기)
+  function paintFold() {
+    const f = !!UI.tlfold, c = $('.tl-cal', host), b = $('.tl-fold', host); if (!c || !b) return;
+    c.classList.toggle('fold', f); b.setAttribute('aria-expanded', String(!f)); b.title = f ? '달력 펼치기' : '달력 접기'; b.setAttribute('aria-label', b.title);
+    $('.tl-calw', host).setAttribute('aria-hidden', String(f));
+    const pk = $('.tl-pick', host); if (pk) pk.textContent = f && st.sel ? dayLabel(st.sel).b : '';
+  }
   function paintCal() {
     if (!host) return;
     const tk = todayKey(), now = day0(Date.now()), byKey = new Map(st.days.map(g => [g.key, g]));
@@ -135,14 +159,25 @@ const Timeline = (() => {
     for (let i = 0; i < 14; i++) {
       const d = addDays(st.base, i), k = dkey(d), g = byKey.get(k), n = g ? g.list.length : 0, fut = d > now;
       const lab = d.getDate() === 1 || i === 0 || i === 7 ? `${d.getMonth() + 1}/${d.getDate()}` : String(d.getDate());
-      const th = g ? g.list.map(thumbOf).filter(Boolean).slice(0, 3) : [];
+      const pl = fut ? (st.sched && st.sched.get(k)) || [] : [], np = pl.length;
+      const th = (g ? g.list : pl).map(thumbOf).filter(Boolean).slice(0, 3);
       const lb = dayLabel(k);
-      h += `<button type="button" role="gridcell" class="tl-c${k === tk ? ' today' : ''}${k === st.sel ? ' sel' : ''}${fut ? ' fut' : ''}${n ? ' has' : ''}${d.getDay() === 0 ? ' sun' : ''}" data-k="${k}"${n ? '' : ' disabled'} title="${esc(lb.b + (n ? ` — ${counts(g.list)}` : fut ? '' : ' — 담은 것 없음'))}" aria-label="${esc(lb.b + (n ? ` ${n}개` : ''))}"><span class="tl-cn">${lab}</span><span class="tl-ct">${th.map(s => `<img src="${esc(s)}" alt="" loading="lazy" draggable="false">`).join('')}</span>${n > 1 ? `<em>${n}</em>` : ''}</button>`;
+      const tip = n ? ` — ${counts(g.list)}` : np ? ` — 볼 영상 ${np}: ${pl.slice(0, 3).map(r => Canvas.title(r.i) || '영상').join(' · ')}${np > 3 ? ' …' : ''}` : fut ? '' : ' — 담은 것 없음';
+      h += `<button type="button" role="gridcell" class="tl-c${k === tk ? ' today' : ''}${k === st.sel ? ' sel' : ''}${fut ? ' fut' : ''}${n ? ' has' : ''}${np ? ' plan' : ''}${d.getDay() === 0 ? ' sun' : ''}" data-k="${k}"${n || np ? '' : ' disabled'} title="${esc(lb.b + tip)}" aria-label="${esc(lb.b + (n ? ` ${n}개` : np ? ` 볼 영상 ${np}개` : ''))}"><span class="tl-cn">${lab}</span><span class="tl-ct">${th.map(s => `<img src="${esc(s)}" alt="" loading="lazy" draggable="false">`).join('')}</span>${n > 1 || np > 1 ? `<em>${n || np}</em>` : ''}</button>`;
     }
     $('.tl-calg', host).innerHTML = h;
     const a = st.base, b = addDays(st.base, 13);
     $('.tl-m', host).textContent = a.getMonth() === b.getMonth() ? `${a.getFullYear()}년 ${a.getMonth() + 1}월` : a.getFullYear() === b.getFullYear() ? `${a.getFullYear()}년 ${a.getMonth() + 1} – ${b.getMonth() + 1}월` : `${a.getFullYear()}년 ${a.getMonth() + 1}월 – ${b.getFullYear()}년 ${b.getMonth() + 1}월`;
     paintToday();
+    const pk = $('.tl-pick', host); if (pk) pk.textContent = UI.tlfold && st.sel ? dayLabel(st.sel).b : '';
+  }
+  // 앞날(볼 날) 칸을 누르면 — 그날 볼 영상 목록(누르면 판의 그 자리)
+  async function planMenu(k, cell) {
+    const L = (st.sched && st.sched.get(k)) || []; if (!L.length) return;
+    const r0 = cell.getBoundingClientRect(), lb = dayLabel(k);
+    const items = [{ header: `${lb.b}${lb.t ? ` · ${lb.t}` : ''} — 볼 영상 ${L.length}` }].concat(L.map(r => { const s = thumbOf(r); return { id: r.id, label: Canvas.title(r.i) || '영상', hint: r.page ? Tarae.nameOf(r.host) : `${r.p.name || ''} › ${r.t.name || ''}`, ihtml: s ? `<img class="tl-mth" src="${esc(s)}" alt="">` : '' }; }));
+    const id = await U.menu(items, Math.max(8, r0.left), r0.bottom + 6);
+    const r = id && L.find(x => x.id === id); if (r) Find.go(r, true);
   }
   const paintToday = () => { const b = host && $('.tl-today', host); if (b) b.disabled = +st.base === +sunday(Date.now()) && st.sel === todayKey() && host.scrollTop < 8; };
   // 굴러가는 동안 붙잡기 — 굴림이 160ms 멈추면(또는 아예 안 굴렀으면 0.35초 · 길어도 2.5초) 풀림
@@ -230,7 +265,7 @@ const Timeline = (() => {
 
   /* ---------- 열기 · 닫기 ---------- */
   function open(on = true) {
-    if (on && UI.tl && !UI.guide) { if (host && !host.hidden) toToday(); else render(); return; }   // 열려 있을 때 타일을 또 누르면 오늘로
+    if (on && UI.tl && !UI.guide) { if (host && !host.hidden && st.sp === M.space()) toToday(); else App.render(); return; }   // 열려 있을 때 타일을 또 누르면 오늘로(공간이 바뀌었으면 전부 다시 그림)
     if (!on && !UI.tl) return;
     UI.tl = !!on; saveUI();
     if (on) { st.fresh = true; $('#toc').classList.remove('open'); if (typeof Canvas !== 'undefined') Canvas.select(null); }
