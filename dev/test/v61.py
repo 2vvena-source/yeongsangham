@@ -5,7 +5,7 @@
 #   ④ 레이어 창(보드를 보는 동안): 머리 ‘보드’ · 눈 = 보드에 보이기 · 내린 것 / 닫아 둔 것은 감은 눈 · 눈을 누르면 보드에 올림(닫아 둔 것은 작업대에서도) · 줄을 누르면 그 카드
 #   ⑤ 물음 2 가 — 그룹 = 카드 한 장(그룹 색 머리 · n개 · 안의 것 한 줄씩) · 줄을 누르면 펼쳐져 위젯 몸(썸네일 · 메모) · 다시 누르면 접힘 · 펼침은 기억(UI.bopen) · 그룹 카드 X = 그룹째 내리기
 #   ⑥ 카드 메뉴(우클릭): ‘보드에서 내리기’ · ‘작업대에서 보기’(작업대로 가서 그 위젯) · ‘여러 개 고르기’ 없음 · 그룹 카드 메뉴(이름 · 색 · 모두 펼치기 · 접기 · 작업대에서 보기 · 내리기)
-#   ⑦ 이어보기도 보드(탭마다 · 구역마다 판) · ‘전체’는 지금 것 그대로(보드여도) · 판 폭이 바뀌면(상자 열기) 줄 수가 바뀜 · 새로고침해도 보드 · 자리 그대로
+#   ⑦ 이어보기도 보드(탭마다 · 구역마다 판) · ‘전체’는 지금 것 그대로(보드여도) · 판 폭이 바뀌면(상자 열기) 줄 수가 바뀜 · 새로고침해도 보드 · 자리 그대로 · 줄 수가 바뀌면 저절로 놓인 자리는 읽는 차례로 다시(좁게 처음 열어도)
 #   ⑧ 타임라인 · 찾기에서 카드로(보드의 그 카드가 골라짐) · 보드에서 내린 것이면 작업대로 · 메모를 쓰면 카드가 커지고 아래 카드가 비켜남 · Delete = 휴지통
 #   ⑨ 스크랩존도 보드(링크 · 문서 카드는 작업대 키 그대로) · 끌기 · 크기 손잡이는 쉼(다음 판)
 import os, sys, json
@@ -135,6 +135,20 @@ with sync_playwright() as pw:
     page.reload(); page.wait_for_timeout(1800)
     pa = POS(W, W(CARDS))
     check('⑦ 새로고침해도 보드 · 자리 그대로', W("Board.form()") == 'board' and pa == pb, [pb, pa])
+
+    # ⑦ 줄 수가 바뀌면 저절로 놓인 자리는 읽는 차례로 다시(좁은 화면에서 처음 열어도 넓은 화면에서 한 줄로 몰리지 않게 — 작업실 견본과 다른 점)
+    W("""(() => { const P = Canvas.curPage(); tx(null, put => { put('tabs', 'T3', { page: P.id, name: '셋째 탭', order: 199999 }); put('zones', 'Z3', { tab: 'T3', name: '좁게 연 구역', order: 1 });
+      ['n1', 'n2', 'n3'].forEach((id, i) => put('items', id, { kind: 'video', zone: 'Z3', x: 24 + i * 320, y: 40, w: 300, h: 268, z: 1, hidden: false, vid: (id + 'xxxxxxxxxxx').slice(0, 11), url: 'https://www.youtube.com/watch?v=' + (id + 'xxxxxxxxxxx').slice(0, 11), title: '좁게 ' + id, channel: 'c', dur: '1:00', memo: '', createdAt: Date.now() })); }, { quiet: true, raw: true }); })()""")
+    page.set_viewport_size({'width': 900, 'height': 900}); W("Box.open(true)"); page.wait_for_timeout(700)
+    page.click('#st-inner [role=tab][data-tab="T3"]'); page.wait_for_timeout(1200)
+    N = lambda: W("""[...document.querySelectorAll('#st-inner .wbgrid[data-key="z:Z3"] > [data-bc]:not(.wbc-out)')].map(e => [e.dataset.bc, parseInt(e.style.left), parseInt(e.style.top)])""")
+    a = N()
+    check('⑦ 좁은 판(상자를 연 채 · 한 줄)에서 처음 열면 한 줄로 · 자리를 적음(줄 수 1)', len(a) == 3 and {x for _, x, _ in a} == {0} and W("S.items.n1.bp && S.items.n1.bp.n") == 1, [a, W("S.items.n1.bp")])
+    W("Box.open(false)"); page.wait_for_timeout(1300)
+    b2 = N(); xs = sorted({x for _, x, _ in b2}); top = sorted([(x, i) for i, x, y in b2 if y == 0])
+    check('⑦ 판이 넓어져 줄이 둘이 되면 읽는 차례로 다시 놓음(n1 · n2 위 줄 · n3 아래) · 자리를 고쳐 적음(줄 수 2)', len(xs) == 2 and [i for _, i in top] == ['n1', 'n2'] and W("S.items.n3.bp && S.items.n3.bp.n") == 2, [b2, W("S.items.n3.bp")])
+    page.set_viewport_size({'width': 1280, 'height': 900}); page.wait_for_timeout(600)
+    page.click('#st-inner [role=tab]:not([data-tab="T3"]):not([data-tab="T2"])'); page.wait_for_timeout(900)
 
     # ⑧ 타임라인 · 메모 · Delete
     W("Timeline.open(true)"); page.wait_for_timeout(800)

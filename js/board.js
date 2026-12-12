@@ -256,13 +256,16 @@ const Board = (() => {
     grid._laid = true;
     persist(n, news, P);
   }
-  const posOf = it => { const p = it && it.bp; return p && Number.isFinite(p.c) && Number.isFinite(p.r) && p.c >= 0 && p.r >= 0 ? { c: Math.floor(p.c), r: Math.floor(p.r) } : null; };
+  // 자리 bp = { c: 줄, r: 눈금, n: 그때 판의 줄 수 }(저절로 놓인 자리) · { c, r, u: 1 }(손으로 옮긴 자리 — v6.1.1 끌기)
+  //   저절로 놓인 자리는 판의 줄 수가 같을 때만 지킴 — 줄 수가 바뀌면(창 폭 · 상자 · 폰 ↔ PC) 읽는 차례로 다시 놓고 적어 둠.
+  //   작업실 견본은 처음 자리를 줄 수와 상관없이 지켜서, 좁은 화면(상자를 연 채 · 폰)에서 처음 열면 넓은 화면에서도 한 줄로 몰려 보였음.
+  const posOf = (it, n) => { const p = it && it.bp; if (!(p && Number.isFinite(p.c) && Number.isFinite(p.r) && p.c >= 0 && p.r >= 0)) return null; if (!p.u && p.n !== n) return null; return { c: Math.floor(p.c), r: Math.floor(p.r) }; };
   function solve(n, cards) {
     const P = new Map(), cols = Array.from({ length: n }, () => []), news = [];
     const lay = (col, c, r) => { cols[col].push({ r, rows: c.rows }); P.set(c.id, { c: col, r }); };
     const by = new Map(), at = col => { if (!by.has(col)) by.set(col, []); return by.get(col); };
     const fresh = [];
-    cards.forEach(c => { const w = posOf(c.it); if (w) at(Math.min(w.c, n - 1)).push({ c, key: w.r }); else fresh.push(c); });
+    cards.forEach(c => { const w = posOf(c.it, n); if (w) at(Math.min(w.c, n - 1)).push({ c, key: w.r }); else fresh.push(c); });   // 손으로 옮긴 자리가 판보다 오른쪽이면 마지막 줄로 모아 보여 주기만(적지 않음)
     by.forEach((L, col) => { L.sort((a, z) => a.key - z.key || a.c.order - z.c.order); let bot = 0; L.forEach(x => { const r = Math.max(x.key, bot); lay(col, x.c, r); bot = r + x.c.rows; }); });   // 한 줄 안에서 겹치면 아래 것이 밀려 내려감
     fresh.forEach(c => { news.push(c); let best = 0, bb = Infinity; for (let i = 0; i < n; i++) { const bt = Math.max(0, ...cols[i].map(q => q.r + q.rows)); if (bt < bb) { bb = bt; best = i; } } lay(best, c, bb); });   // 자리가 없으면 가장 짧은 줄 끝
     return { P, news };
@@ -275,9 +278,16 @@ const Board = (() => {
     e.style.left = x + 'px'; e.style.top = y + 'px'; e._x = x; e._y = y;
     if (first && laid && !still()) { e.classList.add('wbc-in'); setTimeout(() => e.classList.remove('wbc-in'), 300); }   // 막 올라온 카드 — 제자리에서 나타남
   }
-  // 처음 자리 = 바로 적어 둠(되돌리기 기록 없이 — Store.write). 다시 그리면 그 자리 그대로
+  // 저절로 놓인 자리 = 적어 둠(되돌리기 기록 없이 — Store.write). 다시 그리면 그 자리 그대로.
+  //   잠깐(0.5초) 모았다가 한 번에 — 창 폭을 끌며 줄 수가 여러 번 바뀌어도 쓰기는 마지막 한 번만(공유 저장소 쓰기 수를 아낌)
+  const PB = new Map(); let pbT = 0;
   function persist(n, news, P) {
-    news.forEach(c => { const p = P.get(c.id); if (!p) return; const coll = c.k === 'g' ? 'groups' : 'items', cur = S[coll][c.id]; if (!cur) return; const st = posOf(cur); if (st && st.c === p.c && st.r === p.r) return; Store.write(coll, c.id, Object.assign({}, cur, { bp: { c: p.c, r: p.r } })); });
+    news.forEach(c => { const p = P.get(c.id); if (p) PB.set(c.id, { coll: c.k === 'g' ? 'groups' : 'items', bp: { c: p.c, r: p.r, n } }); });
+    if (!PB.size) return; clearTimeout(pbT); pbT = setTimeout(flushPos, 500);
+  }
+  function flushPos() {
+    pbT = 0; const q = [...PB]; PB.clear();
+    q.forEach(([id, { coll, bp }]) => { const cur = S[coll] && S[coll][id]; if (!cur) return; const st = cur.bp; if (st && (st.u || (st.n === bp.n && st.c === bp.c && st.r === bp.r))) return; Store.write(coll, id, Object.assign({}, cur, { bp })); });   // 그사이 손으로 옮긴 것(u)은 그대로
   }
   // 카드 키가 바뀌면(메모를 쓰거나 줄을 펼치면 · 그림이 늦게 오면) 그 판만 다시 셈 · 판 폭이 바뀌면(상자 · 미리보기 칸 · 창 크기) 줄 수 · 줄 폭을 다시 셈
   function watch(grid) {
