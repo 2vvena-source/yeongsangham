@@ -87,7 +87,8 @@ with sync_playwright() as pw:
     check('‘유튜브에서 보기’ → 새 탭으로 그 영상 · 보기 창은 안 열림', opened() == [f'https://www.youtube.com/watch?v={YT1}'] and not is_open() and menu() == [], opened())
     W("window.__opened.length = 0; window.__clk = null")
     page.click(f"{WB('wv1')} .vb-th", modifiers=['Control']); page.wait_for_timeout(250)
-    check('Ctrl+누르기 → 칸 없이 전처럼(브라우저의 새 탭)', menu() == [] and W("window.__clk") == [False, True], W("window.__clk"))
+    check('Ctrl+누르기 → 칸 없이 고르기(v6.2.1 — 작가 12/13 16:32 ‘썸네일로도 고르게’ · 새 탭은 가운데 단추 · 머리 ↗)', menu() == [] and W("window.__clk") is None and opened() == [] and W("Pick.has('wv1') && !Pick.modal"), [W("window.__clk"), W("Pick.ids()")])
+    W("Pick.stop()")
     W("window.__clk = null"); page.click(f"{WB('wpl')} .vb-th"); page.wait_for_timeout(250)
     check('재생목록 위젯 썸네일 → 칸 없이 전처럼', menu() == [] and W("window.__clk") == [False, False], W("window.__clk"))
     W("Pick.start()"); page.wait_for_timeout(200); page.click(WB('wv1'), position={'x': 150, 'y': 120}); page.wait_for_timeout(250)   # 고르는 동안은 위젯이 통째로 누름을 받음 — 썸네일 자리를 누름

@@ -353,7 +353,6 @@ const Pick = (() => {
     modDown = null;
     if (P && !(ev.shiftKey || ev.ctrlKey || ev.metaKey) && ev.pointerType !== 'touch' && ev.button === 0 && !P.ids.has(e.dataset.wb)) { stop(); return; }   // 고르지 않은 위젯을 그냥 누르면 그것 하나만(윈도우 · 본앱) — 손가락은 판 굴리기일 수 있어 누름(click)에서
     if (!(ev.shiftKey || ev.ctrlKey || ev.metaKey) || ev.altKey || ev.pointerType === 'touch' || ev.button !== 0 || e.classList.contains('editing') || busy() || !deskOn()) return;   // 글을 쓰는 중의 Shift+누르기는 글 고르기 그대로
-    if (!ev.shiftKey && ev.target.closest('a[href]')) return;   // Ctrl · ⌘+썸네일 · 링크 = 브라우저의 새 탭 그대로(v4.10) — 고르기는 이름 줄 · 몸에서
     ev.preventDefault(); ev.stopPropagation(); modDown = e.dataset.wb;
   }, true);
   document.addEventListener('click', ev => {
