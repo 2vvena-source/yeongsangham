@@ -212,6 +212,7 @@ with sync_playwright() as pw:
     band(zpt(1180, 70), zpt(520, 200))
     page.click('#vb-pickbar [data-a=wrap]'); page.wait_for_timeout(400)
     check('④ 막대 ‘그룹으로 묶기’ → 같은 창', W("!!document.querySelector('.dlg')"))
+    check('④ 창이 뜬 동안 아래 막대는 바탕 흐림 아래(누를 수 없음)', W("(() => { const b = document.getElementById('vb-pickbar').getBoundingClientRect(); const e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!e && !e.closest('#vb-pickbar') && !!e.closest('.backdrop'); })()"))
     page.keyboard.press('Escape'); page.wait_for_timeout(400)
     check('④ 창을 Esc로 닫으면 그대로(그룹 없음 · 고른 것 그대로)', not W("!!document.querySelector('.dlg')") and W("Object.keys(S.groups).length") == ng0 and picked() == ['v2', 'v3'], [picked(), W("Object.keys(S.groups).length")])
     y0 = W("document.querySelector('#st-inner .wbw[data-wb=\"v2\"]').getBoundingClientRect().top")
