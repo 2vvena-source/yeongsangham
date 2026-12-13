@@ -7,7 +7,7 @@
 #   ⑥ 카드 메뉴(우클릭): ‘보드에서 내리기’ · ‘작업대에서 보기’(작업대로 가서 그 위젯) · ‘여러 개 고르기’ 없음 · 그룹 카드 메뉴(이름 · 색 · 모두 펼치기 · 접기 · 작업대에서 보기 · 내리기)
 #   ⑦ 이어보기도 보드(탭마다 · 구역마다 판) · ‘전체’는 지금 것 그대로(보드여도) · 판 폭이 바뀌면(상자 열기) 줄 수가 바뀜 · 새로고침해도 보드 · 자리 그대로 · 줄 수가 바뀌면 저절로 놓인 자리는 읽는 차례로 다시(좁게 처음 열어도)
 #   ⑧ 타임라인 · 찾기에서 카드로(보드의 그 카드가 골라짐) · 보드에서 내린 것이면 작업대로 · 메모를 쓰면 카드가 커지고 아래 카드가 비켜남 · Delete = 휴지통
-#   ⑨ 스크랩존도 보드(링크 · 문서 카드는 작업대 키 그대로) · 끌기 · 크기 손잡이는 쉼(다음 판)
+#   ⑨ 스크랩존도 보드(링크 · 문서 카드는 작업대 키 그대로) · 크기 손잡이는 쉼 · 머리 끌기 = 카드 옮기기(v6.3 — 작업대 자리는 그대로)
 import os, sys, json
 sys.path.insert(0, os.path.dirname(__file__))
 from harness import launch, URL
@@ -181,7 +181,8 @@ with sync_playwright() as pw:
     check('⑨ 스크랩존 보드 — 링크 카드는 작업대 키 그대로(220 · 한 줄 44 → 눈금으로 올림)', 'L1' in lp and 'L2' in lp and lp['L1']['h'] == 240 and lp['L2']['h'] == 48 and W("document.querySelector('#st-inner .wbgrid > [data-bc=\"L2\"]').classList.contains('f-row')"), [(c['id'], c['h']) for c in lc])
     hb = W("(() => { const h = document.querySelector('#st-inner .wbgrid > [data-bc=\"L1\"] .wbw-h').getBoundingClientRect(); return [h.left + 80, h.top + 12]; })()")
     p0 = POS(W, W(CARDS)); page.mouse.move(hb[0], hb[1]); page.mouse.down(); page.mouse.move(hb[0] + 200, hb[1] + 120, steps=8); page.mouse.up(); page.wait_for_timeout(600)
-    check('⑨ 카드 머리를 끌어도 안 움직임(끌어 옮기기는 다음 판)', POS(W, W(CARDS)) == p0 and W("S.items.L1.x") == 24)
+    p9 = POS(W, W(CARDS))
+    check('⑨ 카드 머리를 끌면 그 칸으로 옮겨짐(v6.3) · 작업대 자리 x · y는 그대로', p9.get('L1') != p0.get('L1') and p9['L1'][1] % 24 == 0 and W("S.items.L1.x") == 24 and W("S.items.L1.y") == 40 and W("!!(S.items.L1.bp && S.items.L1.bp.u === 1)"), [p0.get('L1'), p9.get('L1')])
 
     real = [e for e in errs if 'error' in e.lower()]
     check('콘솔 오류 없음', not real, real[:5])

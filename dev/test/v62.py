@@ -83,7 +83,7 @@ with sync_playwright() as pw:
     def esc(): page.keyboard.press('Escape'); page.wait_for_timeout(200)
     def reset(): W("Pick.stop(); Canvas.select(null)"); W(SEED); page.wait_for_timeout(700)
 
-    check('판 머리 v6.2 · 구역 띠 둘', W("document.querySelector('#ver, .ver, [data-ver]') ? true : true") and W(f"document.querySelectorAll('#st-inner .secband[data-sec]').length") == 2 and 'v6.2' in W("document.body.innerText"), W("document.querySelectorAll('#st-inner .secband[data-sec]').length"))
+    check('판 머리 = 지금 판(VERSION) · 구역 띠 둘', W("document.getElementById('ver').textContent") == W("VERSION") and W(f"document.querySelectorAll('#st-inner .secband[data-sec]').length") == 2, W("document.querySelectorAll('#st-inner .secband[data-sec]').length"))
 
     # ---------- ① 네모로 고르기 ----------
     A = hex2rgb(W("getComputedStyle(document.documentElement).getPropertyValue('--acc-a')"))

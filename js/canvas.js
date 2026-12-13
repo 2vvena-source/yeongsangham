@@ -493,7 +493,7 @@ const Canvas = (() => {
     const ob = $('.wbw-o', e); if (ob) ob.addEventListener('click', ev => { ev.stopPropagation(); const w = wNow(id); if (!w) return; if (w.kind === 'video') { window.open(w.url || `https://www.youtube.com/watch?v=${w.vid}`, '_blank', 'noopener'); return; } if (w.url && (w.kind !== 'file' || Scrap.fileState(w) === 'ok')) window.open(w.url, '_blank', 'noopener'); });   // v2.9 영상 위젯도 ↗(유튜브)
     if (e.classList.contains('k-link')) { Scrap.wireIcon(e); Scrap.wireTip(e, id); }
     head.addEventListener('contextmenu', ev => { ev.preventDefault(); ev.stopPropagation(); widgetMenu(id, ev.clientX, ev.clientY); });
-    U.longPress(head, ev => widgetMenu(id, ev.clientX, ev.clientY));
+    U.longPress(head, ev => { if (typeof Board !== 'undefined' && Board.dragging()) return; widgetMenu(id, ev.clientX, ev.clientY); });   // v6.3 보드 카드를 끄는 중에는 메뉴를 띄우지 않음
     head.addEventListener('dblclick', ev => { if (ev.target.closest('.wbw-x, .wbw-o')) return; if (isBare(wNow(id))) { Docs.startText(id, ev.clientX, ev.clientY); return; } renameWidget(id); });   // v4.2 텍스트 = 두 번 누르면 그 자리에서 고침
     // v4.7 위젯 안쪽 우클릭도 머리줄과 같은 메뉴(작가 12/10 12:54 ‘글 위젯 내부도 우클릭으로 같은 메뉴가 뜨게’) — 작가 앱 작업대(wb.js)처럼 쓰는 중(.editing)만 편집기 · 브라우저 몫.
     //      전에는 [contenteditable]이면 다 비켜서, 읽기만인 편집기 글(contenteditable="false" — 글 위젯 · 문서 위젯 미리보기) 위에서는 메뉴가 안 떴음. 지금 쓸 수 있는 글 칸(메모 칸)만 비킨다
@@ -524,7 +524,7 @@ const Canvas = (() => {
       const w = wNow(id), cg = w && M.liveGroup(w); pillAt(band, g && (!cg || cg.id !== g.gid) ? g.el : null, g ? ((gNow(g.gid) || {}).name || '그룹') : ''); };   // 다른 그룹 위면 그 머리 위에 ‘이름’에 넣기(제 그룹 안에서 옮길 때는 없음)
     let many = false;   // v6.2 고른 것 둘 이상 중 하나를 끌면 함께 옮기기(pick.js — 본앱 stage.js 함께 옮기기: 손 옆 이름표 · 놓일 자리 점선)
     U.drag(head, {
-      skip: ev => (typeof Board !== 'undefined' && Board.on()) || !!ev.target.closest('.wbw-x, .wbw-o') || $('.wbw-t', e).classList.contains('editing'),   // v6.1 보드 카드는 아직 안 끌림(v6.1.1)
+      skip: ev => (typeof Board !== 'undefined' && Board.on()) || !!ev.target.closest('.wbw-x, .wbw-o') || $('.wbw-t', e).classList.contains('editing'),   // v6.1 보드 카드는 board.js가 끎(v6.3 — 격자 칸으로)
       onStart: mv => { if (typeof Pick !== 'undefined' && Pick.multi(id) && Pick.dragStart(id, down ? down.x : mv.clientX, down ? down.y : mv.clientY)) { many = true; if (typeof Scrap !== 'undefined' && Scrap.hideTip) Scrap.hideTip(); return; }
         const w = wNow(id), band = e.closest('.secband'); if (!w || !band) return; if (typeof Scrap !== 'undefined' && Scrap.hideTip) Scrap.hideTip();
         const inG = e.parentElement !== band, o = bandAt(band), r = e.getBoundingClientRect(), cx = down ? down.x : mv.clientX, cy = down ? down.y : mv.clientY;

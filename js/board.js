@@ -9,7 +9,8 @@
      물음 2 가 — 그룹 = 카드 한 장(그룹 색 머리 + 안의 것 한 줄씩 · 줄을 누르면 그 자리에서 펼쳐져 위젯 몸 그대로 — 펼침은 이 기기만 UI.bopen)
    이렇게 둬요(물음 그림과 같이 보낸 것): 주소 줄 [작업대]를 끄면 보드 · 다시 누르면 작업대(소분류마다 · 이 기기만 UI.forms) · 카드 몸 = 작업대 위젯 몸(Canvas.widgetEl) ·
      ‘전체’는 지금 것 하나(보드에서 눌러도 같은 ‘전체’ — 작업실 견본의 보드 ‘전체’는 들이지 않음) · 스크랩존도 같은 보드.
-   이번 판(v6.1)에 없는 것: 카드 끌어 옮기기 · 그룹 카드에 넣기(v6.1.1) · 그룹 카드 편집(줄 차례 · 빼기) · 보드 구역 끄기 움직임 · 미리보기 칸의 보드 그림(v6.1.2).
+   v6.3(작가 12/13 16:32 ‘이어서 진행’ — 계획의 v6.1.1): 카드 끌어 옮기기 · 그룹 카드에 넣기 — 작업실 견본 v7.1 wireDrag · dragStart · dragMove · aim · apply · edge · dragEnd 그대로(아래 ‘끌어 옮기기’).
+   아직 없는 것: 그룹 카드 편집(줄 차례 · 빼기) · 보드 구역 끄기 움직임 · 미리보기 칸의 보드 그림(v6.4).
    ============================================================ */
 const Board = (() => {
   const { $, $$, el, esc } = U;
@@ -17,7 +18,9 @@ const Board = (() => {
   const U8 = 24, GX = 24, GY = 24, MINW = 300;   // 작업실 견본 v7.1 그대로 — 눈금 24 · 줄 사이 24 · 카드 폭 300 이상
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const eul = w => { const t = String(w || ''), c = t.charCodeAt(t.length - 1); return (c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 > 0 : /[013678]$/.test(t)) ? '을' : '를'; };
-  const G = { ro: null, rq: new Set(), raf: 0 };
+  const G = { ro: null, rq: new Set(), raf: 0, drag: null };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const cvEl = () => document.getElementById('st-canvas');
 
   /* ---------- 켜짐(소분류마다 · 이 기기만) ---------- */
   const pageId = () => { const p = typeof Canvas !== 'undefined' ? Canvas.curPage() : null; return p ? p.id : null; };
@@ -99,7 +102,7 @@ const Board = (() => {
       e = Canvas.widgetEl(w); e.classList.add('wbc'); e.dataset.bc = w.id; e.dataset.bk = 'w';
       e.style.left = ''; e.style.top = ''; e.style.zIndex = '';
       const x = $(':scope > .wbw-h .wbw-x', e); if (x) { x.title = '보드에서 내리기 — 작업대에는 그대로'; x.setAttribute('aria-label', '보드에서 내리기'); }
-      const h = $(':scope > .wbw-h', e); if (h && h.title) h.title = h.title.replace('끌어서 옮기기 · ', '');   // 끌어 옮기기는 다음 판(v6.1.1)
+      wireDrag(e, w.id, 'w');   // v6.3 머리를 잡고 끌어 옮기기(작업대 끌기는 canvas.js가 보드에서 쉼)
     }
     Canvas.paint(e, w);
     sizeCard(e, w);
@@ -116,8 +119,8 @@ const Board = (() => {
   function groupCard(g, kids, e) {
     const nm = g.name || '그룹';
     if (!e) {
-      e = el(`<section class="wbg" data-bc="${esc(g.id)}" data-bk="g" data-wg="${esc(g.id)}" role="group"><div class="wbg-h fhead" title="두 번 누르면 이름 바꾸기 · 우클릭 메뉴"><span class="wbw-ic">${ic('frame')}</span><b class="fname"></b><span class="fcnt"></span><button type="button" class="wbw-x fbtn" title="보드에서 내리기 — 작업대에는 그대로" aria-label="보드에서 내리기">${ic('x', '')}</button></div><div class="wbg-b"></div></section>`);
-      wireGroup(e, g.id);
+      e = el(`<section class="wbg" data-bc="${esc(g.id)}" data-bk="g" data-wg="${esc(g.id)}" role="group"><div class="wbg-h fhead" title="끌어서 옮기기 · 두 번 누르면 이름 바꾸기 · 우클릭 메뉴"><span class="wbw-ic">${ic('frame')}</span><b class="fname"></b><span class="fcnt"></span><button type="button" class="wbw-x fbtn" title="보드에서 내리기 — 작업대에는 그대로" aria-label="보드에서 내리기">${ic('x', '')}</button></div><div class="wbg-b"></div></section>`);
+      wireGroup(e, g.id); wireDrag(e, g.id, 'g');
     }
     e.style.setProperty('--fh', Groups.hueCss(g.hue));
     $(':scope > .fhead .fname', e).textContent = nm; $(':scope > .fhead .fcnt', e).textContent = `${kids.length}개`;
@@ -197,7 +200,7 @@ const Board = (() => {
     e.addEventListener('pointerdown', ev => { if (ev.button !== 0 && ev.pointerType === 'mouse') return; if (ev.target.closest('.wbk')) return; Canvas.select(gid, false); }, true);
     $(':scope > .fhead .wbw-x', e).addEventListener('click', ev => { ev.stopPropagation(); unboard(gid, 'g'); });
     head.addEventListener('contextmenu', ev => { ev.preventDefault(); ev.stopPropagation(); groupMenu(gid, ev.clientX, ev.clientY); });
-    U.longPress(head, ev => groupMenu(gid, ev.clientX, ev.clientY));
+    U.longPress(head, ev => { if (!G.drag) groupMenu(gid, ev.clientX, ev.clientY); });   // v6.3 끄는 중에는 메뉴 없음
     head.addEventListener('dblclick', ev => { if (ev.target.closest('.wbw-x')) return; Groups.rename(gid); });
   }
   function wireRow(r, id) {
@@ -241,32 +244,44 @@ const Board = (() => {
   const gcard = id => $(`#st-inner .wbg[data-wg="${CSS.escape(id)}"]`);
 
   /* ---------- 격자(작업실 견본 v7.1 layGrid · solve 그대로) ---------- */
-  function layGrid(grid) {
+  function layGrid(grid, quick) {
     if (!grid || !grid.isConnected) return; const W = grid.clientWidth; if (!W) return;   // 판이 숨어 있으면(타임라인 · 안내) 보일 때 다시
-    const n = Math.max(1, Math.floor((W + GX) / (MINW + GX))), cw = Math.floor((W - (n - 1) * GX) / n);
+    const n = Math.max(1, Math.floor((W + GX) / (MINW + GX))), cw = Math.floor((W - (n - 1) * GX) / n), D = G.drag && G.drag.grid === grid ? G.drag : null;
     grid._n = n; grid._cw = cw; grid._w0 = W;
     const cards = (grid._cards || []).filter(c => c.el.isConnected && c.el.parentElement === grid);
-    cards.forEach(c => { c.el.style.width = cw + 'px'; c.el.style.minHeight = ''; });
-    cards.forEach(c => { c.h = c.el.offsetHeight; c.rows = Math.max(2, Math.ceil((c.h + GY) / U8)); });
-    cards.forEach(c => { c.el.style.minHeight = (c.rows * U8 - GY) + 'px'; });   // 카드 키를 눈금에 맞춰 올림(같은 줄의 카드 사이가 늘 24)
-    const { P, news } = solve(n, cards);
-    cards.forEach(c => { const p = P.get(c.id); if (p) setXY(c.el, p, cw, grid._laid); });
+    if (!quick) {   // 카드 키 재기(끄는 카드는 그대로)
+      const m = cards.filter(c => !(D && c.id === D.id));
+      m.forEach(c => { c.el.style.width = cw + 'px'; c.el.style.minHeight = ''; });
+      m.forEach(c => { c.h = c.el.offsetHeight; c.rows = Math.max(2, Math.ceil((c.h + GY) / U8)); });
+      m.forEach(c => { c.el.style.minHeight = (c.rows * U8 - GY) + 'px'; });   // 카드 키를 눈금에 맞춰 올림(같은 줄의 카드 사이가 늘 24)
+    }
+    cards.forEach(c => { if (D && c.id === D.id) c.rows = D.rows; });
+    const { P, news } = solve(n, cards, D);
+    if (D) D.P = P;
+    cards.forEach(c => { const p = P.get(c.id); if (!p) return; c.at = p; if (D && c.id === D.id) { D.land = p; return; } setXY(c.el, p, cw, grid._laid); });
+    if (D && !cards.some(c => c.id === D.id)) D.land = P.get(D.id) || null;
     const bot = Math.max(0, ...cards.map(c => { const p = P.get(c.id); return p ? p.r + c.rows : 0; }));
-    const h = Math.max(U8 * 2, bot * U8 - GY + 6) + 'px'; if (grid.style.height !== h) grid.style.height = h;
+    const h = Math.max(U8 * 2, (bot + (D ? D.rows + 3 : 0)) * U8 - GY + 6) + 'px'; if (grid.style.height !== h) grid.style.height = h;   // 끄는 동안은 아래에 빈 칸(맨 아래로도 놓게)
     grid._laid = true;
-    persist(n, news, P);
+    if (!D) persist(n, news, P);
   }
-  // 자리 bp = { c: 줄, r: 눈금, n: 그때 판의 줄 수 }(저절로 놓인 자리) · { c, r, u: 1 }(손으로 옮긴 자리 — v6.1.1 끌기)
+  // 자리 bp = { c: 줄, r: 눈금, n: 그때 판의 줄 수 }(저절로 놓인 자리) · { c, r, u: 1 }(손으로 옮긴 자리 — v6.3 끌기)
   //   저절로 놓인 자리는 판의 줄 수가 같을 때만 지킴 — 줄 수가 바뀌면(창 폭 · 상자 · 폰 ↔ PC) 읽는 차례로 다시 놓고 적어 둠.
   //   작업실 견본은 처음 자리를 줄 수와 상관없이 지켜서, 좁은 화면(상자를 연 채 · 폰)에서 처음 열면 넓은 화면에서도 한 줄로 몰려 보였음.
   const posOf = (it, n) => { const p = it && it.bp; if (!(p && Number.isFinite(p.c) && Number.isFinite(p.r) && p.c >= 0 && p.r >= 0)) return null; if (!p.u && p.n !== n) return null; return { c: Math.floor(p.c), r: Math.floor(p.r) }; };
-  function solve(n, cards) {
+  function solve(n, cards, D) {
     const P = new Map(), cols = Array.from({ length: n }, () => []), news = [];
     const lay = (col, c, r) => { cols[col].push({ r, rows: c.rows }); P.set(c.id, { c: col, r }); };
     const by = new Map(), at = col => { if (!by.has(col)) by.set(col, []); return by.get(col); };
     const fresh = [];
-    cards.forEach(c => { const w = posOf(c.it, n); if (w) at(Math.min(w.c, n - 1)).push({ c, key: w.r }); else fresh.push(c); });   // 손으로 옮긴 자리가 판보다 오른쪽이면 마지막 줄로 모아 보여 주기만(적지 않음)
-    by.forEach((L, col) => { L.sort((a, z) => a.key - z.key || a.c.order - z.c.order); let bot = 0; L.forEach(x => { const r = Math.max(x.key, bot); lay(col, x.c, r); bot = r + x.c.rows; }); });   // 한 줄 안에서 겹치면 아래 것이 밀려 내려감
+    cards.forEach(c => { if (D && c.id === D.id) return; const w = posOf(c.it, n); if (w) at(Math.min(w.c, n - 1)).push({ c, key: w.r, r: w.r }); else fresh.push(c); });   // 손으로 옮긴 자리가 판보다 오른쪽이면 마지막 줄로 모아 보여 주기만(적지 않음)
+    if (D && D.to && !D.into) {   // 끄는 카드: 손이 가리킨 자리 — 손 아래 카드의 위쪽이면 그 카드 자리로(그 카드가 밀려 내려감), 아래쪽이면 그 바로 아래로 · 빈 곳이면 그 눈금
+      const col = Math.min(D.to.c, n - 1), L = at(col); let r = D.to.r, key = D.to.r;
+      const x = D.to.id ? L.find(q => q.c.id === D.to.id) : null;
+      if (x) { key = D.to.up ? x.key - 0.5 : x.key + 0.5; r = D.to.up ? D.to.r : D.to.r + x.c.rows; }
+      L.push({ c: { id: D.id, rows: D.rows, order: -1 }, key, r, drag: true });
+    }
+    by.forEach((L, col) => { L.sort((a, z) => a.key - z.key || (a.drag ? -1 : z.drag ? 1 : 0) || a.c.order - z.c.order); let bot = 0; L.forEach(x => { const r = Math.max(x.r, bot); lay(col, x.c, r); bot = r + x.c.rows; }); });   // 한 줄 안에서 겹치면 아래 것이 밀려 내려감
     fresh.forEach(c => { news.push(c); let best = 0, bb = Infinity; for (let i = 0; i < n; i++) { const bt = Math.max(0, ...cols[i].map(q => q.r + q.rows)); if (bt < bb) { bb = bt; best = i; } } lay(best, c, bb); });   // 자리가 없으면 가장 짧은 줄 끝
     return { P, news };
   }
@@ -295,11 +310,126 @@ const Board = (() => {
     if (!G.ro) G.ro = new ResizeObserver(ents => {
       ents.forEach(en => { const t = en.target, g = t.classList.contains('wbgrid') ? (Math.abs(t.clientWidth - (t._w0 || 0)) >= 1 ? t : null) : t.parentElement; if (g && g.classList.contains('wbgrid')) G.rq.add(g); });
       if (G.raf || !G.rq.size) return;
-      G.raf = requestAnimationFrame(() => { G.raf = 0; const q = [...G.rq]; G.rq.clear(); q.forEach(g => { if (g.isConnected) layGrid(g); }); });
+      G.raf = requestAnimationFrame(() => { G.raf = 0; const q = [...G.rq]; G.rq.clear(); q.forEach(g => { if (g.isConnected && !(G.drag && G.drag.grid === g)) layGrid(g); }); });   // 끄는 판은 끄는 손이 셈
     });
     if (!grid._ob) { grid._ob = true; G.ro.observe(grid); }
     (grid._cards || []).forEach(c => { if (!c.el._ob) { c.el._ob = true; G.ro.observe(c.el); } });
   }
 
-  return { on, form, setForm, toggle, paintBtn, offOf, unitsOf, count, paintBand, unboard, onboard, eye, showOnDesk, gcard, layGrid, U8, GX, MINW };
+
+  /* ---------- v6.3 카드 끌어 옮기기(작업실 견본 v7.1 wireDrag · dragStart · dragMove · aim · apply · pill · edge · dragEnd 그대로) ----------
+     카드 머리를 잡고 · 손을 그대로 따라 움직이고 · 놓일 자리 점선(.wbph) · 줄 자리 옅게(.wbln) · 그 줄의 카드는 미끄러져 비켜 줌 · 판 위아래 끝 48px에서 굴림 · Esc = 그만두기(제자리로) ·
+     놓으면 되돌리기 한 번(‘카드 옮기기’ — 밀려 내려간 카드도 함께) · 같은 판(구역) 안에서만. 놓일 자리는 손으로 셈(견본 — 끄는 카드 가운데로 세면 그룹이 손보다 먼저 밀려 달아남):
+     줄 = 손 아래 줄 · 손 아래 카드는 끌기 전 자리로 봄 · 그룹 카드 위 = 그 그룹에 넣기(아무것도 비키지 않음 · 진한 테 + ‘이름’에 넣기) ·
+     다른 카드(또는 그룹 카드 위아래 틈) 위 = 위쪽 절반이면 그 카드 자리로 · 아래쪽 절반이면 그 바로 아래로 · 빈 곳 = 그 빈자리 안에서 끄는 카드 윗변이 닿은 눈금(모자랄 때만 아래 카드를 밂).
+     옮긴 자리 = bp { c, r, u: 1 }(판의 줄 수가 바뀌어도 지킴 — 저절로 놓인 자리 n과 다름) */
+  function wireDrag(e, id, k) {
+    const head = $(k === 'g' ? ':scope > .fhead' : ':scope > .wbw-h', e); if (!head) return;
+    head.addEventListener('pointerdown', ev => { head._down = { x: ev.clientX, y: ev.clientY }; }, true);
+    U.drag(head, {
+      skip: ev => !on() || !!ev.target.closest('button, input, textarea, .editing, [contenteditable="true"]') || !!head.querySelector('.editing'),
+      onStart: mv => dragStart(e, id, k, head._down || { x: mv.clientX, y: mv.clientY }),
+      onMove: mv => dragMove(mv.clientX, mv.clientY),
+      onEnd: () => dragEnd(false)
+    });
+  }
+  function dragStart(e, id, k, d0) {
+    if (G.drag) return;
+    const grid = e.parentElement; if (!grid || !grid.classList.contains('wbgrid')) return;
+    const c = (grid._cards || []).find(x => x.el === e); if (!c || e._x == null || !c.rows) return;
+    if (typeof Scrap !== 'undefined' && Scrap.hideTip) Scrap.hideTip();
+    const ph = el('<div class="wbph" aria-hidden="true"></div>'); ph.style.cssText = `left:${e._x}px;top:${e._y}px;width:${grid._cw}px;height:${e.offsetHeight}px`; grid.appendChild(ph);
+    const lanes = []; for (let i = 0; i < grid._n; i++) { const ln = el('<i class="wbln" aria-hidden="true"></i>'); ln.style.left = i * (grid._cw + GX) + 'px'; ln.style.width = grid._cw + 'px'; grid.insertBefore(ln, grid.firstChild); lanes.push(ln); }
+    grid.classList.add('drag'); e.classList.remove('wbc-mv', 'wbc-in'); e.classList.add('dragging'); document.body.classList.add('wbc-dragging');
+    const cv = cvEl(), key = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); dragEnd(true); } };
+    document.addEventListener('keydown', key, true);
+    const base = (grid._cards || []).filter(x => x !== c && x.el.isConnected && x.at).map(x => ({ id: x.id, k: x.k, c: x.at.c, r: x.at.r, rows: x.rows }));   // 끌기 전 자리(손 아래 카드는 이것으로 봄)
+    G.drag = { grid, el: e, id, k, rows: c.rows, x0: e._x, y0: e._y, cx: d0.x, cy: d0.y, mx: d0.x, my: d0.y, sc0: cv ? cv.scrollTop : 0, to: null, into: null, land: null, P: null, ph, lanes, key, raf: 0, pill: null, base };
+  }
+  function dragMove(x, y) {
+    const D = G.drag; if (!D) return;
+    D.mx = x; D.my = y;
+    const cv = cvEl(), dy = cv ? cv.scrollTop - D.sc0 : 0, nx = D.x0 + (x - D.cx), ny = D.y0 + (y - D.cy) + dy;
+    D.el.style.left = nx + 'px'; D.el.style.top = ny + 'px';
+    const { into, to } = aim(D, x, y, ny);
+    apply(D, into, to);
+    edge(D);
+  }
+  // 손 자리 → 놓일 자리(그룹 카드 안 into | 칸 to). ny = 끄는 카드 윗변(판 기준)
+  function aim(D, x, y, ny) {
+    const g = D.grid, gr = g.getBoundingClientRect(), px = x - gr.left, py = y - gr.top;
+    const col = clamp(Math.floor((px + GX / 2) / (g._cw + GX)), 0, g._n - 1);
+    const hit = D.base.find(q => q.c === col && py >= q.r * U8 - GY / 2 && py < (q.r + q.rows) * U8 - GY / 2);
+    let into = null, to = null;
+    if (hit && hit.k === 'g' && D.k !== 'g' && py >= hit.r * U8 && py < (hit.r + hit.rows) * U8 - GY && canInto(D, hit.id)) into = hit.id;
+    else if (hit) to = { c: col, id: hit.id, r: hit.r, up: py < (hit.r + hit.rows / 2) * U8 - GY / 2 };
+    else {
+      const r0 = Math.max(0, Math.round((ny == null ? py : ny) / U8)), rows = D.rows || 2; let g0 = 0, g1 = Infinity;
+      for (const q of D.base.filter(q => q.c === col).sort((a, z) => a.r - z.r)) { if (q.r * U8 - GY / 2 > py) { g1 = q.r; break; } g0 = Math.max(g0, q.r + q.rows); }
+      const low = Math.max(g0, ...D.base.map(q => q.r + q.rows)) + 2;   // 판 아래 끝 너머(이어보기의 다른 구역 띠 등)로 가도 가장 낮은 카드 아래 두 칸까지만 — 큰 빈 틈을 만들지 않게(작업실 견본과 다른 점)
+      to = { c: col, r: g1 - g0 >= rows ? clamp(r0, g0, Math.min(g1 - rows, low)) : g0 };
+    }
+    return { into, to };
+  }
+  function apply(D, into, to) {
+    const g = D.grid;
+    const chg = into !== D.into || !to !== !D.to || (to && D.to && (to.c !== D.to.c || to.r !== D.to.r || to.id !== D.to.id || to.up !== D.to.up)), turn = into !== D.into;
+    D.into = into; D.to = to;
+    if (chg) {
+      layGrid(g, true);
+      D.ph.hidden = !!into || !D.land;
+      if (D.land && !into) { D.ph.style.left = D.land.c * (g._cw + GX) + 'px'; D.ph.style.top = D.land.r * U8 + 'px'; }
+    }
+    if (turn) { $$('.wbg.drop', g).forEach(q => q.classList.remove('drop')); const ge = into ? g.querySelector(`:scope > .wbg[data-wg="${CSS.escape(into)}"]`) : null; if (ge) ge.classList.add('drop'); pill(D, ge); }
+  }
+  // 그룹 카드 머리 위 가운데에 ‘이름’에 넣기(끄는 카드보다 위 — 가리지 않게)
+  function pill(D, ge) {
+    if (D.pill) { D.pill.remove(); D.pill = null; } if (!ge || ge._x == null) return;
+    const f = S.groups[ge.dataset.wg], pl = el('<span class="wbin" aria-hidden="true"></span>'); pl.textContent = `‘${(f && f.name) || '그룹'}’에 넣기`;
+    pl.style.left = (ge._x + ge.offsetWidth / 2) + 'px'; pl.style.top = ge._y + 'px'; D.grid.appendChild(pl); D.pill = pl;
+  }
+  const canInto = (D, gid) => { const g = S.groups[gid], w = S.items[D.id]; return !!g && !!w && !offOf(g) && g.zone === w.zone; };   // 같은 구역의 그룹에만
+  function edge(D) {
+    if (D.raf) return; const cv = cvEl(); if (!cv) return;
+    D.raf = requestAnimationFrame(() => {
+      D.raf = 0; if (G.drag !== D) return;
+      const r = cv.getBoundingClientRect(), y = D.my; let v = y < r.top + 48 ? -Math.ceil((r.top + 48 - y) / 4) : y > r.bottom - 48 ? Math.ceil((y - r.bottom + 48) / 4) : 0;
+      if (v > 0) v = Math.min(v, Math.max(0, Math.ceil(D.grid.getBoundingClientRect().bottom + 24 - r.bottom)));   // 아래로는 판 끝(끄는 동안 늘어난 빈 칸까지)이 보일 때까지만 — 손을 따라 내려가는 카드가 굴릴 자리를 끝없이 늘리지 않게(작업실 견본과 다른 점)
+      if (!v) return;
+      const t0 = cv.scrollTop; cv.scrollTop = clamp(t0 + v, 0, cv.scrollHeight - cv.clientHeight); if (cv.scrollTop !== t0) dragMove(D.mx, D.my);
+    });
+  }
+  function dragEnd(cancel) {
+    const D = G.drag; if (!D) return; G.drag = null;
+    document.removeEventListener('keydown', D.key, true); if (D.raf) cancelAnimationFrame(D.raf);
+    const g = D.grid, e = D.el;
+    D.ph.remove(); D.lanes.forEach(x => x.remove()); if (D.pill) D.pill.remove(); g.classList.remove('drag'); $$('.wbg.drop', g).forEach(q => q.classList.remove('drop'));
+    e.classList.remove('dragging'); document.body.classList.remove('wbc-dragging');
+    if (cancel) U.dragEnded();   // Esc로 그만둔 뒤 놓는 손의 누름이 카드를 누르지 않게
+    if (!cancel && D.into) { e._x = parseFloat(e.style.left) || 0; e._y = parseFloat(e.style.top) || 0; intoGroup(D); return; }   // 카드는 놓은 자리에서 옅어짐(그룹 카드의 줄이 됨)
+    const land = !cancel && D.to ? D.land : null;
+    e.classList.toggle('wbc-mv', !still());
+    if (!land) { e.style.left = e._x + 'px'; e.style.top = e._y + 'px'; layGrid(g); return; }   // 그만두기 — 제자리로 미끄러져 감
+    // 적을 것 — 끄는 카드 + 밀려 내려간 카드 + 이 판의 저절로 놓인 카드 전부(되돌리기 한 번에 함께)
+    //   손으로 한 번 옮긴 판은 다 그 자리로 굳음(u: 1 — 작업실 견본처럼 판 폭이 바뀌어도 배치 그대로. 저절로 놓인 자리만 줄 수가 바뀌면 다시 놓이므로, 옮긴 카드만 굳히면 둘레가 흩어짐) ·
+    //   판보다 오른쪽 자리(넓은 화면에서 옮겨 둔 것 — 마지막 줄에 보이기만)는 그대로
+    const n = g._n, ups = [];
+    const add = (cid, k, p, self) => { const coll = k === 'g' ? 'groups' : 'items', it = S[coll][cid]; if (!it) return; const st = it.bp, man = !!(st && st.u && Number.isFinite(st.c)); if (!self && man && st.c >= n) return; if (man && st.c === p.c && st.r === p.r) return; ups.push([coll, cid, Object.assign({}, it, { bp: { c: p.c, r: p.r, u: 1 } })]); };
+    add(D.id, D.k, land, true);
+    (g._cards || []).forEach(c => { if (c.id === D.id || !c.el.isConnected) return; const p = D.P && D.P.get(c.id); if (p) add(c.id, c.k, p, false); });
+    const x = land.c * (g._cw + GX), y = land.r * U8; e.style.left = x + 'px'; e.style.top = y + 'px'; e._x = x; e._y = y;
+    if (ups.length) tx('카드 옮기기', put => ups.forEach(([coll, cid, body]) => put(coll, cid, body)), { quiet: true });
+    else layGrid(g);
+  }
+  // 그룹 카드에 놓기 = 그 그룹에 넣기(작업대에서도 그 상자 안 — 안의 것 아래 빈 자리 · 상자는 다 보이게 커짐: Groups.intoOps) · 되돌리기 한 번
+  function intoGroup(D) {
+    const w = S.items[D.id], gr = S.groups[D.into]; if (!w || !gr) { layGrid(D.grid); return; }
+    const nm = Canvas.title(w), gn = gr.name || '그룹';
+    tx(`‘${nm}’${eul(nm)} ‘${gn}’에 넣었어요`, put => Groups.intoOps(put, gr.id, w));   // 알림 + 되돌리기(tx)
+    Canvas.select(D.id, false);
+    setTimeout(() => { const ge = gcard(gr.id); if (ge && !still()) { ge.classList.remove('wb-flash'); void ge.offsetWidth; ge.classList.add('wb-flash'); setTimeout(() => ge.classList.remove('wb-flash'), 1400); } }, 80);
+  }
+  const dragging = () => !!G.drag;
+
+  return { on, form, setForm, toggle, paintBtn, offOf, unitsOf, count, paintBand, unboard, onboard, eye, showOnDesk, gcard, layGrid, dragging, U8, GX, MINW };
 })();
