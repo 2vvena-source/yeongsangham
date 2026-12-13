@@ -264,8 +264,16 @@ const Groups = (() => {
     return Canvas.freeSpot(g.zone, ww, wh, [], true);
   }
   // 넣기 · 빼기 고침(같은 되돌리기에 다른 고침과 함께) — put을 받아 씀
-  function intoOps(put, gid, w) { const g = gNow(gid); if (!g || !w) return; const sp = groupSpot(g, w.w || 300, w.h || 180); put('items', w.id, Object.assign({}, w, { group: gid, x: sp.x, y: sp.y, z: sp.z })); if (sp.w !== (g.w || 0) || sp.h !== (g.h || 0)) put('groups', gid, Object.assign({}, g, { w: sp.w, h: sp.h })); }
-  function outOps(put, w) { const g = M.liveGroup(w); if (!g) return; const p = nextToBox(g, w.w || 300, w.h || 180, w.id); const o = Object.assign({}, w, { x: p.x, y: p.y, z: M.topZ(g.zone) + 1 }); delete o.group; put('items', w.id, o); }
+  //   v6.4 ko = 보드 그룹 카드의 줄 차례(board.js 편집 모드) — 넣으면 맨 끝 · 빼면 그 차례에서 지움(다시 넣어도 맨 끝으로)
+  const koOff = (g, id) => (Array.isArray(g.ko) && g.ko.includes(id) ? g.ko.filter(x => x !== id) : null);
+  function intoOps(put, gid, w) {
+    const g = gNow(gid); if (!g || !w) return; const sp = groupSpot(g, w.w || 300, w.h || 180); put('items', w.id, Object.assign({}, w, { group: gid, x: sp.x, y: sp.y, z: sp.z }));
+    const ng = Object.assign({}, g); let ch = false; if (sp.w !== (g.w || 0) || sp.h !== (g.h || 0)) { ng.w = sp.w; ng.h = sp.h; ch = true; }
+    const ko = koOff(g, w.id); if (ko) { ng.ko = ko; ch = true; } if (ch) put('groups', gid, ng);
+    const src = w.group && w.group !== gid ? gNow(w.group) : null, sko = src && koOff(src, w.id); if (sko) put('groups', src.id, Object.assign({}, src, { ko: sko }));   // 다른 그룹에서 왔으면 그 차례에서도 지움
+  }
+  // extra = 함께 적을 것(v6.4 보드에서 끌어 뺀 줄의 보드 칸 bp)
+  function outOps(put, w, extra) { const g = M.liveGroup(w); if (!g) return; const p = nextToBox(g, w.w || 300, w.h || 180, w.id); const o = Object.assign({}, w, { x: p.x, y: p.y, z: M.topZ(g.zone) + 1 }, extra || {}); delete o.group; put('items', w.id, o); const ko = koOff(g, w.id); if (ko) put('groups', g.id, Object.assign({}, g, { ko })); }
   // 위젯 메뉴 ‘그룹에서 빼기’ — 상자 옆으로(되돌리기 한 번)
   function outOf(id) {
     const w = S.items[id]; const g = w && M.liveGroup(w); if (!g) return;

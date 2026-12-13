@@ -108,7 +108,7 @@ with sync_playwright() as pw:
     gb = W(f"(() => {{ const r = document.querySelector('{gc} > .fhead').getBoundingClientRect(); return [r.left + 60, r.top + 12]; }})()")
     page.mouse.click(gb[0], gb[1], button='right'); page.wait_for_timeout(400)
     glabs = W("[...document.querySelectorAll('body > .menu > button[role=menuitem]')].map(b => b.textContent.trim())")
-    check('⑥ 그룹 카드 메뉴', [l for l in glabs if l][:7] == ['이름 바꾸기두 번 누르기', '색 바꾸기', '모두 펼치기', '모두 접기', '작업대에서 보기', '보드에서 내리기X', '지우기는 레이어 창에서'], glabs)
+    check('⑥ 그룹 카드 메뉴(v6.4 맨 위 ‘편집’)', [l for l in glabs if l][:8] == ['편집 — 줄 차례 · 빼기', '이름 바꾸기두 번 누르기', '색 바꾸기', '모두 펼치기', '모두 접기', '작업대에서 보기', '보드에서 내리기X', '지우기는 레이어 창에서'], glabs)
     W("[...document.querySelectorAll('body > .menu > button[role=menuitem]')].find(b => b.textContent.trim() === '모두 펼치기').click()"); page.wait_for_timeout(700)
     check('⑥ 모두 펼치기 → 줄 둘 다 펼침', W(f"document.querySelectorAll('{gc} .wbk.open').length") == 2)
     page.mouse.click(gb[0], gb[1], button='right'); page.wait_for_timeout(400)
