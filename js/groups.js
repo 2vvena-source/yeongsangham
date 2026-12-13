@@ -190,6 +190,38 @@ const Groups = (() => {
   }
   function show(gid, quiet) { const g = gNow(gid); if (!g || !g.hidden) return; tx('그룹 보이기', put => put('groups', gid, Object.assign({}, g, { hidden: false, z: M.topZ(g.zone) + 1 })), { quiet: true }); if (!quiet) U.toast(`‘${nameOf(g)}’ 그룹을 다시 켰어요`, 2200); }
   // 풀기 · 지우기: 안의 위젯은 그 자리(상자 안쪽을 굴리지 않은 자리)에 남고, 겹친 차례는 그 구역 판의 맨 위로(서로의 차례 그대로) · 상자는 지움
+  // v6.2 그룹으로 묶기(고른 위젯 여럿 — 아래 막대 · Ctrl+G · 고른 위젯 메뉴 — 작가 앱 frames.js group ‘프레임으로 묶기’ 그대로): 고른 것을 보이는 그 자리 그대로 이름 붙은 상자에.
+  //   상자는 첫 위젯이 놓인 구역에(다른 구역 · 다른 그룹에 있던 것도 이 상자로) · 그룹 안의 그룹은 없음(고른 것이 모두 한 그룹 안이면 알림) · 되돌리기 한 번
+  async function wrap(ids) {
+    const live = () => ids.map(id => S.items[id]).filter(w => w && w.kind && w.zone && !w.trashed && Canvas.elOf(w.id) && Canvas.elOf(w.id).getClientRects().length);
+    const list = live(); if (!list.length) { U.toast('보이는 위젯을 먼저 골라 주세요', 2600); return null; }
+    const gs = new Set(list.map(w => (M.liveGroup(w) || {}).id || ''));
+    if (gs.size === 1 && !gs.has('')) { U.toast(`고른 것은 이미 ‘${nameOf(S.groups[[...gs][0]])}’ 안에 있어요 — 그룹 안에 그룹은 만들지 않아요`, 3800); return null; }
+    if (typeof Docs !== 'undefined' && Docs.textLive) await Docs.stopText();
+    const hue = HUES[(7 + Object.keys(S.groups).length) % 9][0]; let hueNow = hue;
+    const hueFld = { id: 'hue', label: '색', type: 'swatches', value: hue, custom: true, options: HUES.map(([k, nm]) => ({ value: k, label: nm, css: hueCss(k) })), get fallback() { return hexOf(hueNow, $('#st-inner')); } };
+    const offEsc = pickHelp();
+    const v = await U.dialog({ title: '그룹으로 묶기', text: `고른 ${list.length}개를 이름 붙은 상자에 넣어요. 위젯은 보이는 그 자리 그대로예요(구역 맨 위에 붙은 것은 이름 줄만큼 내려가요) — 상자의 이름 줄을 끌면 통째로 움직여요.`, fields: [{ id: 'name', label: '그룹 이름', value: '새 그룹' }, hueFld], ok: '묶기', onChange: vals => { hueNow = vals.hue || hueNow; } });
+    offEsc();
+    if (!v) return null;
+    const cur = live(); if (!cur.length) return null;
+    const sb = Canvas.elOf(cur[0].id).closest('.secband'), zoneId = sb && sb.dataset.sec; if (!zoneId || !S.zones[zoneId]) return null;
+    const br = sb.getBoundingClientRect(), ox = br.left + sb.clientLeft, oy = br.top + sb.clientTop;
+    const rs = cur.map(w => Canvas.elOf(w.id).getBoundingClientRect());
+    const minX = Math.min(...rs.map(r => r.left)) - ox, minY = Math.min(...rs.map(r => r.top)) - oy;
+    const gx = Math.max(8, s8(minX - F.pad - F.bd)), gy = Math.max(TOP, s8(minY - F.head - F.bd - 8));
+    const bx = gx + F.bd, by = gy + F.bd + F.head;   // 상자 안쪽(.fcanvas)의 왼쪽 위 — ungroupOps와 같은 셈
+    const order = cur.map((w, i) => ({ w, r: rs[i] })).sort((a, b) => (M.liveGroup(a.w) ? 1 : 0) - (M.liveGroup(b.w) ? 1 : 0) || (a.w.z || 0) - (b.w.z || 0));
+    let size = { w: F.minW, h: F.minH };
+    const ups = order.map(({ w, r }, i) => { const x = s8(r.left - ox - bx), y = s8(r.top - oy - by); size = fitGroup(Object.assign({ w: size.w, h: size.h }), x, y, Math.round(r.width), Math.round(r.height)); return Object.assign({}, w, { zone: zoneId, group: null, x, y, z: i + 1 }); });
+    const name = (v.name || '').trim() || '새 그룹', id = uid('g');
+    const g = { zone: zoneId, x: gx, y: gy, w: size.w, h: size.h, name, hue: (HEX6.test(v.hue || '') ? v.hue.toLowerCase() : v.hue) || hue, folded: false, hidden: false, z: M.topZ(zoneId) + 1, createdAt: Date.now() };
+    tx(null, put => { put('groups', id, g); ups.forEach(o => { o.group = id; put('items', o.id, o); }); }, { quiet: true });
+    Canvas.setZone(zoneId);
+    setTimeout(() => { const fe = elOf(id); if (fe) { Canvas.reveal(fe, true); flash(id); } }, 60);
+    U.toast(`고른 ${ups.length}개를 ‘${name}’ 그룹으로 묶었어요 — 이름 줄을 끌면 통째로 움직여요`, 4200, { label: '되돌리기', fn: undo });
+    return id;
+  }
   function ungroupOps(put, del, g) {
     const bx = (g.x || 0) + F.bd, by = (g.y || 0) + F.bd + F.head, top = M.topZ(g.zone);
     M.membersOf(g.id).sort((a, b) => (a.z || 0) - (b.z || 0) || (a.createdAt || 0) - (b.createdAt || 0)).forEach((w, i) => { const o = Object.assign({}, w, { x: s8(bx + (w.x || 0)), y: s8(by + (w.y || 0)), z: top + 1 + i }); delete o.group; put('items', w.id, o); });
@@ -386,5 +418,5 @@ const Groups = (() => {
   const closeFull = () => { if (fz) fz.close(true); };
   const fullOpen = () => !!fz;
 
-  return { F, TOP, HUES, hueCss, hexOf, make, place, paint, layout, overflow, visibleBody, elOf, hostOf, bodyOf, box, menu, color, rename, toggleFold, openFull, closeFull, fullOpen, create, close, show, ungroup, remove, fitGroup, groupSpot, placeIn, nextToBox, intoOps, outOps, outOf, flash, mem, toZone, moveBox };
+  return { F, TOP, HUES, hueCss, hexOf, make, place, paint, layout, overflow, visibleBody, elOf, hostOf, bodyOf, box, menu, color, rename, toggleFold, openFull, closeFull, fullOpen, create, wrap, close, show, ungroup, remove, fitGroup, groupSpot, placeIn, nextToBox, intoOps, outOps, outOf, flash, mem, toZone, moveBox };
 })();

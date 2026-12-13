@@ -1,7 +1,7 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일 · 공용: 안내 · 휴지통) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v6.1';
+const VERSION = 'v6.2';
 // v2.8 색 고르기 창(Picker)은 작가 앱 picker.js 그대로(js/ed/picker.js — index.html에서 먼저) — util.js 대화상자 · 편집기가 함께 씀
 // v2.9 ↗(새 탭으로 열기) — 작가 12/8 ‘X 옆 박스 아이콘을 써 주신 화살표로(영상함도 전부)’. icons.js는 그대로 두고 영상함이 그림 하나를 더 얹는다
 Icons.UI.out = '<path d="M7 17 17 7"/><path d="M9.5 7H17v7.5"/>';
@@ -50,7 +50,12 @@ const App = (() => {
     if (UI.layers) Layers.open(true);
     if (UI.guide) Guide.open(true);
   }
-  function applyTheme() { const r = document.documentElement; if (UI.theme === 'dark' || UI.theme === 'light') r.dataset.theme = UI.theme; else delete r.dataset.theme; }
+  function applyTheme() { const r = document.documentElement; if (UI.theme === 'dark' || UI.theme === 'light') r.dataset.theme = UI.theme; else delete r.dataset.theme;
+    // v6.2 포인트 색(작가 12/13 12:02 ‘본앱처럼 드래그 색은 포인트 색상으로’ — 본앱 설정 › 포인트 색 A · B · C 그대로: app.js r.setProperty('--accent', var(--acc-?))) · 이 기기만
+    if (UI.acc === 'b' || UI.acc === 'c') r.style.setProperty('--accent', `var(--acc-${UI.acc})`); else r.style.removeProperty('--accent'); }
+  const ACC = [['a', 'A 잉크 남색'], ['b', 'B 테라코타'], ['c', 'C 깊은 초록']];
+  const accNow = () => (UI.acc === 'b' || UI.acc === 'c' ? UI.acc : 'a');
+  const accSw = k => `<span class="vb-accsw" style="background:var(--acc-${k})" aria-hidden="true"></span>`;
   function paintStatus(s) {
     const e = $('#sync'); if (!e) return;
     const T = { local: ['이 기기에만', '공유 저장소에 닿지 못해 이 브라우저에만 저장돼요'], wait: ['불러오는 중', '공유 저장소를 여는 중'], ok: ['저장됨', '공유 저장소 — 컴퓨터를 바꿔도 같은 자료'], ro: ['읽기만', '이 링크로는 읽기만 — 고친 것은 이 기기에만 남아요'], slow: ['저장소 느림', '저장소가 느리거나 끊겼어요 — 이 기기에는 남고, 이어지면 보내요'] };
@@ -76,12 +81,13 @@ const App = (() => {
     $('#brand').addEventListener('click', () => { Guide.open(false); const p = M.pages()[0]; if (p) goPage(p.id); });
     $('#gear').addEventListener('click', async ev => {
       const r = ev.currentTarget.getBoundingClientRect();
-      const items = [{ id: 'link', label: '이 영상함 링크 복사 — 다른 기기 · 다른 사람', icon: 'copy', dim: typeof FB === 'undefined' }, { id: 'share', label: '폰에서 바로 담기 — 유튜브 공유', icon: 'phone', dim: typeof Share === 'undefined' }, { id: 'theme', label: '테마', icon: 'palette', hint: { light: '밝게', dark: '어둡게' }[UI.theme] || '자동', kids: [{ id: 'theme-auto', label: '자동', on: UI.theme !== 'light' && UI.theme !== 'dark' }, { id: 'theme-light', label: '밝게', on: UI.theme === 'light' }, { id: 'theme-dark', label: '어둡게', on: UI.theme === 'dark' }] }, { id: 'guide', label: '안내 — 쓰는 법 · 링크 · 폰 · 앱', icon: 'help' }];
+      const items = [{ id: 'link', label: '이 영상함 링크 복사 — 다른 기기 · 다른 사람', icon: 'copy', dim: typeof FB === 'undefined' }, { id: 'share', label: '폰에서 바로 담기 — 유튜브 공유', icon: 'phone', dim: typeof Share === 'undefined' }, { id: 'theme', label: '테마', icon: 'palette', hint: { light: '밝게', dark: '어둡게' }[UI.theme] || '자동', kids: [{ id: 'theme-auto', label: '자동', on: UI.theme !== 'light' && UI.theme !== 'dark' }, { id: 'theme-light', label: '밝게', on: UI.theme === 'light' }, { id: 'theme-dark', label: '어둡게', on: UI.theme === 'dark' }] }, { id: 'acc', label: '포인트 색', ihtml: accSw(accNow()), hint: ACC.find(a => a[0] === accNow())[1].slice(2), kids: ACC.map(([k, nm]) => ({ id: 'acc-' + k, label: nm, ihtml: accSw(k), on: accNow() === k })) }, { id: 'guide', label: '안내 — 쓰는 법 · 링크 · 폰 · 앱', icon: 'help' }];
       if (desk.prompt) items.push({ id: 'install', label: narrow() ? '홈 화면에 앱으로 설치' : 'PC 앱으로 설치 — 제 창 · 아이콘', icon: 'download' });
       items.unshift({ id: 'space', label: M.space() === 'scrap' ? '영상함으로' : '스크랩존으로', ...(M.space() === 'scrap' ? { svg: 'drawer' } : { icon: 'bookmark' }), hint: '위 띠 탭' }, 'sep');   // v2.6 폰(위 띠 탭이 숨는 폭)에서도 분야를 바꿀 수 있게
       items.push('sep', { id: 'export', label: '내보내기(백업 파일)', icon: 'download' }, { id: 'import', label: '가져오기(백업 파일)', icon: 'upload' }, { id: 'trash', label: '휴지통', icon: 'trash', hint: typeof Trash !== 'undefined' && Trash.count() ? `${Trash.count()}개` : '', dim: typeof Trash === 'undefined' }, 'sep', { id: 'undo', label: '되돌리기', icon: 'restore', hint: 'Ctrl+Z', dim: !Undo.stack.length }, { id: 'redo', label: '다시 하기', icon: 'redo', hint: 'Ctrl+Shift+Z', dim: !Undo.redo.length });   // v3.4
       const pick = await U.menu(items, r.right - 220, r.bottom + 6);
       if (pick && pick.startsWith('theme-')) { UI.theme = pick.slice(6); saveUI(); applyTheme(); }
+      else if (pick && pick.startsWith('acc-')) { UI.acc = pick.slice(4); saveUI(); applyTheme(); }   // v6.2 포인트 색
       else if (pick === 'space') setSpace(M.space() === 'scrap' ? 'video' : 'scrap');
       else if (pick === 'guide') Guide.open(true);
       else if (pick === 'undo') undo();

@@ -488,7 +488,7 @@ const Canvas = (() => {
   }
   function wire(e, id) {
     const head = $('.wbw-h', e), rz = $('.wbw-rz', e);
-    e.addEventListener('pointerdown', ev => { if (ev.button !== 0 && ev.pointerType === 'mouse') return; select(id, false); if (!(typeof Board !== 'undefined' && Board.on())) raise(id); const w = wNow(id); if (w) setZone(w.zone); }, true);   // v6.1 보드에서는 겹친 차례(z)를 적지 않음
+    e.addEventListener('pointerdown', ev => { if (ev.button !== 0 && ev.pointerType === 'mouse') return; if (!(Pick.on && !Pick.modal && Pick.has(id))) select(id, false);   /* v6.2 고른 것 중 하나를 누르면 고름은 그대로(함께 끌기 — 그냥 떼면 pick.js가 그것 하나로) */ if (!(typeof Board !== 'undefined' && Board.on())) raise(id); const w = wNow(id); if (w) setZone(w.zone); }, true);   // v6.1 보드에서는 겹친 차례(z)를 적지 않음
     $('.wbw-x', e).addEventListener('click', ev => { ev.stopPropagation(); if ((typeof Board !== 'undefined' && Board.on())) Board.unboard(id, 'w'); else closeWidget(id); });   // v6.1 보드 카드의 X = 보드에서 내리기
     const ob = $('.wbw-o', e); if (ob) ob.addEventListener('click', ev => { ev.stopPropagation(); const w = wNow(id); if (!w) return; if (w.kind === 'video') { window.open(w.url || `https://www.youtube.com/watch?v=${w.vid}`, '_blank', 'noopener'); return; } if (w.url && (w.kind !== 'file' || Scrap.fileState(w) === 'ok')) window.open(w.url, '_blank', 'noopener'); });   // v2.9 영상 위젯도 ↗(유튜브)
     if (e.classList.contains('k-link')) { Scrap.wireIcon(e); Scrap.wireTip(e, id); }
@@ -522,15 +522,17 @@ const Canvas = (() => {
       if (g) { const hr = g.host.getBoundingClientRect(); const lx = snap(o.x + rx - hr.left), ly = snap(o.y + ry - hr.top); s0.to = { gid: g.gid, x: lx, y: ly }; growPeek(s0, g, lx, ly); }
       else { s0.to = { gid: null, x: snap(rx), y: snap(ry) }; growPeek(s0, null); }
       const w = wNow(id), cg = w && M.liveGroup(w); pillAt(band, g && (!cg || cg.id !== g.gid) ? g.el : null, g ? ((gNow(g.gid) || {}).name || '그룹') : ''); };   // 다른 그룹 위면 그 머리 위에 ‘이름’에 넣기(제 그룹 안에서 옮길 때는 없음)
+    let many = false;   // v6.2 고른 것 둘 이상 중 하나를 끌면 함께 옮기기(pick.js — 본앱 stage.js 함께 옮기기: 손 옆 이름표 · 놓일 자리 점선)
     U.drag(head, {
       skip: ev => (typeof Board !== 'undefined' && Board.on()) || !!ev.target.closest('.wbw-x, .wbw-o') || $('.wbw-t', e).classList.contains('editing'),   // v6.1 보드 카드는 아직 안 끌림(v6.1.1)
-      onStart: mv => { const w = wNow(id), band = e.closest('.secband'); if (!w || !band) return; if (typeof Scrap !== 'undefined' && Scrap.hideTip) Scrap.hideTip();
+      onStart: mv => { if (typeof Pick !== 'undefined' && Pick.multi(id) && Pick.dragStart(id, down ? down.x : mv.clientX, down ? down.y : mv.clientY)) { many = true; if (typeof Scrap !== 'undefined' && Scrap.hideTip) Scrap.hideTip(); return; }
+        const w = wNow(id), band = e.closest('.secband'); if (!w || !band) return; if (typeof Scrap !== 'undefined' && Scrap.hideTip) Scrap.hideTip();
         const inG = e.parentElement !== band, o = bandAt(band), r = e.getBoundingClientRect(), cx = down ? down.x : mv.clientX, cy = down ? down.y : mv.clientY;
         s0 = { x: inG ? r.left - o.x : (w.x || 0), y: inG ? r.top - o.y : (w.y || 0), cx, cy, gx: cx - r.left, gy: cy - r.top, band, w: e.offsetWidth, h: e.offsetHeight, lifted: inG, to: null, peek: null, H: hopStart(band), join: typeof Tarae !== 'undefined' && Tarae.canJoin(w), tr: null };   // v4.3 링크 · 그림 · 문서 · 파일 위젯도 타래 위에
         if (inG) { keepFocus(e, () => band.appendChild(e)); e.classList.add('wb-lift'); e.style.left = s0.x + 'px'; e.style.top = s0.y + 'px'; }
         V.drag = { id }; e.classList.add('moving'); },
-      onMove: mv => { if (!s0) return; moveTo(mv.clientX, mv.clientY); hopEdge(s0.H, mv.clientX, mv.clientY, moveTo); },
-      onEnd: () => { e.classList.remove('moving'); const S0 = s0; s0 = null; V.drag = null; if (!S0) return; hopEnd(S0.H); markGroup(S0.band, null); pillAt(S0.band, null); if (S0.join) Tarae.markDrop(null);
+      onMove: mv => { if (many) { Pick.dragMove(mv.clientX, mv.clientY); return; } if (!s0) return; moveTo(mv.clientX, mv.clientY); hopEdge(s0.H, mv.clientX, mv.clientY, moveTo); },
+      onEnd: () => { if (many) { many = false; Pick.dragEnd(); return; } e.classList.remove('moving'); const S0 = s0; s0 = null; V.drag = null; if (!S0) return; hopEnd(S0.H); markGroup(S0.band, null); pillAt(S0.band, null); if (S0.join) Tarae.markDrop(null);
         const w = wNow(id); if (!w) { peekOff(S0); if (S0.lifted) render(); return; }
         if (S0.tr) { peekOff(S0); if (Tarae.absorb(id, S0.tr)) return; e.classList.remove('wb-lift'); place(e, w); render(); return; }   // v4 타래 위에 놓음(이미 그 타래에 있는 영상이면 제자리로)
         const nz = S0.band.dataset.sec; if (nz && nz !== w.zone && S.zones[nz]) { dropZone(e, w, S0, nz); return; }   // v3.1 다른 구역에 놓음
@@ -738,6 +740,7 @@ const Canvas = (() => {
   //   그룹에서 빼기 · 닫기 · 레이어 창에서 보기 · 다른 구역으로… · 영상 · 그림의 ‘메모 쓰기’는 뺌(메모 칸을 바로 누름 — 링크 · 파일은 한 줄일 때 메모 칸이 안 보여 남김) · 폭 좁게(vbox.css .menu.vb-wmenu)
   async function widgetMenu(id, x, y) {
     const w = wNow(id); if (!w) return;
+    if (typeof Pick !== 'undefined' && Pick.on && !Pick.modal) { if (Pick.has(id) && Pick.count() > 1) { Pick.menu(id, x, y); return; } Pick.stop(); }   // v6.2 둘 이상 고른 채 그중 하나 = 고른 위젯 메뉴 · 고르지 않은 위젯이면 고른 것은 풀고 그 위젯 메뉴
     const K = w.kind, items = [{ header: title(w) }];
     if (typeof Tarae !== 'undefined' && Tarae.canJoin(w)) items.push({ id: 'tjoin', label: '타래로 이어 붙이기', svg: 'tarae' });   // 알약(dressMenu) · v4.3 링크 · 그림 · 문서 · 파일 위젯도(스크랩존 타래)
     else if (K === 'tarae') items.push({ id: 'topen', label: '타래 창 열기', svg: 'tarae' });   // v4.2.1 타래 위젯도 맨 위 알약(작가 12/9 16:14 ‘타래로 이어 붙이기처럼 생긴 버튼 — 위로 올리고 눈에 띄게’)
