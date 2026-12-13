@@ -5,6 +5,7 @@
      열고 닫기 = 주소 줄 맨 왼쪽 단추(#pvbtn) → #cstage.wbpv-on(칸은 옆에서 스르륵 · 캔버스는 152px 비켜 줌 — wb.css 그대로). 이 기기만 기억(UI.pv).
      누르면 그 탭(이어보기는 그 자리로 굴러감 — Canvas.pickTab) · 우클릭 = 탭 메뉴 · 끌어서 차례(VSort 세로). 전체 보기에서는 닫아 둠(켜 둔 기억은 그대로).
      모양 이름은 wb.css 그대로(.wbnav.wbpv · .pv · rect.w · line.wh · rect.d · .t · .n · button.add) — 영상함만의 것(구역 띠 사이 줄 line.zb · 끌기)은 vbox.css.
+     v6.4.1 보드인 소분류는 보드 모양(boardThumb — 작업실 견본 wbboard.js thumb · 그룹 카드 rect.w.bg · 판이 마지막으로 셈한 자리 Board.lastOf).
    ============================================================ */
 const Preview = (() => {
   const { $, $$, el, esc } = U;
@@ -18,6 +19,7 @@ const Preview = (() => {
   //   v3 그룹 = 그 색으로 옅게 칠한 상자(접었으면 이름표만) · 안의 위젯은 상자 자리만큼 옮겨 그림(접은 · 닫은 그룹 안의 것은 뺌 — 작가 wb.js thumb) ·
   //   꺼 둔 구역은 이어보기에서 판처럼 이름표 높이로 접힘(탭 보기는 그대로)
   function thumb(t) {
+    if (typeof Board !== 'undefined' && Board.form() === 'board') return boardThumb(t);   // v6.4.1 보드인 소분류는 보드 모양으로
     const flow = Canvas.view() === 'stream', GF = Groups.F;
     const bands = M.zonesOf(t.id).map(z => {
       if (flow && z.off) return { ws: [], gs: [], h: 40 };
@@ -54,6 +56,43 @@ const Preview = (() => {
         }
       });
       y0 += b.h;
+    });
+    return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${s}</svg>`;
+  }
+
+  // v6.4.1 보드의 작은 그림(작업실 견본 wbboard.js thumb 그대로 — 줄 칸이 그림 폭을 채움 · 카드마다 제자리 · 키는 판이 마지막으로 셈한 것(Board.lastOf), 아직 안 셈한 구역은 가장 짧은 줄 끝으로 어림) ·
+  //   구역은 위아래로 쌓고 사이에 옅은 줄(작업대 그림과 같음) · 그룹 카드 = 그 색으로 옅게 칠한 카드 · 영상 · 그림 카드는 머리 아래 그림 자리 · 꺼 둔 구역은 이어보기에서 접힌 띠 높이만
+  const estRows = u => Math.max(2, Math.ceil(((u.k === 'g' ? 36 + Math.max(1, u.kids.length) * 58 : u.it.kind === 'video' ? 300 : Canvas.isBare(u.it) ? 60 : Math.max(44, u.it.h || 180)) + 24) / 24));
+  function boardThumb(t) {
+    const flow = Canvas.view() === 'stream', g = 4, U8 = Board.U8, GY = 24, PAD = 30, STRIP = 40;
+    const zs = M.zonesOf(t.id); let n = 0;
+    for (const z of [...zs, ...M.tabsOf(t.page).flatMap(tb => M.zonesOf(tb.id))]) { const L = Board.lastOf(z.id); if (L) { n = L.n; break; } }   // 줄 수 = 이 탭 · 이 소분류의 판이 마지막으로 셈한 것(한 소분류의 판은 폭이 같음)
+    if (!n) n = 3;
+    const cw = (W - g * (n + 1)) / n;
+    const bands = zs.map(z => {
+      if (flow && z.off) return { off: true };
+      const units = Board.unitsOf(z.id), L = Board.lastOf(z.id), at = L && L.n === n ? new Map(L.cards.map(c => [c.id, c])) : null;
+      let cards;
+      if (at && units.every(u => at.has(u.id))) cards = units.map(u => { const c = at.get(u.id); return { u, c: Math.min(c.c, n - 1), r: c.r, rows: c.rows }; });
+      else { const bot = new Array(n).fill(0); cards = units.map(u => { const rows = estRows(u); let i = 0; for (let j = 1; j < n; j++) if (bot[j] < bot[i]) i = j; const o = { u, c: i, r: bot[i], rows }; bot[i] += rows; return o; }); }
+      return { cards, rows: Math.max(2, ...cards.map(c => c.r + c.rows)) };
+    });
+    const total = bands.reduce((s, b) => s + (b.off ? STRIP : PAD + b.rows * U8), 0);
+    const k = Math.min((H - 2) / Math.max(1, total), cw / Board.MINW), f = v => v.toFixed(1);
+    let s = '', y = 1;
+    bands.forEach((b, i) => {
+      if (i) s += `<line class="zb" x1="0" y1="${f(y)}" x2="${W}" y2="${f(y)}"/>`;
+      if (b.off) { y += STRIP * k; return; }
+      y += PAD * k;
+      b.cards.forEach(c => {
+        const x = g + c.c * (cw + g), yy = y + c.r * U8 * k, h = Math.max(3, (c.rows * U8 - GY) * k), hd = Math.min(4, h / 3), it = c.u.it;
+        if (c.u.k === 'g') { const hue = Groups.hueCss(it.hue); s += `<rect class="w bg" x="${f(x)}" y="${f(yy)}" width="${f(cw)}" height="${f(h)}" rx="1.5"${hue ? ` style="--fh:${esc(hue)}"` : ''}/><line class="wh" x1="${f(x)}" y1="${f(yy + hd)}" x2="${f(x + cw)}" y2="${f(yy + hd)}"/>`; return; }
+        if (it.kind === 'text' && it.bare) { const nl = Math.max(1, Math.min(4, Math.round(h / 4))); for (let j = 0; j < nl; j++) { const ly = yy + 2 + j * 3.4; if (ly > yy + h) break; s += `<line class="tx" x1="${f(x + 1)}" y1="${f(ly)}" x2="${f(x + cw * (j === nl - 1 && nl > 1 ? 0.55 : 0.9))}" y2="${f(ly)}"/>`; } return; }
+        s += `<rect class="w" x="${f(x)}" y="${f(yy)}" width="${f(cw)}" height="${f(h)}" rx="1.5"/><line class="wh" x1="${f(x)}" y1="${f(yy + hd)}" x2="${f(x + cw)}" y2="${f(yy + hd)}"/>`;
+        const src = it.kind === 'video' ? M.thumbSrc(it) : it.kind === 'image' ? (typeof Scrap !== 'undefined' ? Scrap.cached(it.blob) : '') : it.kind === 'link' && (it.h || 0) >= 168 ? (it.image || '') : null;
+        if (src !== null && (it.kind === 'video' || it.kind === 'image' || src)) { const th = Math.max(0, Math.min(cw * 9 / 16, h - hd - 1)); s += `<rect class="d" x="${f(x)}" y="${f(yy + hd)}" width="${f(cw)}" height="${f(th)}"/>`; if (src) s += `<image href="${esc(src)}" x="${f(x)}" y="${f(yy + hd)}" width="${f(cw)}" height="${f(th)}" preserveAspectRatio="xMidYMid slice"/>`; }
+      });
+      y += b.rows * U8 * k;
     });
     return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${s}</svg>`;
   }

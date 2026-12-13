@@ -12,7 +12,7 @@
    v6.3(작가 12/13 16:32 ‘이어서 진행’ — 계획의 v6.1.1): 카드 끌어 옮기기 · 그룹 카드에 넣기 — 작업실 견본 v7.1 wireDrag · dragStart · dragMove · aim · apply · edge · dragEnd 그대로(아래 ‘끌어 옮기기’).
    v6.4(작가 12/13 20:17 ‘이어서 진행’): 그룹 카드 편집 — 작업실 견본 v7.2 편집 모드 그대로(머리의 연필 · 줄을 끌어 차례 바꾸기 · 카드 밖에 놓으면 그룹에서 빼기 · 다른 그룹 카드에 놓으면 그 그룹으로 — 아래 ‘편집 모드’).
      줄 차례 = 보드만의 차례(그룹의 ko — 작업대 자리 · 레이어 창 차례는 그대로. 견본은 레이어 창 차례를 바꿈: 영상함의 줄은 작업대에서 읽는 차례라서).
-   아직 없는 것: 보드 구역 끄기 움직임 · 미리보기 칸의 보드 그림(v6.4.1).
+   v6.4.1(작가 12/13 22:12 ‘다음 것까지 함께 — 몰아서 검수’): 보드 구역 끄기 · 켜기 움직임(켤 때 띠가 확 펴지던 것 — paintBand가 움직임 동안 높이를 지우지 않음) · 미리보기 칸의 보드 그림(preview.js — 판마다 마지막으로 셈한 자리 G.last · lastOf).
    ============================================================ */
 const Board = (() => {
   const { $, $$, el, esc } = U;
@@ -20,7 +20,7 @@ const Board = (() => {
   const U8 = 24, GX = 24, GY = 24, MINW = 300;   // 작업실 견본 v7.1 그대로 — 눈금 24 · 줄 사이 24 · 카드 폭 300 이상
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const eul = w => { const t = String(w || ''), c = t.charCodeAt(t.length - 1); return (c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 > 0 : /[013678]$/.test(t)) ? '을' : '를'; };
-  const G = { ro: null, rq: new Set(), raf: 0, drag: null, edit: new Set() };   // edit = 편집 모드인 그룹 카드(v6.4 — 이 기기 · 지금만)
+  const G = { ro: null, rq: new Set(), raf: 0, drag: null, edit: new Set(), last: new Map() };   // edit = 편집 모드인 그룹 카드(v6.4 — 이 기기 · 지금만) · last = 판(구역)마다 마지막으로 셈한 자리(v6.4.1 미리보기 칸 — 작업실 견본 G.last)
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const cvEl = () => document.getElementById('st-canvas');
 
@@ -71,7 +71,7 @@ const Board = (() => {
   /* ---------- 그리기(Canvas.paintBand가 보드일 때 부름) ---------- */
   //   띠(.secband) 안에 이름표(작업대 것 그대로) + .wbgrid(카드는 저마다 제자리). 다시 그려도 그 카드 상자는 그대로 다시 씀(작업대 위젯처럼 — 본문을 다시 읽지 않아 깜빡이지 않음)
   function paintBand(band, z) {
-    band.classList.add('wbbz'); band.style.height = '';
+    band.classList.add('wbbz'); if (!band.classList.contains('wbz-anim')) band.style.height = '';   // v6.4.1 구역을 켜고 끄는 움직임(canvas.js openAnim · closeAnim) 동안은 그 높이 그대로 — 다시 그려도 띠가 확 펴지지 않게
     $$(':scope > .wbw, :scope > .frame, :scope > .vb-zhint, :scope > .wbin', band).forEach(x => x.remove());   // 작업대 것(작업대로 돌아가면 다시 그림)
     const units = unitsOf(z.id);
     let grid = $(':scope > .wbgrid', band), em = $(':scope > .wbb-empty', band);
@@ -297,7 +297,7 @@ const Board = (() => {
     const bot = Math.max(0, ...cards.map(c => { const p = P.get(c.id); return p ? p.r + c.rows : 0; }), D && D.kid && D.land ? D.land.r + D.rows : 0);
     const h = Math.max(U8 * 2, (bot + (D ? D.rows + 3 : 0)) * U8 - GY + 6) + 'px'; if (grid.style.height !== h) grid.style.height = h;   // 끄는 동안은 아래에 빈 칸(맨 아래로도 놓게)
     grid._laid = true;
-    if (!D) persist(n, news, P);
+    if (!D) { persist(n, news, P); G.last.set(grid.dataset.key, { n, cw, cards: cards.map(c => { const p = P.get(c.id); return p ? { id: c.id, k: c.k, c: p.c, r: p.r, rows: c.rows } : null; }).filter(Boolean) }); }
   }
   // 자리 bp = { c: 줄, r: 눈금, n: 그때 판의 줄 수 }(저절로 놓인 자리) · { c, r, u: 1 }(손으로 옮긴 자리 — v6.3 끌기)
   //   저절로 놓인 자리는 판의 줄 수가 같을 때만 지킴 — 줄 수가 바뀌면(창 폭 · 상자 · 폰 ↔ PC) 읽는 차례로 다시 놓고 적어 둠.
@@ -568,6 +568,7 @@ const Board = (() => {
     Canvas.select(D.id, false);
   }
   const dragging = () => !!G.drag;
+  const lastOf = zid => G.last.get('z:' + zid) || null;   // v6.4.1 미리보기 칸의 작은 그림(preview.js)
 
-  return { on, form, setForm, toggle, paintBtn, offOf, unitsOf, count, paintBand, unboard, onboard, eye, showOnDesk, gcard, layGrid, dragging, toggleEdit, isEdit, U8, GX, MINW };
+  return { on, form, setForm, toggle, paintBtn, offOf, unitsOf, count, paintBand, unboard, onboard, eye, showOnDesk, gcard, layGrid, dragging, toggleEdit, isEdit, lastOf, U8, GX, MINW };
 })();
