@@ -40,7 +40,7 @@ const Find = (() => {
   }
   // 이름(먼저 맞춤) · 다른 칸
   function namesOf(r) {
-    if (r.box) return { names: [r.b.title || ''], aliases: [r.b.channel || ''] };
+    if (r.box) return Box.namesOf(r.b);   // v7.2 영상 · 링크 · 글 · 그림 줄
     if (r.g) return { names: [r.g.name || ''], aliases: [] };
     const i = r.i, K = i.kind, br = i.branch ? [i.branch] : [];
     if (K === 'video') return { names: [i.title || ''], aliases: [i.channel || '', i.memo || '', ...br] };
@@ -52,7 +52,7 @@ const Find = (() => {
     return { names: [Canvas.title(i)], aliases: [] };
   }
   const first = t => String(t || '').split('\n').map(x => x.trim()).find(Boolean) || '';
-  const titleOf = r => r.box ? (r.b.title || `제목 없음 · ${r.b.vid || ''}`) : r.g ? (r.g.name || '그룹') : r.page ? (Tarae.isMemo(r.i) ? Tarae.memoName(r.i) : Tarae.ptitle(r.i)) : r.i.kind === 'text' && !String(r.i.name || '').trim() && first(r.i.body) ? first(r.i.body) : Canvas.title(r.i);   // 이름 없는 글 위젯 · 텍스트 = 첫 줄
+  const titleOf = r => r.box ? Box.nameOf(r.b) : r.g ? (r.g.name || '그룹') : r.page ? (Tarae.isMemo(r.i) ? Tarae.memoName(r.i) : Tarae.ptitle(r.i)) : r.i.kind === 'text' && !String(r.i.name || '').trim() && first(r.i.body) ? first(r.i.body) : Canvas.title(r.i);   // 이름 없는 글 위젯 · 텍스트 = 첫 줄
   // 글자 그대로 찾기(작가 Hangul이 오기 전 — 띄어쓰기 · 대소문자 무시)
   const flat = s => String(s || '').toLowerCase().replace(/\s+/g, '');
   function plainFilter(q, items, get) {
@@ -83,6 +83,7 @@ const Find = (() => {
     return s;
   }
   function iconOf(r) {
+    if (r.box && !r.b.vid) return Layers.kdOf(r.b);   // v7.2 링크 · 글 · 그림 줄은 판의 그것과 같은 모양
     if (r.box) { const src = M.thumbSrc(r.b); return src ? `<span class="kd vb-kth"><img src="${esc(src)}" alt=""></span>` : `<span class="kd vb-kth vb-kph">${Canvas.PLAY}</span>`; }
     if (r.g) return `<span class="kd">${Icons.ui('folder', 'ic')}</span>`;
     if (r.page && Tarae.isMemo(r.i)) return `<span class="kd">${Icons.svg('memo', 'ic')}</span>`;

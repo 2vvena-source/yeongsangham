@@ -1419,3 +1419,20 @@ body:has(> .backdrop:not([hidden])) > .bselbar.vb-pickbar{z-index:69}   /* 창(�
 body:has(#vb-pickbar) #vb-clipbar{display:none}
 /* 포인트 색 견본(톱니 › 포인트 색) */
 .vb-accsw{display:inline-block;width:14px;height:14px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent)}
+
+/* v7.2 상자에 무엇이든 — 링크 · 글 · 그림 줄(판의 링크 띠 .vb-lban · 그림을 작게) · ‘그림’ 단추 · 끌어 놓기 테 · 놓을 수 없는 판 위의 끌기 그림 */
+.vbx-r.t-link .vb-lth{display:block}
+.vbx-r.t-link .vb-lban{gap:4px}
+.vbx-r.t-link .vb-lban b{font-size:10.5px}
+.vbx-r.t-link .vb-lban .vb-fav,.vbx-r.t-link .vb-lban .vb-fbadge{transform:scale(1.2);margin-bottom:2px}
+.vbx-r.t-image .vb-th{display:grid;place-items:center;color:var(--ink-3)}
+.vbx-r.t-image .vb-th > .ic{width:20px;height:20px}
+.vbx-r .vbx-mth{display:grid;place-items:center;color:var(--ink-3);background:color-mix(in srgb,var(--accent) 7%,var(--paper-3))}
+.vbx-r .vbx-mth .ic{width:20px;height:20px}
+.vbx-paste .vbx-hint .sp{flex:1}
+.vbx-imgb{flex:none;display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink-2);font:inherit;font-size:11.5px;cursor:pointer}
+.vbx-imgb:hover{border-color:var(--line-2);color:var(--ink)}
+.vbx-paste .vbx-hint .vbx-imgb .ic{width:13px;height:13px}
+.vbx.vbx-dropon .vbx-paste{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--sheet))}
+.vb-ghost.no{opacity:.7;border-style:dashed}
+.toast{word-break:keep-all;overflow-wrap:anywhere}   /* v7.2 긴 알림이 두 줄이 될 때 낱말 가운데서 끊지 않게(‘그 / 대로 둠’) — 긴 주소는 그래도 끊김 */

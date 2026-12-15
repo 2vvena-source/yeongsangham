@@ -39,7 +39,7 @@ const Timeline = (() => {
     const sp = M.space(), kinds = sp === 'scrap' ? KORDER : ['video'], out = [];
     for (const r of Find.pool()) {
       if (r.g) continue;
-      if (r.box) { if (sp === 'video') out.push(r); continue; }
+      if (r.box) { if (sp === 'video' ? !!r.b.vid : (!r.b.vid && kinds.includes(r.b.kind))) out.push(r); continue; }   // v7.2 스크랩존은 상자의 링크 · 그림 줄
       if (r.sp !== sp || !r.i || !kinds.includes(r.i.kind)) continue;
       out.push(r);
     }
@@ -50,9 +50,9 @@ const Timeline = (() => {
     for (const r of list) { const k = r.at ? dkey(new Date(r.at)) : 'none'; let g = map.get(k); if (!g) map.set(k, g = { key: k, list: [] }); g.list.push(r); }
     return [...map.values()].sort((a, b) => (a.key === 'none' ? 1 : b.key === 'none' ? -1 : a.key < b.key ? 1 : -1));
   }
-  const kindOf = r => (r.box ? 'video' : r.i.kind);
+  const kindOf = r => (r.box ? (r.b.vid ? 'video' : r.b.kind) : r.i.kind);
   function thumbOf(r) {
-    if (r.box) return M.thumbSrc(r.b);
+    if (r.box) return r.b.vid ? M.thumbSrc(r.b) : r.b.kind === 'image' ? (Scrap.cached(r.b.blob) || null) : r.b.kind === 'link' ? (r.b.image || null) : null;
     const i = r.i;
     if (i.kind === 'video') return M.thumbSrc(i);
     if (i.kind === 'image') return Scrap.cached(i.blob) || null;
@@ -304,9 +304,9 @@ const Timeline = (() => {
   // 상자 카드 우클릭 — 상자에서 보기 · 유튜브에서 보기 · 상자에서 빼기(상자에 담긴 줄은 아직 위젯이 아니어서 언제 볼지 없음)
   async function boxMenu(id, x, y) {
     const b = S.box && S.box[id]; if (!b) return;
-    const r = await U.menu([{ header: b.title || `제목 없음 · ${b.vid}` }, { id: 'box', label: '상자에서 보기', svg: 'drawer' }, { id: 'yt', label: '유튜브에서 보기', icon: 'out' }, 'sep', { id: 'rm', label: '상자에서 빼기', icon: 'x', danger: true, hint: UI.tl ? 'Delete' : '' }], x, y);
+    const r = await U.menu([{ header: Box.nameOf(b) }, { id: 'box', label: '상자에서 보기', svg: 'drawer' }, ...(b.vid || b.kind === 'link' ? [{ id: 'yt', label: b.vid ? '유튜브에서 보기' : '열기(새 탭)', icon: 'out' }] : []), 'sep', { id: 'rm', label: '상자에서 빼기', icon: 'x', danger: true, hint: UI.tl ? 'Delete' : '' }], x, y);
     if (r === 'box') { const e = st.byId.get(id); if (e) Find.go(e, true); else Box.open(true); }
-    else if (r === 'yt') { const c = S.box[id]; if (c) window.open(c.url || YTL.url({ vid: c.vid, kind: c.kind || 'video' }), '_blank', 'noopener'); }
+    else if (r === 'yt') { const c = S.box[id]; if (c) window.open(c.vid ? (c.url || YTL.url({ vid: c.vid, kind: c.kind || 'video' })) : c.url, '_blank', 'noopener'); }
     else if (r === 'rm') { if (S.box[id]) Box.remove(id); }
   }
   // 카드 메뉴 ‘작업대의 이 자리로’ — 카드를 누른 것과 같은 길(닫아 둔 것은 레이어 창 줄 · 타래의 장은 타래 창)

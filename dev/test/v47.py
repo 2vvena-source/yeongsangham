@@ -32,7 +32,7 @@ with sync_playwright() as pw:
     W = page.evaluate
     BASE = URL   # http://127.0.0.1:PORT/index.html
     toasts = lambda: W("window.__toasts.slice()")
-    boxvids = lambda: W("Object.values(S.box).map(b => b.vid).sort()")
+    boxvids = lambda: W("Object.values(S.box).filter(b => b.vid).map(b => b.vid).sort()")   # v7.2 영상 줄만(링크 · 글 · 그림 줄은 vid가 없음)
     links = lambda: W("Object.values(S.items).filter(i => i.kind === 'link').map(i => [i.url, i.title, M.itemSpace(i), (S.pages[(S.tabs[(S.zones[i.zone] || {}).tab] || {}).page] || {}).name, (S.tabs[(S.zones[i.zone] || {}).tab] || {}).name])")
     def fresh_go(u, wait=1700):
         page.goto('about:blank'); page.goto(u); page.wait_for_timeout(wait)
@@ -78,33 +78,27 @@ with sync_playwright() as pw:
     check('판에 이미 있는 영상 — 다시 담지 않음 · 알림에 그 자리(v4.12.1 ‘이미 …에 있어요’ + 가서 보기 · 그래도 넣기)', len(boxvids()) == n0 and any(t.startswith('이미 ') and '에 있어요' in t for t in toasts()), toasts())
     fresh_go(BASE + '?su=' + quote('https://www.youtube.com/playlist?list=PLtest00000000000000000000000000'), 2600)
     check('재생목록을 공유하면 펼쳐 담음(이미 있는 것은 건너뜀)', 'pl000000003' in boxvids() and boxvids().count('pl000000001') == 1, boxvids())
+    # v7.2(작가 12/15 16:08 ‘상자에도 기사 · 사이트 · 메모 · 이미지’) — 유튜브가 아닌 주소 · 링크 없는 글도 상자로(전에는 스크랩존에 바로 — 작가 답 ‘나’)
+    BL = "Object.values(S.box).filter(b => b.kind === 'link').map(b => [b.url, b.title]).sort()"
     n0 = len(boxvids())
     fresh_go(BASE + '?st=' + quote('좋은 기사') + '&su=' + quote('https://example.com/news/1'))
-    st = [links(), W("M.space()"), W("location.search"), len(boxvids()) == n0]
-    check('유튜브가 아닌 주소 — 스크랩존 ‘열어 둔 창’(처음이면 만듦)에 링크 위젯으로 · 제목 = 공유 제목 · 상자는 그대로 · 보던 곳(영상함) 그대로 · 주소창 정리', st == [[['https://example.com/news/1', '좋은 기사', 'scrap', '열어 둔 창', '기본']], 'video', '', True], st)
-    check('알림 ‘링크를 스크랩존 ‘열어 둔 창’에 놓았어요’ + 가서 보기 · 되돌리기', any('링크를 스크랩존 ‘열어 둔 창’에 놓았어요' in t for t in toasts()) and W("[...document.querySelectorAll('#toast.on .tact')].map(b => b.textContent)") == ['가서 보기', '되돌리기'], [toasts(), W("[...document.querySelectorAll('#toast .tact')].map(b => b.textContent)")])
-    page.click('#toast .tact:has-text("가서 보기")'); page.wait_for_timeout(600)
-    st = W("(() => { const w = Object.values(S.items).find(i => i.kind === 'link'); const e = Canvas.elOf(w.id); return [M.space(), (S.pages[UI.page] || {}).name, !!e, e ? e.classList.contains('sel') || Canvas.V.sel === w.id : false]; })()")
-    check('‘가서 보기’ — 스크랩존의 그 소분류로 가서 그 링크 위젯을 고름', st == ['scrap', '열어 둔 창', True, True], st)
-    W("App.setSpace('video')"); page.wait_for_timeout(300)
+    st = [W(BL), links(), W("M.space()"), W("location.search"), len(boxvids()) == n0, W("UI.box")]
+    check('유튜브가 아닌 주소 — 상자의 링크 줄(제목 = 공유 제목) · 판에는 안 놓임 · 상자가 열림 · 보던 곳(영상함) 그대로 · 주소창 정리', st == [[['https://example.com/news/1', '좋은 기사']], [], 'video', '', True, True], st)
+    check('알림 ‘링크 1개를 상자에 담았어요’ + 되돌리기 · 새 줄 반짝', any('링크 1개를 상자에 담았어요' in t for t in toasts()) and W("[...document.querySelectorAll('#toast.on .tact')].map(b => b.textContent)") == ['되돌리기'], [toasts(), W("[...document.querySelectorAll('#toast .tact')].map(b => b.textContent)")])
     fresh_go(BASE + '?st=' + quote('좋은 기사') + '&sx=' + quote('https://example.com/news/1'))
-    check('이미 스크랩존에 있는 링크 — 다시 놓지 않음 · ‘이미 스크랩존에 있는 링크예요’', len(links()) == 1 and any('이미 스크랩존에 있는 링크예요' in t for t in toasts()), toasts())
+    check('이미 상자에 있는 링크 — 다시 담지 않음 · ‘이미 상자에 있는 링크예요’', len(W(BL)) == 1 and any('이미 상자에 있는 링크예요' in t for t in toasts()), toasts())
     fresh_go(BASE + '?sx=' + quote('둘째 기사\nhttps://example.com/news/2'))
-    check('글 속 주소 · 윗줄이 제목', sorted(links())[1][:3] == ['https://example.com/news/2', '둘째 기사', 'scrap'], links())
+    check('글 속 주소 · 윗줄이 제목', W(BL)[1] == ['https://example.com/news/2', '둘째 기사'], W(BL))
     page.click('#toast .tact:has-text("되돌리기")'); page.wait_for_timeout(400)
-    check('‘되돌리기’ — 놓은 링크가 없어짐', len(links()) == 1, links())
-    # 마지막에 본 스크랩존 자리(둘째 탭)에
-    W("App.setSpace('scrap')"); page.wait_for_timeout(300)
-    W("(() => { const p = Canvas.curPage(); const t = uid('t'), z = uid('z'); tx(null, put => { put('tabs', t, { page: p.id, name: '읽을 것', order: 2048, createdAt: Date.now() }); put('zones', z, { tab: t, name: '기본', order: 1024, createdAt: Date.now() }); }, { quiet: true }); Canvas.pickTab(t); })()"); page.wait_for_timeout(300)
-    W("App.setSpace('video')"); page.wait_for_timeout(300)
+    check('‘되돌리기’ — 담은 링크 줄이 없어짐', len(W(BL)) == 1, W(BL))
     fresh_go(BASE + '#b=' + K + '&add=' + quote('https://example.org/read/3', safe=''))
-    st = [l for l in links() if l[0] == 'https://example.org/read/3']
-    check('마지막에 본 스크랩존 탭(‘읽을 것’)의 구역에 놓임 · 알림에 ‘열어 둔 창 › 읽을 것’(단축어 주소로도)', st == [['https://example.org/read/3', '', 'scrap', '열어 둔 창', '읽을 것']] and any('‘열어 둔 창 › 읽을 것’에 놓았어요' in t for t in toasts()), [st, toasts()])
-    n0 = len(boxvids()); nl = len(links())
+    check('단축어 주소(#add=)로 온 사이트 주소도 상자의 링크 줄', ['https://example.org/read/3', ''] in W(BL), W(BL))
+    n0 = len(boxvids()); nl = len(W(BL))
     fresh_go(BASE + '?sx=' + quote('https://youtu.be/zzzzzzzzzz9 그리고 https://example.com/both'))
-    check('유튜브와 다른 주소가 함께 오면 — 영상만 상자에(전과 같음)', 'zzzzzzzzzz9' in boxvids() and len(links()) == nl, [boxvids(), links()])
-    fresh_go(BASE + '?sx=' + quote('주소 없이 글만'))
-    check('링크가 없는 글 — ‘담을 주소를 찾지 못했어요’', any('담을 주소를 찾지 못했어요' in t for t in toasts()) and len(links()) == nl, toasts())
+    check('유튜브와 다른 주소가 함께 오면 — 영상만 상자에(공유 글 끝에 붙는 다른 주소는 버림 · 전과 같음)', 'zzzzzzzzzz9' in boxvids() and len(W(BL)) == nl and not links(), [boxvids(), W(BL)])
+    fresh_go(BASE + '?sx=' + quote('“그날 밤, 나는 처음으로 그를 이름으로 불렀다.”'))
+    st = W("Object.values(S.box).filter(b => b.kind === 'text').map(b => b.body)")
+    check('링크가 없는 글 — 상자의 메모 줄(v7.2 · 전에는 ‘담을 주소를 찾지 못했어요’)', st == ['“그날 밤, 나는 처음으로 그를 이름으로 불렀다.”'] and any('메모를 상자에 담았어요' in t for t in toasts()), [st, toasts()])
 
     # ⑤ 이 기기에서 처음 연 영상함(새 함) — 어느 영상함에
     Q = '.dlg.vb-shq'
@@ -160,7 +154,7 @@ with sync_playwright() as pw:
     page.keyboard.press('Enter'); page.wait_for_timeout(300); still = W("!!document.querySelector('.dlg.vb-shq')")
     page.focus(Q + ' .vb-shopt[data-go="here"]'); page.keyboard.press('Enter'); page.wait_for_timeout(700)
     check('키보드 — 창에서 그냥 Enter는 닫지 않음 · 줄에 초점을 두고 Enter = 그 줄', still and not W("!!document.querySelector('.dlg.vb-shq')"), still)
-    check('새 함에서 받은 링크(유튜브 아님)도 같은 창(제목 · 사이트) → ‘새 영상함에’ = 스크랩존에 링크로', st == ['새 함에서 받은 기사', 'example.com', False] and [l[:3] for l in links() if l[0] == 'https://example.com/fresh/1'] == [['https://example.com/fresh/1', '새 함에서 받은 기사', 'scrap']], [st, links()])   # 시험용 가짜 저장소는 함을 가르지 않음
+    check('새 함에서 받은 링크(유튜브 아님)도 같은 창(제목 · 사이트) → ‘새 영상함에’ = 상자의 링크 줄(v7.2)', st == ['새 함에서 받은 기사', 'example.com', False] and W("Object.values(S.box).filter(b => b.url === 'https://example.com/fresh/1').map(b => [b.kind, b.title])") == [['link', '새 함에서 받은 기사']], [st, W("Object.values(S.box).filter(b => b.kind === 'link').map(b => b.url)")])   # 시험용 가짜 저장소는 함을 가르지 않음
 
     # 다른 함 링크 + add= (이미 열린 창) → 그 함으로 옮겨 가서 담기
     fresh_go(BASE + '#b=' + K, 1500)

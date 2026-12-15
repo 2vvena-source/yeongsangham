@@ -211,6 +211,7 @@ const M = {
   findUrl: url => Object.values(S.items).find(i => i.kind === 'link' && i.url === url && !i.trashed && M.itemSpace(i) === M.space()) || null,
   findFile: (name, size) => Object.values(S.items).find(i => i.kind === 'file' && i.name === name && i.size === size && !i.trashed && M.itemSpace(i) === M.space()) || null,   // v2.7 같은 이름 · 같은 크기 = 같은 파일
   boxVid: vid => Object.values(S.box).find(b => b.vid === vid) || null,
+  boxVids: () => Object.values(S.box).filter(b => b.vid).sort((a, b) => (b.at || 0) - (a.at || 0)),   // v7.2 상자의 영상 줄만(링크 · 글 · 그림 줄은 vid가 없음)
   pageOfTab: tab => { const t = S.tabs[tab]; return t ? S.pages[t.page] : null; },
   countTab: tab => M.zonesOf(tab).reduce((n, z) => n + M.itemsOf(z.id).length, 0),
   countPage: page => M.tabsOf(page).reduce((n, t) => n + M.countTab(t.id), 0),

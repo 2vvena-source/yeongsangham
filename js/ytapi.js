@@ -43,7 +43,7 @@ const YTAPI = (() => {
     busy = true;
     try {
       const need = [];
-      ['items', 'box'].forEach(c => Object.values(S[c]).forEach(d => { if ((c === 'box' || d.kind === 'video') && needs(d)) need.push([c, d.id, d.vid]); }));
+      ['items', 'box'].forEach(c => Object.values(S[c]).forEach(d => { if ((c === 'box' ? !!d.vid : d.kind === 'video') && needs(d)) need.push([c, d.id, d.vid]); }));   // v7.2 상자의 링크 · 글 · 그림 줄은 빼고
       if (!need.length) return;
       const info = await videos(need.map(n => n[2]).slice(0, 300));
       let n = 0;

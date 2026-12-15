@@ -176,17 +176,23 @@ const Scrap = (() => {
     const d = cached(w.blob); if (d) put(d); else blob(w.blob).then(put);
     const memo = $('.vb-memo', e); if (memo) Memo.paint(memo, w);   // v5.1
   }
+  // 그림 파일 하나 → 줄여서 저장소(blobs)에 → { bid, r: { data, w, h, ow, oh } } (읽지 못하면 throw) — v7.2 addImages와 상자(그림 줄)가 함께
+  async function keepImage(file) {
+    const r = await shrink(file); const bid = uid('g'); cache.set(bid, r.data);
+    try { await Store.putBlob(bid, { data: r.data, w: r.w, h: r.h, type: 'image/jpeg', name: file.name || '', at: Date.now() }); }
+    catch (e) { U.toast('그림을 공유 저장소에 저장하지 못했어요 — 이 화면에서만 보여요', 4500); }
+    return { bid, r };
+  }
+  const imageH = (iw, ih) => Math.round(Math.min(420, Math.max(140, 300 * (ih || 1) / (iw || 1))) + 36 + 58);   // 그림 위젯 높이(폭 300)
   // 그림 파일들 → 저장소(blobs) + 위젯. 자리는 손 아래(pos)부터 옆으로. bad(files) = 그림으로 못 읽은 것(heic 등) — v2.7 파일로 올린다
   async function addImages(files, zone, pos, free, done, bad) {
     const imgs = [...files].filter(f => /^image\//.test(f.type)); if (!imgs.length) return [];
     U.toast(imgs.length === 1 ? '그림을 줄이는 중…' : `그림 ${imgs.length}개를 줄이는 중…`, 1800);
     const out = [], fails = [];
     for (let i = 0; i < imgs.length; i++) {
-      let r; try { r = await shrink(imgs[i]); } catch (e) { if (bad) fails.push(imgs[i]); else U.toast(`‘${imgs[i].name || '그림'}’${eulOf(imgs[i].name || '그림')} 읽지 못했어요`); continue; }
-      const bid = uid('g'); cache.set(bid, r.data);
-      try { await Store.putBlob(bid, { data: r.data, w: r.w, h: r.h, type: 'image/jpeg', name: imgs[i].name || '', at: Date.now() }); }
-      catch (e) { U.toast('그림을 공유 저장소에 저장하지 못했어요 — 이 화면에서만 보여요', 4500); }
-      const W = 300, H = Math.round(Math.min(420, Math.max(140, W * r.h / r.w)) + 36 + 58);
+      let k; try { k = await keepImage(imgs[i]); } catch (e) { if (bad) fails.push(imgs[i]); else U.toast(`‘${imgs[i].name || '그림'}’${eulOf(imgs[i].name || '그림')} 읽지 못했어요`); continue; }
+      const { bid, r } = k;
+      const W = 300, H = imageH(r.w, r.h);
       const p = pos ? { x: pos.x + i * 316, y: pos.y } : free(zone, W, H, out.map(d => ({ x: d.x, y: d.y, w: d.w, h: d.h })));
       out.push({ kind: 'image', zone, x: p.x, y: p.y, w: W, h: H, z: M.topZ(zone) + 1 + i, hidden: false, name: (imgs[i].name || '').replace(/\.[a-z0-9]{2,5}$/i, '').slice(0, 120) || '그림', memo: '', blob: bid, iw: r.w, ih: r.h, ow: r.ow, oh: r.oh, createdAt: Date.now(), by: Store.uid || null });
     }
@@ -304,7 +310,7 @@ const Scrap = (() => {
   async function sweep() {
     if (sweeping || Store.mode !== 'db' || !Store.synced || !Store.canWrite) return; sweeping = true;
     try {
-      const now = Date.now(), live = new Set(Object.values(S.items).flatMap(refsOf).concat(typeof Trash !== 'undefined' ? Trash.refs() : []));   // v4.9 휴지통에 있는 것도 ‘쓰는 중’ · v5.1 위젯 하나에 거리 둘(그림 + 메모 본문)
+      const now = Date.now(), live = new Set(Object.values(S.items).flatMap(refsOf).concat(typeof Trash !== 'undefined' ? Trash.refs() : []).concat(Object.values(S.box || {}).filter(b => b && b.kind === 'image' && b.blob).map(b => 'b:' + b.blob)));   // v7.2 상자의 그림 줄도 쓰는 중   // v4.9 휴지통에 있는 것도 ‘쓰는 중’ · v5.1 위젯 하나에 거리 둘(그림 + 메모 본문)
       for (const [gid, g] of Object.entries(S.gone || {})) {
         if (!g || !g.ref || live.has(g.ref)) { Store.write('gone', gid, null); continue; }   // 되돌아왔거나 다른 위젯이 씀
         if (now - (g.at || 0) < DAY) continue;
@@ -376,6 +382,6 @@ const Scrap = (() => {
     return out;
   }
 
-  return { ROW_H, hostOf, fileOf, titleOf, title, iconHtml, wireIcon, lthHtml, wireLth, formOf, reform, fillLink, paintLink, newLink, wireTip, hideTip, blob, cached, shrink, fillImage, paintImage, addImages, view, read, readText, okUrl,
+  return { ROW_H, hostOf, fileOf, titleOf, title, iconHtml, wireIcon, lthHtml, wireLth, formOf, reform, fillLink, paintLink, newLink, wireTip, hideTip, blob, cached, shrink, keepImage, imageH, fillImage, paintImage, addImages, view, read, readText, okUrl,
     MAX_FILE, isImg, fileKind, fileBadge, fileBan, fileState, sizeText, metaText, fillFile, paintFile, addFiles, onItemWrite, refOf, refsOf, release, sweep, startSweep, get uploading() { return ups.size; } };
 })();

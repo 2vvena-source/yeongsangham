@@ -6,6 +6,8 @@
        · 상자를 열고 새 줄을 반짝 · 주소창의 공유 글은 지운다(새로고침해도 두 번 담기지 않게)
      · 유튜브가 아닌 주소만 오면 스크랩존에 링크 위젯으로(작가 12/10 12:54 물음 ⑤ 답 ‘(나)’) — 마지막에 본 스크랩존 소분류의 구역 · 알림 ‘가서 보기 · 되돌리기’
        v7.1 상자 칸 · 영상함 판의 붙여넣기도 이 길(putLinks · 섞여 오면 Box가 linksPlan → linksPut으로 같은 되돌리기에)
+       v7.2(작가 12/15 16:08 ‘상자에도 기사 · 사이트 · 메모 · 이미지’ — 더한 것): 공유한 사이트 주소도 상자의 링크 줄로(Box.addLinks) · 링크 없는 글은 상자의 메모 줄(Box.addMemo)
+         — 상자가 무엇이든 받게 되어 (나)의 까닭(상자는 영상만)이 없어짐. putLinks(스크랩존에 바로)는 영상함 판 Ctrl+V 알림의 ‘스크랩존에 놓기’가 씀
      · 이 기기에서 처음 연 영상함(새 함)이면 묻는다 — ‘쓰던 영상함에’(링크 붙여넣기 → 그 함으로 옮겨 가 담음) / ‘새 영상함에’
      · 톱니 › ‘폰에서 바로 담기’ = 이어 놓는 법을 한 걸음씩(작가 12/10 12:54 ‘그림으로 봐도 어떻게 동작하는지 모르겠다 · 좀 더 직관적이고 사용자 친화적으로’)
          PC: QR(이 함 링크 + &setup=1)을 폰 카메라로 → 폰에서 영상함이 열리며 그 폰에 맞는 걸음이 저절로 이어짐 · ‘다음’으로 PC에서 미리 보기
@@ -62,17 +64,19 @@ const Share = (() => {
     if (Store.mode === 'db' && !Store.synced) return;
     if (Date.now() - pend.at > KEEP) { pend = null; keep(); return; }
     const text = pend.text, entries = YTL.read(text);
-    const links = entries.length || typeof Scrap === 'undefined' ? [] : Scrap.readText(text, '', '').links;   // 유튜브가 없을 때만 — 그 밖의 주소는 스크랩존으로(물음 ⑤ 나)
-    if (!entries.length && !links.length) { pend = null; keep(); U.toast('담을 주소를 찾지 못했어요 — 공유한 것에 링크가 없어요', 4200); return; }
+    const links = entries.length || typeof Scrap === 'undefined' ? [] : Scrap.readText(text, '', '').links;   // 유튜브가 없을 때만(공유 글 끝에 붙는 다른 주소는 버림) — v7.2 상자의 링크 줄로
+    const memo = !entries.length && !links.length ? String(text || '').trim() : '';   // v7.2 링크 없는 글 → 상자의 메모 줄
+    if (!entries.length && !links.length && !memo) { pend = null; keep(); U.toast('담을 것을 찾지 못했어요 — 공유한 것이 비었어요', 4200); return; }
     if (Store.fresh) {
       try { sessionStorage.removeItem(SK); } catch (e) { /* */ }   // 묻는 동안은 이 화면에만 — 답 없이 떠나면 남기지 않음(새로고침 뒤 새 함에 저절로 담기지 않게)
-      asking = true; let r = null; try { r = await askBox(entries, links); } finally { asking = false; }
+      asking = true; let r = null; try { r = await askBox(entries, links, memo); } finally { asking = false; }
       if (r === 'moving') return;                       // 그 함으로 옮겨 가며 새로고침 — 거기서 담는다
       if (r !== 'here') { pend = null; keep(); U.toast('담지 않았어요'); return; }
     }
     pend = null; keep();
-    if (entries.length) put(text, entries); else putLinks(links);
+    if (entries.length) put(text, entries); else intoBox(() => (links.length ? Box.addLinks(links) : Box.addMemo(memo)));
   }
+  function intoBox(fn) { if (UI.guide && typeof Guide !== 'undefined') Guide.open(false); Box.open(true); fn(); }   // v7.2 링크 · 메모 줄 — 상자를 열고 새 줄을 반짝(Box가)
   function put(text, entries) {
     if (UI.guide && typeof Guide !== 'undefined') Guide.open(false);
     Box.open(true);
@@ -138,12 +142,13 @@ const Share = (() => {
   }
 
   /* ---------- 새 함에서 받은 공유 — 어느 함에 담을지(한 화면에 물음 하나 · 큰 줄 둘) ---------- */
-  function askBox(entries, links) {
+  function askBox(entries, links, memo) {
     const e0 = entries[0] || null, l0 = links[0] || null, n = entries.length || links.length;
+    const m0 = !e0 && !l0 ? String(memo || '').split('\n').map(x => x.trim()).find(Boolean) || '메모' : '';   // v7.2 링크 없는 글
     const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
-    const title = e0 ? (n > 1 ? `영상 ${n}개` : (e0.title || YTL.url(e0).replace(/^https?:\/\/(www\.)?/, ''))) : (n > 1 ? `링크 ${n}개` : (l0.title || host(l0.url) || l0.url));
-    const sub = e0 ? (n > 1 ? (e0.title ? `‘${e0.title}’ 밖 ${n - 1}개` : '유튜브') : (e0.kind === 'playlist' ? '유튜브 재생목록' : '유튜브 영상')) : (n > 1 ? (l0.title || host(l0.url)) + ` 밖 ${n - 1}개` : (l0.title ? host(l0.url) : '링크'));
-    const th = e0 && e0.kind !== 'playlist' && /^[\w-]{11}$/.test(e0.vid) ? `<img src="https://i.ytimg.com/vi/${esc(e0.vid)}/mqdefault.jpg" alt="" draggable="false">` : ic(e0 ? 'play' : 'clip');
+    const title = m0 ? (m0.length > 40 ? m0.slice(0, 39) + '…' : m0) : e0 ? (n > 1 ? `영상 ${n}개` : (e0.title || YTL.url(e0).replace(/^https?:\/\/(www\.)?/, ''))) : (n > 1 ? `링크 ${n}개` : (l0.title || host(l0.url) || l0.url));
+    const sub = m0 ? '메모' : e0 ? (n > 1 ? (e0.title ? `‘${e0.title}’ 밖 ${n - 1}개` : '유튜브') : (e0.kind === 'playlist' ? '유튜브 재생목록' : '유튜브 영상')) : (n > 1 ? (l0.title || host(l0.url)) + ` 밖 ${n - 1}개` : (l0.title ? host(l0.url) : '링크'));
+    const th = e0 && e0.kind !== 'playlist' && /^[\w-]{11}$/.test(e0.vid) ? `<img src="https://i.ytimg.com/vi/${esc(e0.vid)}/mqdefault.jpg" alt="" draggable="false">` : ic(e0 ? 'play' : m0 ? 'type' : 'clip');
     const body = `<div class="vb-shwhat"><span class="vb-shth">${th}</span><span class="vb-shwt"><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></div>
       <div class="vb-shq1">
         <button type="button" class="vb-shopt" data-go="mine"><span class="vb-shoi">${Icons.svg('drawer', 'ic')}</span><span class="vb-shot"><b>쓰던 영상함에 담기</b><small>PC에서 쓰던 영상함이 있어요</small></span>${ic('chevron')}</button>
@@ -273,7 +278,7 @@ const Share = (() => {
     const App_ = typeof App !== 'undefined' ? App : null;
     // 걸음들 — t: 한 문장 · d: 덧말 · art: 그림 · more(box): 그 장의 단추
     const QR = { k: 'qr', t: '폰 카메라로 이 QR을 비추세요', d: '폰마다 처음 한 번만 이어 두면 돼요. 그 뒤로는 유튜브 앱에서 ‘공유’만 누르면 이 영상함 상자에 들어와요.' };
-    const DONE = os => ({ k: 'done', art: 'done', al: '영상함이 열리고 상자 맨 위에 새 줄이 반짝이는 그림', t: os === 'ios' ? '사파리로 영상함이 열리고 상자에 담겨요' : '영상함이 열리고 상자에 담겨요', d: '방금 담은 줄이 반짝여요. 이미 있는 영상은 다시 담지 않고, 유튜브가 아닌 주소는 스크랩존에 링크로 놓여요.' });
+    const DONE = os => ({ k: 'done', art: 'done', al: '영상함이 열리고 상자 맨 위에 새 줄이 반짝이는 그림', t: os === 'ios' ? '사파리로 영상함이 열리고 상자에 담겨요' : '영상함이 열리고 상자에 담겨요', d: '방금 담은 줄이 반짝여요. 이미 있는 영상은 다시 담지 않고, 유튜브가 아닌 주소 · 글도 상자에 담겨요.' });
     const STEPS = {
       and: [
         { k: 'install', art: 'install', al: '크롬 오른쪽 위 점 세 개를 누르고 ‘홈 화면에 추가’를 누르는 그림', t: '이 폰에 영상함을 앱으로 설치해요', d: '크롬 오른쪽 위 ⋮ → ‘홈 화면에 추가’ → ‘설치’. 홈 화면에 영상함 아이콘이 생겨요.' },

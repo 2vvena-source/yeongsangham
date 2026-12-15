@@ -1,13 +1,17 @@
 /* ============================================================
-   box.js · 상자 — 붙여넣은 유튜브 링크가 쌓이는 오른쪽 가장자리 서랍(폰 · 나중에 놓을 것). 줄을 끌어 구역에 놓으면 영상 위젯.
+   box.js · 상자 — 나중에 놓을 것을 모아 두는 오른쪽 가장자리 서랍(폰 · 나중에 놓을 것). 줄을 끌어 구역에 놓으면 그 위젯.
      v2.3: 어디서나 Ctrl+V(글 칸이 아니면)는 캔버스에 바로(Canvas.pasteAt) — 구역이 없을 때만 상자. 상자 칸에 붙여넣은 것은 상자.
      v4.8 여러 개 고르기(작가 12/10 14:44 ‘잘못해서 재생목록을 가져와버릴 때가 있어 — 다중선택 후 지우기 · PC · 폰 둘 다’): 머리의 ☑(또는 줄 메뉴 · 상자 메뉴 · PC는 Ctrl · Shift+누르기)
        → 줄을 눌러 고르고(Shift+누르기 = 사이의 줄도) 아래 ‘n개 빼기’. ‘전부’ · ‘같이 담은 n개’(그 줄과 한꺼번에 담긴 것 — 재생목록) · ‘끝’(Esc). 빼기는 되돌리기 한 번.
        담은 직후 알림에도 ‘되돌리기’(잘못 담은 재생목록을 바로 물림).
-     v7.1 상자에 사이트 주소(계획의 v7 ‘상자에서 사이트 주소 받기’ — 작가 12/15 15:20 ‘다음 진행’): 상자 칸에 유튜브가 아닌 주소 = 폰 공유와 같은 길(Share.putLinks)로
-       스크랩존 링크 위젯 · 알림 ‘가서 보기 · 되돌리기’. 영상 링크와 섞여 오면 영상은 상자 · 주소는 스크랩존(한 tx — 되돌리기 한 번에 둘 다 · 알림 하나).
-       붙여넣기 · Enter는 바로. 치는 중(400ms 멈춤)에는 유튜브만 — 사이트 주소는 한꺼번에 들어온 글(붙여넣기 · 끌어 놓기 · 자판 클립보드 칩 = 한 번에 12자 넘게)일 때만(치다 만 주소가 놓이지 않게).
-       더한 것: 영상함 판의 Ctrl+V가 사이트 주소면(전에는 아무 일 없음 · 사이트 꾸러미는 ‘스크랩존에서 붙여넣어 주세요’) 판에는 그대로 안 놓고(v2.6) 알림의 ‘스크랩존에 놓기’로.
+     v7.1 상자 칸에 사이트 주소 · 치는 중에는 사이트 주소를 받지 않음(붙여넣기 · Enter · 한꺼번에 12자 넘게 들어온 글만 — 치다 만 주소가 놓이지 않게).
+     v7.2 상자에 무엇이든(작가 12/15 16:08 건의 ‘상자에도 기사나 사이트 등 영상 외의 요소 — 텍스트로만 된 메모도, 이미지도 · 스크랩존과 추후 만들 이야기존’):
+       줄 갈래 넷 — 영상(vid · 전과 같음) · 링크(kind 'link' · url · title · desc · image · icon) · 글(kind 'text' · body) · 그림(kind 'image' · blob · name · iw · ih · ow · oh)
+       — 판의 위젯과 같은 칸 이름이라 놓을 때 그대로 위젯이 된다(widgetOf). v7.1의 ‘사이트 주소 → 스크랩존에 바로’는 → 상자의 링크 줄로(폰 공유는 그대로 스크랩존 — share.js).
+       상자 칸: 링크(영상 · 사이트)는 붙이면 바로 · 링크 없는 글은 붙여넣기 · Enter(한글 조합 중 Enter는 조합이 끝난 뒤) → 글 줄 · 그림은 붙여넣기 · 상자에 끌어 놓기 · ‘그림’ 단추.
+       놓기: 영상함 판은 영상 · 글만(v2.6 ‘영상함 판은 영상’ · 글 위젯은 두 공간 다) — 링크 · 그림 줄은 상자에 그대로(알림) · 스크랩존 판은 다. 섞여도 한 되돌리기(putEntries의 also).
+       영상함 판의 Ctrl+V가 사이트 주소면 알림에 ‘상자에 담기’ · ‘스크랩존에 놓기’(v7.1 더한 것에 더함) · 그림이면 ‘상자에 담기’.
+       뺀 그림 줄의 그림은 정리 표(gone)에 — 하루 뒤 아무도 안 쓰면 저장소에서도(되돌리면 상자 줄이 다시 씀 — scrap.js sweep이 상자의 그림 줄도 셈).
    ============================================================ */
 Icons.UI.picks = '<rect x="4" y="4" width="16" height="16" rx="3.6"/><path d="M8.4 12.3l2.6 2.6 4.8-5.2"/>';   // v4.8 여러 개 고르기(작가 icons.js에 없는 이름 — 같은 선 굵기 · 둥근 끝)
 const Box = (() => {
@@ -19,10 +23,36 @@ const Box = (() => {
   let pk = null;   // v4.8 고르는 중이면 { ids: Set, last: 마지막에 고른 줄 }
   const GAP = 2000;   // 같이 담은 것 = 담긴 때가 이 안에서 줄줄이 이어진 줄(재생목록 · 꾸러미는 한 번에 담겨 몇 ms 차이)
 
+  /* ---------- v7.2 줄의 갈래 · 이름 ---------- */
+  const typeOf = b => (!b ? '' : b.vid ? 'video' : b.kind === 'link' || b.kind === 'text' || b.kind === 'image' ? b.kind : 'video');
+  const firstLine = t => String(t || '').split('\n').map(x => x.trim()).find(Boolean) || '';
+  const cut = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+  function nameOf(b) {
+    const k = typeOf(b);
+    if (k === 'link') return Scrap.title(b);
+    if (k === 'text') return cut(firstLine(b.body), 60) || '메모';
+    if (k === 'image') return b.name || '그림';
+    return b.title || `제목 없음 · ${b.vid || ''}`;
+  }
+  const said = b => (typeOf(b) === 'video' ? b.title || b.vid : nameOf(b));   // 알림 속 이름(영상은 전처럼 제목 · 없으면 영상 id)
+  function namesOf(b) {   // 찾기(find.js)의 이름 · 다른 칸
+    const k = typeOf(b);
+    if (k === 'link') return { names: [Scrap.title(b)], aliases: [Scrap.hostOf(b.url || ''), b.desc || ''] };
+    if (k === 'text') return { names: [firstLine(b.body)], aliases: [b.body || ''] };
+    if (k === 'image') return { names: [b.name || ''], aliases: [] };
+    return { names: [b.title || ''], aliases: [b.channel || ''] };
+  }
+  const KLAB = { video: '영상', link: '링크', text: '글', image: '그림' };
+  const tally = rows => { const n = {}; rows.forEach(b => { const k = typeOf(b); n[k] = (n[k] || 0) + 1; }); return ['video', 'link', 'text', 'image'].filter(k => n[k]).map(k => `${KLAB[k]} ${n[k]}개`).join(' · '); };
+  // 그 구역에 놓을 수 있나 — 영상함 판은 영상 · 글만 · 스크랩존 판(· 나중 이야기존)은 다
+  const zoneSpace = zid => { const z = S.zones[zid], t = z && S.tabs[z.tab], p = t && S.pages[t.page]; return p ? M.pageSpace(p) : M.space(); };
+  const canIn = (b, zid) => { const k = typeOf(b); return k === 'video' || k === 'text' || zoneSpace(zid) === 'scrap'; };
+  const siteLinks = t => (typeof Scrap !== 'undefined' ? Scrap.readText(t, '', '').links : []);
+
   function build() {
     const h = host(); if (!h || built) return; built = true;
     h.innerHTML = `<div class="vbx-h"><span class="vbx-ic">${Icons.svg('drawer', 'ic')}</span><b>상자</b><span class="vbx-n"></span><span class="sp"></span><button type="button" class="wbl-b vbx-pkb" data-pick aria-pressed="false" title="여러 개 고르기 — 골라서 한 번에 빼기" aria-label="여러 개 고르기">${ic('picks')}</button><button type="button" class="wbl-b" data-menu title="상자 메뉴">${ic('dots')}</button><button type="button" class="wbl-b" data-close title="닫기">${ic('x')}</button></div>
-      <div class="vbx-paste"><textarea placeholder="유튜브 · 사이트 링크를 붙여넣으세요 — 여러 개도 한 번에" aria-label="링크 붙여넣기" rows="2"></textarea><div class="vbx-hint">${ic('clip')}<span class="vbx-hint-pc">PC에서 Ctrl+V는 캔버스에 바로 — 여기는 나중에 놓을 것을 모아 두는 곳</span><span class="vbx-hint-m">칸을 누르고 ‘붙여넣기’ — 메모에 모아 둔 링크도 한 번에</span></div></div>
+      <div class="vbx-paste"><textarea placeholder="링크 · 글 · 그림을 붙여넣으세요 — 글은 쓰고 Enter(줄 바꿈은 Shift+Enter)" aria-label="링크 · 글 · 그림 붙여넣기" rows="2"></textarea><div class="vbx-hint">${ic('clip')}<span class="vbx-hint-pc">PC에서 Ctrl+V는 캔버스에 바로 — 여기는 나중에 놓을 것을 모아 두는 곳</span><span class="vbx-hint-m">칸을 누르고 ‘붙여넣기’ — 링크 · 글 · 그림 다 돼요</span><span class="sp"></span><button type="button" class="vbx-imgb" data-img title="그림 고르기 — 상자에 담아요">${ic('image')}<span>그림</span></button></div></div>
       <div class="vbx-list" role="list"></div>
       <div class="vbx-ft"><button type="button" class="ibtn" data-all>${ic('move')}<span>전부 여기에</span></button></div>
       <div class="vbx-ft vbx-pk" hidden><div class="vbx-pkr"><b class="vbx-pkn" aria-live="polite"></b><span class="sp"></span><button type="button" class="ibtn" data-pk="batch" hidden></button><button type="button" class="ibtn" data-pk="all">전부</button></div><div class="vbx-pkr"><button type="button" class="ibtn" data-pk="end" title="고르기 끝내기(Esc)">끝</button><button type="button" class="ibtn dangerb" data-pk="rm" disabled>${ic('trash')}<span>빼기</span></button></div></div>`;
@@ -30,6 +60,7 @@ const Box = (() => {
     $('[data-close]', h).addEventListener('click', () => open(false));
     $('[data-menu]', h).addEventListener('click', ev => { const r = ev.currentTarget.getBoundingClientRect(); menu(r.left, r.bottom + 4); });
     $('[data-all]', h).addEventListener('click', () => putAll());
+    $('[data-img]', h).addEventListener('click', () => pickImages());
     // v4.8 여러 개 고르기 — 고르는 동안에는 줄을 누르면 고름(썸네일 링크 · × · 끌기 · 줄 메뉴는 쉼). 평소에는 Ctrl · Shift+누르기로 바로 시작
     $('[data-pick]', h).addEventListener('click', () => { if (pk) pickEnd(); else pickStart(); });
     $('.vbx-pk', h).addEventListener('click', ev => { const b = ev.target.closest('[data-pk]'); if (!b || b.disabled) return; const a = b.dataset.pk; if (a === 'end') pickEnd(); else if (a === 'all') pickAll(); else if (a === 'batch') pickBatch(); else if (a === 'rm') pickRemove(); });
@@ -44,16 +75,40 @@ const Box = (() => {
       const t = ev.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '') || (t.closest && t.closest('.vb-doc, .edoc, .pick')))) return;
       if (ev.key === 'Escape') pickEnd(); else if (!ev.ctrlKey && !ev.metaKey && !ev.altKey && pk.ids.size) { ev.preventDefault(); pickRemove(); }
     });
-    // v7.1 유튜브는 상자 · 사이트 주소는 스크랩존(take) — 치는 중에는 사이트 주소를 받지 않음(bulk = 한꺼번에 들어온 글)
-    let it = 0, tl = 0, bulk = false;
+    // 상자 칸 — take(유튜브 · 사이트 주소 · 글) · 그림 붙여넣기 · 치는 중에는 사이트 주소 · 글을 받지 않음(bulk = 한꺼번에 들어온 글)
+    let it = 0, tl = 0, bulk = false, enterAfterIme = false;
     const clear = () => { ta.value = ''; tl = 0; bulk = false; };
-    ta.addEventListener('paste', ev => { const t = (ev.clipboardData || window.clipboardData).getData('text'); if (take(t, 'paste', true)) { ev.preventDefault(); clear(); } });
+    const commit = () => { clearTimeout(it); if (take(ta.value, 'type', 'enter')) clear(); };
+    ta.addEventListener('paste', ev => {
+      const dt = ev.clipboardData || window.clipboardData; if (!dt) return;
+      const fs = [...(dt.files || [])].filter(f => /^image\//.test(f.type || ''));
+      if (fs.length) { ev.preventDefault(); addImageFiles(fs); return; }   // v7.2 그림(화면 캡처 · 복사한 사진)
+      if (take(dt.getData('text'), 'paste', 'paste')) { ev.preventDefault(); clear(); }
+    });
     ta.addEventListener('input', ev => {
       const n = ta.value.length; if (/^insertFrom(Paste|Drop)/.test(ev.inputType || '') || n - tl >= 12) bulk = true; tl = n;
-      clearTimeout(it); it = setTimeout(() => { const b = bulk; bulk = false; if (take(ta.value, 'type', b)) clear(); }, 400);
+      clearTimeout(it); it = setTimeout(() => { const b = bulk; bulk = false; if (take(ta.value, 'type', b ? 'bulk' : 'typing')) clear(); }, 400);
     });
     ta.addEventListener('focus', () => { if (matchMedia('(pointer:coarse)').matches && !ta.value) setTimeout(() => { try { ta.setSelectionRange(0, 0); } catch (e) { /* */ } }, 0); });
-    ta.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); clearTimeout(it); const t = ta.value; if (take(t, 'type', true)) clear(); else if (t.trim()) U.toast('링크가 아니에요 — 유튜브나 사이트 주소(https://…)를 넣어 주세요'); } ev.stopPropagation(); });
+    ta.addEventListener('keydown', ev => {
+      if (ev.key === 'Enter' && !ev.shiftKey) {
+        ev.preventDefault();
+        if (ev.isComposing || ev.keyCode === 229) enterAfterIme = true;   // v7.2 한글 조합 중 Enter — 조합이 끝난 뒤 담음(마지막 글자가 빠지지 않게)
+        else commit();
+      }
+      ev.stopPropagation();
+    });
+    ta.addEventListener('compositionend', () => { if (!enterAfterIme) return; enterAfterIme = false; setTimeout(commit, 0); });
+    // v7.2 상자에 끌어 놓기 — 그림 파일 · 사이트에서 끈 링크 · 글
+    const dtOk = ev => !!ev.dataTransfer && [...ev.dataTransfer.types].some(t => t === 'Files' || t === 'text/uri-list' || t === 'text/plain');
+    h.addEventListener('dragover', ev => { if (!dtOk(ev)) return; ev.preventDefault(); ev.dataTransfer.dropEffect = 'copy'; h.classList.add('vbx-dropon'); });
+    h.addEventListener('dragleave', ev => { if (!ev.relatedTarget || !h.contains(ev.relatedTarget)) h.classList.remove('vbx-dropon'); });
+    h.addEventListener('drop', ev => {
+      if (!dtOk(ev)) return; ev.preventDefault(); ev.stopPropagation(); h.classList.remove('vbx-dropon');
+      const dt = ev.dataTransfer, fs = [...(dt.files || [])];
+      if (fs.length) { addImageFiles(fs); return; }
+      const t = dt.getData('text/plain') || dt.getData('text/uri-list'); if (t) take(t, 'drop', 'paste');
+    });
     // 어디서나 붙여넣기(글 칸이 아니면) → v2.3 캔버스에 바로(마우스 아래 구역, 없으면 지금 구역 — 작가 건의 ‘상자는 모바일용’). 구역이 없을 때(안내 · 빈 소분류)만 상자.
     document.addEventListener('paste', ev => {
       const t = ev.target; if (t === ta) return;
@@ -64,10 +119,13 @@ const Box = (() => {
       if (typeof Clip !== 'undefined' && Clip.onPaste(dt)) { ev.preventDefault(); return; }   // v3.2 잘라 둔 것 · 복사해 둔 것(받은 글이 같거나 비었을 때)
       if (M.space() === 'scrap' && typeof Canvas !== 'undefined' && Canvas.pasteClip && Canvas.pasteClip(dt)) { ev.preventDefault(); return; }   // v2.6 스크랩존: 주소 · 그림 · 글 · 유튜브 → 판에 바로
       const text = dt.getData('text');
-      if (!YTL.read(text).length) {   // v7.1 더한 것 — 사이트 주소 · 사이트 꾸러미: 영상함 판에는 그대로 안 놓고(v2.6) 알림의 ‘스크랩존에 놓기’(상자 칸 · 폰 공유와 같은 길)
-        const ls = M.space() === 'scrap' || typeof Share === 'undefined' ? [] : siteLinks(text); if (!ls.length) return;
+      if (!YTL.read(text).length) {   // v7.1 · v7.2 — 영상함 판에는 영상만(v2.6): 사이트 주소 · 그림은 알림에서 고름
+        if (M.space() === 'scrap') return;
+        const fs = [...(dt.files || [])].filter(f => /^image\//.test(f.type || ''));
+        if (fs.length) { ev.preventDefault(); U.toast(`${fs.length === 1 ? '그림이에요' : `그림 ${fs.length}개예요`} — 영상함 판에는 영상만 놓여요`, 6000, { label: '상자에 담기', fn: () => addImageFiles(fs) }); return; }
+        const ls = siteLinks(text); if (!ls.length) return;
         ev.preventDefault();
-        U.toast(`${ls.length === 1 ? '사이트 주소예요' : `사이트 주소 ${ls.length}개예요`} — 영상함 판에는 영상만 놓여요`, 6000, { label: '스크랩존에 놓기', fn: () => Share.putLinks(ls) });
+        U.toast(`${ls.length === 1 ? '사이트 주소예요' : `사이트 주소 ${ls.length}개예요`} — 영상함 판에는 영상만 놓여요`, 6000, [{ label: '상자에 담기', fn: () => addLinks(ls) }].concat(typeof Share !== 'undefined' ? [{ label: '스크랩존에 놓기', fn: () => Share.putLinks(ls) }] : []));
         return;
       }
       ev.preventDefault();
@@ -91,19 +149,25 @@ const Box = (() => {
     let after = null;
     rows.forEach(r => {
       let e = keep.get(r.id); keep.delete(r.id);
+      if (e && e.dataset.t !== typeOf(r)) { e.remove(); e = null; }
       if (!e) { e = rowEl(r); }
       if (after ? e.previousElementSibling !== after : list.firstElementChild !== e) { if (after) after.after(e); else list.prepend(e); }
       after = e; paintRow(e, r);
     });
     keep.forEach(e => e.remove());
     let empty = $('.vbx-empty', list);
-    if (!n) { if (!empty) list.appendChild(el(`<div class="vbx-empty">비어 있어요.<br>유튜브에서 링크를 복사해 붙여넣으면<br>여기 쌓여요.<br>사이트 주소는 스크랩존에 링크로 놓여요.</div>`)); } else if (empty) empty.remove();
+    if (!n) { if (!empty) list.appendChild(el(`<div class="vbx-empty">비어 있어요.<br>유튜브 · 사이트 링크, 글, 그림을<br>붙여넣으면 여기 쌓여요.<br>끌어서 판에 놓아요.</div>`)); } else if (empty) empty.remove();
     const z = Canvas.curZone(); const all = $('[data-all]', h); all.disabled = !n || !z; $('span', all).textContent = z ? `전부 ‘${z.name}’에` : '전부 여기에';
     if (pk) { [...pk.ids].forEach(id => { if (!S.box[id]) pk.ids.delete(id); }); if (pk.last && !S.box[pk.last]) pk.last = null; }   // 다른 기기가 뺀 줄은 고른 것에서도 빠짐
     paintPick();
   }
   function rowEl(r) {
-    const e = el(`<div class="vbx-r" data-id="${esc(r.id)}" role="listitem" title="끌어서 구역에 놓기 · 우클릭 메뉴"><span class="vbx-ck" aria-hidden="true">${ic('check')}</span><a class="vb-th" href="" target="_blank" rel="noopener" title="유튜브에서 보기" draggable="false"></a><div class="vbx-tx"><div class="vbx-t"></div><div class="vbx-m"></div></div><button type="button" class="vbx-x fbtn" title="상자에서 빼기" aria-label="빼기">${ic('x', '')}</button></div>`);
+    const k = typeOf(r);
+    const th = k === 'video' ? `<a class="vb-th" href="" target="_blank" rel="noopener" title="유튜브에서 보기" draggable="false"></a>`
+      : k === 'link' ? `<a class="vb-th vb-lth" href="" target="_blank" rel="noopener" title="열기(새 탭)" draggable="false"></a>`
+      : k === 'image' ? `<span class="vb-th vb-ith"></span>`
+      : `<span class="vb-th vbx-mth">${ic('type')}</span>`;
+    const e = el(`<div class="vbx-r t-${k}" data-id="${esc(r.id)}" data-t="${k}" role="listitem" title="끌어서 구역에 놓기 · 우클릭 메뉴"><span class="vbx-ck" aria-hidden="true">${ic('check')}</span>${th}<div class="vbx-tx"><div class="vbx-t"></div><div class="vbx-m"></div></div><button type="button" class="vbx-x fbtn" title="상자에서 빼기" aria-label="빼기">${ic('x', '')}</button></div>`);
     $('.vbx-x', e).addEventListener('click', ev => { ev.stopPropagation(); remove(r.id); });
     e.addEventListener('contextmenu', ev => { ev.preventDefault(); if (pk) return; rowMenu(r.id, ev.clientX, ev.clientY); });
     U.longPress(e, ev => { if (pk) return; rowMenu(r.id, ev.clientX, ev.clientY); });
@@ -111,38 +175,62 @@ const Box = (() => {
     let g = null;
     U.drag(e, {
       skip: ev => !!pk || !!ev.target.closest('.vbx-x') || ev.pointerType === 'touch' && false,
-      onStart: mv => { const row = S.box[r.id]; if (!row) return; g = el(`<div class="vb-ghost"><div class="vb-th ${M.thumbSrc(row) ? '' : 'none'}">${M.thumbSrc(row) ? `<img src="${esc(M.thumbSrc(row))}" alt="">` : Canvas.PLAY}</div><span>${esc(row.title || `제목 없음 · ${row.vid}`)}</span></div>`); document.body.appendChild(g); e.classList.add('lift'); moveGhost(g, mv); document.body.classList.add('vb-dragging'); },
-      onMove: mv => { if (!g) return; moveGhost(g, mv); const d = Canvas.dropAt(mv.clientX, mv.clientY); Canvas.markDrop(d ? d.band : null, d && d.group); g.classList.toggle('ok', !!d); },   // v3 그룹 상자 위면 그 상자에 테
+      onStart: mv => { const row = S.box[r.id]; if (!row) return; g = ghostOf(row); document.body.appendChild(g); e.classList.add('lift'); moveGhost(g, mv); document.body.classList.add('vb-dragging'); },
+      onMove: mv => {   // v3 그룹 상자 위면 그 상자에 테 · v7.2 놓을 수 없는 판(영상함 판의 링크 · 그림)은 테 없이 ‘no’
+        if (!g) return; moveGhost(g, mv); const row = S.box[r.id], d = Canvas.dropAt(mv.clientX, mv.clientY), ok = !!d && !!row && canIn(row, d.zone);
+        Canvas.markDrop(ok ? d.band : null, ok && d.group); g.classList.toggle('ok', ok); g.classList.toggle('no', !!d && !ok);
+      },
       onEnd: mv => { if (!g) return; g.remove(); g = null; e.classList.remove('lift'); document.body.classList.remove('vb-dragging'); const d = Canvas.dropAt(mv.clientX, mv.clientY); Canvas.markDrop(null); if (!d) return; drop([r.id], d.zone, { x: d.x, y: d.y }, d.group); }
     });
     return e;
   }
   const moveGhost = (g, mv) => { g.style.left = (mv.clientX + 14) + 'px'; g.style.top = (mv.clientY - 20) + 'px'; };
-  function paintRow(e, r) {
-    const src = M.thumbSrc(r); const th = $('.vb-th', e); th.href = r.url || YTL.url({ vid: r.vid, kind: r.kind || 'video' });
-    const sig = JSON.stringify([src, r.title, r.tguess, r.channel, r.dur, r.kind, r.at]); if (e.dataset.sig === sig) return; e.dataset.sig = sig;
-    th.classList.toggle('none', !src); th.style.setProperty('--vh', String([...String(r.vid || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 0))); th.innerHTML = (src ? `<img src="${esc(src)}" alt="" decoding="async">` : `${Canvas.PLAY}`) + (r.dur ? `<span class="vb-dur">${esc(r.dur)}</span>` : '') + (r.kind && r.kind !== 'video' ? `<span class="vb-kind">${esc(YTL.kindLabel(r.kind))}</span>` : '');
-    const t = $('.vbx-t', e); t.textContent = r.title || `제목 없음 · ${r.vid}`; t.classList.toggle('untitled', !r.title); t.classList.toggle('guess', !!(r.title && r.tguess)); t.title = r.tguess && r.title ? '공유 글에서 집은 제목 — 담기 단추로 채워져요' : '';
-    $('.vbx-m', e).innerHTML = (r.channel ? `<span>${esc(r.channel)}</span>` : '') + `<span>${esc(fmtAt(r.at))}</span>`;
+  function ghostOf(row) {
+    const k = typeOf(row), src = k === 'video' ? M.thumbSrc(row) : k === 'image' ? Scrap.cached(row.blob) : k === 'link' && row.image && Scrap.okUrl(row.image) ? row.image : '';
+    const inner = src ? `<img src="${esc(src)}" alt="">` : k === 'video' ? Canvas.PLAY : k === 'link' ? Scrap.iconHtml(row) : ic(k === 'image' ? 'image' : 'type');
+    return el(`<div class="vb-ghost"><div class="vb-th ${src ? '' : 'none'}">${inner}</div><span>${esc(nameOf(row))}</span></div>`);
   }
-  // v7.1 상자 칸에 들어온 글 → 유튜브는 상자 · 사이트 주소는 스크랩존(sites = 사이트 주소도 받을지 — 치는 중에는 아니오). 받은 것이 있으면 true
-  const siteLinks = t => (typeof Scrap !== 'undefined' ? Scrap.readText(t, '', '').links : []);
-  function take(t, from, sites) {
-    const ls = sites && typeof Share !== 'undefined' ? siteLinks(t) : [];
+  function paintRow(e, r) {
+    const k = typeOf(r), th = $('.vb-th', e);
+    if (k === 'video') {
+      const src = M.thumbSrc(r); th.href = r.url || YTL.url({ vid: r.vid, kind: r.kind || 'video' });
+      const sig = JSON.stringify([src, r.title, r.tguess, r.channel, r.dur, r.kind, r.at]); if (e.dataset.sig === sig) return; e.dataset.sig = sig;
+      th.classList.toggle('none', !src); th.style.setProperty('--vh', String([...String(r.vid || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 0))); th.innerHTML = (src ? `<img src="${esc(src)}" alt="" decoding="async">` : `${Canvas.PLAY}`) + (r.dur ? `<span class="vb-dur">${esc(r.dur)}</span>` : '') + (r.kind && r.kind !== 'video' ? `<span class="vb-kind">${esc(YTL.kindLabel(r.kind))}</span>` : '');
+      const t = $('.vbx-t', e); t.textContent = r.title || `제목 없음 · ${r.vid}`; t.classList.toggle('untitled', !r.title); t.classList.toggle('guess', !!(r.title && r.tguess)); t.title = r.tguess && r.title ? '공유 글에서 집은 제목 — 담기 단추로 채워져요' : '';
+      $('.vbx-m', e).innerHTML = (r.channel ? `<span>${esc(r.channel)}</span>` : '') + `<span>${esc(fmtAt(r.at))}</span>`;
+      return;
+    }
+    const sig = JSON.stringify([k, r.url, r.title, r.image, r.icon, r.body, r.blob, r.name, r.at]); if (e.dataset.sig === sig) return; e.dataset.sig = sig;
+    const t = $('.vbx-t', e); t.classList.remove('untitled', 'guess'); t.title = '';
+    let meta = '';
+    if (k === 'link') { th.href = r.url || '#'; th.innerHTML = Scrap.lthHtml(r); Scrap.wireLth(th, r); t.textContent = Scrap.title(r); meta = `<span>${esc(Scrap.hostOf(r.url || ''))}</span>`; }
+    else if (k === 'image') {
+      t.textContent = r.name || '그림'; meta = `<span>그림${r.ow ? ` · ${r.ow}×${r.oh}` : ''}</span>`;
+      const put = d => { th.innerHTML = d ? `<img src="${d}" alt="" decoding="async">` : ic('image'); };
+      const d = Scrap.cached(r.blob); if (d) put(d); else { th.innerHTML = ic('image'); Scrap.blob(r.blob).then(put); }
+    }
+    else { const body = String(r.body || ''); t.textContent = firstLine(body) || '메모'; meta = `<span>글 · ${body.replace(/\s/g, '').length.toLocaleString('ko-KR')}자</span>`; t.title = cut(body, 400); }
+    $('.vbx-m', e).innerHTML = meta + `<span>${esc(fmtAt(r.at))}</span>`;
+  }
+  // 상자 칸에 들어온 글 → 받은 것이 있으면 true. mode: 'paste' · 'enter' · 'bulk'(한꺼번에 들어온 글) · 'typing'(치다 멈춤 — 유튜브만)
+  //   유튜브 → 영상 줄(섞여 온 사이트 주소는 링크 줄 — 한 되돌리기) · 사이트 주소만 → 링크 줄 · 링크 없는 글(붙여넣기 · Enter) → 글 줄
+  function take(t, from, mode) {
+    const ls = mode !== 'typing' ? siteLinks(t) : [];
     if (YTL.read(t).length) { ingest(t, from, ls); return true; }
-    if (ls.length) { Share.putLinks(ls); return true; }
+    if (ls.length) { addLinks(ls); return true; }
+    if ((mode === 'paste' || mode === 'enter') && String(t || '').trim()) { addMemo(t); return true; }
     return false;
   }
   // 붙여넣은 글 → 상자(이미 어딘가 있는 영상은 새로 담지 않고 제목 · 채널 · 길이만 채움). 재생목록 링크는 유튜브에 물어 영상으로 펼친다(비동기).
-  //   v7.1 links = 같은 글에 섞여 온 사이트 주소(Scrap.readText의 links) — 같은 되돌리기로 스크랩존에(재생목록과 사이트 주소만이면 주소는 Share.putLinks로 먼저)
+  //   v7.2 links = 같은 글에 섞여 온 사이트 주소(Scrap.readText의 links) — 같은 되돌리기로 상자의 링크 줄(재생목록과 사이트 주소만이면 링크 줄을 먼저)
   function ingest(text, from, links) {
     const entries = YTL.read(text); links = links || [];
-    if (!entries.length) { if (links.length && typeof Share !== 'undefined') { Share.putLinks(links); return { added: 0 }; } U.toast('유튜브 링크가 없어요'); return { added: 0 }; }
+    if (!entries.length) { if (links.length) { addLinks(links); return { added: 0 }; } U.toast('유튜브 링크가 없어요'); return { added: 0 }; }
     const lists = entries.filter(e => e.kind === 'playlist' && typeof YTAPI !== 'undefined' && YTAPI.ok()), rest = entries.filter(e => !lists.includes(e));
-    let lk = []; if (!rest.length && links.length && typeof Share !== 'undefined') { lk = Share.putLinks(links); links = []; }
+    let lk = []; if (!rest.length && links.length) { lk = addLinks(links, true); links = []; }
     const r = ingestEntries(rest, { quietIfNone: !!lists.length, links }); if (r.links) lk = lk.concat(r.links);
     if (lists.length) {
-      U.toast((lists.length === 1 ? '재생목록을 읽는 중…' : `재생목록 ${lists.length}개를 읽는 중…`) + (lk.length ? ` · 링크 ${lk.length}개는 스크랩존에 놓았어요` : ''), 2500);   // v7.1 앞 알림이 바로 덮이니 링크 놓은 것은 여기에도
+      U.toast((lists.length === 1 ? '재생목록을 읽는 중…' : `재생목록 ${lists.length}개를 읽는 중…`) + (lk.length ? ` · 링크 ${lk.length}개는 상자에 담았어요` : ''), 2500);   // 앞 알림이 바로 덮이니 링크 담은 것은 여기에도
       YTL.expand(lists).then(x => {
         const r2 = ingestEntries(x.entries, { label: x.lists.filter(l => !l.failed).map(l => `‘${l.title || '재생목록'}’ ${l.n}개`).join(' · ') });
         x.lists.filter(l => l.failed).forEach(() => U.toast('재생목록을 읽지 못했어요 — 비공개 목록이면 ‘일부 공개’로 바꾸거나 담기 단추로', 4500));
@@ -157,7 +245,7 @@ const Box = (() => {
   function ingestEntries(entries, { quietIfNone = false, label = '', force = false, links = null } = {}) {
     let added = 0, filled = 0; const onBoard = [], inBox = [];
     if (!entries.length) return { added, filled };
-    const lp = links && links.length && typeof Share !== 'undefined' ? Share.linksPlan(links) : null; let lk = null;   // v7.1 섞여 온 사이트 주소 — 이 tx 안에서 스크랩존에(되돌리기 한 번에 둘 다)
+    const lp = links && links.length ? planLinks(links) : null; let lk = [];   // v7.2 섞여 온 사이트 주소 — 이 tx 안에서 상자의 링크 줄로(되돌리기 한 번에 둘 다)
     tx(null, put => {
       entries.forEach(e => {
         const bx = force ? null : M.boxVid(e.vid);
@@ -168,54 +256,176 @@ const Box = (() => {
         if (force) row.again = true;
         put('box', id, row); added++;
       });
-      if (lp && lp.fresh.length) lk = Share.linksPut(put, lp.fresh);
+      if (lp && lp.fresh.length) lk = putLinkRows(put, lp.fresh);
     }, { quiet: true });
-    const k1 = onBoard.length, k2 = inBox.length, nl = lk ? lk.added.length : 0, dl = lp ? lp.dup.length : 0;
-    const head = !added ? '' : label ? `${label} — 영상 ${added}개를 상자에 담았어요` : force ? (added === 1 ? '같은 영상을 상자에 하나 더 담았어요' : `같은 영상 ${added}개를 상자에 더 담았어요`) : `영상 ${added}개를 상자에 담았어요`;
-    const lt = nl ? `링크 ${nl}개는 스크랩존 ‘${Share.whereName(lk.where)}’에` + (dl ? ` · 이미 있는 링크 ${dl}개는 건너뜀` : '') : dl ? `링크 ${dl}개는 이미 스크랩존에 있어요` : '';   // v7.1
-    if (k1) Canvas.dupSay({ head, tail: lt, tailUndo: !!nl, ids: onBoard.concat(inBox).map(x => x.id), places: M.sameVids(onBoard[0].e.vid).length, again: () => ingestEntries(onBoard.map(x => x.e), { force: true }) });
+    const k1 = onBoard.length, k2 = inBox.length, nl = lk.length, dl = lp ? lp.dupBox.length + lp.dupBoard.length : 0;
+    const vhead = !added ? '' : label ? `${label} — 영상 ${added}개를 상자에 담았어요` : force ? (added === 1 ? '같은 영상을 상자에 하나 더 담았어요' : `같은 영상 ${added}개를 상자에 더 담았어요`) : `영상 ${added}개를 상자에 담았어요`;
+    const dlt = dl ? `이미 있는 링크 ${dl}개는 건너뜀` : '';
+    if (k1) Canvas.dupSay({ head: vhead, tail: [nl ? `링크 ${nl}개도 상자에 담았어요` : '', dlt].filter(Boolean).join(' · '), tailUndo: !!nl, ids: onBoard.concat(inBox).map(x => x.id), places: M.sameVids(onBoard[0].e.vid).length, again: () => ingestEntries(onBoard.map(x => x.e), { force: true }) });
     else {
+      const what = [added ? `영상 ${added}개` : '', nl ? `링크 ${nl}개` : ''].filter(Boolean).join(' · ');
+      const head = label || force ? vhead : what ? `${what}를 상자에 담았어요` : '';
       const parts = []; if (head) parts.push(head);
       if (k2) parts.push(added ? `${k2}개는 이미 상자에 있어 건너뜀` : k2 === 1 ? '이미 상자에 있는 영상이에요' : `이미 상자에 있는 영상 ${k2}개예요`);
       if (k2 && !added && filled) parts.push('제목 · 채널 · 길이를 채웠어요');
-      if (lt) parts.push(lt);
-      let acts = []; if (added && !UI.box) acts.push({ label: '상자 열기', fn: () => open(true) });
-      if (nl) acts.push({ label: '가서 보기', fn: Share.goLink(lk.added[nl - 1]) });   // v7.1 스크랩존에 놓은 링크로
-      if (added || nl) acts.push({ label: '되돌리기', fn: undo });   // v4.8 잘못 담은 것(재생목록)을 바로 물림 — 채우기는 되돌리기 줄에 없으니 이 담기가 맨 위
+      if (dlt) parts.push(dlt);
+      let acts = []; if ((added || nl) && !UI.box) acts.push({ label: '상자 열기', fn: () => open(true) }); if (added || nl) acts.push({ label: '되돌리기', fn: undo });   // v4.8 잘못 담은 것(재생목록)을 바로 물림 — 채우기는 되돌리기 줄에 없으니 이 담기가 맨 위
       if (k2 && !added && !nl) acts = [{ label: '가서 보기', fn: Find.same(inBox[0].id).go }];
-      if (parts.length || !quietIfNone) U.toast(parts.join(' · ') || '담을 영상이 없어요', k2 && !added ? 8000 : added > 1 || nl || dl ? 6000 : 3200, acts.length > 1 ? acts : acts[0] || null);
+      if (parts.length || !quietIfNone) U.toast(parts.join(' · ') || '담을 영상이 없어요', k2 && !added && !nl ? 8000 : added > 1 || nl || dl ? 6000 : 3200, acts.length > 1 ? acts : acts[0] || null);
     }
     if (typeof YTAPI !== 'undefined') YTAPI.fillSoon();
-    render();
-    return { added, filled, links: lk ? lk.added : [] };
+    render(); if (nl) flash(lk);
+    return { added, filled, links: lk };
   }
+
+  /* ---------- v7.2 링크 · 글 · 그림 줄 ---------- */
+  // 사이트 주소 → { fresh(새로 담을 것), dupBox(이미 상자에 있는 링크 줄), dupBoard(이미 판에 있는 링크 위젯) }
+  function planLinks(links) {
+    const fresh = [], dupBox = [], dupBoard = [];
+    links.forEach(l => {
+      if (fresh.some(f => f.url === l.url)) return;
+      const bx = Object.values(S.box).find(b => b.kind === 'link' && b.url === l.url); if (bx) { if (!dupBox.includes(bx.id)) dupBox.push(bx.id); return; }
+      const ex = Object.values(S.items).find(i => i.kind === 'link' && i.url === l.url && !i.trashed && i.zone); if (ex) { if (!dupBoard.includes(ex.id)) dupBoard.push(ex.id); return; }
+      fresh.push(l);
+    });
+    return { fresh, dupBox, dupBoard };
+  }
+  function putLinkRows(put, fresh) {
+    const now = Date.now(), ids = [];
+    fresh.forEach(l => { const id = uid('b'); put('box', id, { kind: 'link', url: l.url, title: String(l.title || '').slice(0, 300), desc: String(l.desc || '').slice(0, 500), image: l.image && Scrap.okUrl(l.image) ? l.image : '', icon: l.icon && Scrap.okUrl(l.icon) ? l.icon : '', at: now, by: Store.uid || null }); ids.push(id); });
+    return ids;
+  }
+  const actsFor = () => { const a = []; if (!UI.box) a.push({ label: '상자 열기', fn: () => open(true) }); a.push({ label: '되돌리기', fn: undo }); return a.length > 1 ? a : a[0]; };
+  function addLinks(links, quiet) {   // → 담은 줄 id들
+    const lp = planLinks(links); let ids = [];
+    if (lp.fresh.length) tx(null, put => { ids = putLinkRows(put, lp.fresh); }, { quiet: true });
+    render(); if (ids.length) flash(ids);
+    if (quiet) return ids;
+    const d = lp.dupBox.length + lp.dupBoard.length;
+    if (ids.length) U.toast(`링크 ${ids.length}개를 상자에 담았어요` + (d ? ` · 이미 있는 ${d}개는 건너뜀` : ''), 6000, actsFor());
+    else if (lp.dupBox.length) U.toast(lp.dupBox.length === 1 ? '이미 상자에 있는 링크예요' : `이미 상자에 있는 링크 ${lp.dupBox.length}개예요`, 6000, { label: '가서 보기', fn: () => goRow(lp.dupBox[0]) });
+    else if (lp.dupBoard.length) U.toast(lp.dupBoard.length === 1 ? '이미 스크랩존에 있는 링크예요' : `이미 스크랩존에 있는 링크 ${lp.dupBoard.length}개예요`, 6000, { label: '가서 보기', fn: () => { if (matchMedia('(max-width:760px)').matches && UI.box) open(false); Find.go({ id: lp.dupBoard[0] }, true); } });
+    return ids;
+  }
+  function addMemo(text) {
+    const body = String(text || '').replace(/\r\n/g, '\n').trim().slice(0, 20000); if (!body) return null;
+    const id = uid('b'); tx(null, put => put('box', id, { kind: 'text', body, at: Date.now(), by: Store.uid || null }), { quiet: true });
+    render(); flash([id]);
+    U.toast('메모를 상자에 담았어요', 3200, actsFor());
+    return id;
+  }
+  function pickImages() {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
+    inp.addEventListener('change', () => { if (inp.files && inp.files.length) addImageFiles([...inp.files]); });
+    inp.click();
+  }
+  async function addImageFiles(files) {   // → 담은 줄 id들
+    const all = [...files], imgs = all.filter(f => /^image\//.test(f.type || '')), rest = all.length - imgs.length;
+    if (!imgs.length) { if (rest) U.toast('그림만 상자에 담을 수 있어요 — 다른 파일은 스크랩존 판에 올려 주세요', 4200); return []; }
+    U.toast(imgs.length === 1 ? '그림을 줄이는 중…' : `그림 ${imgs.length}개를 줄이는 중…`, 1800);
+    const rows = []; let bad = 0;
+    for (const f of imgs) {
+      try { const { bid, r } = await Scrap.keepImage(f); let name = String(f.name || '').replace(/\.[a-z0-9]{2,5}$/i, '').slice(0, 120); if (!name || /^image$/i.test(name)) name = '그림'; rows.push({ kind: 'image', blob: bid, name, iw: r.w, ih: r.h, ow: r.ow, oh: r.oh, at: Date.now(), by: Store.uid || null }); }
+      catch (e) { bad++; }
+    }
+    const ids = []; if (rows.length) tx(null, put => rows.forEach(row => { const id = uid('b'); put('box', id, row); ids.push(id); }), { quiet: true });
+    render(); if (ids.length) flash(ids);
+    if (ids.length) U.toast((ids.length === 1 ? '그림을 상자에 담았어요' : `그림 ${ids.length}개를 상자에 담았어요`) + (bad ? ` · ${bad}개는 읽지 못했어요` : '') + (rest ? ` · 그림이 아닌 파일 ${rest}개는 뺐어요` : ''), 5000, actsFor());
+    else if (bad) U.toast('그림을 읽지 못했어요 — heic 사진은 스크랩존 판에 파일로 올려 주세요', 4500);
+    return ids;
+  }
+  const flash = ids => requestAnimationFrame(() => requestAnimationFrame(() => {
+    const h = host(); if (!h || !UI.box) return; let first = null;
+    ids.forEach(id => { const e = $(`.vbx-r[data-id="${CSS.escape(id)}"]`, h); if (!e) return; first = first || e; e.classList.remove('vb-fflash'); void e.offsetWidth; e.classList.add('vb-fflash'); setTimeout(() => e.classList.remove('vb-fflash'), 1800); });
+    if (first) first.scrollIntoView({ block: 'nearest' });
+  }));
+  function goRow(id) { open(true); flash([id]); }
+  // 상자 줄 → 판의 위젯 문서(자리 · 겹 차례는 placeRows가) — 줄의 칸 이름이 위젯과 같다
+  function widgetOf(b, zoneId) {
+    const k = typeOf(b), base = { zone: zoneId, x: 0, y: 0, z: 1, hidden: false, createdAt: Date.now(), by: Store.uid || null };
+    if (k === 'link') return Object.assign(Scrap.newLink({ url: b.url, title: b.title || '', desc: b.desc || '', image: b.image || '', icon: b.icon || '' }, zoneId, { x: 0, y: 0 }, Canvas.freeSpot), { x: 0, y: 0 });
+    if (k === 'image') return Object.assign(base, { kind: 'image', w: 300, h: Scrap.imageH(b.iw, b.ih), name: b.name || '그림', memo: '', blob: b.blob, iw: b.iw, ih: b.ih, ow: b.ow, oh: b.oh });
+    return Object.assign(base, { kind: 'text', w: 300, h: 180, name: '', body: String(b.body || '').slice(0, 20000) });
+  }
+  // tx 안에서 줄들을 판에 놓고 상자에서 뺌 → { rows: [줄 id], widgets: [위젯 id] }. pos = 손 자리(하나씩 16px 비켜) · 없으면 빈 자리
+  function placeRows(put, del, rows, zoneId, pos, g) {
+    const out = { rows: [], widgets: [] }; if (!rows.length) return out;
+    const fresh = [];
+    rows.forEach((b, k) => {
+      const doc = widgetOf(b, zoneId);
+      const p = pos ? { x: pos.x + (k % 3) * 16, y: pos.y + (k % 3) * 16 } : Canvas.freeSpot(zoneId, doc.w, doc.h, fresh.map(f => f.doc));
+      doc.x = p.x; doc.y = p.y; fresh.push({ id: uid('w'), doc, row: b.id });
+    });
+    const z0 = M.topZ(zoneId); fresh.forEach((f, i) => { f.doc.z = z0 + 1 + i; });
+    const gp = g ? Groups.placeIn(g.id, fresh.map(f => f.doc)) : null;
+    fresh.forEach(f => { put('items', f.id, f.doc); del('box', f.row); out.rows.push(f.row); out.widgets.push(f.id); });
+    if (gp) put('groups', g.id, gp);
+    return out;
+  }
+  function releaseRows(rows) { rows.forEach(b => { if (b && b.kind === 'image' && b.blob && Scrap.release) Scrap.release({ id: b.id, kind: 'image', blob: b.blob }); }); }   // 뺀 그림 줄 — 정리 표에(되돌리면 sweep이 표만 지움)
+
   function entryOf(b) { return { vid: b.vid, kind: b.kind || 'video', url: b.url, title: b.title || '', tguess: !!b.tguess, channel: b.channel || '', dur: b.dur || '', thumb: b.thumb || null, again: !!b.again, row: b.id }; }   // v4.12.1 again · row(놓은 줄만 상자에서 빼려고)
   function drop(ids, zone, pos, gid) {   // v3 gid = 그 그룹 안으로(상자 안의 것 아래)
     const rows = ids.map(id => S.box[id]).filter(Boolean); if (!rows.length) return;
-    const z = S.zones[zone]; if (!z) return; const g = gid && S.groups[gid] && S.groups[gid].zone === zone ? S.groups[gid] : null;
-    const said = rows.length === 1 ? `‘${rows[0].title || '영상'}’${eulOf(rows[0].title || '영상')} ‘${g ? (g.name || '그룹') : z.name}’에 놓았어요` : `영상 ${rows.length}개를 ‘${g ? (g.name || '그룹') : z.name}’에 놓았어요`;
+    const z = S.zones[zone]; if (!z) return; const g = gid && S.groups[gid] && S.groups[gid].zone === zone ? S.groups[gid] : null, where = g ? (g.name || '그룹') : z.name;
     // v4.12 놓기와 상자 줄 빼기를 한 되돌리기로(전에는 둘 — 알림의 되돌리기가 상자 줄만 돌려놓고 놓은 위젯은 남았음)
     // v4.12.1 판에 이미 있는 영상의 줄은 놓지 않고 상자에 그대로 — 알림의 ‘그래도 넣기’로 놓으면 그때 그 줄을 뺌(같은 되돌리기)
     const unrow = (put, del, es) => es.forEach(e => { if (e.row) del('box', e.row); });
-    const r = Canvas.putEntries(rows.map(entryOf), zone, pos, said, g ? g.id : null, { also: unrow });
-    Canvas.sayPut(r, z, pos, g ? g.id : null, { ok: said, skip: '상자에 그대로 둠', againAlso: unrow });
+    const vids = rows.filter(b => typeOf(b) === 'video'), others = rows.filter(b => typeOf(b) !== 'video');
+    if (!others.length) {   // 영상만 — 전과 같음
+      const msg = vids.length === 1 ? `‘${vids[0].title || '영상'}’${eulOf(vids[0].title || '영상')} ‘${where}’에 놓았어요` : `영상 ${vids.length}개를 ‘${where}’에 놓았어요`;
+      const r = Canvas.putEntries(vids.map(entryOf), zone, pos, msg, g ? g.id : null, { also: unrow });
+      Canvas.sayPut(r, z, pos, g ? g.id : null, { ok: msg, skip: '상자에 그대로 둠', againAlso: unrow });
+      render(); return;
+    }
+    // v7.2 링크 · 글 · 그림(영상과 섞여도) — 놓을 수 있는 것만(영상함 판은 영상 · 글) · 영상은 전처럼 · 한 되돌리기
+    const okO = others.filter(b => canIn(b, zone)), noO = others.filter(b => !canIn(b, zone));
+    const skipT = noO.length ? `${tally(noO)}는 스크랩존 판에만 놓여요 — 상자에 그대로 둠` : '';
+    if (!vids.length && !okO.length) { U.toast(skipT, 4500); return; }
+    let placed = { rows: [], widgets: [] };
+    const r = Canvas.putEntries(vids.map(entryOf), zone, pos, null, g ? g.id : null, { also: (put, del, es) => { unrow(put, del, es); placed = placeRows(put, del, okO, zone, vids.length ? null : pos, g); } });
+    const n = r.added.length, d = (r.dups || []).length, pr = okO.filter(b => placed.rows.includes(b.id));
+    const one = !n && pr.length === 1 ? pr[0] : null;
+    const head = one ? `‘${nameOf(one)}’${eulOf(nameOf(one))} ‘${where}’에 놓았어요` : (n || pr.length) ? `${[n ? `영상 ${n}개` : '', tally(pr)].filter(Boolean).join(' · ')}를 ‘${where}’에 놓았어요` : '';
+    const msg = [head, d ? `영상 ${d}개는 이미 있어 상자에 그대로 둠` : '', skipT].filter(Boolean).join(' · ');
+    const any = n || placed.widgets.length;
+    U.toast(msg, skipT || d ? 6000 : 3200, any ? { label: '되돌리기', fn: undo } : null);
+    if (any) { Canvas.setZone(z.id); const last = placed.widgets[placed.widgets.length - 1] || r.added[n - 1]; requestAnimationFrame(() => Canvas.select(last)); }
     render();
   }
   function putAll() { const z = Canvas.curZone(); if (!z) { U.toast('먼저 구역이 있어야 해요'); return; } const rows = M.boxRows(); if (!rows.length) return; drop(rows.map(r => r.id), z.id, null); }
-  function remove(id) { const b = S.box[id]; if (!b) return; tx(`‘${b.title || b.vid}’${eulOf(b.title || b.vid)} 상자에서 뺐어요`, (put, del) => del('box', id)); render(); }
+  function remove(id) { const b = S.box[id]; if (!b) return; const nm = said(b); tx(`‘${nm}’${eulOf(nm)} 상자에서 뺐어요`, (put, del) => del('box', id)); releaseRows([b]); render(); }
   async function menu(x, y) {
     const n = M.boxRows().length; const z = Canvas.curZone();
-    const r = await U.menu([{ header: `상자 — ${n}개` }, { id: 'all', label: z ? `전부 ‘${z.name}’에` : '전부 여기에', icon: 'move', dim: !n || !z }, { id: 'pick', label: '여러 개 고르기', icon: 'picks', dim: !n }, 'sep', { id: 'clear', label: '상자 비우기', icon: 'trash', danger: true, dim: !n }], x, y);
+    const r = await U.menu([{ header: `상자 — ${n}개` }, { id: 'all', label: z ? `전부 ‘${z.name}’에` : '전부 여기에', icon: 'move', dim: !n || !z }, { id: 'pick', label: '여러 개 고르기', icon: 'picks', dim: !n }, { id: 'img', label: '그림 담기…', icon: 'image' }, 'sep', { id: 'clear', label: '상자 비우기', icon: 'trash', danger: true, dim: !n }], x, y);
     if (r === 'all') putAll();
     else if (r === 'pick' && n) pickStart();
-    else if (r === 'clear' && n) { if (!await U.confirm('상자 비우기', `상자의 영상 ${n}개를 뺍니다. 되돌리기로 돌아와요.`, '비우기', true)) return; const rows = M.boxRows(); tx(`상자를 비웠어요 — ${rows.length}개`, (put, del) => rows.forEach(b => del('box', b.id))); render(); }
+    else if (r === 'img') pickImages();
+    else if (r === 'clear' && n) {
+      const rows = M.boxRows(), allV = rows.every(b => typeOf(b) === 'video');
+      if (!await U.confirm('상자 비우기', `상자의 ${allV ? `영상 ${n}개` : tally(rows)}를 뺍니다. 되돌리기로 돌아와요.`, '비우기', true)) return;
+      const now = M.boxRows(); tx(`상자를 비웠어요 — ${now.length}개`, (put, del) => now.forEach(b => del('box', b.id))); releaseRows(now); render();
+    }
   }
   async function rowMenu(id, x, y) {
-    const b = S.box[id]; if (!b) return; const z = Canvas.curZone();
-    const r = await U.menu([{ header: b.title || `제목 없음 · ${b.vid}` }, { id: 'put', label: z ? `‘${z.name}’에 놓기` : '구역에 놓기', icon: 'move', dim: !z }, { id: 'title', label: '제목 적기', icon: 'edit' }, { id: 'pick', label: '여러 개 고르기', icon: 'picks' }, 'sep', { id: 'rm', label: '상자에서 빼기', icon: 'x', danger: true }], x, y);
-    if (r === 'put' && z) drop([id], z.id, null);
+    const b = S.box[id]; if (!b) return; const z = Canvas.curZone(), k = typeOf(b), can = !!z && canIn(b, z.id);
+    const items = [{ header: nameOf(b) }, { id: 'put', label: z ? `‘${z.name}’에 놓기` : '구역에 놓기', icon: 'move', dim: !can, hint: z && !can ? '스크랩존 판에만' : '' }];
+    if (k === 'link') items.push({ id: 'open', label: '열기(새 탭)', icon: 'out' });
+    items.push(k === 'text' ? { id: 'edit', label: '글 고치기', icon: 'edit' } : k === 'image' ? { id: 'title', label: '이름 바꾸기', icon: 'edit' } : { id: 'title', label: '제목 적기', icon: 'edit' });
+    items.push({ id: 'pick', label: '여러 개 고르기', icon: 'picks' }, 'sep', { id: 'rm', label: '상자에서 빼기', icon: 'x', danger: true });
+    const r = await U.menu(items, x, y);
+    if (r === 'put' && can) drop([id], z.id, null);
+    else if (r === 'open') window.open(b.url, '_blank', 'noopener');
     else if (r === 'pick') pickStart(id);
-    else if (r === 'title') { const v = await U.prompt('영상 제목', '제목', b.title || ''); if (v == null) return; const cur = S.box[id]; if (cur) tx('제목', put => put('box', id, Object.assign({}, cur, { title: v })), { quiet: true }); render(); }
+    else if (r === 'title') {
+      const img = k === 'image', v = await U.prompt(img ? '그림 이름' : k === 'link' ? '링크 제목' : '영상 제목', img ? '이름' : '제목', (img ? b.name : b.title) || ''); if (v == null) return;
+      const cur = S.box[id]; if (cur) tx('제목', put => put('box', id, Object.assign({}, cur, img ? { name: v || '그림' } : { title: v })), { quiet: true }); render();
+    }
+    else if (r === 'edit') {
+      const v = await U.dialog({ title: '메모 고치기', fields: [{ id: 'v', type: 'textarea', rows: 8, value: b.body || '' }], ok: '고치기' }); if (!v) return;
+      const body = String(v.v || '').replace(/\r\n/g, '\n').trim(); const cur = S.box[id]; if (!body || !cur) return;
+      tx('메모 고치기', put => put('box', id, Object.assign({}, cur, { body: body.slice(0, 20000) })), { quiet: true }); render();
+    }
     else if (r === 'rm') remove(id);
   }
   /* ---------- v4.8 여러 개 고르기 ---------- */
@@ -242,9 +452,9 @@ const Box = (() => {
   function pickRemove() {
     if (!pk) return; const rows = [...pk.ids].map(id => S.box[id]).filter(Boolean); if (!rows.length) return;
     tx(null, (put, del) => rows.forEach(b => del('box', b.id)), { quiet: true });
-    pk = null; render();
-    const nm = rows[0].title || rows[0].vid;
-    U.toast(rows.length === 1 ? `‘${nm}’${eulOf(nm)} 상자에서 뺐어요` : `영상 ${rows.length}개를 상자에서 뺐어요`, 6000, { label: '되돌리기', fn: undo });
+    releaseRows(rows); pk = null; render();
+    const nm = said(rows[0]), allV = rows.every(b => typeOf(b) === 'video');
+    U.toast(rows.length === 1 ? `‘${nm}’${eulOf(nm)} 상자에서 뺐어요` : allV ? `영상 ${rows.length}개를 상자에서 뺐어요` : `${tally(rows)}를 상자에서 뺐어요`, 6000, { label: '되돌리기', fn: undo });
   }
   function paintPick() {
     const h = host(); if (!h || !built) return; const on = !!pk;
@@ -260,5 +470,5 @@ const Box = (() => {
     bb.hidden = !(bt.length >= 2 && more); if (!bb.hidden) { bb.textContent = `같이 담은 ${bt.length}개`; bb.title = '이 줄과 한꺼번에 담긴 것(재생목록 등)을 모두 골라요'; }
     const rm = $('[data-pk="rm"]', h); rm.disabled = !n; $('span', rm).textContent = n ? `${n}개 빼기` : '빼기';
   }
-  return { build, open, render, ingest, drop, putAll, remove, pickStart, pickEnd, get picking() { return !!pk; } };
+  return { build, open, render, ingest, drop, putAll, remove, pickStart, pickEnd, typeOf, nameOf, namesOf, canIn, addLinks, addMemo, addImageFiles, get picking() { return !!pk; } };
 })();

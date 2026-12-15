@@ -662,11 +662,11 @@ const Tarae = (() => {
     else { const b = $('.trl-addb', li); if (b) b.focus({ preventScroll: true }); }
   }
   function paintAdd(W) {
-    const li = W.line && $(':scope > .trl-add', W.line); if (!li) return; const n = M.boxRows().length, b = $('[data-a="box"]', li);
+    const li = W.line && $(':scope > .trl-add', W.line); if (!li) return; const n = M.boxVids().length, b = $('[data-a="box"]', li);
     $('.n', b).textContent = n ? String(n) : ''; b.disabled = !n; b.title = n ? `상자의 영상 ${n}개에서 골라 이어 붙여요` : '상자가 비었어요';
   }
   async function pickFromBox(tid) {
-    const rows = M.boxRows(); if (!rows.length) { U.toast('상자가 비었어요 — 유튜브 링크를 상자에 붙여넣으면 여기서 고를 수 있어요', 3200); return; }
+    const rows = M.boxVids(); if (!rows.length) { U.toast('상자에 영상이 없어요 — 유튜브 링크를 상자에 붙여넣으면 여기서 고를 수 있어요', 3200); return; }   // v7.2 영상 줄만
     const sel = [];
     const body = `<div class="vb-bxp" role="list">${rows.map(r => { const src = M.thumbSrc(r); return `<button type="button" class="vb-bxr" data-id="${esc(r.id)}" aria-pressed="false" role="listitem"><span class="vb-th${src ? '' : ' none'}" style="--vh:${hue(r.vid)}">${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : Canvas.PLAY}${r.dur ? `<span class="vb-dur">${esc(r.dur)}</span>` : ''}</span><span class="vb-bxt"><b>${esc(r.title || `제목 없음 · ${r.vid}`)}</b><span>${esc(r.channel || '')}</span></span><i class="vb-bxn" aria-hidden="true"></i></button>`; }).join('')}</div>`;
     const ok = await U.dialog({ title: '상자에서 고르기', text: '누른 차례대로 이어 붙여요 — 고른 것은 상자에서 빠져요', cls: 'vb-bxdlg', body, ok: '이어 붙이기', focus: false, onMount: d => {
