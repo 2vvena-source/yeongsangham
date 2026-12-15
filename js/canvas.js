@@ -314,7 +314,8 @@ const Canvas = (() => {
     else if (r === 'close') closeWidget(id);
   }
   function emptyPage() {
-    const e = el(`<div class="vb-nopage"><div class="vb-nopage-in"><h2>영상함</h2><p>왼쪽 차례에서 소분류를 하나 만들면 작업대가 열려요.<br>유튜브 링크는 어디서나 Ctrl+V — 상자에 쌓이고, 끌어다 놓으면 영상 위젯이 돼요.</p><button type="button" class="ibtn primary">${ic('plus')}<span>첫 소분류 만들기</span></button></div></div>`);
+    const sc = M.space() === 'scrap';   // v7.2 스크랩존이 비었을 때도 ‘영상함’이라 적히던 것
+    const e = el(`<div class="vb-nopage"><div class="vb-nopage-in"><h2>${sc ? '스크랩존' : '영상함'}</h2><p>왼쪽 차례에서 소분류를 하나 만들면 작업대가 열려요.<br>${sc ? '링크 · 그림 · 파일 · 글은 판에 Ctrl+V로 바로 — 상자에 모아 둔 것도 끌어다 놓아요.' : '유튜브 링크는 어디서나 Ctrl+V — 상자에 쌓이고, 끌어다 놓으면 영상 위젯이 돼요.'}</p><button type="button" class="ibtn primary">${ic('plus')}<span>첫 소분류 만들기</span></button></div></div>`);
     $('button', e).addEventListener('click', () => App.addPage());
     return e;
   }

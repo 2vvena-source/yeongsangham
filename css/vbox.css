@@ -1436,3 +1436,4 @@ body:has(#vb-pickbar) #vb-clipbar{display:none}
 .vbx.vbx-dropon .vbx-paste{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--sheet))}
 .vb-ghost.no{opacity:.7;border-style:dashed}
 .toast{word-break:keep-all;overflow-wrap:anywhere}   /* v7.2 긴 알림이 두 줄이 될 때 낱말 가운데서 끊지 않게(‘그 / 대로 둠’) — 긴 주소는 그래도 끊김 */
+.vbx-paste .vbx-hint{word-break:keep-all}   /* v7.2 ‘놓 / 을’처럼 끊기던 것(진짜 글꼴에서) */

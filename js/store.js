@@ -109,7 +109,7 @@ const mergeIn = (ex, e) => Object.assign({}, ex, { title: (ex.title && !(ex.tgue
 const stripId = b => { const o = Object.assign({}, b); delete o.id; return o; };
 const uid = (p = '') => p + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 7);
 // v3.4 알림의 ‘을/를’ — 이름 끝 글자에 받침이 있으면 ‘을’(끝의 괄호 · 따옴표 · 말줄임은 건너 봄 · 숫자는 읽는 소리로). 전에는 늘 ‘을’(…않는지’을 지웠어요)
-const eulOf = w => { const t = String(w || '').replace(/[\s)\]}'"’”」』>.…!?~·-]+$/, ''), c = t.charCodeAt(t.length - 1); return (c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 > 0 : /[013678]$/.test(t)) ? '을' : '를'; };
+const eulOf = w => { const t = String(w || '').replace(/[\s)\]}'"’”」』>.…!?~·-]+$/, ''), c = t.charCodeAt(t.length - 1); return (c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 > 0 : /[013678]$/.test(t) || /([lmn]|le)$/i.test(t)) ? '을' : '를'; };   // v7.2 로마자 끝 l · m · n · le = 받침(‘…example.com’을 · ‘Google’을)
 
 /* ---------- 되돌리기(Ctrl+Z · 알림의 ‘되돌리기’) · v3.4 다시 하기(Ctrl+Shift+Z · Ctrl+Y · 되돌린 뒤 알림의 ‘다시 하기’ — 작가 12/9 13:00 건의) ---------- */
 //   다시 하기 칸(Undo.redo)은 되돌릴 때 쌓이고, 새로 고치면(tx · 편집기 쪽 기록) 비워진다. 다시 할 때는 되돌리기가 바꾼 칸만 다시 바꾼다 —
