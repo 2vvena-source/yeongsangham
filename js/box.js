@@ -4,6 +4,10 @@
      v4.8 여러 개 고르기(작가 12/10 14:44 ‘잘못해서 재생목록을 가져와버릴 때가 있어 — 다중선택 후 지우기 · PC · 폰 둘 다’): 머리의 ☑(또는 줄 메뉴 · 상자 메뉴 · PC는 Ctrl · Shift+누르기)
        → 줄을 눌러 고르고(Shift+누르기 = 사이의 줄도) 아래 ‘n개 빼기’. ‘전부’ · ‘같이 담은 n개’(그 줄과 한꺼번에 담긴 것 — 재생목록) · ‘끝’(Esc). 빼기는 되돌리기 한 번.
        담은 직후 알림에도 ‘되돌리기’(잘못 담은 재생목록을 바로 물림).
+     v7.1 상자에 사이트 주소(계획의 v7 ‘상자에서 사이트 주소 받기’ — 작가 12/15 15:20 ‘다음 진행’): 상자 칸에 유튜브가 아닌 주소 = 폰 공유와 같은 길(Share.putLinks)로
+       스크랩존 링크 위젯 · 알림 ‘가서 보기 · 되돌리기’. 영상 링크와 섞여 오면 영상은 상자 · 주소는 스크랩존(한 tx — 되돌리기 한 번에 둘 다 · 알림 하나).
+       붙여넣기 · Enter는 바로. 치는 중(400ms 멈춤)에는 유튜브만 — 사이트 주소는 한꺼번에 들어온 글(붙여넣기 · 끌어 놓기 · 자판 클립보드 칩 = 한 번에 12자 넘게)일 때만(치다 만 주소가 놓이지 않게).
+       더한 것: 영상함 판의 Ctrl+V가 사이트 주소면(전에는 아무 일 없음 · 사이트 꾸러미는 ‘스크랩존에서 붙여넣어 주세요’) 판에는 그대로 안 놓고(v2.6) 알림의 ‘스크랩존에 놓기’로.
    ============================================================ */
 Icons.UI.picks = '<rect x="4" y="4" width="16" height="16" rx="3.6"/><path d="M8.4 12.3l2.6 2.6 4.8-5.2"/>';   // v4.8 여러 개 고르기(작가 icons.js에 없는 이름 — 같은 선 굵기 · 둥근 끝)
 const Box = (() => {
@@ -18,7 +22,7 @@ const Box = (() => {
   function build() {
     const h = host(); if (!h || built) return; built = true;
     h.innerHTML = `<div class="vbx-h"><span class="vbx-ic">${Icons.svg('drawer', 'ic')}</span><b>상자</b><span class="vbx-n"></span><span class="sp"></span><button type="button" class="wbl-b vbx-pkb" data-pick aria-pressed="false" title="여러 개 고르기 — 골라서 한 번에 빼기" aria-label="여러 개 고르기">${ic('picks')}</button><button type="button" class="wbl-b" data-menu title="상자 메뉴">${ic('dots')}</button><button type="button" class="wbl-b" data-close title="닫기">${ic('x')}</button></div>
-      <div class="vbx-paste"><textarea placeholder="유튜브 링크를 붙여넣으세요 — 여러 개도 한 번에" aria-label="링크 붙여넣기" rows="2"></textarea><div class="vbx-hint">${ic('clip')}<span class="vbx-hint-pc">PC에서 Ctrl+V는 캔버스에 바로 — 여기는 나중에 놓을 것을 모아 두는 곳</span><span class="vbx-hint-m">칸을 누르고 ‘붙여넣기’ — 메모에 모아 둔 링크도 한 번에</span></div></div>
+      <div class="vbx-paste"><textarea placeholder="유튜브 · 사이트 링크를 붙여넣으세요 — 여러 개도 한 번에" aria-label="링크 붙여넣기" rows="2"></textarea><div class="vbx-hint">${ic('clip')}<span class="vbx-hint-pc">PC에서 Ctrl+V는 캔버스에 바로 — 여기는 나중에 놓을 것을 모아 두는 곳</span><span class="vbx-hint-m">칸을 누르고 ‘붙여넣기’ — 메모에 모아 둔 링크도 한 번에</span></div></div>
       <div class="vbx-list" role="list"></div>
       <div class="vbx-ft"><button type="button" class="ibtn" data-all>${ic('move')}<span>전부 여기에</span></button></div>
       <div class="vbx-ft vbx-pk" hidden><div class="vbx-pkr"><b class="vbx-pkn" aria-live="polite"></b><span class="sp"></span><button type="button" class="ibtn" data-pk="batch" hidden></button><button type="button" class="ibtn" data-pk="all">전부</button></div><div class="vbx-pkr"><button type="button" class="ibtn" data-pk="end" title="고르기 끝내기(Esc)">끝</button><button type="button" class="ibtn dangerb" data-pk="rm" disabled>${ic('trash')}<span>빼기</span></button></div></div>`;
@@ -40,10 +44,16 @@ const Box = (() => {
       const t = ev.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '') || (t.closest && t.closest('.vb-doc, .edoc, .pick')))) return;
       if (ev.key === 'Escape') pickEnd(); else if (!ev.ctrlKey && !ev.metaKey && !ev.altKey && pk.ids.size) { ev.preventDefault(); pickRemove(); }
     });
-    ta.addEventListener('paste', ev => { const t = (ev.clipboardData || window.clipboardData).getData('text'); if (YTL.read(t).length) { ev.preventDefault(); ingest(t, 'paste'); ta.value = ''; } });
-    let it = 0; ta.addEventListener('input', () => { clearTimeout(it); it = setTimeout(() => { const t = ta.value; if (YTL.read(t).length) { ingest(t, 'type'); ta.value = ''; } }, 400); });
+    // v7.1 유튜브는 상자 · 사이트 주소는 스크랩존(take) — 치는 중에는 사이트 주소를 받지 않음(bulk = 한꺼번에 들어온 글)
+    let it = 0, tl = 0, bulk = false;
+    const clear = () => { ta.value = ''; tl = 0; bulk = false; };
+    ta.addEventListener('paste', ev => { const t = (ev.clipboardData || window.clipboardData).getData('text'); if (take(t, 'paste', true)) { ev.preventDefault(); clear(); } });
+    ta.addEventListener('input', ev => {
+      const n = ta.value.length; if (/^insertFrom(Paste|Drop)/.test(ev.inputType || '') || n - tl >= 12) bulk = true; tl = n;
+      clearTimeout(it); it = setTimeout(() => { const b = bulk; bulk = false; if (take(ta.value, 'type', b)) clear(); }, 400);
+    });
     ta.addEventListener('focus', () => { if (matchMedia('(pointer:coarse)').matches && !ta.value) setTimeout(() => { try { ta.setSelectionRange(0, 0); } catch (e) { /* */ } }, 0); });
-    ta.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); const t = ta.value; if (YTL.read(t).length) { ingest(t, 'type'); ta.value = ''; } else if (t.trim()) U.toast('유튜브 링크가 아니에요 — youtube.com · youtu.be 주소를 넣어 주세요'); } ev.stopPropagation(); });
+    ta.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); clearTimeout(it); const t = ta.value; if (take(t, 'type', true)) clear(); else if (t.trim()) U.toast('링크가 아니에요 — 유튜브나 사이트 주소(https://…)를 넣어 주세요'); } ev.stopPropagation(); });
     // 어디서나 붙여넣기(글 칸이 아니면) → v2.3 캔버스에 바로(마우스 아래 구역, 없으면 지금 구역 — 작가 건의 ‘상자는 모바일용’). 구역이 없을 때(안내 · 빈 소분류)만 상자.
     document.addEventListener('paste', ev => {
       const t = ev.target; if (t === ta) return;
@@ -54,8 +64,12 @@ const Box = (() => {
       if (typeof Clip !== 'undefined' && Clip.onPaste(dt)) { ev.preventDefault(); return; }   // v3.2 잘라 둔 것 · 복사해 둔 것(받은 글이 같거나 비었을 때)
       if (M.space() === 'scrap' && typeof Canvas !== 'undefined' && Canvas.pasteClip && Canvas.pasteClip(dt)) { ev.preventDefault(); return; }   // v2.6 스크랩존: 주소 · 그림 · 글 · 유튜브 → 판에 바로
       const text = dt.getData('text');
-      const pl0 = YTL.parsePayload(text); if (pl0 && pl0.page && !pl0.items.length) { ev.preventDefault(); U.toast('사이트 꾸러미예요 — 위 띠의 ‘스크랩존’에서 붙여넣어 주세요', 3800); return; }
-      if (!YTL.read(text).length) return;
+      if (!YTL.read(text).length) {   // v7.1 더한 것 — 사이트 주소 · 사이트 꾸러미: 영상함 판에는 그대로 안 놓고(v2.6) 알림의 ‘스크랩존에 놓기’(상자 칸 · 폰 공유와 같은 길)
+        const ls = M.space() === 'scrap' || typeof Share === 'undefined' ? [] : siteLinks(text); if (!ls.length) return;
+        ev.preventDefault();
+        U.toast(`${ls.length === 1 ? '사이트 주소예요' : `사이트 주소 ${ls.length}개예요`} — 영상함 판에는 영상만 놓여요`, 6000, { label: '스크랩존에 놓기', fn: () => Share.putLinks(ls) });
+        return;
+      }
       ev.preventDefault();
       if (typeof Canvas !== 'undefined' && Canvas.pasteAt && Canvas.pasteAt(text)) return;
       ingest(text, 'paste');
@@ -83,7 +97,7 @@ const Box = (() => {
     });
     keep.forEach(e => e.remove());
     let empty = $('.vbx-empty', list);
-    if (!n) { if (!empty) list.appendChild(el(`<div class="vbx-empty">비어 있어요.<br>유튜브에서 링크를 복사해 붙여넣으면<br>여기 쌓여요.</div>`)); } else if (empty) empty.remove();
+    if (!n) { if (!empty) list.appendChild(el(`<div class="vbx-empty">비어 있어요.<br>유튜브에서 링크를 복사해 붙여넣으면<br>여기 쌓여요.<br>사이트 주소는 스크랩존에 링크로 놓여요.</div>`)); } else if (empty) empty.remove();
     const z = Canvas.curZone(); const all = $('[data-all]', h); all.disabled = !n || !z; $('span', all).textContent = z ? `전부 ‘${z.name}’에` : '전부 여기에';
     if (pk) { [...pk.ids].forEach(id => { if (!S.box[id]) pk.ids.delete(id); }); if (pk.last && !S.box[pk.last]) pk.last = null; }   // 다른 기기가 뺀 줄은 고른 것에서도 빠짐
     paintPick();
@@ -111,14 +125,24 @@ const Box = (() => {
     const t = $('.vbx-t', e); t.textContent = r.title || `제목 없음 · ${r.vid}`; t.classList.toggle('untitled', !r.title); t.classList.toggle('guess', !!(r.title && r.tguess)); t.title = r.tguess && r.title ? '공유 글에서 집은 제목 — 담기 단추로 채워져요' : '';
     $('.vbx-m', e).innerHTML = (r.channel ? `<span>${esc(r.channel)}</span>` : '') + `<span>${esc(fmtAt(r.at))}</span>`;
   }
+  // v7.1 상자 칸에 들어온 글 → 유튜브는 상자 · 사이트 주소는 스크랩존(sites = 사이트 주소도 받을지 — 치는 중에는 아니오). 받은 것이 있으면 true
+  const siteLinks = t => (typeof Scrap !== 'undefined' ? Scrap.readText(t, '', '').links : []);
+  function take(t, from, sites) {
+    const ls = sites && typeof Share !== 'undefined' ? siteLinks(t) : [];
+    if (YTL.read(t).length) { ingest(t, from, ls); return true; }
+    if (ls.length) { Share.putLinks(ls); return true; }
+    return false;
+  }
   // 붙여넣은 글 → 상자(이미 어딘가 있는 영상은 새로 담지 않고 제목 · 채널 · 길이만 채움). 재생목록 링크는 유튜브에 물어 영상으로 펼친다(비동기).
-  function ingest(text, from) {
-    const entries = YTL.read(text);
-    if (!entries.length) { U.toast('유튜브 링크가 없어요'); return { added: 0 }; }
-    const lists = entries.filter(e => e.kind === 'playlist' && typeof YTAPI !== 'undefined' && YTAPI.ok());
-    const r = ingestEntries(entries.filter(e => !lists.includes(e)), { quietIfNone: !!lists.length });
+  //   v7.1 links = 같은 글에 섞여 온 사이트 주소(Scrap.readText의 links) — 같은 되돌리기로 스크랩존에(재생목록과 사이트 주소만이면 주소는 Share.putLinks로 먼저)
+  function ingest(text, from, links) {
+    const entries = YTL.read(text); links = links || [];
+    if (!entries.length) { if (links.length && typeof Share !== 'undefined') { Share.putLinks(links); return { added: 0 }; } U.toast('유튜브 링크가 없어요'); return { added: 0 }; }
+    const lists = entries.filter(e => e.kind === 'playlist' && typeof YTAPI !== 'undefined' && YTAPI.ok()), rest = entries.filter(e => !lists.includes(e));
+    let lk = []; if (!rest.length && links.length && typeof Share !== 'undefined') { lk = Share.putLinks(links); links = []; }
+    const r = ingestEntries(rest, { quietIfNone: !!lists.length, links }); if (r.links) lk = lk.concat(r.links);
     if (lists.length) {
-      U.toast(lists.length === 1 ? '재생목록을 읽는 중…' : `재생목록 ${lists.length}개를 읽는 중…`, 2500);
+      U.toast((lists.length === 1 ? '재생목록을 읽는 중…' : `재생목록 ${lists.length}개를 읽는 중…`) + (lk.length ? ` · 링크 ${lk.length}개는 스크랩존에 놓았어요` : ''), 2500);   // v7.1 앞 알림이 바로 덮이니 링크 놓은 것은 여기에도
       YTL.expand(lists).then(x => {
         const r2 = ingestEntries(x.entries, { label: x.lists.filter(l => !l.failed).map(l => `‘${l.title || '재생목록'}’ ${l.n}개`).join(' · ') });
         x.lists.filter(l => l.failed).forEach(() => U.toast('재생목록을 읽지 못했어요 — 비공개 목록이면 ‘일부 공개’로 바꾸거나 담기 단추로', 4500));
@@ -130,9 +154,10 @@ const Box = (() => {
   // v4.12 같은 영상 알림 · v4.12.1(작가 12/12 10:35 ‘그래도 넣기 단추로 — 확인 메시지 한 번 더 · 가서 보기도 여기서 · 바로 넣어지지 않아도 됨’):
   //   판(타래 장 포함)에 이미 있는 영상은 담지 않고 ‘이미 소분류 › 탭에 있어요’ + 가서 보기 · 그래도 넣기(그 줄에 again — 판에 놓을 때 다시 묻지 않음) — 그것의 빈 제목 · 채널 · 길이는 채움.
   //   상자에 이미 있는 영상은 또 담지 않음(같은 상자에 같은 줄 둘) — ‘이미 상자에 있는 영상이에요’ + 가서 보기(상자를 열고 그 줄을 반짝). force = 그 ‘그래도 넣기’
-  function ingestEntries(entries, { quietIfNone = false, label = '', force = false } = {}) {
+  function ingestEntries(entries, { quietIfNone = false, label = '', force = false, links = null } = {}) {
     let added = 0, filled = 0; const onBoard = [], inBox = [];
     if (!entries.length) return { added, filled };
+    const lp = links && links.length && typeof Share !== 'undefined' ? Share.linksPlan(links) : null; let lk = null;   // v7.1 섞여 온 사이트 주소 — 이 tx 안에서 스크랩존에(되돌리기 한 번에 둘 다)
     tx(null, put => {
       entries.forEach(e => {
         const bx = force ? null : M.boxVid(e.vid);
@@ -143,21 +168,26 @@ const Box = (() => {
         if (force) row.again = true;
         put('box', id, row); added++;
       });
+      if (lp && lp.fresh.length) lk = Share.linksPut(put, lp.fresh);
     }, { quiet: true });
-    const k1 = onBoard.length, k2 = inBox.length;
+    const k1 = onBoard.length, k2 = inBox.length, nl = lk ? lk.added.length : 0, dl = lp ? lp.dup.length : 0;
     const head = !added ? '' : label ? `${label} — 영상 ${added}개를 상자에 담았어요` : force ? (added === 1 ? '같은 영상을 상자에 하나 더 담았어요' : `같은 영상 ${added}개를 상자에 더 담았어요`) : `영상 ${added}개를 상자에 담았어요`;
-    if (k1) Canvas.dupSay({ head, ids: onBoard.concat(inBox).map(x => x.id), places: M.sameVids(onBoard[0].e.vid).length, again: () => ingestEntries(onBoard.map(x => x.e), { force: true }) });
+    const lt = nl ? `링크 ${nl}개는 스크랩존 ‘${Share.whereName(lk.where)}’에` + (dl ? ` · 이미 있는 링크 ${dl}개는 건너뜀` : '') : dl ? `링크 ${dl}개는 이미 스크랩존에 있어요` : '';   // v7.1
+    if (k1) Canvas.dupSay({ head, tail: lt, tailUndo: !!nl, ids: onBoard.concat(inBox).map(x => x.id), places: M.sameVids(onBoard[0].e.vid).length, again: () => ingestEntries(onBoard.map(x => x.e), { force: true }) });
     else {
       const parts = []; if (head) parts.push(head);
       if (k2) parts.push(added ? `${k2}개는 이미 상자에 있어 건너뜀` : k2 === 1 ? '이미 상자에 있는 영상이에요' : `이미 상자에 있는 영상 ${k2}개예요`);
       if (k2 && !added && filled) parts.push('제목 · 채널 · 길이를 채웠어요');
-      let acts = []; if (added && !UI.box) acts.push({ label: '상자 열기', fn: () => open(true) }); if (added) acts.push({ label: '되돌리기', fn: undo });   // v4.8 잘못 담은 것(재생목록)을 바로 물림 — 채우기는 되돌리기 줄에 없으니 이 담기가 맨 위
-      if (k2 && !added) acts = [{ label: '가서 보기', fn: Find.same(inBox[0].id).go }];
-      if (parts.length || !quietIfNone) U.toast(parts.join(' · ') || '담을 영상이 없어요', k2 && !added ? 8000 : added > 1 ? 6000 : 3200, acts.length > 1 ? acts : acts[0] || null);
+      if (lt) parts.push(lt);
+      let acts = []; if (added && !UI.box) acts.push({ label: '상자 열기', fn: () => open(true) });
+      if (nl) acts.push({ label: '가서 보기', fn: Share.goLink(lk.added[nl - 1]) });   // v7.1 스크랩존에 놓은 링크로
+      if (added || nl) acts.push({ label: '되돌리기', fn: undo });   // v4.8 잘못 담은 것(재생목록)을 바로 물림 — 채우기는 되돌리기 줄에 없으니 이 담기가 맨 위
+      if (k2 && !added && !nl) acts = [{ label: '가서 보기', fn: Find.same(inBox[0].id).go }];
+      if (parts.length || !quietIfNone) U.toast(parts.join(' · ') || '담을 영상이 없어요', k2 && !added ? 8000 : added > 1 || nl || dl ? 6000 : 3200, acts.length > 1 ? acts : acts[0] || null);
     }
     if (typeof YTAPI !== 'undefined') YTAPI.fillSoon();
     render();
-    return { added, filled };
+    return { added, filled, links: lk ? lk.added : [] };
   }
   function entryOf(b) { return { vid: b.vid, kind: b.kind || 'video', url: b.url, title: b.title || '', tguess: !!b.tguess, channel: b.channel || '', dur: b.dur || '', thumb: b.thumb || null, again: !!b.again, row: b.id }; }   // v4.12.1 again · row(놓은 줄만 상자에서 빼려고)
   function drop(ids, zone, pos, gid) {   // v3 gid = 그 그룹 안으로(상자 안의 것 아래)

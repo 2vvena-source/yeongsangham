@@ -5,6 +5,7 @@
      → 영상함이 열리고 저장소를 다 읽은 뒤(이미 있는 영상을 알아보게) 상자에 담는다(Box.ingest — 이미 있는 영상은 새로 담지 않음 · 재생목록은 펼침)
        · 상자를 열고 새 줄을 반짝 · 주소창의 공유 글은 지운다(새로고침해도 두 번 담기지 않게)
      · 유튜브가 아닌 주소만 오면 스크랩존에 링크 위젯으로(작가 12/10 12:54 물음 ⑤ 답 ‘(나)’) — 마지막에 본 스크랩존 소분류의 구역 · 알림 ‘가서 보기 · 되돌리기’
+       v7.1 상자 칸 · 영상함 판의 붙여넣기도 이 길(putLinks · 섞여 오면 Box가 linksPlan → linksPut으로 같은 되돌리기에)
      · 이 기기에서 처음 연 영상함(새 함)이면 묻는다 — ‘쓰던 영상함에’(링크 붙여넣기 → 그 함으로 옮겨 가 담음) / ‘새 영상함에’
      · 톱니 › ‘폰에서 바로 담기’ = 이어 놓는 법을 한 걸음씩(작가 12/10 12:54 ‘그림으로 봐도 어떻게 동작하는지 모르겠다 · 좀 더 직관적이고 사용자 친화적으로’)
          PC: QR(이 함 링크 + &setup=1)을 폰 카메라로 → 폰에서 영상함이 열리며 그 폰에 맞는 걸음이 저절로 이어짐 · ‘다음’으로 PC에서 미리 보기
@@ -109,24 +110,30 @@ const Share = (() => {
     put('tabs', t, { page: pid, name: '기본', order: 1024, createdAt: now }); put('zones', z, { tab: t, name: '기본', order: 1024, createdAt: now });
     return { p: S.pages[pid], t: S.tabs[t], z: S.zones[z] };
   }
-  function putLinks(links) {
+  // v7.1 상자 칸 · 영상함 판 붙여넣기도 이 길. 나눈 까닭: 상자 칸에 영상 링크와 섞여 오면 Box가 plan → 제 tx 안에서 linksPut(되돌리기 한 번에 둘 다)
+  function linksPlan(links) {   // → { fresh: 새로 놓을 것, dup: 이미 스크랩존에 있는 링크 위젯 id }
     const have = Object.values(S.items).filter(i => i.kind === 'link' && i.zone && !i.trashed && M.itemSpace(i) === 'scrap');
     const fresh = [], dup = [];
     links.forEach(l => { const ex = have.find(i => i.url === l.url); if (ex) { if (!dup.includes(ex.id)) dup.push(ex.id); } else if (!fresh.some(f => f.url === l.url)) fresh.push(l); });
-    const added = []; let where = null;
-    if (fresh.length) tx(null, put => {
-      where = scrapZone(put); const zid = where.z.id, docs = [], z0 = M.topZ(zid);
-      fresh.forEach((l, k) => {
-        const big = !!(l.image && Scrap.okUrl(l.image)), W = 300, H = big ? 268 : Scrap.ROW_H;
-        const doc = Scrap.newLink(l, zid, Canvas.freeSpot(zid, W, H, docs), Canvas.freeSpot); doc.z = z0 + 1 + k;
-        const id = uid('w'); docs.push(doc); put('items', id, doc); added.push(id);
-      });
-    }, { quiet: true });
-    const go = id => () => { if (typeof Find !== 'undefined' && S.items[id]) { if (matchMedia('(max-width:760px)').matches && UI.box) Box.open(false); Find.go({ id }, true); } };   // 폰은 상자가 판을 덮으니 닫고 감
-    if (added.length) {
-      const name = where.p.name + (M.tabsOf(where.p.id).length > 1 ? ` › ${where.t.name}` : '');
-      U.toast(`${added.length === 1 ? '링크' : `링크 ${added.length}개`}를 스크랩존 ‘${name}’에 놓았어요` + (dup.length ? ` · 이미 있는 ${dup.length}개는 건너뜀` : ''), 6000, [{ label: '가서 보기', fn: go(added[added.length - 1]) }, { label: '되돌리기', fn: undo }]);
-    } else if (dup.length) U.toast(dup.length === 1 ? '이미 스크랩존에 있는 링크예요' : `이미 스크랩존에 있는 링크 ${dup.length}개예요`, 4600, { label: '가서 보기', fn: go(dup[0]) });
+    return { fresh, dup };
+  }
+  function linksPut(put, fresh) {   // tx 안에서 → { added: [위젯 id], where }
+    const where = scrapZone(put), zid = where.z.id, docs = [], z0 = M.topZ(zid), added = [];
+    fresh.forEach((l, k) => {
+      const big = !!(l.image && Scrap.okUrl(l.image)), W = 300, H = big ? 268 : Scrap.ROW_H;
+      const doc = Scrap.newLink(l, zid, Canvas.freeSpot(zid, W, H, docs), Canvas.freeSpot); doc.z = z0 + 1 + k;
+      const id = uid('w'); docs.push(doc); put('items', id, doc); added.push(id);
+    });
+    return { added, where };
+  }
+  const whereName = w => w.p.name + (M.tabsOf(w.p.id).length > 1 ? ` › ${w.t.name}` : '');
+  const goLink = id => () => { if (typeof Find !== 'undefined' && S.items[id]) { if (matchMedia('(max-width:760px)').matches && UI.box) Box.open(false); Find.go({ id }, true); } };   // 폰은 상자가 판을 덮으니 닫고 감
+  function putLinks(links) {
+    const { fresh, dup } = linksPlan(links); let r = null;
+    if (fresh.length) tx(null, put => { r = linksPut(put, fresh); }, { quiet: true });
+    const added = r ? r.added : [];
+    if (added.length) U.toast(`${added.length === 1 ? '링크' : `링크 ${added.length}개`}를 스크랩존 ‘${whereName(r.where)}’에 놓았어요` + (dup.length ? ` · 이미 있는 ${dup.length}개는 건너뜀` : ''), 6000, [{ label: '가서 보기', fn: goLink(added[added.length - 1]) }, { label: '되돌리기', fn: undo }]);
+    else if (dup.length) U.toast(dup.length === 1 ? '이미 스크랩존에 있는 링크예요' : `이미 스크랩존에 있는 링크 ${dup.length}개예요`, 4600, { label: '가서 보기', fn: goLink(dup[0]) });
     return added;
   }
 
@@ -350,5 +357,5 @@ const Share = (() => {
         paint();
       } }).then(v => { if (onPrompt) window.removeEventListener('vb-installable', onPrompt); return v; });
   }
-  return { take, has, flush, arrive, setup, putLinks, get wantsSetup() { return wants(); }, get pending() { return pend ? pend.text : null; } };
+  return { take, has, flush, arrive, setup, putLinks, linksPlan, linksPut, whereName, goLink, get wantsSetup() { return wants(); }, get pending() { return pend ? pend.text : null; } };
 })();

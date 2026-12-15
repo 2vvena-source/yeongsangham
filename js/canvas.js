@@ -984,11 +984,11 @@ const Canvas = (() => {
   // v4.12.1 같은 것 알림 한 모양(영상 · 스크랩존의 링크 · 파일 · 상자 담기가 함께 씀): 이미 있으면 넣지 않고
   //   하나 = ‘이미 소분류 › 탭에 있어요’(두 곳 이상 ‘… 외 n곳에’) · 여럿 = ‘이미 있는 영상 k개예요 — 첫 것은 …’ + 가서 보기(있던 것 — Find.same) · 그래도 넣기(again)
   //   함께 넣은 것이 있으면 ‘(head) · k개는 이미 있어 건너뜀’ + 가서 보기 · 그래도 넣기 · 되돌리기. 8초(손을 올려 두면 그대로)
-  function dupSay({ head = '', ids, again, what = '영상', places = 1, skip = '건너뜀' }) {
+  function dupSay({ head = '', tail = '', tailUndo = false, ids, again, what = '영상', places = 1, skip = '건너뜀' }) {   // v7.1 tail = 같이 한 다른 일(상자 칸에 섞여 온 사이트 주소 → 스크랩존) · tailUndo = 그 일도 되돌릴 것이 있음
     const k = ids.length; if (!k) return false;
     const s = Find.same(ids[0]), w = s.where + (places > 1 ? ` 외 ${places - 1}곳` : '');
-    const msg = head ? `${head} · ${k}개는 이미 있어 ${skip}` : k === 1 ? `이미 ${w}에 있어요` : `이미 있는 ${what} ${k}개예요 — 첫 것은 ${s.where}`;
-    const acts = [{ label: '가서 보기', fn: s.go }, { label: '그래도 넣기', fn: again }]; if (head) acts.push({ label: '되돌리기', fn: undo });
+    const msg = (head ? `${head} · ${k}개는 이미 있어 ${skip}` : k === 1 ? `이미 ${w}에 있어요` : `이미 있는 ${what} ${k}개예요 — 첫 것은 ${s.where}`) + (tail ? ` · ${tail}` : '');
+    const acts = [{ label: '가서 보기', fn: s.go }, { label: '그래도 넣기', fn: again }]; if (head || tailUndo) acts.push({ label: '되돌리기', fn: undo });
     U.toast(msg, 8000, acts); return true;
   }
   // 영상을 판에 놓은 뒤의 알림 한 곳(Ctrl+V · 스크랩존에 붙인 유튜브 · ‘영상 링크 붙여넣기’ 창 · 상자에서 놓기). o.ok = 같은 영상이 없을 때의 알림 · o.skip = 건너뛴 것의 말(상자에서 놓기 ‘상자에 그대로 둠’)

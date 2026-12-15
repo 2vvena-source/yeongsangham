@@ -64,7 +64,7 @@
 .vbx-r .vbx-t{font-size:12.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere;color:var(--ink)}
 .vbx-r .vbx-t.untitled{color:var(--ink-3)}
 .vbx-r .vbx-m{font-size:11px;color:var(--ink-3);margin-top:3px;display:flex;gap:6px;flex-wrap:wrap}
-.vbx-empty{border:1px dashed var(--line-2);border-radius:10px;padding:22px 14px;text-align:center;color:var(--ink-3);font-size:12.5px;line-height:1.6;margin:0 12px}
+.vbx-empty{border:1px dashed var(--line-2);border-radius:10px;padding:22px 14px;text-align:center;color:var(--ink-3);font-size:12.5px;line-height:1.6;margin:0 12px;word-break:keep-all}   /* v7.1 낱말 사이에서만 줄 바꿈(‘붙여넣으/면’ 끊김) */
 .vbx-ft{flex:none;display:flex;gap:6px;padding:8px 12px 12px;border-top:1px solid var(--line)}
 /* 주소 줄의 상자 단추(수 배지) */
 .ibtn.vbxb .vb-badge{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:10.5px;line-height:18px;text-align:center;font-variant-numeric:tabular-nums}
