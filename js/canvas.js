@@ -998,7 +998,7 @@ const Canvas = (() => {
     const g = gid && gNow(gid) && gNow(gid).zone === z.id ? gNow(gid) : null, name = g ? (g.name || '그룹') : z.name;
     const n = r.added.length, d = r.dups || [], k = d.length, away = o.away || null;   // v7.3 away(wid) = 판에 안 보이는 곳(상자의 정해 둔 곳) — 지금 구역 · 고른 것은 그대로, 알림에 ‘가서 보기’
     if (n && !away) setZone(z.id);
-    if (!k) U.toast(o.ok || (n ? `영상 ${n}개를 ‘${name}’에 놓았어요` : '담을 영상이 없어요'), 3200, n ? (away ? [{ label: '가서 보기', fn: () => away(r.added[n - 1]) }, { label: '되돌리기', fn: undo }] : { label: '되돌리기', fn: undo }) : null);
+    if (!k) U.toast(o.ok || (n ? `영상 ${n}개를 ‘${name}’에 놓았어요` : '담을 영상이 없어요'), away ? 6000 : 3200, n ? (away ? [{ label: '가서 보기', fn: () => away(r.added[n - 1]) }, { label: '되돌리기', fn: undo }] : { label: '되돌리기', fn: undo }) : null);
     else {
       const again = () => {
         const z2 = S.zones[z.id]; if (!z2) { U.toast('놓을 구역이 없어요'); return; }

@@ -392,7 +392,7 @@ const Box = (() => {
     const head = one ? `‘${nameOf(one)}’${eulOf(nameOf(one))} ‘${where}’에 놓았어요` : (n || pr.length) ? `${[n ? `영상 ${n}개` : '', tally(pr)].filter(Boolean).join(' · ')}를 ‘${where}’에 놓았어요` : '';
     const msg = [head, d ? `영상 ${d}개는 이미 있어 상자에 그대로 둠` : '', skipT].filter(Boolean).join(' · ');
     const any = n || placed.widgets.length, last = placed.widgets[placed.widgets.length - 1] || r.added[n - 1];
-    U.toast(msg, skipT || d ? 6000 : 3200, any ? (away ? [{ label: '가서 보기', fn: () => Canvas.goTo(last) }, { label: '되돌리기', fn: undo }] : { label: '되돌리기', fn: undo }) : null);
+    U.toast(msg, skipT || d || away ? 6000 : 3200, any ? (away ? [{ label: '가서 보기', fn: () => Canvas.goTo(last) }, { label: '되돌리기', fn: undo }] : { label: '되돌리기', fn: undo }) : null);
     if (any && !away) { Canvas.setZone(z.id); requestAnimationFrame(() => Canvas.select(last)); }
     render();
   }
