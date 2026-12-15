@@ -8,6 +8,8 @@
      처음 값 = 지금 소분류 · 지금 탭 · ‘지금 있는 곳’이 아닌 첫 구역(없으면 비워 둠 — ‘옮기기’ 흐림). 같은 공간(영상함 · 스크랩존) 안에서만 — 공간을 건너는 것은 v3.2 잘라내기 · 붙여넣기.
      ← → ↑ ↓ = 한 줄(라디오 묶음) 안에서 옮겨 고름 · Enter = 옮기기(고를 곳이 없으면 닫지 않음) · Esc = 취소.
      MovePick.open({ title, from(지금 구역 id), w(위젯) | g(그룹) }) → Promise<{ page, tab, zone } | null>
+     v7.3 상자 모드 — MovePick.open({ box: 상자 줄 수, start: 처음 고른 구역, mark: ‘지금 놓는 곳’ 표를 달 구역, ok, toLabel, extra: [{ id, label }] })
+       빼 둘 구역(from)이 없어 어느 구역이든 고를 수 있음 · 점선 자리는 상자 그림 · extra 단추를 누르면 { extra: id }
    ============================================================ */
 const MovePick = (() => {
   const { $, $$, esc } = U;
@@ -17,6 +19,7 @@ const MovePick = (() => {
   // 구역 판의 타일 — 영상은 썸네일 · 그룹은 그 색 테 · 나머지는 종류 그림(작가 .dpk-doc 크기)
   function tileOf(o, ghost) {
     const cls = `dpk-doc${ghost ? ' dpk-ghost' : ''}`;
+    if (o.box != null) return `<i class="${cls} vb-mvbox" title="상자의 것이 여기에 놓여요">${Icons.svg('drawer', 'ic')}${o.box ? `<b>${o.box}</b>` : ''}</i>`;   // v7.3 상자 모드
     if (o.g) return `<i class="${cls} vb-mvg" style="--fh:${esc(Groups.hueCss(o.g.hue))}" title="${esc(ghost ? '여기에 들어가요' : (o.g.name || '그룹') + ' — 그룹')}">${ic('frame')}</i>`;
     const w = o.w, t = ghost ? '여기에 들어가요' : Canvas.title(w);
     if (w.kind === 'video') { const src = M.thumbSrc(w); return `<i class="${cls} vb-mvv" title="${esc(t)}">${src ? `<img src="${esc(src)}" alt="" loading="lazy" draggable="false">` : Canvas.PLAY}</i>`; }
@@ -37,13 +40,13 @@ const MovePick = (() => {
   }
 
   async function open(o = {}) {
-    const from = o.from, z0 = S.zones[from], t0 = z0 && S.tabs[z0.tab], p0 = t0 && S.pages[t0.page]; if (!p0) return null;
-    const subj = o.g ? { g: o.g } : { w: o.w };
+    const from = o.from || null, z0 = S.zones[o.start || from], t0 = z0 && S.tabs[z0.tab], p0 = t0 && S.pages[t0.page]; if (!p0) return null;
+    const box = o.box != null, subj = box ? { box: o.box } : o.g ? { g: o.g } : { w: o.w };
     const zoneOk = z => !!z && z.id !== from;
     const firstZone = tab => (M.zonesOf(tab).find(zoneOk) || { id: '' }).id;
     const tabOk = t => M.zonesOf(t.id).some(zoneOk);
     const st = { page: p0.id, tab: t0.id, zone: '' };
-    st.zone = firstZone(st.tab);
+    st.zone = o.start && zoneOk(z0) ? z0.id : firstZone(st.tab);
     const pick1 = pid => { const ts = M.tabsOf(pid); const t = (pid === p0.id && tabOk(t0) ? t0 : null) || ts.find(tabOk) || ts[0] || null; st.page = pid; st.tab = t ? t.id : ''; st.zone = t ? firstZone(t.id) : ''; };
     let D = null;
     const paintRail = () => {
@@ -60,15 +63,15 @@ const MovePick = (() => {
     const paintSecs = () => {
       const zs = st.tab ? M.zonesOf(st.tab) : [];
       $('.vb-mvsecs', D).innerHTML = zs.length ? zs.map(z => {
-        const us = units(z.id), on = z.id === st.zone, hr = z.id === from, n = M.liveOf(z.id).length;
-        const tag = hr ? '<span class="dpk-here">지금 있는 곳</span>' : z.off ? '<span class="dpk-here vb-mvoff" title="옮기면 켜져요(이어보기 · 전체)">꺼 둠</span>' : '';
+        const us = units(z.id), on = z.id === st.zone, hr = z.id === from, mk = !!o.mark && z.id === o.mark, n = M.liveOf(z.id).length;
+        const tag = hr ? '<span class="dpk-here">지금 있는 곳</span>' : mk ? '<span class="dpk-here vb-mvmk">지금 놓는 곳</span>' : z.off ? `<span class="dpk-here vb-mvoff" title="${box ? '놓으면' : '옮기면'} 켜져요(이어보기 · 전체)">꺼 둠</span>` : '';
         return `<button type="button" class="dpk-sec${on ? ' on' : ''}${hr ? ' here' : ''}" data-zone="${esc(z.id)}" data-k="${esc(z.id)}" role="radio" aria-checked="${on}"${hr ? ' aria-disabled="true"' : ''} tabindex="${on ? 0 : -1}" title="${esc(S.tabs[z.tab].name)} › ${esc(z.name)} — ${n}개${hr ? ' · 지금 있는 곳' : ''}"><span class="dpk-sech">${ic('folder')}<b>${esc(z.name)}</b><em>${n}</em>${tag}</span><span class="dpk-docs">${us.slice(0, MAX).map(u => tileOf(u)).join('')}${us.length > MAX ? `<em>+${us.length - MAX}</em>` : ''}${tileOf(subj, true)}</span></button>`;
       }).join('') : '<span class="vb-mvnone">구역이 없어요</span>';
     };
     const paintTo = () => {
       const z = S.zones[st.zone], t = z && S.tabs[z.tab], p = t && S.pages[t.page], c = p && S.cats[p.cat]; const okb = $('.dlg-ft .ibtn.primary', D);
-      $('.dpk-to', D).innerHTML = z ? `<span class="dpk-tol">가는 곳</span>${[c && c.name, p.name, t.name, z.name].filter(Boolean).map((x, i, a) => `<span class="dpk-seg${i === a.length - 1 ? ' last' : ''}">${esc(x)}</span>`).join('<i aria-hidden="true">›</i>')}`
-        : '<span class="dpk-tol">가는 곳</span><span class="dpk-seg dpk-none">다른 구역을 골라 주세요</span>';
+      $('.dpk-to', D).innerHTML = z ? `<span class="dpk-tol">${esc(o.toLabel || '가는 곳')}</span>${[c && c.name, p.name, t.name, z.name].filter(Boolean).map((x, i, a) => `<span class="dpk-seg${i === a.length - 1 ? ' last' : ''}">${esc(x)}</span>`).join('<i aria-hidden="true">›</i>')}`
+        : `<span class="dpk-tol">${esc(o.toLabel || '가는 곳')}</span><span class="dpk-seg dpk-none">${box ? '구역을' : '다른 구역을'} 골라 주세요</span>`;
       if (okb) okb.disabled = !z;
     };
     const paintAll = () => { paintRail(); paintTabs(); paintSecs(); paintTo(); };
@@ -79,7 +82,7 @@ const MovePick = (() => {
       <div class="vb-mvm"><div class="dpk-lab" id="vb-mvl2">어느 탭</div><div class="wbnav wbn-a vb-mvtabs" role="radiogroup" aria-labelledby="vb-mvl2"></div>
       <div class="dpk-lab" id="vb-mvl3">어느 구역</div><div class="dpk-secs vb-mvsecs" role="radiogroup" aria-labelledby="vb-mvl3"></div></div></div>`;
     const v = await U.dialog({ title: o.title || '다른 구역으로 옮기기', text: o.text || '고른 구역의 빈 자리로 가요. 판에서 이름 줄을 끌어 다른 구역에 놓아도 돼요.', cls: 'dpk-dlg vb-mvd',
-      fields: [{ id: 'mv', type: 'html', html }, { id: 'mvto', type: 'html', html: '<div class="dpk-to" aria-live="polite"></div>' }], ok: '옮기기',
+      fields: [{ id: 'mv', type: 'html', html }, { id: 'mvto', type: 'html', html: '<div class="dpk-to" aria-live="polite"></div>' }], ok: o.ok || '옮기기', extra: o.extra || [],
       onMount: d => {
         D = d; paintAll();
         const rail = $('.vb-mvr', d), tabs = $('.vb-mvtabs', d), secs = $('.vb-mvsecs', d);
@@ -90,6 +93,7 @@ const MovePick = (() => {
         d.addEventListener('keydown', e => { if (e.key === 'Enter' && !st.zone && !(e.target && e.target.closest && e.target.closest('textarea, [contenteditable]'))) e.stopPropagation(); });   // 갈 곳이 없으면 Enter로 닫지 않음(작가 destpick v1.30)
         requestAnimationFrame(() => { const on = $('.tb.on', rail); if (on) on.scrollIntoView({ block: 'nearest' }); });
       } });
+    if (v && v.__extra) return { extra: v.__extra };   // v7.3 끝 단추(상자 모드 ‘지금 보는 구역 따라가기’)
     if (!v || !st.zone || !S.zones[st.zone] || st.zone === from) return null;
     return { page: st.page, tab: st.tab, zone: st.zone };
   }

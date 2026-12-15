@@ -1437,3 +1437,19 @@ body:has(#vb-pickbar) #vb-clipbar{display:none}
 .vb-ghost.no{opacity:.7;border-style:dashed}
 .toast{word-break:keep-all;overflow-wrap:anywhere}   /* v7.2 긴 알림이 두 줄이 될 때 낱말 가운데서 끊지 않게(‘그 / 대로 둠’) — 긴 주소는 그래도 끊김 */
 .vbx-paste .vbx-hint{word-break:keep-all}   /* v7.2 ‘놓 / 을’처럼 끊기던 것(진짜 글꼴에서) */
+/* v7.3 전부 놓을 곳 — 정해 둔 곳 줄(핀 · 소분류 › 탭 · 정해 둠 · ×) + 전부 단추 + 고르기 단추(폴더) · 옮기기 창 상자 모드의 점선 자리(상자 그림 · 수) */
+.vbx-ft:not(.vbx-pk){flex-direction:column;gap:6px}
+.vbx-ftr{display:flex;gap:6px;min-width:0}
+.vbx-ft .ibtn.vbx-tob{flex:none;width:36px;padding:0;justify-content:center}
+.vbx-ft .ibtn[disabled]{opacity:.45;cursor:default}
+.vbx-to{display:flex;align-items:center;gap:4px;min-width:0;font-size:11px;color:var(--ink-3)}
+.vbx-to[hidden]{display:none}
+.vbx-tol{flex:1;display:flex;align-items:center;gap:4px;min-width:0}
+.vbx-tol>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;word-break:keep-all}
+.vbx-tol .ic{flex:none;width:12px;height:12px;color:var(--accent)}
+.vbx-tox{flex:none;display:grid;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:none;color:var(--ink-3);cursor:pointer}
+.vbx-tox:hover{background:var(--paper-3);color:var(--ink)}
+.vbx-tox .ic{width:12px;height:12px}
+.dpk-doc.vb-mvbox{width:auto;min-width:26px;padding:0 5px;gap:3px;display:inline-flex;align-items:center;justify-content:center}
+.dpk-doc.vb-mvbox b{font-size:10.5px;font-weight:600}
+.dpk-here.vb-mvmk{color:var(--accent)}

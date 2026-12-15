@@ -54,12 +54,14 @@ const Box = (() => {
     h.innerHTML = `<div class="vbx-h"><span class="vbx-ic">${Icons.svg('drawer', 'ic')}</span><b>상자</b><span class="vbx-n"></span><span class="sp"></span><button type="button" class="wbl-b vbx-pkb" data-pick aria-pressed="false" title="여러 개 고르기 — 골라서 한 번에 빼기" aria-label="여러 개 고르기">${ic('picks')}</button><button type="button" class="wbl-b" data-menu title="상자 메뉴">${ic('dots')}</button><button type="button" class="wbl-b" data-close title="닫기">${ic('x')}</button></div>
       <div class="vbx-paste"><textarea placeholder="링크 · 글 · 그림을 붙여넣으세요 — 글은 쓰고 Enter(줄 바꿈은 Shift+Enter)" aria-label="링크 · 글 · 그림 붙여넣기" rows="2"></textarea><div class="vbx-hint">${ic('clip')}<span class="vbx-hint-pc">PC에서 Ctrl+V는 캔버스에 바로 — 여기는 나중에 놓을 것을 모아 두는 곳</span><span class="vbx-hint-m">칸을 누르고 ‘붙여넣기’ — 링크 · 글 · 그림 다 돼요</span><span class="sp"></span><button type="button" class="vbx-imgb" data-img title="그림 고르기 — 상자에 담아요">${ic('image')}<span>그림</span></button></div></div>
       <div class="vbx-list" role="list"></div>
-      <div class="vbx-ft"><button type="button" class="ibtn" data-all>${ic('move')}<span>전부 여기에</span></button></div>
+      <div class="vbx-ft"><div class="vbx-to" hidden><span class="vbx-tol">${ic('pin')}<span></span></span><button type="button" class="vbx-tox" data-follow title="정해 둔 곳 풀기 — 지금 보는 구역을 따라가요" aria-label="정해 둔 곳 풀기">${ic('x')}</button></div><div class="vbx-ftr"><button type="button" class="ibtn" data-all>${ic('move')}<span>전부 여기에</span></button><button type="button" class="ibtn vbx-tob" data-to title="전부 놓을 곳 고르기 — 소분류 · 탭 · 구역" aria-label="전부 놓을 곳 고르기">${ic('folder')}</button></div></div>
       <div class="vbx-ft vbx-pk" hidden><div class="vbx-pkr"><b class="vbx-pkn" aria-live="polite"></b><span class="sp"></span><button type="button" class="ibtn" data-pk="batch" hidden></button><button type="button" class="ibtn" data-pk="all">전부</button></div><div class="vbx-pkr"><button type="button" class="ibtn" data-pk="end" title="고르기 끝내기(Esc)">끝</button><button type="button" class="ibtn dangerb" data-pk="rm" disabled>${ic('trash')}<span>빼기</span></button></div></div>`;
     ta = $('textarea', h);
     $('[data-close]', h).addEventListener('click', () => open(false));
     $('[data-menu]', h).addEventListener('click', ev => { const r = ev.currentTarget.getBoundingClientRect(); menu(r.left, r.bottom + 4); });
     $('[data-all]', h).addEventListener('click', () => putAll());
+    $('[data-to]', h).addEventListener('click', () => pickDest());   // v7.3
+    $('[data-follow]', h).addEventListener('click', () => follow());
     $('[data-img]', h).addEventListener('click', () => pickImages());
     // v4.8 여러 개 고르기 — 고르는 동안에는 줄을 누르면 고름(썸네일 링크 · × · 끌기 · 줄 메뉴는 쉼). 평소에는 Ctrl · Shift+누르기로 바로 시작
     $('[data-pick]', h).addEventListener('click', () => { if (pk) pickEnd(); else pickStart(); });
@@ -157,7 +159,8 @@ const Box = (() => {
     keep.forEach(e => e.remove());
     let empty = $('.vbx-empty', list);
     if (!n) { if (!empty) list.appendChild(el(`<div class="vbx-empty">비어 있어요.<br>유튜브 · 사이트 링크, 글, 그림을<br>붙여넣으면 여기 쌓여요.<br>끌어서 판에 놓아요.</div>`)); } else if (empty) empty.remove();
-    const z = Canvas.curZone(); const all = $('[data-all]', h); all.disabled = !n || !z; $('span', all).textContent = z ? `전부 ‘${z.name}’에` : '전부 여기에';
+    const d = destOf(), z = d.z; const all = $('[data-all]', h); all.disabled = !n || !z; $('span', all).textContent = z ? `전부 ‘${z.name}’에` : '전부 여기에';
+    { const to = $('.vbx-to', h), fx = d.fixed && !!z; to.hidden = !fx; if (fx) { $('.vbx-tol > span', to).textContent = `${pathOf(z)} · 정해 둠`; to.title = `전부 놓을 곳 — ${pathOf(z)} › ${z.name}(이 기기에 기억) · ×를 누르면 지금 보는 구역을 따라가요`; } $('[data-to]', h).disabled = !z; }   // v7.3
     if (pk) { [...pk.ids].forEach(id => { if (!S.box[id]) pk.ids.delete(id); }); if (pk.last && !S.box[pk.last]) pk.last = null; }   // 다른 기기가 뺀 줄은 고른 것에서도 빠짐
     paintPick();
   }
@@ -367,7 +370,7 @@ const Box = (() => {
   function entryOf(b) { return { vid: b.vid, kind: b.kind || 'video', url: b.url, title: b.title || '', tguess: !!b.tguess, channel: b.channel || '', dur: b.dur || '', thumb: b.thumb || null, again: !!b.again, row: b.id }; }   // v4.12.1 again · row(놓은 줄만 상자에서 빼려고)
   function drop(ids, zone, pos, gid) {   // v3 gid = 그 그룹 안으로(상자 안의 것 아래)
     const rows = ids.map(id => S.box[id]).filter(Boolean); if (!rows.length) return;
-    const z = S.zones[zone]; if (!z) return; const g = gid && S.groups[gid] && S.groups[gid].zone === zone ? S.groups[gid] : null, where = g ? (g.name || '그룹') : z.name;
+    const z = S.zones[zone]; if (!z) return; const g = gid && S.groups[gid] && S.groups[gid].zone === zone ? S.groups[gid] : null, away = !g && !onScreen(z), where = g ? (g.name || '그룹') : away ? `${(S.tabs[z.tab] || {}).name || ''} › ${z.name}` : z.name;   // v7.3 away = 정해 둔 곳이 지금 판에 없음 → ‘가서 보기’ · 지금 탭 · 고른 것은 그대로
     // v4.12 놓기와 상자 줄 빼기를 한 되돌리기로(전에는 둘 — 알림의 되돌리기가 상자 줄만 돌려놓고 놓은 위젯은 남았음)
     // v4.12.1 판에 이미 있는 영상의 줄은 놓지 않고 상자에 그대로 — 알림의 ‘그래도 넣기’로 놓으면 그때 그 줄을 뺌(같은 되돌리기)
     const unrow = (put, del, es) => es.forEach(e => { if (e.row) del('box', e.row); });
@@ -375,7 +378,7 @@ const Box = (() => {
     if (!others.length) {   // 영상만 — 전과 같음
       const msg = vids.length === 1 ? `‘${vids[0].title || '영상'}’${eulOf(vids[0].title || '영상')} ‘${where}’에 놓았어요` : `영상 ${vids.length}개를 ‘${where}’에 놓았어요`;
       const r = Canvas.putEntries(vids.map(entryOf), zone, pos, msg, g ? g.id : null, { also: unrow });
-      Canvas.sayPut(r, z, pos, g ? g.id : null, { ok: msg, skip: '상자에 그대로 둠', againAlso: unrow });
+      Canvas.sayPut(r, z, pos, g ? g.id : null, { ok: msg, skip: '상자에 그대로 둠', againAlso: unrow, away: away ? wid => Canvas.goTo(wid) : null });
       render(); return;
     }
     // v7.2 링크 · 글 · 그림(영상과 섞여도) — 놓을 수 있는 것만(영상함 판은 영상 · 글) · 영상은 전처럼 · 한 되돌리기
@@ -388,17 +391,43 @@ const Box = (() => {
     const one = !n && pr.length === 1 ? pr[0] : null;
     const head = one ? `‘${nameOf(one)}’${eulOf(nameOf(one))} ‘${where}’에 놓았어요` : (n || pr.length) ? `${[n ? `영상 ${n}개` : '', tally(pr)].filter(Boolean).join(' · ')}를 ‘${where}’에 놓았어요` : '';
     const msg = [head, d ? `영상 ${d}개는 이미 있어 상자에 그대로 둠` : '', skipT].filter(Boolean).join(' · ');
-    const any = n || placed.widgets.length;
-    U.toast(msg, skipT || d ? 6000 : 3200, any ? { label: '되돌리기', fn: undo } : null);
-    if (any) { Canvas.setZone(z.id); const last = placed.widgets[placed.widgets.length - 1] || r.added[n - 1]; requestAnimationFrame(() => Canvas.select(last)); }
+    const any = n || placed.widgets.length, last = placed.widgets[placed.widgets.length - 1] || r.added[n - 1];
+    U.toast(msg, skipT || d ? 6000 : 3200, any ? (away ? [{ label: '가서 보기', fn: () => Canvas.goTo(last) }, { label: '되돌리기', fn: undo }] : { label: '되돌리기', fn: undo }) : null);
+    if (any && !away) { Canvas.setZone(z.id); requestAnimationFrame(() => Canvas.select(last)); }
     render();
   }
-  function putAll() { const z = Canvas.curZone(); if (!z) { U.toast('먼저 구역이 있어야 해요'); return; } const rows = M.boxRows(); if (!rows.length) return; drop(rows.map(r => r.id), z.id, null); }
+  function putAll() { const z = destOf().z; if (!z) { U.toast('먼저 구역이 있어야 해요'); return; } const rows = M.boxRows(); if (!rows.length) return; drop(rows.map(r => r.id), z.id, null); }   // v7.3 정해 둔 곳(없으면 지금 보는 구역)
+  // v7.3 전부 놓을 곳(작가 12/15 21:37 ‘상자가 존재하는 곳에는 전부 — 기본뿐 아니라 폴더 지정 가능하게(구역이든, 탭이든) · 이전에 지정한 위치를 기억해서 ‘전부 ‘ㅇㅇ’에’ 버튼이 작동’)
+  //   공간마다(영상함 · 스크랩존) 이 기기에 기억 — UI.boxTo[space] = { zone, tab }. 그 구역이 없어졌으면 그 탭의 맨 앞 구역, 탭도 없으면 지금 보는 구역(따라가기)
+  //   고르는 창 = 옮기기 창(MovePick)의 상자 모드 — 소분류 · 탭(누르면 그 탭 맨 앞 구역) · 구역 · ‘지금 보는 구역 따라가기’. 줄 메뉴의 ‘…에 놓기’도 같은 곳
+  function destOf() {
+    const sp = M.space(), d = UI.boxTo && UI.boxTo[sp];
+    const inSp = t => !!t && !!S.pages[t.page] && M.pageSpace(S.pages[t.page]) === sp;
+    if (d) {
+      let z = S.zones[d.zone]; if (z && !inSp(S.tabs[z.tab])) z = null;
+      if (!z) { const t = S.tabs[d.tab]; z = inSp(t) ? (M.zonesOf(t.id)[0] || null) : null; }
+      if (z) return { z, fixed: true };
+    }
+    return { z: Canvas.curZone(), fixed: false };
+  }
+  const pathOf = z => { const t = S.tabs[z.tab], p = t && S.pages[t.page]; return [p && p.name, t && t.name].filter(Boolean).join(' › '); };
+  const onScreen = z => !!z && !UI.tl && !UI.guide && !!document.querySelector(`#st-inner .secband[data-sec="${CSS.escape(z.id)}"]`);   // 그 구역 띠가 판에 그려져 있음(다른 탭 · 소분류 · 전체 보기면 아님)
+  async function pickDest() {
+    const d = destOf(), z = d.z; if (!z) { U.toast('먼저 구역이 있어야 해요'); return; }
+    const r = await MovePick.open({ box: M.boxRows().length, start: z.id, mark: d.fixed ? z.id : null, title: '상자 — 전부 놓을 곳', text: '고른 곳을 이 기기에 기억해 두고, 상자 아래 ‘전부 ‘…’에’가 늘 그리로 놓아요. 탭을 누르면 그 탭의 맨 앞 구역이에요.', ok: '여기로 정하기', toLabel: '놓을 곳', extra: d.fixed ? [{ id: 'follow', label: '지금 보는 구역 따라가기', icon: 'eye' }] : [] });
+    if (!r) return; if (r.extra === 'follow') { follow(); return; }
+    const z2 = S.zones[r.zone]; if (!z2) return;
+    UI.boxTo = Object.assign({}, UI.boxTo || {}, { [M.space()]: { zone: z2.id, tab: z2.tab } }); saveUI(); render();
+    U.toast(`전부 놓을 곳을 정했어요 — ‘${pathOf(z2)} › ${z2.name}’`, 3600);
+  }
+  function follow() { const sp = M.space(); if (!UI.boxTo || !UI.boxTo[sp]) return; UI.boxTo = Object.assign({}, UI.boxTo, { [sp]: null }); saveUI(); render(); U.toast('이제 지금 보는 구역에 놓아요', 2600); }
   function remove(id) { const b = S.box[id]; if (!b) return; const nm = said(b); tx(`‘${nm}’${eulOf(nm)} 상자에서 뺐어요`, (put, del) => del('box', id)); releaseRows([b]); render(); }
   async function menu(x, y) {
-    const n = M.boxRows().length; const z = Canvas.curZone();
-    const r = await U.menu([{ header: `상자 — ${n}개` }, { id: 'all', label: z ? `전부 ‘${z.name}’에` : '전부 여기에', icon: 'move', dim: !n || !z }, { id: 'pick', label: '여러 개 고르기', icon: 'picks', dim: !n }, { id: 'img', label: '그림 담기…', icon: 'image' }, 'sep', { id: 'clear', label: '상자 비우기', icon: 'trash', danger: true, dim: !n }], x, y);
+    const n = M.boxRows().length; const dd = destOf(), z = dd.z;
+    const r = await U.menu([{ header: `상자 — ${n}개` }, { id: 'all', label: z ? `전부 ‘${z.name}’에` : '전부 여기에', icon: 'move', dim: !n || !z, hint: dd.fixed && z ? pathOf(z) : '' }, { id: 'to', label: '전부 놓을 곳 고르기…', icon: 'folder', dim: !z }, ...(dd.fixed ? [{ id: 'follow', label: '지금 보는 구역 따라가기', icon: 'eye' }] : []), { id: 'pick', label: '여러 개 고르기', icon: 'picks', dim: !n }, { id: 'img', label: '그림 담기…', icon: 'image' }, 'sep', { id: 'clear', label: '상자 비우기', icon: 'trash', danger: true, dim: !n }], x, y);
     if (r === 'all') putAll();
+    else if (r === 'to' && z) pickDest();   // v7.3
+    else if (r === 'follow') follow();
     else if (r === 'pick' && n) pickStart();
     else if (r === 'img') pickImages();
     else if (r === 'clear' && n) {
@@ -408,7 +437,7 @@ const Box = (() => {
     }
   }
   async function rowMenu(id, x, y) {
-    const b = S.box[id]; if (!b) return; const z = Canvas.curZone(), k = typeOf(b), can = !!z && canIn(b, z.id);
+    const b = S.box[id]; if (!b) return; const z = destOf().z, k = typeOf(b), can = !!z && canIn(b, z.id);   // v7.3 정해 둔 곳
     const items = [{ header: nameOf(b) }, { id: 'put', label: z ? `‘${z.name}’에 놓기` : '구역에 놓기', icon: 'move', dim: !can, hint: z && !can ? '스크랩존 판에만' : '' }];
     if (k === 'link') items.push({ id: 'open', label: '열기(새 탭)', icon: 'out' });
     items.push(k === 'text' ? { id: 'edit', label: '글 고치기', icon: 'edit' } : k === 'image' ? { id: 'title', label: '이름 바꾸기', icon: 'edit' } : { id: 'title', label: '제목 적기', icon: 'edit' });
@@ -470,5 +499,5 @@ const Box = (() => {
     bb.hidden = !(bt.length >= 2 && more); if (!bb.hidden) { bb.textContent = `같이 담은 ${bt.length}개`; bb.title = '이 줄과 한꺼번에 담긴 것(재생목록 등)을 모두 골라요'; }
     const rm = $('[data-pk="rm"]', h); rm.disabled = !n; $('span', rm).textContent = n ? `${n}개 빼기` : '빼기';
   }
-  return { build, open, render, ingest, drop, putAll, remove, pickStart, pickEnd, typeOf, nameOf, namesOf, canIn, addLinks, addMemo, addImageFiles, get picking() { return !!pk; } };
+  return { build, open, render, ingest, drop, putAll, pickDest, follow, destOf, remove, pickStart, pickEnd, typeOf, nameOf, namesOf, canIn, addLinks, addMemo, addImageFiles, get picking() { return !!pk; } };
 })();

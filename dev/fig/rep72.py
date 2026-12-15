@@ -165,7 +165,7 @@ def compose(pw):
                        (3, '<b>스크랩존에 놓기</b> — 전처럼 스크랩존에 링크로 바로'),
                        ('', '<span class="s">그림을 Ctrl+V 하면 ‘그림이에요 — …’ 알림에 ‘상자에 담기’ 하나. 스크랩존 판의 Ctrl+V는 그대로 판에 바로.</span>')]}
     anno(page, nums, legend); page.wait_for_timeout(300)
-    finish(page, 'v7.2 그림 4 - 영상함 판 Ctrl+V.png')
+    finish(page, 'v7.2 그림 4 - 영상함 판 붙여넣기.png')
     b.close(); srv.shutdown(); srv.server_close()
 
 if __name__ == '__main__':

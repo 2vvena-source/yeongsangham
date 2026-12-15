@@ -996,20 +996,20 @@ const Canvas = (() => {
   //   o.againAlso(put, del, entries) = ‘그래도 넣기’로 놓을 때 같은 되돌리기에 함께 쓸 것(상자 줄 빼기)
   function sayPut(r, z, pos, gid, o = {}) {
     const g = gid && gNow(gid) && gNow(gid).zone === z.id ? gNow(gid) : null, name = g ? (g.name || '그룹') : z.name;
-    const n = r.added.length, d = r.dups || [], k = d.length;
-    if (n) setZone(z.id);
-    if (!k) U.toast(o.ok || (n ? `영상 ${n}개를 ‘${name}’에 놓았어요` : '담을 영상이 없어요'), 3200, n ? { label: '되돌리기', fn: undo } : null);
+    const n = r.added.length, d = r.dups || [], k = d.length, away = o.away || null;   // v7.3 away(wid) = 판에 안 보이는 곳(상자의 정해 둔 곳) — 지금 구역 · 고른 것은 그대로, 알림에 ‘가서 보기’
+    if (n && !away) setZone(z.id);
+    if (!k) U.toast(o.ok || (n ? `영상 ${n}개를 ‘${name}’에 놓았어요` : '담을 영상이 없어요'), 3200, n ? (away ? [{ label: '가서 보기', fn: () => away(r.added[n - 1]) }, { label: '되돌리기', fn: undo }] : { label: '되돌리기', fn: undo }) : null);
     else {
       const again = () => {
         const z2 = S.zones[z.id]; if (!z2) { U.toast('놓을 구역이 없어요'); return; }
         const g2 = g && gNow(g.id) && gNow(g.id).zone === z2.id ? g.id : null, es = d.map(x => x.e);
         const r2 = putEntries(es, z2.id, n ? null : pos, null, g2, { force: true, also: o.againAlso ? (put, del) => o.againAlso(put, del, es) : null }); if (!r2.added.length) return;
-        setZone(z2.id); U.toast(r2.added.length === 1 ? `같은 영상을 ‘${name}’에 하나 더 놓았어요` : `같은 영상 ${r2.added.length}개를 ‘${name}’에 더 놓았어요`, 3200, { label: '되돌리기', fn: undo });
-        requestAnimationFrame(() => select(r2.added[r2.added.length - 1]));
+        const w2 = r2.added[r2.added.length - 1]; if (!away) setZone(z2.id); U.toast(r2.added.length === 1 ? `같은 영상을 ‘${name}’에 하나 더 놓았어요` : `같은 영상 ${r2.added.length}개를 ‘${name}’에 더 놓았어요`, 3200, away ? [{ label: '가서 보기', fn: () => away(w2) }, { label: '되돌리기', fn: undo }] : { label: '되돌리기', fn: undo });
+        if (!away) requestAnimationFrame(() => select(w2));
       };
       dupSay({ head: n ? `영상 ${n}개를 ‘${name}’에 놓았어요` : '', ids: d.map(x => x.id), again, places: M.sameVids(d[0].e.vid).length, skip: o.skip });
     }
-    if (n) requestAnimationFrame(() => select(r.added[n - 1]));
+    if (n && !away) requestAnimationFrame(() => select(r.added[n - 1]));
   }
 
   /* ---------- 탭 · 구역 · 소분류 손질 ---------- */
