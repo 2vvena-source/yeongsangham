@@ -6,6 +6,7 @@
      누르면 그 탭(이어보기는 그 자리로 굴러감 — Canvas.pickTab) · 우클릭 = 탭 메뉴 · 끌어서 차례(VSort 세로). 전체 보기에서는 닫아 둠(켜 둔 기억은 그대로).
      모양 이름은 wb.css 그대로(.wbnav.wbpv · .pv · rect.w · line.wh · rect.d · .t · .n · button.add) — 영상함만의 것(구역 띠 사이 줄 line.zb · 끌기)은 vbox.css.
      v6.4.1 보드인 소분류는 보드 모양(boardThumb — 작업실 견본 wbboard.js thumb · 그룹 카드 rect.w.bg · 판이 마지막으로 셈한 자리 Board.lastOf).
+     v7.0 폰(760 이하)은 ‘보기 ▾’ 메뉴로 열고 · 칸이 판 위에 덮이는 서랍(vbox.css) — 탭을 고르거나 칸 바깥을 누르면 닫힘(왼쪽 차례 서랍과 같게).
    ============================================================ */
 const Preview = (() => {
   const { $, $$, el, esc } = U;
@@ -13,6 +14,8 @@ const Preview = (() => {
   const W = 124, H = 72, BAND_MIN = 248, HEAD = 32;
   let P = null, first = true, seen = null;
   const isOpen = () => UI.pv === true;
+  const narrow = () => matchMedia('(max-width:760px)').matches;
+  function close() { if (!isOpen()) return; UI.pv = false; saveUI(); render(); }
   const hOf = w => w.h || (w.kind === 'text' ? 180 : w.kind === 'link' || w.kind === 'file' ? 44 : 268);
 
   // 탭 하나의 작은 그림: 구역 띠를 판에서처럼 위아래로 쌓고(띠 높이 = 위젯 · 상자 아래 끝 + 36, 적어도 248 — canvas.js fitBand와 같음), 띠 사이에 옅은 줄.
@@ -126,8 +129,11 @@ const Preview = (() => {
   function wire() {
     P.addEventListener('click', ev => {
       if (ev.target.closest('[data-ptadd]')) { Canvas.addTab(); return; }
-      const b = ev.target.closest('[data-pt]'); if (b) Canvas.pickTab(b.dataset.pt);
+      const b = ev.target.closest('[data-pt]'); if (!b) return; Canvas.pickTab(b.dataset.pt);
+      if (narrow()) close();   // v7.0 폰 — 고르면 서랍을 닫음(판이 다 보이게)
     });
+    // v7.0 폰 — 칸 바깥(판 · 위 띠)을 누르면 닫힘(‘보기 ▾’ · 메뉴 · 창은 빼고 — 거기서 칸을 다룸)
+    document.addEventListener('pointerdown', ev => { if (!narrow() || !isOpen() || !P || P.inert) return; const t = ev.target; if (!t || P.contains(t) || (t.closest && t.closest('#viewdd, body > .menu, .backdrop, .toast'))) return; close(); }, true);
     const menu = (b, x, y) => { if (b) Canvas.tabMenu(b.dataset.pt, x, y); };
     P.addEventListener('contextmenu', ev => { const b = ev.target.closest('[data-pt]'); if (!b) return; ev.preventDefault(); menu(b, ev.clientX, ev.clientY); });
     U.longPress(P, ev => menu(ev.target.closest && ev.target.closest('[data-pt]'), ev.clientX, ev.clientY));

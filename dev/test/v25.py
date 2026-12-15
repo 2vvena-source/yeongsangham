@@ -1,6 +1,6 @@
 # v2.5 시험 — 미리보기 칸(왼쪽 기둥 · 탭마다 작은 그림): 주소 줄 맨 왼쪽 단추로 열고 닫기(스르륵 · 캔버스 비켜 줌 · 이 기기 기억) ·
 #             그림(구역 띠 · 위젯 상자 · 영상 썸네일) · 이름 · 수 · 지금 탭 테 · 누르기(탭 · 이어보기 굴림) · 이어보기 따라감 · 우클릭 탭 메뉴 · ＋ 탭 ·
-#             끌어서 차례(저장 · 되돌리기) · 위젯을 옮기면 그림도 · 전체에서는 닫힘(기억은 그대로) · 새로고침 · 폰은 걷음
+#             끌어서 차례(저장 · 되돌리기) · 위젯을 옮기면 그림도 · 전체에서는 닫힘(기억은 그대로) · 새로고침 · 폰은 서랍(v7.0)
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from harness import launch, URL
@@ -127,10 +127,10 @@ with sync_playwright() as pw:
     page.click('#toc .tb[data-page]:nth-of-type(2)') if False else page.evaluate("App.goPage(M.pagesInToc()[1].id)"); page.wait_for_timeout(500)
     check('다른 소분류 → 그 소분류의 탭 그림(기본 하나)', page.evaluate(PANE) == ['기본|0*'], page.evaluate(PANE))
     page.evaluate("App.goPage(M.pagesInToc()[0].id)"); page.wait_for_timeout(400)
-    # ⑬ 폰 — 칸 · 단추를 걷음
+    # ⑬ 폰 — v7.0부터 칸은 판 위에 덮이는 서랍(‘보기 ▾’ 메뉴로 열고 닫음 · 맨 왼쪽 단추는 숨음 — v70.py)
     page.set_viewport_size({'width': 700, 'height': 900}); page.wait_for_timeout(500)
     st = page.evaluate("[getComputedStyle(document.querySelector('#cstage > .wbpv')).display, getComputedStyle(document.querySelector('#pvbtn')).display, getComputedStyle(document.querySelector('#st-canvas')).marginLeft]")
-    check('폰 폭(700px) → 칸 · 단추 숨김 · 캔버스 제자리(켜 둔 기억이 있어도)', st == ['none', 'none', '0px'], st)
+    check('폰 폭(700px) → 켜 둔 칸은 서랍으로 보임 · 맨 왼쪽 단추 숨김 · 캔버스 제자리(밀지 않음)', st == ['flex', 'none', '0px'], st)
     page.set_viewport_size({'width': 1456, 'height': 900}); page.wait_for_timeout(300)
     real = [e for e in errs if 'error' in e.split(':')[0]]
     check('콘솔 오류 없음', not real, real)

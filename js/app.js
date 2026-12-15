@@ -1,7 +1,7 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일 · 공용: 안내 · 휴지통) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v6.4.1';
+const VERSION = 'v7.0';
 // v2.8 색 고르기 창(Picker)은 작가 앱 picker.js 그대로(js/ed/picker.js — index.html에서 먼저) — util.js 대화상자 · 편집기가 함께 씀
 // v2.9 ↗(새 탭으로 열기) — 작가 12/8 ‘X 옆 박스 아이콘을 써 주신 화살표로(영상함도 전부)’. icons.js는 그대로 두고 영상함이 그림 하나를 더 얹는다
 Icons.UI.out = '<path d="M7 17 17 7"/><path d="M9.5 7H17v7.5"/>';
@@ -100,11 +100,22 @@ const App = (() => {
       else if (pick === 'install' && desk.prompt) { if ((await install()) === null) U.toast('설치 창을 열지 못했어요 — 주소창 오른쪽의 설치 아이콘을 눌러 보세요'); }
     });
     $('#sync').addEventListener('click', () => U.toast($('#sync').title, 3200));
-    $('#tabrowbtn').addEventListener('click', () => { UI.tabrow = !UI.tabrow; saveUI(); $('#tabrowbtn').classList.toggle('on', UI.tabrow); render(); });
+    const tabRow = () => { UI.tabrow = !UI.tabrow; saveUI(); $('#tabrowbtn').classList.toggle('on', UI.tabrow); render(); };
+    $('#tabrowbtn').addEventListener('click', tabRow);
     $('#tabrowbtn').classList.toggle('on', UI.tabrow !== false);
     $('#pvbtn').addEventListener('click', () => Preview.toggle());   // v2.5 미리보기 칸 열고 닫기(이 기기만 — UI.pv)
     $$('#viewseg button').forEach(b => b.addEventListener('click', () => Canvas.setView(b.dataset.view)));   // v2.4 탭 · 이어보기 · 전체
     $('#formbtn').addEventListener('click', () => Board.toggle());   // v6.1 [작업대]를 끄면 보드 · 다시 누르면 작업대(소분류마다 · 이 기기만 — board.js)
+    // v7.0 폰(760 이하) — 주소 줄의 [작업대] · [탭 | 이어보기 | 전체] · 맨 왼쪽 단추 둘(미리보기 칸 · 탭 줄)이 숨는 너비에서는 ‘보기 ▾’ 한 단추의 메뉴로(작업실 견본 #st-wbvdd 그대로 — 머리 ‘구역 보기’ · 고른 것 ✓ · ‘전체’에서는 칸 · 탭 줄 뺌)
+    $('#viewdd').addEventListener('click', async ev => {
+      if (!Canvas.curPage()) return;
+      const r = ev.currentTarget.getBoundingClientRect(), cur = Canvas.view(), bd = Board.form() === 'board', ck = o => o ? ' ✓' : '';
+      const more = cur === 'all' ? [] : ['sep', { id: 'pv', label: '미리보기 칸' + ck(UI.pv === true) }, { id: 'tabs', label: '탭 줄' + ck(UI.tabrow !== false) }];
+      const v = await U.menu([{ header: '구역 보기' }, { id: 'tab', label: '탭' + ck(cur === 'tab') }, { id: 'stream', label: '이어보기' + ck(cur === 'stream') }, { id: 'all', label: '전체' + ck(cur === 'all') }, ...more,
+        'sep', { id: 'f:desk', label: '작업대' + ck(!bd), icon: 'tools' }, { id: 'f:board', label: '보드' + ck(bd), icon: 'cols' }], r.left, r.bottom + 4);
+      if (v === 'f:desk' || v === 'f:board') { if ((v === 'f:board') !== bd) Board.setForm(v === 'f:board'); }
+      else if (v === 'pv') Preview.toggle(); else if (v === 'tabs') tabRow(); else if (v && v !== cur) Canvas.setView(v);
+    });
     $('#layersbtn').addEventListener('click', () => Layers.open());
     $('#boxbtn').addEventListener('click', () => Box.open());
     Nav.load();

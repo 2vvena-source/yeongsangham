@@ -327,8 +327,9 @@ body.vb-dragging,body.vb-dragging *{cursor:grabbing!important;user-select:none;-
 .wbpv.sorting button:not(.drag){transition:transform .16s ease}
 .wbpv.sorting{cursor:grabbing}
 @media (prefers-reduced-motion:reduce){.wbpv.sorting button{transition:none}}
-/* 폰(≤760px)은 v7 모바일에서 — 칸 · 단추를 걷고 캔버스는 제자리 */
-@media (max-width:760px){#cstage > .wbpv{display:none}.cstage.wbd.wbpv-on > .canvas{margin-left:0}#pvbtn{display:none}}
+/* v7.0 폰(≤760px) — 미리보기 칸은 왼쪽 차례 서랍처럼 판 위에 덮임(판을 152px 밀면 폰의 좁은 판이 더 좁아져 이름이 잘렸음) · 탭을 고르거나 바깥을 누르면 닫힘(preview.js) ·
+   열고 닫기는 ‘보기 ▾’ 메뉴(주소 줄 맨 왼쪽 단추는 app.css .ptree 720 이하에서 숨음) */
+@media (max-width:760px){.cstage.wbd.wbpv-on > .canvas{margin-left:0}.cstage.wbpv-on > .wbpv{z-index:7;box-shadow:var(--shadow-2)}}
 
 /* ---------- v2.6 스크랩존 — 링크 위젯(한 줄 · 메모 · 카드) · 그림 위젯 · 이름표 · 크게 보기. 틀 · 머리 · 메모 줄은 영상 위젯 그대로 ---------- */
 .wbw.k-link .wbw-b,.wbw.k-image .wbw-b{padding:0;display:flex;flex-direction:column;cursor:default}

@@ -54,7 +54,7 @@ with sync_playwright() as pw:
     p = POS(W, cs)
     check('② 처음 자리 = 작업대 읽는 차례(위 줄 v1 · v2 · v3 → 아래 줄 글 위젯 · 그룹)', p['v1'] == (0, 0) and p['v2'] == (cw + 24, 0) and p['v3'] == (2 * (cw + 24), 0) and p['t1'][0] == 0 and p['g1'][0] == cw + 24 and p['t1'][1] > 0, p)
     check('② 카드 위끝이 24px 눈금 · 카드 키도 눈금(사이 24)', all(c['y'] % 24 == 0 for c in cs) and all((c['h'] + 24) % 24 == 0 for c in cs), [(c['id'], c['y'], c['h']) for c in cs])
-    check('② 자리를 적어 둠(bp) · 되돌리기 기록 없음', W("['v1','v2','v3','t1'].every(id => S.items[id].bp) && !!S.groups.g1.bp") and W("Undo.stack.length") == 0, W("Undo.stack.length"))
+    check('② 자리를 적어 둠(v7.0부터 이 기기에만 — Board.lpos · 공유 저장소 bp 없음) · 되돌리기 기록 없음', W("['v1','v2','v3','t1','g1'].every(id => Board.lpos(id)) && ['v1','v2','v3','t1'].every(id => !S.items[id].bp) && !S.groups.g1.bp") and W("Undo.stack.length") == 0, W("Undo.stack.length"))
     check('② 영상 카드 = 작업대 위젯 몸(썸네일 · 메모 칸 · 채널)', W("(() => { const e = document.querySelector('#st-inner .wbgrid > .wbw.wbc[data-bc=\"v1\"]'); return !!(e && e.querySelector('.vb-th') && e.querySelector('.vb-memo') && e.querySelector('.vb-ch')); })()"))
     check('② 크기 손잡이 숨김', W("getComputedStyle(document.querySelector('#st-inner .wbgrid > .wbw.wbc .wbw-rz')).display") == 'none')
 
@@ -143,10 +143,10 @@ with sync_playwright() as pw:
     page.click('#st-inner [role=tab][data-tab="T3"]'); page.wait_for_timeout(1200)
     N = lambda: W("""[...document.querySelectorAll('#st-inner .wbgrid[data-key="z:Z3"] > [data-bc]:not(.wbc-out)')].map(e => [e.dataset.bc, parseInt(e.style.left), parseInt(e.style.top)])""")
     a = N()
-    check('⑦ 좁은 판(상자를 연 채 · 한 줄)에서 처음 열면 한 줄로 · 자리를 적음(줄 수 1)', len(a) == 3 and {x for _, x, _ in a} == {0} and W("S.items.n1.bp && S.items.n1.bp.n") == 1, [a, W("S.items.n1.bp")])
+    check('⑦ 좁은 판(상자를 연 채 · 한 줄)에서 처음 열면 한 줄로 · 자리를 적음(줄 수 1 — 이 기기에)', len(a) == 3 and {x for _, x, _ in a} == {0} and W("Board.lpos('n1') && Board.lpos('n1').n") == 1, [a, W("Board.lpos('n1')")])
     W("Box.open(false)"); page.wait_for_timeout(1300)
     b2 = N(); xs = sorted({x for _, x, _ in b2}); top = sorted([(x, i) for i, x, y in b2 if y == 0])
-    check('⑦ 판이 넓어져 줄이 둘이 되면 읽는 차례로 다시 놓음(n1 · n2 위 줄 · n3 아래) · 자리를 고쳐 적음(줄 수 2)', len(xs) == 2 and [i for _, i in top] == ['n1', 'n2'] and W("S.items.n3.bp && S.items.n3.bp.n") == 2, [b2, W("S.items.n3.bp")])
+    check('⑦ 판이 넓어져 줄이 둘이 되면 읽는 차례로 다시 놓음(n1 · n2 위 줄 · n3 아래) · 자리를 고쳐 적음(줄 수 2 — 이 기기에 · 공유 저장소 쓰기 없음)', len(xs) == 2 and [i for _, i in top] == ['n1', 'n2'] and W("Board.lpos('n3') && Board.lpos('n3').n") == 2 and W("!S.items.n3.bp"), [b2, W("Board.lpos('n3')")])
     page.set_viewport_size({'width': 1280, 'height': 900}); page.wait_for_timeout(600)
     page.click('#st-inner [role=tab]:not([data-tab="T3"]):not([data-tab="T2"])'); page.wait_for_timeout(900)
 

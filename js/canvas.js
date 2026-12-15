@@ -124,6 +124,8 @@ const Canvas = (() => {
   function paintSeg(mode) {
     $$('#viewseg button').forEach(b => { const on = b.dataset.view === mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
     const trb = $('#tabrowbtn'); if (trb) trb.disabled = mode === 'all';
+    // v7.0 폰(760 이하)의 ‘보기 ▾’ — 작업실 견본 #st-wbvdd 그대로: 지금 보기 이름 + 꺾쇠(보드면 ‘보드 · ’ — ‘전체’는 두 모양이 같아 이름만) · 메뉴는 app.js
+    const dd = $('#viewdd'); if (dd) { const bd = mode !== 'all' && typeof Board !== 'undefined' && Board.form() === 'board', h = `<span>${bd ? '보드 · ' : ''}${mode === 'stream' ? '이어보기' : mode === 'all' ? '전체' : '탭'}</span>${ic('chevron', 'ic dd')}`; if (dd._h !== h) { dd.innerHTML = h; dd._h = h; } dd.disabled = !curPage(); }
   }
 
   /* ---------- 이어보기(v2.4) — 탭 머리 줄 › 그 탭의 구역 띠들, 탭마다 위아래로 ---------- */
