@@ -7,7 +7,7 @@
 #   ⑩ 원고의 ＋ 조각글 → 바로 씀 ⑪ 화 보드의 조각글 두 번 → 원고에서 그 조각글 · ＋ 조각글도 ⑫ 전부 | 이 화만 · 앞 화 · 다음 화(챕터를 넘어)
 #   ⑬ 원고 복사 — 챕터 전부 · 작품 전부(챕터 이름 줄) ⑭ 작업대의 구역 = 구분선(탭 모양 이름표 아님) · 원고 탭이면 ‘n화 · 부제’ · 영상함은 그대로
 #   ⑮ ＋ 위젯 › 조각글 — 원고면 지금 원고 화에 바로 ⑯ 이야기존은 격자 보드 안 씀 ⑰ 복사 · 붙여넣기(원고의 화) ⑱ 고치는 중 뼈대가 바뀌어도 편집기 그대로
-#   ⑲ 폰 — 보기 ▾ 메뉴에 작업대 · 화 보드 · 원고 ⑳ 콘솔 오류 없음
+#   ⑲ 폰 — 보기 ▾ 메뉴에 작업대 · 화 보드 · 원고 ⑳ 빈 이야기존도 주소 줄 세 칸(누를 수 없음) · 콘솔 오류 없음
 import os, sys, json
 sys.path.insert(0, os.path.dirname(__file__))
 from harness import URL, install_routes, _serve
@@ -217,6 +217,11 @@ with sync_playwright() as pw:
     kp = W("[Docs.textLive, !!(document.activeElement && document.activeElement.closest('.hwms-pc[data-wb=\"A2\"]')), S.items['A2'].body, !!document.querySelector('.hwms-hwa[data-hz=\"Z9\"]')]")
     check('⑱ 쓰는 동안 다른 곳에서 화가 늘어도(뼈대 다시 지음) 편집기 · 커서 그대로', kp == ['A2', True, '“또 뵙네요.”!', True], kp)
     page.mouse.click(1250, 880); page.wait_for_timeout(600)
+
+    # ⑳ 빈 이야기존(소분류를 다 지움) — 주소 줄은 세 칸 그대로(누를 수 없음) · 예전 [작업대] 단추는 숨음 · 안내 글도 보기 셋 말
+    W("(() => { tx(null, (put, del) => { M.pages().forEach(p => { M.tabsOf(p.id).forEach(t => { M.zonesOf(t.id).forEach(z => { Object.values(S.items).filter(w => w.zone === z.id).forEach(w => del('items', w.id)); del('zones', z.id); }); del('tabs', t.id); }); del('pages', p.id); }); M.cats().forEach(c => del('cats', c.id)); }, { quiet: true }); UI.page = null; UI.tab = null; App.render(); })()"); page.wait_for_timeout(700)
+    em = W("(() => { const b = [...document.querySelectorAll('#stview button')]; return [M.pages().length, !document.querySelector('#stview').hidden && getComputedStyle(document.querySelector('#stview')).display != 'none', b.length == 3 && b.every(x => x.disabled), document.querySelector('#formbtn').hidden || getComputedStyle(document.querySelector('#formbtn')).display == 'none', /주소 줄 \[화 보드\]/.test(document.querySelector('#st-inner').textContent)]; })()")
+    check('⑳ 소분류를 다 지운 빈 이야기존 — 주소 줄 [작업대 | 화 보드 | 원고]는 그대로(누를 수 없음) · 예전 [작업대] 단추 없음 · 안내 글', em == [0, True, True, True, True], em)
 
     check('PC 콘솔 오류 없음', not errs, errs[:5])
 
