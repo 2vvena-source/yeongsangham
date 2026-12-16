@@ -1,7 +1,7 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일 · 공용: 안내 · 휴지통) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v8.0';
+const VERSION = 'v8.1';
 // v2.8 색 고르기 창(Picker)은 작가 앱 picker.js 그대로(js/ed/picker.js — index.html에서 먼저) — util.js 대화상자 · 편집기가 함께 씀
 // v2.9 ↗(새 탭으로 열기) — 작가 12/8 ‘X 옆 박스 아이콘을 써 주신 화살표로(영상함도 전부)’. icons.js는 그대로 두고 영상함이 그림 하나를 더 얹는다
 Icons.UI.out = '<path d="M7 17 17 7"/><path d="M9.5 7H17v7.5"/>';
@@ -105,15 +105,17 @@ const App = (() => {
     $('#tabrowbtn').classList.toggle('on', UI.tabrow !== false);
     $('#pvbtn').addEventListener('click', () => Preview.toggle());   // v2.5 미리보기 칸 열고 닫기(이 기기만 — UI.pv)
     $$('#viewseg button').forEach(b => b.addEventListener('click', () => Canvas.setView(b.dataset.view)));   // v2.4 탭 · 이어보기 · 전체
-    $('#formbtn').addEventListener('click', () => Board.toggle());   // v6.1 [작업대]를 끄면 보드 · 다시 누르면 작업대(소분류마다 · 이 기기만 — board.js)
+    $('#formbtn').addEventListener('click', () => Board.toggle());
+    $$('#stview button[data-sv]').forEach(b => b.addEventListener('click', () => Story.setView(b.dataset.sv)));   // v8.1 이야기존 [작업대 | 화 보드 | 원고](소분류마다 · 이 기기만 — story.js)   // v6.1 [작업대]를 끄면 보드 · 다시 누르면 작업대(소분류마다 · 이 기기만 — board.js)
     // v7.0 폰(760 이하) — 주소 줄의 [작업대] · [탭 | 이어보기 | 전체] · 맨 왼쪽 단추 둘(미리보기 칸 · 탭 줄)이 숨는 너비에서는 ‘보기 ▾’ 한 단추의 메뉴로(작업실 견본 #st-wbvdd 그대로 — 머리 ‘구역 보기’ · 고른 것 ✓ · ‘전체’에서는 칸 · 탭 줄 뺌)
     $('#viewdd').addEventListener('click', async ev => {
       if (!Canvas.curPage()) return;
-      const r = ev.currentTarget.getBoundingClientRect(), cur = Canvas.view(), bd = Board.form() === 'board', ck = o => o ? ' ✓' : '';
+      const r = ev.currentTarget.getBoundingClientRect(), cur = Canvas.view(), bd = Board.form() === 'board', ck = o => o ? ' ✓' : '', sv = typeof Story !== 'undefined' ? Story.curView() : null;
       const more = cur === 'all' ? [] : ['sep', { id: 'pv', label: '미리보기 칸' + ck(UI.pv === true) }, { id: 'tabs', label: '탭 줄' + ck(UI.tabrow !== false) }];
       const v = await U.menu([{ header: '구역 보기' }, { id: 'tab', label: '탭' + ck(cur === 'tab') }, { id: 'stream', label: '이어보기' + ck(cur === 'stream') }, { id: 'all', label: '전체' + ck(cur === 'all') }, ...more,
-        'sep', { id: 'f:desk', label: '작업대' + ck(!bd), icon: 'tools' }, { id: 'f:board', label: '보드' + ck(bd), icon: 'cols' }], r.left, r.bottom + 4);
+        'sep', ...(sv != null ? [{ id: 's:desk', label: '작업대' + ck(sv === 'desk'), icon: 'tools' }, { id: 's:hwa', label: '화 보드' + ck(sv === 'hwa'), icon: 'cols' }, { id: 's:ms', label: '원고' + ck(sv === 'ms'), icon: 'paper' }] : [{ id: 'f:desk', label: '작업대' + ck(!bd), icon: 'tools' }, { id: 'f:board', label: '보드' + ck(bd), icon: 'cols' }])], r.left, r.bottom + 4);
       if (v === 'f:desk' || v === 'f:board') { if ((v === 'f:board') !== bd) Board.setForm(v === 'f:board'); }
+      else if (v && v.startsWith('s:')) Story.setView(v.slice(2));   // v8.1 이야기존
       else if (v === 'pv') Preview.toggle(); else if (v === 'tabs') tabRow(); else if (v && v !== cur) Canvas.setView(v);
     });
     $('#layersbtn').addEventListener('click', () => Layers.open());
@@ -130,9 +132,9 @@ const App = (() => {
     $('#wbadd').addEventListener('click', async ev => {
       const r = ev.currentTarget.getBoundingClientRect(); const z = Canvas.curZone();
       if (M.space() === 'story') {   // v8.0 이야기존: 조각글 · 영감 카드가 앞 — 그 밖은 스크랩존과 같음
-        const pk = await U.menu([{ header: z ? `‘${z.name}’ 구역에` : '구역이 없어요' }, { id: 'text', label: '조각글', svg: 'pen', dim: !z, hint: '글자 수 · 상태' }, { id: 'seed', label: '영감 카드', svg: 'three', dim: !z, hint: '떠오른 것 한 줄' }, 'sep', { id: 'link', label: '링크 넣기…', icon: 'clip', dim: !z, hint: 'Ctrl+V' }, { id: 'btext', label: '텍스트', icon: 'ttext', dim: !z, hint: '테 없이 글자만' }, { id: 'image', label: '그림 올리기…', icon: 'image', dim: !z }, { id: 'file', label: '파일 올리기…', icon: 'upload', dim: !z, hint: '100MB 미만' }, { id: 'doc', label: '문서', svg: 'doc', dim: !z, hint: '서식 · 문서 창' }, 'sep', { id: 'group', label: '그룹', icon: 'frame', dim: !z, hint: '위젯을 묶는 상자' }], r.left, r.bottom + 6);
-        const hw = typeof Story !== 'undefined' && Story.isHwa(Canvas.curTab(Canvas.curPage()));
-        if (pk === 'text' && z) { if (hw) Story.addPiece(z.id); else Canvas.addText(z.id); }   // 화 보드면 그 화 맨 끝에 · 창으로 크게
+        const pz = Story.pieceZone(), tz = pz || z;   // v8.1 화 보드 · 원고로 보는 중이면 지금 원고 화에
+        const pk = await U.menu([{ header: tz ? `‘${Story.zName(tz.id)}’ 구역에` : '구역이 없어요' }, { id: 'text', label: '조각글', svg: 'pen', dim: !z, hint: '글자 수 · 상태' }, { id: 'seed', label: '영감 카드', svg: 'three', dim: !z, hint: '떠오른 것 한 줄' }, 'sep', { id: 'link', label: '링크 넣기…', icon: 'clip', dim: !z, hint: 'Ctrl+V' }, { id: 'btext', label: '텍스트', icon: 'ttext', dim: !z, hint: '테 없이 글자만' }, { id: 'image', label: '그림 올리기…', icon: 'image', dim: !z }, { id: 'file', label: '파일 올리기…', icon: 'upload', dim: !z, hint: '100MB 미만' }, { id: 'doc', label: '문서', svg: 'doc', dim: !z, hint: '서식 · 문서 창' }, 'sep', { id: 'group', label: '그룹', icon: 'frame', dim: !z, hint: '위젯을 묶는 상자' }], r.left, r.bottom + 6);
+        if (pk === 'text' && tz) { if (pz) Story.addPiece(pz.id); else Canvas.addText(z.id); }   // 화 보드 · 원고면 그 화 맨 끝에 · v8.1 원고에서 바로 씀
         else if (pk === 'seed' && z) Story.addSeedText(z.id); else if (pk === 'link' && z) linkDialog(z.id); else if (pk === 'btext' && z) Canvas.addText(z.id, null, null, { bare: true }); else if (pk === 'image' && z) Canvas.pickImages(z.id); else if (pk === 'file' && z) Canvas.pickFiles(z.id); else if (pk === 'doc' && z) Docs.create(z.id); else if (pk === 'group' && z) Groups.create(z.id);
         return;
       }

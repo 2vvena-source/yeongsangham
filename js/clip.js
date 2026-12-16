@@ -197,7 +197,7 @@ const Clip = (() => {
   /* ---------- 표시 — 잘라 둔 것(옅게 · 점선) · 클립 막대 ---------- */
   // 판 위젯 · 그룹 상자 · 레이어 창 줄 · 전체 카드 — 잘라 둔 것 .vb-cut(옅게 · 점선) · v3.3.2 복사해 둔 것 .vb-copy(겹선 테)
   const keyOf = e => e.dataset.wb || e.dataset.fid || e.dataset.id || e.dataset.card;
-  const elsOf = id => $$(`#st-inner .wbw[data-wb="${CSS.escape(id)}"], #st-inner .hw-card[data-wb="${CSS.escape(id)}"], #st-inner .frame[data-fid="${CSS.escape(id)}"], #wbl .wbl-r[data-id="${CSS.escape(id)}"], #st-inner .vb-card[data-card="${CSS.escape(id)}"]`);
+  const elsOf = id => $$(`#st-inner .wbw[data-wb="${CSS.escape(id)}"], #st-inner .hw-card[data-wb="${CSS.escape(id)}"], #st-inner .hwms-pc[data-wb="${CSS.escape(id)}"], #st-inner .frame[data-fid="${CSS.escape(id)}"], #wbl .wbl-r[data-id="${CSS.escape(id)}"], #st-inner .vb-card[data-card="${CSS.escape(id)}"]`);
   function mark() {
     const c = get(); const cutId = c && c.mode === 'cut' ? c.id : null, cpId = c && c.mode === 'copy' ? c.id : null;
     $$('.vb-cut').forEach(e => { if (keyOf(e) !== cutId) e.classList.remove('vb-cut'); });

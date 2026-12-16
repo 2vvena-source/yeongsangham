@@ -159,8 +159,8 @@ with sync_playwright() as pw:
     r = W(f"(() => {{ const b = document.querySelector('#st-inner .wbnav [data-tab=\"{TS}\"]').getBoundingClientRect(); return [b.x + 20, b.y + 10]; }})()")
     page.mouse.click(r[0], r[1], button='right'); page.wait_for_timeout(350)
     tm = W(MENU)
-    check('⑨ 이야기존 탭 메뉴에 ‘화 보드로’', any(x.startswith('화 보드로') for x in tm), tm)
-    menu_pick(page, '화 보드로'); page.wait_for_timeout(900)
+    check('⑨ 이야기존 탭 메뉴에 ‘원고 탭으로’(v8.1 — 전에는 ‘화 보드로’)', any(x.startswith('원고 탭으로') for x in tm), tm)
+    menu_pick(page, '원고 탭으로'); page.wait_for_timeout(900)   # v8.1 정한 보기가 없으면 원고 탭이 생긴 소분류는 화 보드부터
     hw = W(HW)
     check('⑨ 세로 칸 — 1화 · 2화(부제 ‘대공저의 밤’) · 1화 부제 없음', hw and [c[0] for c in hw['cols']] == ['1화', '2화'] and hw['cols'][0][1] == '' and hw['cols'][1][1] == '대공저의 밤', hw and hw['cols'])
     n1 = W(f"Story.sumOf('{ZS}')")
@@ -192,7 +192,7 @@ with sync_playwright() as pw:
     r = W("(() => { const c = document.querySelector('.hw-card[data-wb=\"Q2\"]').getBoundingClientRect(); return [c.x + 60, c.y + 30]; })()")
     page.mouse.click(r[0], r[1], button='right'); page.wait_for_timeout(350)
     cm = W(MENU)
-    check('⑩ 카드 메뉴 — 크게 쓰기 · 상태 · 위로 · 아래로 · 다른 화로 · 잘라내기 · 복사 · 이름 · 지우기', all(any(x.startswith(k) for x in cm) for k in ['창으로 크게 쓰기', '상태', '위로', '아래로', '다른 화로', '잘라내기', '복사', '이름 바꾸기', '지우기']), cm)
+    check('⑩ 카드 메뉴 — 크게 쓰기 · 상태 · 위로 · 아래로 · 다른 화로 · 잘라내기 · 복사 · 이름 · 지우기', all(any(x.startswith(k) for x in cm) for k in ['원고에서 쓰기', '상태', '위로', '아래로', '다른 화로', '잘라내기', '복사', '이름 바꾸기', '지우기']), cm)
     menu_pick(page, '위로'); page.wait_for_timeout(500)
     check('⑩ 메뉴 ‘위로’', W(ORDER, TS)[1] == 'Q2,Q1', W(ORDER, TS))
 
@@ -228,7 +228,7 @@ with sync_playwright() as pw:
     hm = W(MENU)
     menu_pick(page, '이 화 목표'); page.wait_for_timeout(400)
     page.fill('.dlg input', '3000'); page.keyboard.press('Enter'); page.wait_for_timeout(600)
-    check('⑫ 화 머리 메뉴(원고 · 조각글 쓰기 · 부제 · 이 화 목표 …) → 3화만 3,000자', any(x.startswith('원고로 이어 읽기') for x in hm) and W(f"S.zones['{H3}'].goal") == 3000 and '/ 3,000자' in W(HW)['cols'][2][2], [hm, W(HW)['cols'][2][2]])
+    check('⑫ 화 머리 메뉴(원고 · 조각글 쓰기 · 부제 · 이 화 목표 …) → 3화만 3,000자', any(x.startswith('원고에서 보기') for x in hm) and W(f"S.zones['{H3}'].goal") == 3000 and '/ 3,000자' in W(HW)['cols'][2][2], [hm, W(HW)['cols'][2][2]])
 
     # ⑬ 원고 이어보기
     page.click(f'.hw-col[data-hz="{ZS}"] .hw-ms'); page.wait_for_timeout(800)
@@ -240,8 +240,8 @@ with sync_playwright() as pw:
     page.click('#st-inner .hwms-copy'); page.wait_for_timeout(600)
     cl = W("navigator.clipboard.readText().catch(() => '')")
     check('⑬ 원고 복사 → 클립보드(지금 화)', (cl and cl == W(f"Story.msText(['{ZS}'])")) or '복사' in W(TOAST) or W("!!document.querySelector('.dlg textarea')"), [cl[:30] if cl else cl, W(TOAST)])
-    page.keyboard.press('Escape'); page.wait_for_timeout(500)
-    check('⑬ Esc → 화 보드로', W("!!document.querySelector('#st-inner .hw') && !document.querySelector('#st-inner .hwms')"))
+    page.click('#stview [data-sv="hwa"]'); page.wait_for_timeout(600)   # v8.1 원고 막대의 ‘화 보드로’ · Esc 대신 주소 줄 [화 보드]
+    check('⑬ 주소 줄 [화 보드] → 화 보드로(v8.1)', W("!!document.querySelector('#st-inner .hw') && !document.querySelector('#st-inner .hwms')"))
 
     # ⑭ 상자에서 화 칸으로 · 작업대로
     vrow = W("M.boxRows().filter(r => r.kind === 'seed' && r.sv)[0].id")
@@ -254,9 +254,10 @@ with sync_playwright() as pw:
     W(HIDE); W("Canvas.select(null)")
     r = W(f"(() => {{ const b = document.querySelector('#st-inner .wbnav [data-tab=\"{TS}\"]').getBoundingClientRect(); return [b.x + 20, b.y + 10]; }})()")
     page.mouse.click(r[0], r[1], button='right'); page.wait_for_timeout(350)
-    tm2 = W(MENU); menu_pick(page, '작업대로 보기'); page.wait_for_timeout(800)
+    tm2 = W(MENU); page.keyboard.press('Escape'); page.wait_for_timeout(300)
+    page.click('#stview [data-sv="desk"]'); page.wait_for_timeout(800)   # v8.1 작업대 = 주소 줄 [작업대](탭 메뉴는 ‘원고에서 빼기’)
     wk = W("[!!document.querySelector('#st-inner .hw'), document.querySelectorAll('#st-inner .secband').length, !!Canvas.elOf('Q2') && Canvas.elOf('Q2').classList.contains('wbw')]")
-    check('⑭ 탭 메뉴 ‘작업대로 보기’ → 구역 띠 · 위젯 그대로', wk == [False, 3, True], [tm2, wk])
+    check('⑭ 주소 줄 [작업대] → 구역 띠 · 위젯 그대로 · 탭 메뉴는 ‘원고에서 빼기’', wk == [False, 3, True] and any(x.startswith('원고에서 빼기') for x in tm2), [tm2, wk])
 
     # ⑮ 전체 · 타임라인 · 찾기
     W("Canvas.setView('all')"); page.wait_for_timeout(700)

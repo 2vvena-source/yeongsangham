@@ -137,7 +137,7 @@ const Layers = (() => {
     let html = '';
     zones.forEach(z => {
       const items = M.itemsOf(z.id); const cur = zone && z.id === zone.id, zoff = eyeOn && !!z.off;
-      html += `<div class="wbl-zh go ${cur ? 'cur' : ''} ${zoff ? 'off' : ''}" data-z="${esc(z.id)}" title="누르면 이 구역으로 · 우클릭 메뉴">${eyeOn ? zoneEye(z) : ''}<span>${esc(z.name)}</span><em>${items.length}</em></div>`;
+      html += `<div class="wbl-zh go ${cur ? 'cur' : ''} ${zoff ? 'off' : ''}" data-z="${esc(z.id)}" title="누르면 이 구역으로 · 우클릭 메뉴">${eyeOn ? zoneEye(z) : ''}<span>${esc(typeof Story !== 'undefined' ? Story.zName(z.id) : z.name)}</span><em>${items.length}</em></div>`;
       if (!cur) return;
       if (zoff) { html += '<p class="wbl-empty wbl-zoff">꺼 둔 구역이에요 — 눈을 누르면 켜져요</p>'; return; }
       const U0 = unitsOf(z.id); const lf = UI.lfold || {};
