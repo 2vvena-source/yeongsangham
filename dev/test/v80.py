@@ -170,6 +170,8 @@ with sync_playwright() as pw:
     W("Canvas.select(null)"); page.click('#st-inner .hw-addcol'); page.wait_for_timeout(600)
     check('⑨ ‘3화 더하기’ → 3화 칸', [c[0] for c in W(HW)['cols']] == ['1화', '2화', '3화'] and W(f"M.zonesOf('{TS}')[2].name") == '3화')
     H3 = W(f"M.zonesOf('{TS}')[2].id")
+    zn = W(f"[S.zones['{ZS}'].name, Story.zName('{ZS}'), Story.zName('{H3}')]")
+    check('⑨ 알림 · 상자 단추에 보일 이름 — 화 보드에서는 ‘1화’(구역 이름 대신) · 3화', zn[1] == '1화' and zn[2] == '3화', zn)
 
     # ⑩ 끌어 차례 · 다른 화로
     a = W("(() => { const c = document.querySelector('.hw-card[data-wb=\"Q2\"]').getBoundingClientRect(), d = document.querySelector('.hw-card[data-wb=\"Q1\"]').getBoundingClientRect(); return [c.x + 80, c.y + c.height - 12, d.x + 80, d.y + 6]; })()")
@@ -207,8 +209,8 @@ with sync_playwright() as pw:
     cut = W("!!document.querySelector('.hw-card[data-wb=\"Q1\"].vb-cut')")
     r3 = W(f"(() => {{ const d = document.querySelector('.hw-col[data-hz=\"{H3}\"] .hw-ch').getBoundingClientRect(); return [d.x + 40, d.y + 20]; }})()")
     page.mouse.move(r3[0], r3[1]); page.keyboard.press('Control+v'); page.wait_for_timeout(900)   # 마우스가 3화 칸 위 → 그 화로
-    o4 = W(ORDER, TS)
-    check('⑪ Ctrl+X(옅게) → Ctrl+V — 3화 맨 끝으로 옮김', cut and o4[1] == 'Q2' and o4[2].endswith(',Q1'), [cut, o4])
+    o4 = W(ORDER, TS); t4 = W(TOAST)
+    check('⑪ Ctrl+X(옅게) → Ctrl+V — 3화 맨 끝으로 옮김 · 알림은 ‘n화’로(구역 이름 대신)', cut and o4[1] == 'Q2' and o4[2].endswith(',Q1') and '3화' in (t4 or ''), [cut, o4, t4])
     W("undo()"); page.wait_for_timeout(500)
     W(HIDE); page.click('.hw-card[data-wb="Q1"] p'); page.wait_for_timeout(150)
     page.keyboard.press('Delete'); page.wait_for_timeout(600)

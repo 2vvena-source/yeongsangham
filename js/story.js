@@ -96,7 +96,7 @@ const Story = (() => {
     if (!z && d && d.tab && S.tabs[d.tab]) { const f = M.zonesOf(d.tab)[0]; if (zoneOk(f)) z = f; }
     return z;
   }
-  const pathOf = z => { const t = S.tabs[z.tab], p = t && S.pages[t.page]; return [p && p.name, t && t.name, z.name].filter(Boolean).join(' › '); };
+  const pathOf = z => { const t = S.tabs[z.tab], p = t && S.pages[t.page]; return [p && p.name, t && t.name, zName(z.id)].filter(Boolean).join(' › '); };
   async function pickSeedDest() {
     const cur = seedDest(), start = cur || firstStoryZone();
     if (!start) { U.toast('이야기존에 아직 작품이 없어요 — 위 띠의 ‘이야기존’에서 소분류를 하나 만들어 주세요', 5000); return null; }
@@ -345,6 +345,8 @@ const Story = (() => {
     requestAnimationFrame(() => { Canvas.select(id, false); const c = elOf(id); if (c) { c.classList.remove('vb-flash'); void c.offsetWidth; c.classList.add('vb-flash'); } });
   }
   const hwaName = zid => { const z = S.zones[zid]; if (!z) return ''; const i = M.zonesOf(z.tab).findIndex(x => x.id === zid); const sub = subOf(z); return `${i + 1}화${sub ? ' · ' + sub : ''}`; };
+  // 구역을 사람에게 보일 이름 — 화 보드 탭이면 ‘n화 · 부제’(구역 이름 ‘기본’이 ‘1화’로 보이니 알림도 그렇게)
+  const zName = zid => { const z = S.zones[zid]; if (!z) return ''; const t = S.tabs[z.tab]; return t && isHwa(t) ? hwaName(zid) : z.name; };
   function nudge(id, d) {
     const w = S.items[id]; if (!w) return; const list = cardsOf(w.zone); const i = list.findIndex(x => x.id === id); if (i < 0) return;
     const j = i + d; if (j < 0 || j >= list.length) return;
@@ -494,7 +496,7 @@ const Story = (() => {
   document.addEventListener('keydown', ev => { if (ev.key !== 'Escape' || !ms || ev.defaultPrevented || document.querySelector('.backdrop, body > .menu, .vb-doc, .dlg')) return; const t = ev.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ''))) return; closeMs(); });
   document.addEventListener('scroll', ev => { if (ms && ev.target && ev.target.id === 'st-canvas') onScroll(); }, { capture: true, passive: true });
 
-  return { GOAL, ST, isSeed, isPiece, isHwa, countOf, countText, counter, stOf, textName, nameOf, dress, stMenu, setSt, stItem, onMenu,
+  return { zName, GOAL, ST, isSeed, isPiece, isHwa, countOf, countText, counter, stOf, textName, nameOf, dress, stMenu, setSt, stItem, onMenu,
     seedDest, pickSeedDest, inspire, inspireMenu, addSeedText, goTo, edit, open,
     render, onPlace, setHwa, tabItem, onTabMenu, elOf, shown, addPiece, addHwa, cardsOf, piecesOf, sumOf, goalOf, place, nudge, moveTo,
     openMs, closeMs, copyMs, msText, get ms() { return ms ? Object.assign({}, ms) : null; } };

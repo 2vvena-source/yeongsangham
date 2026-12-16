@@ -122,7 +122,7 @@ const Clip = (() => {
     if (!tgt || !S.zones[tgt.zone]) { U.toast('붙일 구역이 없어요 — 구역을 먼저 만들어 주세요', 2600); return false; }
     void pasteTo(tgt); return true;
   }
-  const whereOf = zid => { const z = S.zones[zid], t = z && S.tabs[z.tab]; return t ? `${t.name} › ${z.name}` : (z ? z.name : ''); };
+  const whereOf = zid => { const z = S.zones[zid], t = z && S.tabs[z.tab]; return t ? `${t.name} › ${Story.zName(zid)}` : (z ? z.name : ''); };   // v8.0 화 보드면 ‘n화’
   // 그 구역이 지금 화면에 보이는가(아니면 알림에 ‘가서 보기’)
   const shown = zid => { const b = $(`#st-inner .secband[data-sec="${CSS.escape(zid)}"]`); return (!!b && !b.classList.contains('wbz-off')) || (typeof Story !== 'undefined' && Story.shown(zid)); };   // v8.0 화 보드의 화 칸도
   async function pasteTo(tgt) {

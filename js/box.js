@@ -173,8 +173,8 @@ const Box = (() => {
     keep.forEach(e => e.remove());
     let empty = $('.vbx-empty', list);
     if (!n) { if (!empty) list.appendChild(el(`<div class="vbx-empty">비어 있어요.<br>유튜브 · 사이트 링크, 글, 그림을<br>붙여넣으면 여기 쌓여요.<br>끌어서 판에 놓아요.</div>`)); } else if (empty) empty.remove();
-    const d = destOf(), z = d.z; const all = $('[data-all]', h); all.disabled = !n || !z; $('span', all).textContent = z ? `전부 ‘${z.name}’에` : '전부 여기에';
-    { const to = $('.vbx-to', h), fx = d.fixed && !!z; to.hidden = !fx; if (fx) { $('.vbx-tol > span', to).textContent = `${pathOf(z)} · 정해 둠`; to.title = `전부 놓을 곳 — ${pathOf(z)} › ${z.name}(이 기기에 기억) · ×를 누르면 지금 보는 구역을 따라가요`; } $('[data-to]', h).disabled = !z; }   // v7.3
+    const d = destOf(), z = d.z; const all = $('[data-all]', h); all.disabled = !n || !z; $('span', all).textContent = z ? `전부 ‘${Story.zName(z.id)}’에` : '전부 여기에';
+    { const to = $('.vbx-to', h), fx = d.fixed && !!z; to.hidden = !fx; if (fx) { $('.vbx-tol > span', to).textContent = `${pathOf(z)} · 정해 둠`; to.title = `전부 놓을 곳 — ${pathOf(z)} › ${Story.zName(z.id)}(이 기기에 기억) · ×를 누르면 지금 보는 구역을 따라가요`; } $('[data-to]', h).disabled = !z; }   // v7.3
     if (pk) { [...pk.ids].forEach(id => { if (!S.box[id]) pk.ids.delete(id); }); if (pk.last && !S.box[pk.last]) pk.last = null; }   // 다른 기기가 뺀 줄은 고른 것에서도 빠짐
     paintPick();
   }
@@ -400,7 +400,7 @@ const Box = (() => {
   function entryOf(b) { return { vid: b.vid, kind: b.kind || 'video', url: b.url, title: b.title || '', tguess: !!b.tguess, channel: b.channel || '', dur: b.dur || '', thumb: b.thumb || null, again: !!b.again, row: b.id }; }   // v4.12.1 again · row(놓은 줄만 상자에서 빼려고)
   function drop(ids, zone, pos, gid) {   // v3 gid = 그 그룹 안으로(상자 안의 것 아래)
     const rows = ids.map(id => S.box[id]).filter(Boolean); if (!rows.length) return;
-    const z = S.zones[zone]; if (!z) return; const g = gid && S.groups[gid] && S.groups[gid].zone === zone ? S.groups[gid] : null, away = !g && !onScreen(z), where = g ? (g.name || '그룹') : away ? `${(S.tabs[z.tab] || {}).name || ''} › ${z.name}` : z.name;   // v7.3 away = 정해 둔 곳이 지금 판에 없음 → ‘가서 보기’ · 지금 탭 · 고른 것은 그대로
+    const z = S.zones[zone]; if (!z) return; const g = gid && S.groups[gid] && S.groups[gid].zone === zone ? S.groups[gid] : null, away = !g && !onScreen(z), where = g ? (g.name || '그룹') : away ? `${(S.tabs[z.tab] || {}).name || ''} › ${Story.zName(z.id)}` : Story.zName(z.id);   // v7.3 away = 정해 둔 곳이 지금 판에 없음 → ‘가서 보기’ · 지금 탭 · 고른 것은 그대로
     // v4.12 놓기와 상자 줄 빼기를 한 되돌리기로(전에는 둘 — 알림의 되돌리기가 상자 줄만 돌려놓고 놓은 위젯은 남았음)
     // v4.12.1 판에 이미 있는 영상의 줄은 놓지 않고 상자에 그대로 — 알림의 ‘그래도 넣기’로 놓으면 그때 그 줄을 뺌(같은 되돌리기)
     const unrow = (put, del, es) => es.forEach(e => { if (e.row) del('box', e.row); });
@@ -454,7 +454,7 @@ const Box = (() => {
   function remove(id) { const b = S.box[id]; if (!b) return; const nm = said(b); tx(`‘${nm}’${eulOf(nm)} 상자에서 뺐어요`, (put, del) => del('box', id)); releaseRows([b]); render(); }
   async function menu(x, y) {
     const n = M.boxRows().length; const dd = destOf(), z = dd.z;
-    const r = await U.menu([{ header: `상자 — ${n}개` }, { id: 'all', label: z ? `전부 ‘${z.name}’에` : '전부 여기에', icon: 'move', dim: !n || !z, hint: dd.fixed && z ? pathOf(z) : '' }, { id: 'to', label: '전부 놓을 곳 고르기…', icon: 'folder', dim: !z }, ...(dd.fixed ? [{ id: 'follow', label: '지금 보는 구역 따라가기', icon: 'eye' }] : []), { id: 'pick', label: '여러 개 고르기', icon: 'picks', dim: !n }, { id: 'img', label: '그림 담기…', icon: 'image' }, 'sep', { id: 'clear', label: '상자 비우기', icon: 'trash', danger: true, dim: !n }], x, y);
+    const r = await U.menu([{ header: `상자 — ${n}개` }, { id: 'all', label: z ? `전부 ‘${Story.zName(z.id)}’에` : '전부 여기에', icon: 'move', dim: !n || !z, hint: dd.fixed && z ? pathOf(z) : '' }, { id: 'to', label: '전부 놓을 곳 고르기…', icon: 'folder', dim: !z }, ...(dd.fixed ? [{ id: 'follow', label: '지금 보는 구역 따라가기', icon: 'eye' }] : []), { id: 'pick', label: '여러 개 고르기', icon: 'picks', dim: !n }, { id: 'img', label: '그림 담기…', icon: 'image' }, 'sep', { id: 'clear', label: '상자 비우기', icon: 'trash', danger: true, dim: !n }], x, y);
     if (r === 'all') putAll();
     else if (r === 'to' && z) pickDest();   // v7.3
     else if (r === 'follow') follow();
@@ -468,7 +468,7 @@ const Box = (() => {
   }
   async function rowMenu(id, x, y) {
     const b = S.box[id]; if (!b) return; const z = destOf().z, k = typeOf(b), can = !!z && canIn(b, z.id);   // v7.3 정해 둔 곳
-    const items = [{ header: nameOf(b) }, { id: 'put', label: z ? `‘${z.name}’에 놓기` : '구역에 놓기', icon: 'move', dim: !can, hint: z && !can ? (k === 'seed' ? '이야기존 판에만' : '스크랩존 · 이야기존 판에만') : '' }];
+    const items = [{ header: nameOf(b) }, { id: 'put', label: z ? `‘${Story.zName(z.id)}’에 놓기` : '구역에 놓기', icon: 'move', dim: !can, hint: z && !can ? (k === 'seed' ? '이야기존 판에만' : '스크랩존 · 이야기존 판에만') : '' }];
     if (k === 'link') items.push({ id: 'open', label: '열기(새 탭)', icon: 'out' });
     if (k === 'seed' && b.sv) items.push({ id: 'yt', label: `유튜브에서 ${tFmt(b.st)}부터`, icon: 'out' });
     items.push(k === 'text' || k === 'seed' ? { id: 'edit', label: '글 고치기', icon: 'edit' } : k === 'image' ? { id: 'title', label: '이름 바꾸기', icon: 'edit' } : { id: 'title', label: '제목 적기', icon: 'edit' });
