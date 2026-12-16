@@ -180,7 +180,7 @@ const Story = (() => {
   const viewOf = t => (isHwa(t) ? pageView(S.pages[t.page]) : 'desk');
   // 주소 줄 단추가 켤 보기 — 이야기존이 아니면 null · ‘전체’면 ''(아무것도 안 켬)
   function curView() {
-    const page = Canvas.curPage(); if (!isStoryPage(page)) return null;
+    const page = Canvas.curPage(); if (!isStoryPage(page)) return M.space() === 'story' && !page ? '' : null;   // 이야기존에 소분류가 없어도 [작업대] 대신 세 칸(누를 것은 없음)
     const mode = Canvas.view(); if (mode === 'all') return '';
     if (mode === 'stream') return hwaTabs(page).length ? pageView(page) : 'desk';
     const t = Canvas.curTab(page); return t ? viewOf(t) : 'desk';
@@ -191,7 +191,7 @@ const Story = (() => {
     if (box.hidden !== !on) box.hidden = !on;
     if (fb && fb.hidden !== on) fb.hidden = on;
     if (!on) return;
-    $$('button[data-sv]', box).forEach(b => { const k = b.dataset.sv === v; if (b.classList.contains('on') !== k) b.classList.toggle('on', k); b.setAttribute('aria-pressed', String(k)); });
+    $$('button[data-sv]', box).forEach(b => { const k = b.dataset.sv === v; if (b.classList.contains('on') !== k) b.classList.toggle('on', k); b.setAttribute('aria-pressed', String(k)); b.disabled = !Canvas.curPage(); });
   }
   const viewName = () => { const v = curView(); return v ? SVN[v] : ''; };
   // ＋ 위젯 › 조각글이 갈 화 — 화 보드 · 원고로 보는 중이면 지금 원고 화(작업대 탭이 지금 탭이어도 · 이어보기에서 맨 위가 작업대 탭이어도)

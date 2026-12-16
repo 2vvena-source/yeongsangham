@@ -322,7 +322,7 @@ const Canvas = (() => {
   }
   function emptyPage() {
     const sp = M.space();   // v7.2 스크랩존이 비었을 때도 ‘영상함’이라 적히던 것 · v8.0 이야기존
-    const say = sp === 'story' ? '작품 하나 = 소분류 하나. 조각글을 쓰고, 탭을 ‘화 보드’로 켜면 구역 하나가 한 화예요.' : sp === 'scrap' ? '링크 · 그림 · 파일 · 글은 판에 Ctrl+V로 바로 — 상자에 모아 둔 것도 끌어다 놓아요.' : '유튜브 링크는 어디서나 Ctrl+V — 상자에 쌓이고, 끌어다 놓으면 영상 위젯이 돼요.';
+    const say = sp === 'story' ? '작품 하나 = 소분류 하나. 조각글을 쓰고, 주소 줄 [화 보드] · [원고]를 누르면 탭 = 챕터 · 구역 하나가 한 화예요.' : sp === 'scrap' ? '링크 · 그림 · 파일 · 글은 판에 Ctrl+V로 바로 — 상자에 모아 둔 것도 끌어다 놓아요.' : '유튜브 링크는 어디서나 Ctrl+V — 상자에 쌓이고, 끌어다 놓으면 영상 위젯이 돼요.';
     const e = el(`<div class="vb-nopage"><div class="vb-nopage-in"><h2>${M.SPN[sp]}</h2><p>왼쪽 차례에서 소분류를 하나 만들면 작업대가 열려요.<br>${say}</p><button type="button" class="ibtn primary">${ic('plus')}<span>첫 소분류 만들기</span></button></div></div>`);
     $('button', e).addEventListener('click', () => App.addPage());
     return e;
