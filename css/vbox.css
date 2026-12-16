@@ -1621,8 +1621,8 @@ body.vb-story .carpage.wbdesk .secband.drop > .lab{border:0;color:var(--accent)}
 .hw-hwon{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:7px;border:1px solid var(--line-2);background:var(--paper);color:var(--ink-2);font:600 11.5px/1 var(--font-body);cursor:pointer}
 .hw-hwon svg{width:13px;height:13px}
 .hw-hwon:hover{border-color:var(--acc-a);color:var(--acc-a)}
-/* 원고 — 막대 */
-.hwms-bar{flex-wrap:nowrap}
+/* 원고 — 막대(굴린 글이 비치지 않게 — 불투명) */
+.hwms-bar{flex-wrap:nowrap;background:var(--desk,#F3F1EC);backdrop-filter:none}
 .hwms-tt{flex:none;white-space:nowrap}
 .hwms-chips{flex:1 1 120px;min-width:0;display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none;padding:1px 2px}
 .hwms-chips::-webkit-scrollbar{display:none}

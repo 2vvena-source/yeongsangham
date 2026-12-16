@@ -615,7 +615,7 @@ const Story = (() => {
     let box = $(':scope > .hwms', cb);
     if (!box) { box = el('<div class="hwms" role="region" aria-label="원고"></div>'); wireMs(box); sigMs = ''; }
     if (nav.nextElementSibling !== box) nav.after(box);
-    box.style.setProperty('--hwnav', (nav.hidden ? 0 : nav.offsetHeight) + 'px');   // 막대는 탭 줄 바로 아래에 붙음
+    box.style.setProperty('--hwnav', (nav.hidden ? 0 : Math.max(0, nav.getBoundingClientRect().height - 1)) + 'px');   // 막대는 탭 줄 바로 아래에 붙음(소수점 높이 · 1px 겹쳐 틈 없이 — 굴린 글이 비치지 않게)
     const stream = mode === 'stream', on = tabs.filter(isHwa);
     const all = on.reduce((a, t) => a.concat(M.zonesOf(t.id)), []), one = !!UI.msOne && all.length > 0;
     let fz = null;

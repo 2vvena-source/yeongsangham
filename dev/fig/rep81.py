@@ -16,6 +16,7 @@ CH2 = r"""() => { const P = Canvas.curPage(), now = Date.now();
     put('tabs', 'TC', { page: P.id, name: '챕터 2', order: (S.tabs.TB.order || 0) + 1024, hwa: 1, createdAt: now });
     put('zones', 'ZC1', { tab: 'TC', name: '재회', order: 1024, createdAt: now });
     put('items', 'C1', { kind: 'text', zone: 'ZC1', x: 24, y: 40, w: 280, h: 200, z: 1, hidden: false, name: '다시 만난 밤', body: '석 달 만이었다.\n그는 여전히 정원의 같은 자리에 서 있었다. 비에 젖은 어깨가 낯설 만큼 넓었다.\n“기다리지 말라고 했잖아요.”\n“기다린 적 없소. 매일 지나갔을 뿐이지.”', pst: 'draft', ho: 1024, createdAt: now });
+    put('items', 'D1', { kind: 'text', zone: 'H4', x: 340, y: 40, w: 280, h: 200, z: 3, hidden: false, name: '초대장', body: '가면무도회의 초대장은 금박이었다.\n“가면은 안 쓰겠소.” 그가 말했다. “내가 누구 곁에 서 있는지, 다들 알아보도록.”\n나는 초대장을 접었다. 손끝이 뜨거웠다.', pst: 'draft', ho: 4096, createdAt: now - 10 });
     put('items', 'C2', { kind: 'text', zone: 'ZC1', x: 24, y: 260, w: 280, h: 200, z: 2, hidden: false, name: '빗속의 대답', body: '“그럼 오늘은요?”\n그가 우산을 접었다. 빗방울이 우리 사이로 떨어졌다.\n“오늘은 멈췄소.”', pst: 'edit', ho: 2048, createdAt: now + 1 });
   }, { quiet: true, raw: true });
   UI.sv = {}; UI.msOne = false; Undo.stack.length = 0; App.render(); }"""
@@ -37,13 +38,15 @@ def cap(pw):
     W(SEED, [PIECES, SEEDS, HWA, MS, lens]); page.wait_for_timeout(1000)
     W(CH2); page.wait_for_timeout(600)
 
-    # 그림 1 — 주소 줄의 보기 셋(1권 · 원고)
+    # 그림 1 — 주소 줄의 보기 셋(1권 · 원고) — 넓은 창(표가 위 띠의 빈자리에 들게)
+    page.set_viewport_size({'width': 1400, 'height': 760}); page.wait_for_timeout(500)
     W("(() => { UI.tab = 'TB'; saveUI(); App.render(); })()"); page.wait_for_timeout(400)
     W("Story.setView('ms')"); page.wait_for_timeout(1000); W("Canvas.select(null)")
-    grab('r81-view', 0, 0, 1140, 330, {'sv': R('#stview'), 'desk': R('#stview [data-sv="desk"]'), 'hwa': R('#stview [data-sv="hwa"]'), 'ms': R('#stview [data-sv="ms"]'),
+    grab('r81-view', 0, 0, 1400, 330, {'plus': R('#st-inner .wbnav .add'), 'sv': R('#stview'), 'desk': R('#stview [data-sv="desk"]'), 'hwa': R('#stview [data-sv="hwa"]'), 'ms': R('#stview [data-sv="ms"]'),
                                       'seg': R('#viewseg'), 'tabs': R('#st-inner .wbnav [data-tab="TB"]'), 'tc': R('#st-inner .wbnav [data-tab="TC"]'), 'stat': R('#st-inner .carhead .cstat')})
 
     # 그림 2 — 원고에서 바로 고치기(1화 첫 조각글 끝에 커서)
+    page.set_viewport_size({'width': 1140, 'height': 760}); page.wait_for_timeout(500)
     W("document.querySelector('#st-canvas').scrollTop = 0"); page.wait_for_timeout(300)
     W("document.querySelector('#st-canvas').scrollTop = 90"); page.wait_for_timeout(300)
     pc = R('.hwms-pc[data-wb="W0"] .wbw-b'); page.mouse.click(pc['x'] + pc['w'] * 0.55, pc['y'] + 12); page.wait_for_timeout(1200)
@@ -68,12 +71,13 @@ def cap(pw):
 
     # 그림 5 — 이어보기 + 화 보드(작업대 탭 줄 · 챕터 줄 둘)
     W("Story.setView('hwa')"); page.wait_for_timeout(900)
+    page.set_viewport_size({'width': 1140, 'height': 1010}); page.wait_for_timeout(600)
     W("document.querySelector('#st-canvas').scrollTop = 0"); page.wait_for_timeout(500)
-    W("(() => { const s = document.querySelector('.hw-sec[data-tsec=\"TB\"]'), cv = document.querySelector('#st-canvas'); cv.scrollTop += s.getBoundingClientRect().top - cv.getBoundingClientRect().top - 120; })()"); page.wait_for_timeout(500)
-    grab('r81-hw', 120, 110, 1140, 760, {'off': R('.hw-off'), 'hwon': R('.hw-off .hw-hwon'), 'th1': R('.hw-sec[data-tsec="TB"] .hw-th'), 'th2': R('.hw-sec[data-tsec="TC"] .hw-th'),
-                                       'c4': R('.hw-col[data-hz="H4"] .hw-ch .t b'), 'c5': R('.hw-col[data-hz="ZC1"] .hw-ch .t b'), 'sum': R('.hw-h .hw-sum')})
+    grab('r81-hw', 120, 110, 1140, 1010, {'off': R('.hw-off'), 'hwon': R('.hw-off .hw-hwon'), 'th1': R('.hw-sec[data-tsec="TB"] .hw-th'), 'th2': R('.hw-sec[data-tsec="TC"] .hw-th'),
+                                       'c4': R('.hw-col[data-hz="H4"] .hw-ch .t b'), 'c5': R('.hw-col[data-hz="ZC1"] .hw-ch .t b'), 'c5s': R('.hw-col[data-hz="ZC1"] .hw-ch .t span'), 'c5ms': R('.hw-col[data-hz="ZC1"] .hw-ms'), 'sum': R('.hw-h .hw-sum')})
 
     # 그림 6 — 작업대(1권)의 구역 = 구분선
+    page.set_viewport_size({'width': 1140, 'height': 760}); page.wait_for_timeout(400)
     page.click('#viewseg [data-view="tab"]'); page.wait_for_timeout(500)
     W("Story.setView('desk')"); page.wait_for_timeout(500)
     W("(() => { UI.tab = 'TB'; UI.zone.TB = 'H2'; saveUI(); App.render(); })()"); page.wait_for_timeout(700)
@@ -86,7 +90,8 @@ def cap(pw):
     # 그림 7 — 탭 메뉴(씨앗 = 작업대 탭 · 원고 탭으로)
     W("(() => { UI.tab = 'TP'; saveUI(); App.render(); })()"); page.wait_for_timeout(600)
     tp = R('#st-inner .wbnav [data-tab="TP"]')
-    page.click('#st-inner .wbnav [data-tab="TP"]', button='right', position={'x': tp['w'] - 4, 'y': tp['h'] / 2}); page.wait_for_timeout(500); page.mouse.move(1130, 750); page.wait_for_timeout(200)
+    page.click('#st-inner .wbnav [data-tab="TP"]', button='right', position={'x': 6, 'y': tp['h'] - 2}); page.wait_for_timeout(500); page.mouse.move(1130, 750); page.wait_for_timeout(200)
+    W("(() => { const m = document.querySelector('body > .menu'); m.style.top = (m.getBoundingClientRect().top + 34) + 'px'; })()"); page.wait_for_timeout(150)   # 그림 표가 탭 줄 아래 빈자리에 들게(메뉴만 조금 내림)
     grab('r81-tab', 120, 110, 1140, 560, {'tab': R('#st-inner .wbnav [data-tab="TP"]'), 'menu': R('body > .menu'), 'on': I('원고 탭으로'), 'tb': R('#st-inner .wbnav [data-tab="TB"]')})
     page.keyboard.press('Escape'); page.wait_for_timeout(300)
 
@@ -116,26 +121,25 @@ def compose(pw):
     S_ = lambda t: f'<span class="s">{t}</span>'
 
     m, X, Y, A, k = frame('r81-view', '이야기존 › 달빛 계약 결혼 › 1권 — 주소 줄 오른쪽(원고를 고른 모습)')
-    nums = [(1,) + below(X, Y, m['desk']), (2,) + below(X, Y, m['hwa']), (3,) + below(X, Y, m['ms']), (4,) + below(X, Y, m['seg']), (5,) + below(X, Y, m['tabs'], 14)]
+    nums = [(1,) + above(X, Y, m['desk'], 13), (2,) + above(X, Y, m['hwa'], 13), (3,) + above(X, Y, m['ms'], 13), (4,) + above(X, Y, m['seg'], 13), (5,) + right(X, Y, m['plus'], 16)]
     legend = {**under(A), 'head': '보기 셋 — 한 번 누르면 바로 바뀌어요(소분류마다 기억)',
               'rows': [(1, '<b>작업대</b> — 자유 캔버스. 영감 · 영상 · 조각글을 마음대로 놓는 곳(지금까지의 판)'),
                        (2, '<b>화 보드</b> — 화마다 세로 칸. 조각글 차례를 짜고 다른 화로 옮기는 곳'),
                        (3, '<b>원고</b> — 종이에서 이어 읽고, 누른 자리에서 바로 고치는 곳'),
                        (4, '<b>탭 · 이어보기</b> — 탭 = 지금 챕터만 · 이어보기 = 챕터 전부를 이어서(그림 4 · 5)'),
-                       (5, '<b>책 표 = 원고 탭(챕터)</b> — 탭 = 챕터 · 구역 = 화. 화 번호는 챕터를 넘어 이어 세요'),
+                       (5, '<b>탭 줄의 책 표 = 원고 탭(챕터)</b> — 탭 = 챕터 · 구역 = 화. 화 번호는 챕터를 넘어 이어 세요'),
                        ('', S_('작업대 탭(예: ‘씨앗’)에서 [화 보드] · [원고]를 누르면 그 탭이 원고 탭이 돼요(알림의 되돌리기로 취소).'))]}
     anno(page, nums, legend); page.wait_for_timeout(300); finish(page, 'v8.1 그림 1 - 보기 셋.png')
 
     m, X, Y, A, k = frame('r81-edit', '원고 — 1화 첫 조각글의 글을 누른 모습(창 없이 그 자리에서 편집기)')
     pc = m['pc']
-    nums = [(1,) + left(X, Y, {'x': pc['x'], 'y': pc['y'] + 40, 'w': pc['w'], 'h': 30}, 12), (2,) + right(X, Y, m['more'], 14), (3,) + right(X, Y, m['meta'], 10), (4,) + right(X, Y, m['div2'], 10) if m.get('div2') else None]
-    nums = [n for n in nums if n]
+    nums = [(1,) + left(X, Y, {'x': pc['x'], 'y': pc['y'] + 40, 'w': pc['w'], 'h': 30}, 12), (2,) + right(X, Y, m['more'], 14), (3,) + right(X, Y, m['meta'], 10), (4,) + below(X, Y, m['chipbar'], 12)]
     legend = {**under(A), 'head': '원고에서 바로 고치기 — 판의 글 위젯과 같은 편집기',
               'rows': [(1, '<b>글을 누르면 그 자리에서</b> — 커서가 누른 곳에. 고치는 조각글은 왼쪽 띠 · 바깥을 누르면 저장하고 읽기로'),
                        (2, '<b>조각글 줄</b> — 상태 칩(누르면 고르기) · 이름(두 번 = 이름 바꾸기) · 글자 수 · ⋯ 메뉴'),
                        (3, '<b>화 머리</b> — 글자 수 / 목표 · 막대가 쓰는 대로 바로 바뀌어요'),
-                       (4, '<b>다음 조각글</b> — 조각글 끝에서 ↓를 누르면 여기로 넘어가 이어 써요(처음에서 ↑ = 앞 조각글)'),
-                       ('', S_('화 끝의 ‘＋ 조각글’ = 새 조각글을 바로 그 자리에서 · 화 보드에서 조각글을 두 번 눌러도 여기로 와요.'))]}
+                       (4, '<b>화 칩</b> — 화마다 글자 수가 같이 바뀌어요. 누르면 그 화로'),
+                       ('', S_('조각글 끝에서 ↓ = 다음 조각글 · 처음에서 ↑ = 앞 조각글로 넘어가 이어 써요. 화 끝 ‘＋ 조각글’ = 새 조각글을 그 자리에서 · 화 보드에서 조각글을 두 번 눌러도 여기로 와요.'))]}
     anno(page, nums, legend); page.wait_for_timeout(300); finish(page, 'v8.1 그림 2 - 원고에서 바로 고치기.png')
 
     m, X, Y, A, k = frame('r81-one', '원고 — 막대의 ‘이 화만’을 고른 모습(4화 한 장)')
@@ -148,9 +152,9 @@ def compose(pw):
     anno(page, nums, legend); page.wait_for_timeout(300); finish(page, 'v8.1 그림 3 - 이 화만.png')
 
     m, X, Y, A, k = frame('r81-stream', '원고 + [이어보기] — 1권 끝과 챕터 2 사이를 굴려 본 모습')
-    nums = [(1,) + below(X, Y, m['cl'], 12), (2,) + left(X, Y, m['end'], 12), (3,) + left(X, Y, m['ch2'], 12), (4,) + left(X, Y, m['h5'], 12)]
+    nums = [(1,) + right(X, Y, m['chip5'], 16), (2,) + left(X, Y, m['end'], 12), (3,) + left(X, Y, m['ch2'], 30), (4,) + left(X, Y, m['h5'], 30)]
     legend = {**under(A), 'head': '이어보기 — 챕터마다 종이 한 장, 위아래로',
-              'rows': [(1, '<b>챕터 칩</b> — 막대의 칩 사이에 챕터 이름. 누르면 그 챕터의 첫 화로'),
+              'rows': [(1, '<b>챕터 칩</b> — 막대의 화 칩 사이에 챕터 이름(‘챕터 2’ · 5화). 챕터 이름을 누르면 그 챕터의 첫 화로'),
                        (2, '<b>챕터 끝</b> — ‘1권 끝 · 화 · 글자 수’ 옆 ‘＋ n화 더하기’'),
                        (3, '<b>다음 종이 = 다음 챕터</b> — 맨 위에 챕터 이름 · 화 범위 · 글자 수'),
                        (4, '<b>화 번호 이어 셈</b> — 1권이 1~4화라 챕터 2는 5화부터'),
@@ -158,12 +162,12 @@ def compose(pw):
     anno(page, nums, legend); page.wait_for_timeout(300); finish(page, 'v8.1 그림 4 - 이어보기 원고.png')
 
     m, X, Y, A, k = frame('r81-hw', '화 보드 + [이어보기] — 챕터마다 한 줄')
-    nums = [(1,) + right(X, Y, {'x': m['off']['x'] + 260, 'y': m['off']['y'], 'w': 1, 'h': m['off']['h']}, 0) if False else (1,) + left(X, Y, m['hwon'], 12), (2,) + right(X, Y, m['th1'] | {'w': 200}, 10), (3,) + right(X, Y, m['th2'] | {'w': 200}, 10), (4,) + above(X, Y, m['c5'], 12)]
+    nums = [(1,) + right(X, Y, {'x': m['off']['x'] + 260, 'y': m['off']['y'], 'w': 1, 'h': m['off']['h']}, 0) if False else (1,) + left(X, Y, m['hwon'], 12), (2,) + right(X, Y, m['th1'] | {'w': 200}, 10), (3,) + right(X, Y, m['th2'] | {'w': 200}, 10), (4,) + right(X, Y, m['c5ms'], 26)]
     legend = {**under(A), 'head': '이어보기 화 보드 — 챕터 줄을 넘어 끌어 옮겨도 돼요',
               'rows': [(1, '<b>작업대 탭</b>(조각글 · 씨앗) — 원고에 안 들어가요. ‘원고 탭으로’를 누르면 챕터가 돼요'),
                        (2, '<b>챕터 1(1권)</b> — 이름 · 화 범위 · 조각글 수 · 글자 수. 두 번 누르면 이름 바꾸기'),
                        (3, '<b>챕터 2</b> — 다음 줄. 카드를 끌어 다른 챕터의 화로 옮겨도 돼요(카드 메뉴 ‘다른 화로’도 모든 챕터)'),
-                       (4, '<b>5화</b> — 번호가 챕터를 넘어 이어져요')]}
+                       (4, '<b>5화(챕터 2의 첫 화)</b> — 번호가 챕터를 넘어 이어져요')]}
     anno(page, nums, legend); page.wait_for_timeout(300); finish(page, 'v8.1 그림 5 - 이어보기 화 보드.png')
 
     m, X, Y, A, k = frame('r81-desk', '작업대 — 1권(원고 탭)의 구역')
@@ -177,7 +181,7 @@ def compose(pw):
     anno(page, nums, legend); page.wait_for_timeout(300); finish(page, 'v8.1 그림 6 - 작업대 구역 구분선.png')
 
     m, X, Y, A, k = frame('r81-tab', '조각글 탭(작업대 탭)을 우클릭한 모습')
-    nums = [(1,) + below(X, Y, m['tab'], 12), (2,) + right(X, Y, m['on'], 12), (3,) + below(X, Y, m['tb'], 12)]
+    tb_ = m['tab']; nums = [(1,) + below(X, Y, {'x': tb_['x'] + tb_['w'] * 0.5, 'y': tb_['y'], 'w': tb_['w'] * 0.5, 'h': tb_['h']}, 12), (2,) + right(X, Y, m['on'], 12), (3,) + below(X, Y, m['tb'], 12)]
     legend = {**under(A), 'head': '원고 탭 넣고 빼기 — 탭마다',
               'rows': [(1, '<b>탭 우클릭</b>(폰 · 아이패드는 길게 누르기)'),
                        (2, '<b>원고 탭으로</b> — 이 탭이 챕터가 돼요(구역 = 화). 원고 탭이면 이 자리가 ‘원고에서 빼기’'),
