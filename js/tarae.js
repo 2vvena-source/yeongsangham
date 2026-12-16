@@ -192,7 +192,7 @@ const Tarae = (() => {
     const big = !!(l.image && Scrap.okUrl(l.image));
     return { kind: 'link', tarae: tid, prev, o: Date.now() + (k || 0), w: 300, h: big ? 268 : Scrap.ROW_H, url: l.url, title: (l.title || '').slice(0, 300), desc: (l.desc || '').slice(0, 500), image: big ? l.image : '', icon: l.icon && Scrap.okUrl(l.icon) ? l.icon : '', memo: '', createdAt: Date.now(), by: Store.uid || null };
   }
-  const isScrap = tid => { const tw = S.items[tid]; return !!tw && M.itemSpace(tw) === 'scrap'; };   // v4.3 스크랩존의 타래 — 창 맨 아래가 아무 링크 · 그림 · 파일 · 문서도 받음
+  const isScrap = tid => { const tw = S.items[tid]; return !!tw && M.wide(M.itemSpace(tw)); };   // v8.0 이야기존 타래도   // v4.3 스크랩존의 타래 — 창 맨 아래가 아무 링크 · 그림 · 파일 · 문서도 받음
   // 잘라내기 · 복사(clip.js) — 타래를 복사해 붙이면 장도 새로(새 id · 같은 차례 · v4.4 갈래도 그대로). v4.1 메모 장은 본문도 새 칸에(clip.js cloneW와 같게 — 기다리지 않음, 이 화면에는 Docs.seed로 바로)
   async function clonePages(oldTid, newTid) {
     const m = wcopy(oldTid);
@@ -240,7 +240,7 @@ const Tarae = (() => {
     const head = [n ? `${n}장` : m ? `메모 ${m}` : '', br ? `갈래 ${br}` : '', n && tt ? tt : ''].filter(Boolean).join(' · ');
     b.innerHTML = `<div class="vb-th${crop ? ' vb-crop' : ''}${face ? '' : ' vb-trnone'}${first && !isVid(first) ? ` vb-tk-${first.kind}` : ''}">${face || sv('ic')}</div>`
       + `<div class="vb-trh">${sv('ic')}<span>${head ? `타래 · ${head}` : '빈 타래'}</span>${L.length ? `<span class="vb-knots" aria-hidden="true">${knots}</span>` : ''}</div>`
-      + `<div class="vb-trb">${n ? N.map((p, i) => `${i + 1}장 ${esc(isVid(p) ? (p.title || p.vid || '') : ptitle(p))}`).join(' → ') : m ? esc(memoName(L[0])) : M.itemSpace(w) === 'scrap' ? '위젯을 여기에 끌어다 놓거나, 눌러서 링크 · 그림 · 문서를 이어 붙여요' : '영상 위젯을 여기에 끌어다 놓거나, 눌러서 링크를 이어 붙여요'}</div>`;
+      + `<div class="vb-trb">${n ? N.map((p, i) => `${i + 1}장 ${esc(isVid(p) ? (p.title || p.vid || '') : ptitle(p))}`).join(' → ') : m ? esc(memoName(L[0])) : M.wide(M.itemSpace(w)) ? '위젯을 여기에 끌어다 놓거나, 눌러서 링크 · 그림 · 문서를 이어 붙여요' : '영상 위젯을 여기에 끌어다 놓거나, 눌러서 링크를 이어 붙여요'}</div>`;
     const th = $('.vb-th', b);
     if (crop && PhotoFit.can(w)) th.appendChild(PhotoFit.chip(w.id));   // v5.2 표지에 마우스 → 오른쪽 위 ‘사진 맞추기’
     if (first && isVid(first)) th.style.setProperty('--vh', String(hue(first.vid)));

@@ -1,7 +1,7 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일 · 공용: 안내 · 휴지통) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v7.3';
+const VERSION = 'v8.0';
 // v2.8 색 고르기 창(Picker)은 작가 앱 picker.js 그대로(js/ed/picker.js — index.html에서 먼저) — util.js 대화상자 · 편집기가 함께 씀
 // v2.9 ↗(새 탭으로 열기) — 작가 12/8 ‘X 옆 박스 아이콘을 써 주신 화살표로(영상함도 전부)’. icons.js는 그대로 두고 영상함이 그림 하나를 더 얹는다
 Icons.UI.out = '<path d="M7 17 17 7"/><path d="M9.5 7H17v7.5"/>';
@@ -63,10 +63,10 @@ const App = (() => {
   }
   function ensureDefaults() {
     if (M.pages().length || !Store.canWrite) return;
-    const c = uid('c'), p = uid('p'), t = uid('t'), z = uid('z'), sc = M.space() === 'scrap';   // v2.6 스크랩존을 처음 열면 ‘스크랩 › 열어 둔 창’
+    const c = uid('c'), p = uid('p'), t = uid('t'), z = uid('z'), sp = M.space(), sc = sp === 'scrap', so = sp === 'story';   // v2.6 스크랩존을 처음 열면 ‘스크랩 › 열어 둔 창’ · v8.0 이야기존은 ‘작품 › 첫 작품’
     tx(null, put => {
-      put('cats', c, sc ? { name: '스크랩', space: 'scrap', order: 1024, createdAt: Date.now() } : { name: '주제', order: 1024, createdAt: Date.now() });
-      put('pages', p, sc ? { cat: c, space: 'scrap', name: '열어 둔 창', icon: 'window', order: 1024, createdAt: Date.now() } : { cat: c, name: '지금 볼 것', icon: 'flame', order: 1024, createdAt: Date.now() });
+      put('cats', c, so ? { name: '작품', space: 'story', order: 1024, createdAt: Date.now() } : sc ? { name: '스크랩', space: 'scrap', order: 1024, createdAt: Date.now() } : { name: '주제', order: 1024, createdAt: Date.now() });
+      put('pages', p, so ? { cat: c, space: 'story', name: '첫 작품', icon: 'book', order: 1024, createdAt: Date.now() } : sc ? { cat: c, space: 'scrap', name: '열어 둔 창', icon: 'window', order: 1024, createdAt: Date.now() } : { cat: c, name: '지금 볼 것', icon: 'flame', order: 1024, createdAt: Date.now() });
       put('tabs', t, { page: p, name: '기본', order: 1024, createdAt: Date.now() });
       put('zones', z, { tab: t, name: '기본', order: 1024, createdAt: Date.now() });
     }, { quiet: true });
@@ -83,12 +83,12 @@ const App = (() => {
       const r = ev.currentTarget.getBoundingClientRect();
       const items = [{ id: 'link', label: '이 영상함 링크 복사 — 다른 기기 · 다른 사람', icon: 'copy', dim: typeof FB === 'undefined' }, { id: 'share', label: '폰에서 바로 담기 — 유튜브 공유', icon: 'phone', dim: typeof Share === 'undefined' }, { id: 'theme', label: '테마', icon: 'palette', hint: { light: '밝게', dark: '어둡게' }[UI.theme] || '자동', kids: [{ id: 'theme-auto', label: '자동', on: UI.theme !== 'light' && UI.theme !== 'dark' }, { id: 'theme-light', label: '밝게', on: UI.theme === 'light' }, { id: 'theme-dark', label: '어둡게', on: UI.theme === 'dark' }] }, { id: 'acc', label: '포인트 색', ihtml: accSw(accNow()), hint: ACC.find(a => a[0] === accNow())[1].slice(2), kids: ACC.map(([k, nm]) => ({ id: 'acc-' + k, label: nm, ihtml: accSw(k), on: accNow() === k })) }, { id: 'guide', label: '안내 — 쓰는 법 · 링크 · 폰 · 앱', icon: 'help' }];
       if (desk.prompt) items.push({ id: 'install', label: narrow() ? '홈 화면에 앱으로 설치' : 'PC 앱으로 설치 — 제 창 · 아이콘', icon: 'download' });
-      items.unshift({ id: 'space', label: M.space() === 'scrap' ? '영상함으로' : '스크랩존으로', ...(M.space() === 'scrap' ? { svg: 'drawer' } : { icon: 'bookmark' }), hint: '위 띠 탭' }, 'sep');   // v2.6 폰(위 띠 탭이 숨는 폭)에서도 분야를 바꿀 수 있게
+      items.unshift(...['video', 'scrap', 'story'].filter(k => k !== M.space()).map(k => ({ id: 'sp:' + k, label: `${M.SPN[k]}으로`, ...(k === 'video' ? { svg: 'drawer' } : k === 'story' ? { svg: 'book' } : { icon: 'bookmark' }), hint: '위 띠 탭' })), 'sep');   // v2.6 폰(위 띠 탭이 숨는 폭)에서도 분야를 바꿀 수 있게 · v8.0 셋
       items.push('sep', { id: 'export', label: '내보내기(백업 파일)', icon: 'download' }, { id: 'import', label: '가져오기(백업 파일)', icon: 'upload' }, { id: 'trash', label: '휴지통', icon: 'trash', hint: typeof Trash !== 'undefined' && Trash.count() ? `${Trash.count()}개` : '', dim: typeof Trash === 'undefined' }, 'sep', { id: 'undo', label: '되돌리기', icon: 'restore', hint: 'Ctrl+Z', dim: !Undo.stack.length }, { id: 'redo', label: '다시 하기', icon: 'redo', hint: 'Ctrl+Shift+Z', dim: !Undo.redo.length });   // v3.4
       const pick = await U.menu(items, r.right - 220, r.bottom + 6);
       if (pick && pick.startsWith('theme-')) { UI.theme = pick.slice(6); saveUI(); applyTheme(); }
       else if (pick && pick.startsWith('acc-')) { UI.acc = pick.slice(4); saveUI(); applyTheme(); }   // v6.2 포인트 색
-      else if (pick === 'space') setSpace(M.space() === 'scrap' ? 'video' : 'scrap');
+      else if (pick && pick.startsWith('sp:')) setSpace(pick.slice(3));
       else if (pick === 'guide') Guide.open(true);
       else if (pick === 'undo') undo();
       else if (pick === 'redo') redo();
@@ -129,6 +129,13 @@ const App = (() => {
     });
     $('#wbadd').addEventListener('click', async ev => {
       const r = ev.currentTarget.getBoundingClientRect(); const z = Canvas.curZone();
+      if (M.space() === 'story') {   // v8.0 이야기존: 조각글 · 영감 카드가 앞 — 그 밖은 스크랩존과 같음
+        const pk = await U.menu([{ header: z ? `‘${z.name}’ 구역에` : '구역이 없어요' }, { id: 'text', label: '조각글', svg: 'pen', dim: !z, hint: '글자 수 · 상태' }, { id: 'seed', label: '영감 카드', svg: 'three', dim: !z, hint: '떠오른 것 한 줄' }, 'sep', { id: 'link', label: '링크 넣기…', icon: 'clip', dim: !z, hint: 'Ctrl+V' }, { id: 'btext', label: '텍스트', icon: 'ttext', dim: !z, hint: '테 없이 글자만' }, { id: 'image', label: '그림 올리기…', icon: 'image', dim: !z }, { id: 'file', label: '파일 올리기…', icon: 'upload', dim: !z, hint: '100MB 미만' }, { id: 'doc', label: '문서', svg: 'doc', dim: !z, hint: '서식 · 문서 창' }, 'sep', { id: 'group', label: '그룹', icon: 'frame', dim: !z, hint: '위젯을 묶는 상자' }], r.left, r.bottom + 6);
+        const hw = typeof Story !== 'undefined' && Story.isHwa(Canvas.curTab(Canvas.curPage()));
+        if (pk === 'text' && z) { if (hw) Story.addPiece(z.id); else Canvas.addText(z.id); }   // 화 보드면 그 화 맨 끝에 · 창으로 크게
+        else if (pk === 'seed' && z) Story.addSeedText(z.id); else if (pk === 'link' && z) linkDialog(z.id); else if (pk === 'btext' && z) Canvas.addText(z.id, null, null, { bare: true }); else if (pk === 'image' && z) Canvas.pickImages(z.id); else if (pk === 'file' && z) Canvas.pickFiles(z.id); else if (pk === 'doc' && z) Docs.create(z.id); else if (pk === 'group' && z) Groups.create(z.id);
+        return;
+      }
       if (M.space() === 'scrap') {   // v2.6 스크랩존: 링크 · 글 · 그림 · v2.7 파일
         const pk = await U.menu([{ header: z ? `‘${z.name}’ 구역에` : '구역이 없어요' }, { id: 'link', label: '링크 넣기…', icon: 'clip', dim: !z, hint: 'Ctrl+V' }, { id: 'btext', label: '텍스트', icon: 'ttext', dim: !z, hint: '테 없이 글자만' }, { id: 'text', label: '글 위젯(메모)', icon: 'type', dim: !z }, { id: 'image', label: '그림 올리기…', icon: 'image', dim: !z }, { id: 'file', label: '파일 올리기…', icon: 'upload', dim: !z, hint: '100MB 미만' }, { id: 'doc', label: '문서', svg: 'doc', dim: !z, hint: '서식 · 문서 창' }, 'sep', { id: 'group', label: '그룹', icon: 'frame', dim: !z, hint: '위젯을 묶는 상자' }], r.left, r.bottom + 6);   // v3 그룹
         if (pk === 'link' && z) linkDialog(z.id); else if (pk === 'text' && z) Canvas.addText(z.id); else if (pk === 'btext' && z) Canvas.addText(z.id, null, null, { bare: true }); else if (pk === 'image' && z) Canvas.pickImages(z.id); else if (pk === 'file' && z) Canvas.pickFiles(z.id); else if (pk === 'doc' && z) Docs.create(z.id); else if (pk === 'group' && z) Groups.create(z.id);
@@ -228,7 +235,7 @@ const App = (() => {
   }
   // v2.6 분야(위 띠 탭) 바꾸기 — 분야마다 보던 소분류 · 탭을 기억(UI.mem). 스크랩존을 처음 열면 기본 소분류를 하나 만든다
   function setSpace(sp) {
-    sp = sp === 'scrap' ? 'scrap' : 'video';
+    sp = M.spOk(sp);
     if (sp === M.space()) { Guide.open(false); render(); return; }
     UI.mem[M.space()] = { page: UI.page, tab: UI.tab };
     UI.space = sp; const m = UI.mem[sp] || {};
@@ -262,7 +269,7 @@ const App = (() => {
   /* ---------- 주소 줄 · 위 띠 탭 ---------- */
   function renderPath() {
     const page = Canvas.curPage(), tab = Canvas.curTab(page);
-    const segs = [`<button type="button" class="pseg early" data-home>${M.space() === 'scrap' ? '스크랩존' : '영상함'}</button>`];
+    const segs = [`<button type="button" class="pseg early" data-home>${M.SPN[M.space()]}</button>`];
     if (UI.guide) segs.push(`<i>›</i><button type="button" class="pseg cur">안내</button>`);
     else if (UI.tl) segs.push(`<i>›</i><button type="button" class="pseg cur">타임라인</button>`);   // v6.0
     else if (page) { segs.push(`<i>›</i><button type="button" class="pseg ${tab ? '' : 'cur'}" data-page="${esc(page.id)}">${esc(page.name)}</button>`); if (tab) segs.push(`<i>›</i><button type="button" class="pseg cur">${esc(tab.name)}</button>`); }
@@ -270,9 +277,9 @@ const App = (() => {
     const home = $('[data-home]', ps); if (home) home.addEventListener('click', () => { Guide.open(false); const p = M.pages()[0]; if (p) goPage(p.id); });
     const pb = $('[data-page]', ps); if (pb) pb.addEventListener('click', () => goPage(pb.dataset.page));
     const sp = M.space();
-    const tx2 = $('#tabsx'); tx2.innerHTML = `<div class="tscr"><button type="button" class="ttab ${!UI.guide && sp === 'video' ? 'on' : ''}" data-t="main">${Icons.svg('drawer', 'ic')}<span class="t"><b>영상함</b></span></button><button type="button" class="ttab ${!UI.guide && sp === 'scrap' ? 'on' : ''}" data-t="scrap" title="스크랩존 — 인터넷 링크 · 메모 · 유튜브 · 그림">${ic('bookmark')}<span class="t"><b>스크랩존</b></span></button><button type="button" class="ttab ${UI.guide ? 'on' : ''}" data-t="guide">${ic('help')}<span class="t"><b>안내</b></span></button></div>`;
-    $$('.ttab', tx2).forEach(b => b.addEventListener('click', () => { if (b.dataset.t === 'guide') Guide.open(true); else setSpace(b.dataset.t === 'scrap' ? 'scrap' : 'video'); }));
-    document.body.classList.toggle('vb-scrap', sp === 'scrap');
+    const tx2 = $('#tabsx'); tx2.innerHTML = `<div class="tscr"><button type="button" class="ttab ${!UI.guide && sp === 'video' ? 'on' : ''}" data-t="main">${Icons.svg('drawer', 'ic')}<span class="t"><b>영상함</b></span></button><button type="button" class="ttab ${!UI.guide && sp === 'scrap' ? 'on' : ''}" data-t="scrap" title="스크랩존 — 인터넷 링크 · 메모 · 유튜브 · 그림">${ic('bookmark')}<span class="t"><b>스크랩존</b></span></button><button type="button" class="ttab ${!UI.guide && sp === 'story' ? 'on' : ''}" data-t="story" title="이야기존 — 조각글 · 영감 카드 · 화 보드 · 원고">${Icons.svg('book', 'ic')}<span class="t"><b>이야기존</b></span></button><button type="button" class="ttab ${UI.guide ? 'on' : ''}" data-t="guide">${ic('help')}<span class="t"><b>안내</b></span></button></div>`;
+    $$('.ttab', tx2).forEach(b => b.addEventListener('click', () => { if (b.dataset.t === 'guide') Guide.open(true); else setSpace(b.dataset.t === 'main' ? 'video' : b.dataset.t); }));
+    document.body.classList.toggle('vb-scrap', sp === 'scrap'); document.body.classList.toggle('vb-story', sp === 'story');
     $('#stage').hidden = !!UI.guide; $('#libbar').classList.toggle('vb-dim', !!UI.guide); $('#libbar').classList.toggle('vb-tldim', !UI.guide && !!UI.tl);   // v6.0 타임라인에서는 판 단추가 쉬고 상자 단추만 그대로
   }
   // v2.6 스크랩존 ＋ 위젯 › 링크 넣기 — 주소(여러 줄 · [제목](주소) · 윗줄이 제목)를 붙여넣으면 링크 위젯(유튜브 주소는 영상 위젯)

@@ -157,7 +157,7 @@ const Pick = (() => {
   // 빈 곳에서 끌면 네모 · 네모에 걸친 위젯이 골라짐 · Shift · Ctrl을 누른 채면 더함 · 빈 곳을 한 번 누르면 풀림 · 끝에 닿으면 판을 굴림.
   // 손가락은 막대의 ‘네모로 고르기’를 켰을 때 한 번(그동안 손가락 판 굴리기를 멈춤 — 작가 .canvas.banding).
   // 그룹 상자 안쪽 빈 곳도 바탕(본앱 v0.30 — 이름 줄 · 손잡이는 아님).
-  const BLOCK = '.wbw, .fhead, .rh, .fmore, .fzoom, .lab, .carhead, .wbnav, .vb-tsh, .vb-tsempty, button, a, input, textarea, select, [contenteditable="true"], .wbin, .vb-all, .wbgrid, .wbb-empty, .bselbar, .dropslot, #wbl';
+  const BLOCK = '.hw, .hwms, .wbw, .fhead, .rh, .fmore, .fzoom, .lab, .carhead, .wbnav, .vb-tsh, .vb-tsempty, button, a, input, textarea, select, [contenteditable="true"], .wbin, .vb-all, .wbgrid, .wbb-empty, .bselbar, .dropslot, #wbl';
   function bandOk(ev) {
     const cv = $('#st-canvas'); if (!cv || !cv.contains(ev.target)) return false;
     if (ev.target.closest && ev.target.closest(BLOCK)) return false;

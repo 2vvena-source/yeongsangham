@@ -14,7 +14,7 @@
 const Find = (() => {
   const { $, $$, esc } = U;
   const short = (s, n = 40) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
-  const SPN = { video: '영상함', scrap: '스크랩존' };
+  const SPN = M.SPN;   // v8.0 이야기존도
   const PAGE = 20, RECENT = 12;   // 한 번에 보이는 줄(찾은 것 · 최근에 담은 것) — ‘더 보기’마다 그만큼 더
   let cur = null;   // 열린 창 { d, done, rows, at, lim }
 

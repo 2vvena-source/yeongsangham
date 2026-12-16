@@ -81,7 +81,7 @@ const Watch = (() => {
     ev.preventDefault();
     let x = ev.clientX, y = ev.clientY;
     if (!x && !y && at && at.getBoundingClientRect) { const r = at.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; }   // 자판(Enter)으로 누른 것 — 썸네일 가운데
-    return ask(id, x, y, null);
+    const w0 = vidOf(id); return ask(id, x, y, w0 && w0.seed && w0.t != null ? w0.t : null);   // v8.0 영감 카드는 그 장면부터
   }
   // 메모 속 시각 단추(vtime.js) — 그 영상이 보기 창에 떠 있으면 그 장면으로, 아니면 고르는 칸
   function chip(w, t, ev) {
@@ -97,7 +97,7 @@ const Watch = (() => {
     bd = el('<div id="vw-bd" hidden></div>');
     h = el(`<aside class="wbl float" id="vw" aria-label="보기 창" hidden>
       <div class="wbl-h"><span class="wbl-grip" title="끌어서 옮기기">${ic('grip')}</span><span class="wbl-ic">${ic('play')}</span><b></b><span class="sp"></span><button type="button" class="wbl-b" data-big aria-pressed="false"></button><button type="button" class="wbl-b" data-out title="유튜브에서 열기(새 탭) — 보던 곳부터" aria-label="유튜브에서 열기">${ic('out')}</button><button type="button" class="wbl-b" data-close title="닫기" aria-label="닫기">${ic('x')}</button></div>
-      <div class="vw-main"><div class="vw-pl"></div><div class="vw-side"><div class="vw-tools"><button type="button" class="vw-now" title="보고 있는 시각을 메모에 넣기"><span>@ 지금 시각</span><b>0:00</b></button><small>누르면 메모에 들어가요</small><span class="vw-save" aria-live="polite"></span></div><div class="vw-mbox"><div class="vw-bar ebar" hidden><div class="wr-bar" role="toolbar" aria-label="메모 서식"><div class="wr-toolsw"><div class="wr-tools" role="group" aria-label="도구"></div></div></div></div><div class="vb-memo vw-memo" contenteditable="false" spellcheck="false" aria-label="메모" data-ph="보면서 메모 — ‘@ 지금 시각’을 누르면 그 장면이 적혀요"></div></div></div></div>
+      <div class="vw-main"><div class="vw-pl"></div><div class="vw-side"><div class="vw-tools"><button type="button" class="vw-now" title="보고 있는 시각을 메모에 넣기"><span>@ 지금 시각</span><b>0:00</b></button><span class="vw-inspw"><button type="button" class="vw-insp" title="영감 카드 — 이 장면(지금 시각)의 링크가 담긴 카드를 이야기존에(정해 둔 곳 · 처음 한 번 고름)">${Icons.svg('three', 'ic')}<span>영감</span></button><button type="button" class="vw-inspm" title="영감 카드 — 놓을 곳 바꾸기 · 이번만 상자에" aria-label="영감 카드 메뉴">${Icons.ui('down', 'ic')}</button></span><small>누르면 메모에 들어가요</small><span class="vw-save" aria-live="polite"></span></div><div class="vw-mbox"><div class="vw-bar ebar" hidden><div class="wr-bar" role="toolbar" aria-label="메모 서식"><div class="wr-toolsw"><div class="wr-tools" role="group" aria-label="도구"></div></div></div></div><div class="vb-memo vw-memo" contenteditable="false" spellcheck="false" aria-label="메모" data-ph="보면서 메모 — ‘@ 지금 시각’을 누르면 그 장면이 적혀요"></div></div></div></div>
       <span class="wbl-rz" aria-hidden="true" title="끌어서 크기"></span></aside>`);
     document.body.append(bd, h);
     When.watchBtn(h);   // v5.0 머리줄 상태 단추(보는 중 · 정리 중 · 다시 볼 것 — 볼 것이면 흐린 ‘상태’)
@@ -118,6 +118,12 @@ const Watch = (() => {
       onMove: mv => { if (!r0) return; const w = Math.max(MINW, Math.min(innerWidth - h.offsetLeft - 8, r0.w + mv.clientX - r0.cx)); h.style.width = w + 'px'; const ph = $('.vw-pl', h).offsetHeight; mbox.style.height = Math.max(MINMH, Math.min(innerHeight - h.offsetTop - 8, r0.hh + mv.clientY - r0.cy) - r0.rest - ph) + 'px'; fade(); },
       onEnd: () => { h.classList.remove('moving'); if (!r0) return; r0 = null; keep({ w: h.offsetWidth, mh2: mbox.offsetHeight }); barFade(); } });
     // ‘@ 지금 시각’ — 누를 때 메모의 커서를 빼앗지 않음
+    // v8.0 영감 — 이 장면 → 영감 카드(이야기존의 정해 둔 곳 · ▾ = 바꾸기 · 이번만 상자에) · 영상은 그대로 흐름
+    { const ib = $('.vw-insp', h), im = $('.vw-inspm', h);
+      [ib, im].forEach(b => { b.addEventListener('pointerdown', ev => ev.preventDefault()); b.addEventListener('mousedown', ev => ev.preventDefault()); });
+      ib.addEventListener('click', () => { if (!cur || !cur.vid || typeof Story === 'undefined') return; ib.classList.remove('vw-did'); void ib.offsetWidth; ib.classList.add('vw-did'); Story.inspire(cur.id, now()); });
+      im.addEventListener('click', () => { if (!cur || !cur.vid || typeof Story === 'undefined') return; const r = im.getBoundingClientRect(); Story.inspireMenu(cur.id, now(), r.left - 120, r.bottom + 4); });
+      ib.addEventListener('contextmenu', ev => { ev.preventDefault(); im.click(); }); }
     const nb = $('.vw-now', h);
     nb.addEventListener('pointerdown', ev => ev.preventDefault());
     nb.addEventListener('mousedown', ev => ev.preventDefault());
@@ -272,7 +278,7 @@ const Watch = (() => {
     if (h.dataset.k === k) return;
     h.dataset.k = k;
     const v = k === 'video', pl = $('.vw-pl', h);
-    $('.vw-now', h).hidden = !v;
+    $('.vw-now', h).hidden = !v; $('.vw-inspw', h).hidden = !v;   // v8.0 영감도 영상일 때만
     memo.dataset.ph = v ? PH.video : PH.doc;
     pl.innerHTML = ''; pl.style.removeProperty('--ar');
   }
@@ -424,7 +430,7 @@ const Watch = (() => {
   function tick() { if (tk) return; tk = setInterval(() => { if (!isOpen()) return; const b = $('.vw-now b', h), s = VTime.fmt(now()); if (b.textContent !== s) b.textContent = s; }, 500); }
   // ‘@ 지금 시각’은 영상이 준비된 동안만(불러오는 중 · 틀 수 없을 때는 쉼)
   function sync() { if (!h) return; if (cur && !cur.vid) { $('.vw-now', h).disabled = true; const sm = $('.vw-tools small', h), t = SAY[cur.kind] || ''; if (sm.textContent !== t) sm.textContent = t; return; }   // v5.1 링크 · 그림 · 파일 — ‘링크를 보면서 메모’
-    const ok = !!(cur && cur.state === 'ok'), nb = $('.vw-now', h); nb.disabled = !ok; if (!ok) $('b', nb).textContent = '0:00'; $('.vw-tools small', h).textContent = ok ? '누르면 메모에 들어가요' : cur && cur.state === 'err' ? '영상을 틀 수 없어요' : '영상을 불러오는 중…'; }
+    const ok = !!(cur && cur.state === 'ok'), nb = $('.vw-now', h); nb.disabled = !ok; U.$$('.vw-insp, .vw-inspm', h).forEach(b => { b.disabled = !ok; }); if (!ok) $('b', nb).textContent = '0:00'; $('.vw-tools small', h).textContent = ok ? '누르면 메모에 들어가요' : cur && cur.state === 'err' ? '영상을 틀 수 없어요' : '영상을 불러오는 중…'; }
   // 머리줄 ↗ — 보던 곳부터 유튜브 새 탭(창의 영상은 멈춤 — 소리가 겹치지 않게)
   function out() {
     const w = cur && itemOf(cur.id); if (!w) return;

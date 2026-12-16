@@ -124,7 +124,7 @@ const Clip = (() => {
   }
   const whereOf = zid => { const z = S.zones[zid], t = z && S.tabs[z.tab]; return t ? `${t.name} › ${z.name}` : (z ? z.name : ''); };
   // 그 구역이 지금 화면에 보이는가(아니면 알림에 ‘가서 보기’)
-  const shown = zid => { const b = $(`#st-inner .secband[data-sec="${CSS.escape(zid)}"]`); return !!b && !b.classList.contains('wbz-off'); };
+  const shown = zid => { const b = $(`#st-inner .secband[data-sec="${CSS.escape(zid)}"]`); return (!!b && !b.classList.contains('wbz-off')) || (typeof Story !== 'undefined' && Story.shown(zid)); };   // v8.0 화 보드의 화 칸도
   async function pasteTo(tgt) {
     const c = get(); if (!c) return false;
     const z = S.zones[tgt.zone]; if (!z) return false;
@@ -145,7 +145,7 @@ const Clip = (() => {
     if (g) { const gp = Groups.placeIn(g.id, [nw]); return { g, gp }; }
     const W = nw.w || 300, H = nw.h || 180, skip = nw.id || null;
     const p = tgt.x != null ? Canvas.freeNear(tgt.zone, W, H, { x: tgt.x, y: tgt.y }, [], skip) : Canvas.freeSpot(tgt.zone, W, H, [], false, skip);
-    nw.x = p.x; nw.y = p.y; nw.z = M.topZ(tgt.zone) + 1; return { g: null, gp: null };
+    nw.x = p.x; nw.y = p.y; nw.z = M.topZ(tgt.zone) + 1; if (typeof Story !== 'undefined') Story.onPlace(nw, tgt.zone); return { g: null, gp: null };   // v8.0 화 보드면 그 화 맨 끝
   }
   function moveW(c, tgt) {
     const w = wNow(c.id); if (!w) return null;
@@ -197,7 +197,7 @@ const Clip = (() => {
   /* ---------- 표시 — 잘라 둔 것(옅게 · 점선) · 클립 막대 ---------- */
   // 판 위젯 · 그룹 상자 · 레이어 창 줄 · 전체 카드 — 잘라 둔 것 .vb-cut(옅게 · 점선) · v3.3.2 복사해 둔 것 .vb-copy(겹선 테)
   const keyOf = e => e.dataset.wb || e.dataset.fid || e.dataset.id || e.dataset.card;
-  const elsOf = id => $$(`#st-inner .wbw[data-wb="${CSS.escape(id)}"], #st-inner .frame[data-fid="${CSS.escape(id)}"], #wbl .wbl-r[data-id="${CSS.escape(id)}"], #st-inner .vb-card[data-card="${CSS.escape(id)}"]`);
+  const elsOf = id => $$(`#st-inner .wbw[data-wb="${CSS.escape(id)}"], #st-inner .hw-card[data-wb="${CSS.escape(id)}"], #st-inner .frame[data-fid="${CSS.escape(id)}"], #wbl .wbl-r[data-id="${CSS.escape(id)}"], #st-inner .vb-card[data-card="${CSS.escape(id)}"]`);
   function mark() {
     const c = get(); const cutId = c && c.mode === 'cut' ? c.id : null, cpId = c && c.mode === 'copy' ? c.id : null;
     $$('.vb-cut').forEach(e => { if (keyOf(e) !== cutId) e.classList.remove('vb-cut'); });

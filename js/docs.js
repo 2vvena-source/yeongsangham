@@ -268,7 +268,7 @@ const Docs = (() => {
       const inBd = e.closest('.backdrop');   // v4.1 창 안의 글(타래 창 메모) — 그 창의 다른 곳을 누르면 저장하고 읽기로
       const b0 = $('.wbw-b', e); const top = b0.scrollTop; const host = freshHost(e);
       dressText(b0, w); b0.classList.remove('vb-mirror');
-      const ed = Editor.mount(host, { doc: { id, name: w.name, styles: w.styles || null, fmt: null }, load: async () => ({ blocks: JSON.parse(JSON.stringify(b.blocks)), chars: b.chars }), save: (blocks, chars) => save(id, blocks, chars), docs: docList, onGoDoc: did => { stopText(); if (inBd && typeof Tarae !== 'undefined' && Tarae.close) Tarae.close(); open(did); } });
+      const ed = Editor.mount(host, { doc: { id, name: w.name, styles: w.styles || null, fmt: null }, count: cntOf(w), load: async () => ({ blocks: JSON.parse(JSON.stringify(b.blocks)), chars: b.chars }), save: (blocks, chars) => save(id, blocks, chars), docs: docList, onGoDoc: did => { stopText(); if (inBd && typeof Tarae !== 'undefined' && Tarae.close) Tarae.close(); open(did); } });
       const L = { id, el: e, ed, mode: 'edit', base: b.at || 0, typed: false, key: null }; live = L; e.classList.add('editing'); if (Canvas.V) Canvas.V.editing = id; b0.scrollTop = top;
       if (typeof Live !== 'undefined') { Live.hold(id); L.unwatch = Store.watchBody(id, (bd, meta) => onBody(id, L, bd, meta)); }   // v3.3 고치는 동안 내 표 · 다른 곳의 저장을 지켜봄
       L.out = ev => { const t = ev.target; if (e.contains(t) || (t.closest && t.closest('.menu, .pick, .bubble, .bpop, .slash, .selbar, .bselbar, .toast, .lightbox, .vb-lb'))) return; if (t.closest && t.closest('.dlg, .backdrop') && !(inBd && t.closest('.backdrop') === inBd)) return; stopText(); };   // 떠 있는 창 · 메뉴는 그대로(v4.1 글이 든 창 자체는 바깥)
@@ -392,8 +392,9 @@ const Docs = (() => {
   let cur = null;   // { id, el, ed }
   const isOpen = () => !!cur;
   const hostOf = w => (w && !w.zone && w.tarae && S.items[w.tarae]) || w;   // v4.3 타래의 장 → 그 타래 위젯(자리 · 분야)
-  const where = w => { const h = hostOf(w), tr = h !== w ? h : null; const z = S.zones[h.zone]; const t = z && S.tabs[z.tab]; const p = t && S.pages[t.page]; const sp = M.pageSpace(p) === 'scrap' ? '스크랩존' : '영상함'; return (p ? `${sp} › ${p.name}${t ? ' › ' + t.name : ''}` : sp) + (tr ? ` › 타래 ‘${String(tr.name || '').trim() || '이름 없는 타래'}’` : ''); };   // v3 영상함의 글 위젯도 창으로 · v4.3 타래의 문서 장은 ‘› 타래 ‘이름’’
-  const docList = () => Object.values(S.items).filter(i => i.kind === 'doc' && !i.trashed && M.itemSpace(hostOf(i)) === 'scrap').map(i => ({ id: i.id, name: i.name || '문서', icon: 'doc', where: where(i) }));
+  const where = w => { const h = hostOf(w), tr = h !== w ? h : null; const z = S.zones[h.zone]; const t = z && S.tabs[z.tab]; const p = t && S.pages[t.page]; const sp = M.SPN[M.pageSpace(p)] || '영상함'; return (p ? `${sp} › ${p.name}${t ? ' › ' + t.name : ''}` : sp) + (tr ? ` › 타래 ‘${String(tr.name || '').trim() || '이름 없는 타래'}’` : ''); };   // v3 영상함의 글 위젯도 창으로 · v4.3 타래의 문서 장은 ‘› 타래 ‘이름’’
+  const cntOf = w => (typeof Story !== 'undefined' && Story.isPiece(w) ? Story.counter : null);   // v8.0 조각글 — 편집기 상태 줄 · 저장하는 글자 수도 공백 포함
+  const docList = () => Object.values(S.items).filter(i => i.kind === 'doc' && !i.trashed && M.wide(M.itemSpace(hostOf(i)))).map(i => ({ id: i.id, name: i.name || '문서', icon: 'doc', where: where(i) }));
   // 여는 중(편집기 파일을 처음 불러오는 사이)에 또 열면 같은 약속을 돌려준다 — 창이 둘 겹쳐 하나가 안 닫히던 것(작가 12/8 ‘문서 창이 안 닫힘’)
   let opening = null;   // { id, p }
   function open(id, o = {}) {   // v4.3 o.onClose = 창을 닫으면(다른 문서로 넘어갈 때는 빼고 — 타래의 문서 장 → 타래 창으로) · o.title = 제목을 골라 둠(새 문서)
@@ -422,10 +423,11 @@ const Docs = (() => {
     const paintFocus = () => { const on = UI.dfocus !== false; scrim.classList.toggle('on', on); focusBtn.classList.toggle('on', on); focusBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); };
     focusBtn.addEventListener('click', () => { UI.dfocus = UI.dfocus === false; saveUI(); paintFocus(); U.toast(UI.dfocus ? '집중모드 켬 — 뒤가 어두워져요' : '집중모드 끔 — 판을 보면서 써요', 1800); });
     paintFocus();
-    $('#st-dpath', p).textContent = where(w2) + (isT ? ' · 글 위젯' : '');
+    const tName = isT ? (typeof Story !== 'undefined' ? (Story.isPiece(w2) ? '조각글' : Story.isSeed(w2) ? '영감 카드' : '글 위젯') : '글 위젯') : '문서';   // v8.0
+    $('#st-dpath', p).textContent = where(w2) + (isT ? ' · ' + tName : '');
     const db = $('#st-dbody', p); db.className = 'dbody'; applyDeco(db, w2);
     DocStyle.apply(db, w2);
-    wireTitle($('#st-dtitle', p), id, isT ? '글 위젯' : '문서');
+    wireTitle($('#st-dtitle', p), id, isT ? (tName === '글 위젯' ? '글 위젯' : tName) : '문서');
     $('[data-a="close"]', p).addEventListener('click', () => close());
     if (isT) { $('.dtitle .tile', p).innerHTML = ic('type'); p.classList.add('vb-dtext'); $('[data-a="deco"]', p).title = '글 위젯 꾸미기 — 내지 · 선 색 · 진하기 · 블록 사이 · 문서 스타일(판의 글 위젯에도)'; }   // 글 위젯 창 — 머리 그림은 글 위젯 그림 · v3.1 꾸미기도(작가 12/8 23:49)
     $('[data-a="deco"]', p).addEventListener('click', ev => openDeco(id, ev.currentTarget));
@@ -436,7 +438,7 @@ const Docs = (() => {
     if (!mirrored && typeof Live !== 'undefined') Live.hold(id);
     cur.unwatch = Store.watchBody(id, (bd, meta) => { const c = cur; if (c && c.id === id) onBody(id, c, bd, meta); });
     // 다른 곳에서 지우면 닫고 · 이름을 바꾸면 제목도(고치는 중이 아닐 때)
-    cur.off = Store.onChange(() => { if (!cur || cur.id !== id) return; const cw = S.items[id]; if (!cw || cw.trashed) { close(); return; } const h = $('#st-dtitle', p), nm = cw.name || (isT ? '글 위젯' : '문서'); if (h && document.activeElement !== h && h.textContent !== nm) h.textContent = nm; applyDeco(db, cw); const st = JSON.stringify(cw.styles || null); if (st !== cur.st) { cur.st = st; DocStyle.apply(db, cw); } });   // 꾸밈 · 문서 스타일 되돌리기 · 다른 기기도
+    cur.off = Store.onChange(() => { if (!cur || cur.id !== id) return; const cw = S.items[id]; if (!cw || cw.trashed) { close(); return; } const h = $('#st-dtitle', p), nm = cw.name || (isT ? tName : '문서'); if (h && document.activeElement !== h && h.textContent !== nm) h.textContent = nm; applyDeco(db, cw); const st = JSON.stringify(cw.styles || null); if (st !== cur.st) { cur.st = st; DocStyle.apply(db, cw); } });   // 꾸밈 · 문서 스타일 되돌리기 · 다른 기기도
     document.body.classList.add('vb-docopen');
     if (o.title) { const h = $('#st-dtitle', p); if (h) { h.focus(); const r = document.createRange(); r.selectNodeContents(h); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } }   // v4.3 새 문서 장 — 제목부터(＋ 위젯 › 문서와 같게)
     return cur;
@@ -452,11 +454,11 @@ const Docs = (() => {
     const load = () => src().then(b => { if (cur === c) { c.base = (b && b.at) || 0; if (mode === 'mirror') setTimeout(() => { if (cur === c && c.mode === 'mirror') mirrorNote(c); }, 0); } return b ? { blocks: clone(b.blocks || []), chars: b.chars || 0 } : b; });
     const head = { id, name: w.name, styles: w.styles || null, fmt: null };
     if (mode === 'mirror') {
-      c.ed = Editor.mount(host, { doc: head, statusEl: $('#st-dsave', c.el), readOnly: true, load, docs: docList, onGoDoc: did => { if (did !== id) open(did); } });
+      c.ed = Editor.mount(host, { doc: head, statusEl: $('#st-dsave', c.el), readOnly: true, count: cntOf(w), load, docs: docList, onGoDoc: did => { if (did !== id) open(did); } });
       host.classList.add('ed-mirror');
       host.addEventListener('pointerdown', ev => { if (ev.target.closest('a[href], .r.lk, .r.dl, .bmw a')) return; if (ev.pointerType === 'mouse' && ev.button !== 0) return; takeWin(ev.clientX, ev.clientY); }, true);   // 작가 앱처럼 누르면 이쪽이 고치는 쪽
     } else {
-      c.ed = Editor.mount(host, { doc: head, statusEl: $('#st-dsave', c.el), load, save: (blocks, chars) => save(id, blocks, chars), docs: docList, onGoDoc: did => { if (did !== id) open(did); }, onStyle: () => openStyle(id) });
+      c.ed = Editor.mount(host, { doc: head, statusEl: $('#st-dsave', c.el), count: cntOf(w), load, save: (blocks, chars) => save(id, blocks, chars), docs: docList, onGoDoc: did => { if (did !== id) open(did); }, onStyle: () => openStyle(id) });
       if (o.x != null) caretAt(host, c.ed, o.x, o.y, () => cur === c && c.mode === 'edit');
     }
     requestAnimationFrame(() => { db.scrollTop = top; });

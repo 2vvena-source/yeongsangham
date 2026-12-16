@@ -20,17 +20,22 @@ const Box = (() => {
   const host = () => $('#vbx');
   const fmtAt = ts => { const d = new Date(ts || 0), n = new Date(); const same = d.getFullYear() === n.getFullYear(); return `${same ? '' : d.getFullYear() + '/'}${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
   let built = false, ta = null;
+  let seedOn = false;   // v8.0 영감 쓰는 중(상자 칸)
+  const PH = '링크 · 글 · 그림을 붙여넣으세요 — 글은 쓰고 Enter(줄 바꿈은 Shift+Enter)', PHS = '떠오른 것을 쓰고 Enter — 영감 카드로 담겨요(Esc = 그만)';
+  function seedMode(on) { seedOn = !!on; const h = host(); if (!h || !ta) return; const box = $('.vbx-paste', h), b = $('[data-seed]', h); if (box) box.classList.toggle('vbx-seeding', seedOn); if (b) { b.classList.toggle('on', seedOn); b.setAttribute('aria-pressed', String(seedOn)); } ta.placeholder = seedOn ? PHS : PH; }
   let pk = null;   // v4.8 고르는 중이면 { ids: Set, last: 마지막에 고른 줄 }
   const GAP = 2000;   // 같이 담은 것 = 담긴 때가 이 안에서 줄줄이 이어진 줄(재생목록 · 꾸러미는 한 번에 담겨 몇 ms 차이)
 
   /* ---------- v7.2 줄의 갈래 · 이름 ---------- */
-  const typeOf = b => (!b ? '' : b.vid ? 'video' : b.kind === 'link' || b.kind === 'text' || b.kind === 'image' ? b.kind : 'video');
+  const typeOf = b => (!b ? '' : b.kind === 'seed' ? 'seed' : b.vid ? 'video' : b.kind === 'link' || b.kind === 'text' || b.kind === 'image' ? b.kind : 'video');   // v8.0 seed = 영감 카드(글 body · 영상이면 sv 영상 id · st 시각 — vid가 아니라 영상 줄로 세지 않음)
+  const tFmt = t => (typeof VTime !== 'undefined' ? VTime.fmt(t || 0) : String(t || 0));
   const firstLine = t => String(t || '').split('\n').map(x => x.trim()).find(Boolean) || '';
   const cut = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
   function nameOf(b) {
     const k = typeOf(b);
     if (k === 'link') return Scrap.title(b);
     if (k === 'text') return cut(firstLine(b.body), 60) || '메모';
+    if (k === 'seed') return cut(firstLine(b.body), 60) || (b.sv ? `영감 · ${cut(b.title || '영상', 40)}` : '영감');
     if (k === 'image') return b.name || '그림';
     return b.title || `제목 없음 · ${b.vid || ''}`;
   }
@@ -39,20 +44,22 @@ const Box = (() => {
     const k = typeOf(b);
     if (k === 'link') return { names: [Scrap.title(b)], aliases: [Scrap.hostOf(b.url || ''), b.desc || ''] };
     if (k === 'text') return { names: [firstLine(b.body)], aliases: [b.body || ''] };
+    if (k === 'seed') return { names: [firstLine(b.body) || '영감'], aliases: [b.body || '', b.title || '', b.channel || ''] };
     if (k === 'image') return { names: [b.name || ''], aliases: [] };
     return { names: [b.title || ''], aliases: [b.channel || ''] };
   }
-  const KLAB = { video: '영상', link: '링크', text: '글', image: '그림' };
-  const tally = rows => { const n = {}; rows.forEach(b => { const k = typeOf(b); n[k] = (n[k] || 0) + 1; }); return ['video', 'link', 'text', 'image'].filter(k => n[k]).map(k => `${KLAB[k]} ${n[k]}개`).join(' · '); };
+  const KLAB = { video: '영상', link: '링크', text: '글', image: '그림', seed: '영감 카드' };
+  const tally = rows => { const n = {}; rows.forEach(b => { const k = typeOf(b); n[k] = (n[k] || 0) + 1; }); return ['video', 'link', 'text', 'image', 'seed'].filter(k => n[k]).map(k => `${KLAB[k]} ${n[k]}개`).join(' · '); };
   // 그 구역에 놓을 수 있나 — 영상함 판은 영상 · 글만 · 스크랩존 판(· 나중 이야기존)은 다
   const zoneSpace = zid => { const z = S.zones[zid], t = z && S.tabs[z.tab], p = t && S.pages[t.page]; return p ? M.pageSpace(p) : M.space(); };
-  const canIn = (b, zid) => { const k = typeOf(b); return k === 'video' || k === 'text' || zoneSpace(zid) === 'scrap'; };
+  const canIn = (b, zid) => { const k = typeOf(b), sp = zoneSpace(zid); return k === 'seed' ? sp === 'story' : k === 'video' || k === 'text' || M.wide(sp); };   // v8.0 영감 카드는 이야기존 판에만 · 링크 · 그림은 넓은 판(스크랩존 · 이야기존)
+  const onlyIn = rows => { const s = rows.filter(b => typeOf(b) === 'seed'), o = rows.filter(b => typeOf(b) !== 'seed'); return [o.length ? `${tally(o)}는 스크랩존 · 이야기존 판에만 놓여요` : '', s.length ? `${tally(s)}는 이야기존 판에만 놓여요` : ''].filter(Boolean).join(' · ') + ' — 상자에 그대로 둠'; };
   const siteLinks = t => (typeof Scrap !== 'undefined' ? Scrap.readText(t, '', '').links : []);
 
   function build() {
     const h = host(); if (!h || built) return; built = true;
     h.innerHTML = `<div class="vbx-h"><span class="vbx-ic">${Icons.svg('drawer', 'ic')}</span><b>상자</b><span class="vbx-n"></span><span class="sp"></span><button type="button" class="wbl-b vbx-pkb" data-pick aria-pressed="false" title="여러 개 고르기 — 골라서 한 번에 빼기" aria-label="여러 개 고르기">${ic('picks')}</button><button type="button" class="wbl-b" data-menu title="상자 메뉴">${ic('dots')}</button><button type="button" class="wbl-b" data-close title="닫기">${ic('x')}</button></div>
-      <div class="vbx-paste"><textarea placeholder="링크 · 글 · 그림을 붙여넣으세요 — 글은 쓰고 Enter(줄 바꿈은 Shift+Enter)" aria-label="링크 · 글 · 그림 붙여넣기" rows="2"></textarea><div class="vbx-hint">${ic('clip')}<span class="vbx-hint-pc">PC에서 Ctrl+V는 캔버스에 바로 — 여기는 나중에 놓을 것을 모아 두는 곳</span><span class="vbx-hint-m">칸을 누르고 ‘붙여넣기’ — 링크 · 글 · 그림 다 돼요</span><span class="sp"></span><button type="button" class="vbx-imgb" data-img title="그림 고르기 — 상자에 담아요">${ic('image')}<span>그림</span></button></div></div>
+      <div class="vbx-paste"><textarea placeholder="링크 · 글 · 그림을 붙여넣으세요 — 글은 쓰고 Enter(줄 바꿈은 Shift+Enter)" aria-label="링크 · 글 · 그림 붙여넣기" rows="2"></textarea><div class="vbx-hint">${ic('clip')}<span class="vbx-hint-pc">PC에서 Ctrl+V는 캔버스에 바로 — 여기는 나중에 놓을 것을 모아 두는 곳</span><span class="vbx-hint-m">칸을 누르고 ‘붙여넣기’ — 링크 · 글 · 그림 다 돼요</span><span class="vbx-hbtns"><button type="button" class="vbx-imgb" data-img title="그림 고르기 — 상자에 담아요">${ic('image')}<span>그림</span></button><button type="button" class="vbx-imgb vbx-seedb" data-seed aria-pressed="false" title="영감 카드 — 떠오른 것을 쓰고 Enter(칸에 쓴 글이 있으면 바로 담겨요) · 이야기존 판에 놓아요">${Icons.svg('three', 'ic')}<span>영감</span></button></span></div></div>
       <div class="vbx-list" role="list"></div>
       <div class="vbx-ft"><div class="vbx-to" hidden><span class="vbx-tol">${ic('pin')}<span></span></span><button type="button" class="vbx-tox" data-follow title="정해 둔 곳 풀기 — 지금 보는 구역을 따라가요" aria-label="정해 둔 곳 풀기">${ic('x')}</button></div><div class="vbx-ftr"><button type="button" class="ibtn" data-all>${ic('move')}<span>전부 여기에</span></button><button type="button" class="ibtn vbx-tob" data-to title="전부 놓을 곳 고르기 — 소분류 · 탭 · 구역" aria-label="전부 놓을 곳 고르기">${ic('folder')}</button></div></div>
       <div class="vbx-ft vbx-pk" hidden><div class="vbx-pkr"><b class="vbx-pkn" aria-live="polite"></b><span class="sp"></span><button type="button" class="ibtn" data-pk="batch" hidden></button><button type="button" class="ibtn" data-pk="all">전부</button></div><div class="vbx-pkr"><button type="button" class="ibtn" data-pk="end" title="고르기 끝내기(Esc)">끝</button><button type="button" class="ibtn dangerb" data-pk="rm" disabled>${ic('trash')}<span>빼기</span></button></div></div>`;
@@ -80,19 +87,26 @@ const Box = (() => {
     // 상자 칸 — take(유튜브 · 사이트 주소 · 글) · 그림 붙여넣기 · 치는 중에는 사이트 주소 · 글을 받지 않음(bulk = 한꺼번에 들어온 글)
     let it = 0, tl = 0, bulk = false, enterAfterIme = false;
     const clear = () => { ta.value = ''; tl = 0; bulk = false; };
-    const commit = () => { clearTimeout(it); if (take(ta.value, 'type', 'enter')) clear(); };
+    const commit = () => { clearTimeout(it); if (seedOn) { if (String(ta.value || '').trim()) { addSeed(ta.value); clear(); seedMode(false); } return; } if (take(ta.value, 'type', 'enter')) clear(); };
+    // v8.0 영감(작가 12/16 ‘상자 안에 급하게 영감카드 쓰고 싶을 때’) — 칸에 쓴 글이 있으면 바로 영감 카드 줄 · 비었으면 영감 쓰기(칸이 반짝 · Enter = 담기 · Esc = 그만)
+    const seedBtn = $('[data-seed]', h);
+    seedBtn.addEventListener('mousedown', ev => ev.preventDefault());
+    seedBtn.addEventListener('click', () => { if (String(ta.value || '').trim()) { clearTimeout(it); addSeed(ta.value); clear(); seedMode(false); return; } seedMode(!seedOn); if (seedOn) ta.focus(); });
+    ta.addEventListener('blur', () => { if (seedOn && !String(ta.value || '').trim()) setTimeout(() => { if (document.activeElement !== ta && !String(ta.value || '').trim()) seedMode(false); }, 150); });
     ta.addEventListener('paste', ev => {
       const dt = ev.clipboardData || window.clipboardData; if (!dt) return;
       const fs = [...(dt.files || [])].filter(f => /^image\//.test(f.type || ''));
       if (fs.length) { ev.preventDefault(); addImageFiles(fs); return; }   // v7.2 그림(화면 캡처 · 복사한 사진)
+      if (seedOn) return;   // v8.0 영감 쓰는 중 — 붙여넣은 글은 칸에 그대로(Enter로 영감 카드)
       if (take(dt.getData('text'), 'paste', 'paste')) { ev.preventDefault(); clear(); }
     });
     ta.addEventListener('input', ev => {
       const n = ta.value.length; if (/^insertFrom(Paste|Drop)/.test(ev.inputType || '') || n - tl >= 12) bulk = true; tl = n;
-      clearTimeout(it); it = setTimeout(() => { const b = bulk; bulk = false; if (take(ta.value, 'type', b ? 'bulk' : 'typing')) clear(); }, 400);
+      clearTimeout(it); if (seedOn) return; it = setTimeout(() => { const b = bulk; bulk = false; if (take(ta.value, 'type', b ? 'bulk' : 'typing')) clear(); }, 400);
     });
     ta.addEventListener('focus', () => { if (matchMedia('(pointer:coarse)').matches && !ta.value) setTimeout(() => { try { ta.setSelectionRange(0, 0); } catch (e) { /* */ } }, 0); });
     ta.addEventListener('keydown', ev => {
+      if (ev.key === 'Escape' && seedOn) { ev.preventDefault(); seedMode(false); ta.blur(); return; }
       if (ev.key === 'Enter' && !ev.shiftKey) {
         ev.preventDefault();
         if (ev.isComposing || ev.keyCode === 229) enterAfterIme = true;   // v7.2 한글 조합 중 Enter — 조합이 끝난 뒤 담음(마지막 글자가 빠지지 않게)
@@ -119,10 +133,10 @@ const Box = (() => {
       if (document.querySelector('.backdrop')) return;
       const dt = ev.clipboardData || window.clipboardData;
       if (typeof Clip !== 'undefined' && Clip.onPaste(dt)) { ev.preventDefault(); return; }   // v3.2 잘라 둔 것 · 복사해 둔 것(받은 글이 같거나 비었을 때)
-      if (M.space() === 'scrap' && typeof Canvas !== 'undefined' && Canvas.pasteClip && Canvas.pasteClip(dt)) { ev.preventDefault(); return; }   // v2.6 스크랩존: 주소 · 그림 · 글 · 유튜브 → 판에 바로
+      if (M.wide() && typeof Canvas !== 'undefined' && Canvas.pasteClip && Canvas.pasteClip(dt)) { ev.preventDefault(); return; }   // v2.6 스크랩존: 주소 · 그림 · 글 · 유튜브 → 판에 바로 · v8.0 이야기존도(글 = 조각글)
       const text = dt.getData('text');
       if (!YTL.read(text).length) {   // v7.1 · v7.2 — 영상함 판에는 영상만(v2.6): 사이트 주소 · 그림은 알림에서 고름
-        if (M.space() === 'scrap') return;
+        if (M.wide()) return;
         const fs = [...(dt.files || [])].filter(f => /^image\//.test(f.type || ''));
         if (fs.length) { ev.preventDefault(); U.toast(`${fs.length === 1 ? '그림이에요' : `그림 ${fs.length}개예요`} — 영상함 판에는 영상만 놓여요`, 6000, { label: '상자에 담기', fn: () => addImageFiles(fs) }); return; }
         const ls = siteLinks(text); if (!ls.length) return;
@@ -169,6 +183,7 @@ const Box = (() => {
     const th = k === 'video' ? `<a class="vb-th" href="" target="_blank" rel="noopener" title="유튜브에서 보기" draggable="false"></a>`
       : k === 'link' ? `<a class="vb-th vb-lth" href="" target="_blank" rel="noopener" title="열기(새 탭)" draggable="false"></a>`
       : k === 'image' ? `<span class="vb-th vb-ith"></span>`
+      : k === 'seed' ? `<span class="vb-th vbx-sth${r.sv ? ' vbx-stv' : ''}">${Icons.svg('three', 'ic')}</span>`   // v8.0 영감 카드
       : `<span class="vb-th vbx-mth">${ic('type')}</span>`;
     const e = el(`<div class="vbx-r t-${k}" data-id="${esc(r.id)}" data-t="${k}" role="listitem" title="끌어서 구역에 놓기 · 우클릭 메뉴"><span class="vbx-ck" aria-hidden="true">${ic('check')}</span>${th}<div class="vbx-tx"><div class="vbx-t"></div><div class="vbx-m"></div></div><button type="button" class="vbx-x fbtn" title="상자에서 빼기" aria-label="빼기">${ic('x', '')}</button></div>`);
     $('.vbx-x', e).addEventListener('click', ev => { ev.stopPropagation(); remove(r.id); });
@@ -189,8 +204,8 @@ const Box = (() => {
   }
   const moveGhost = (g, mv) => { g.style.left = (mv.clientX + 14) + 'px'; g.style.top = (mv.clientY - 20) + 'px'; };
   function ghostOf(row) {
-    const k = typeOf(row), src = k === 'video' ? M.thumbSrc(row) : k === 'image' ? Scrap.cached(row.blob) : k === 'link' && row.image && Scrap.okUrl(row.image) ? row.image : '';
-    const inner = src ? `<img src="${esc(src)}" alt="">` : k === 'video' ? Canvas.PLAY : k === 'link' ? Scrap.iconHtml(row) : ic(k === 'image' ? 'image' : 'type');
+    const k = typeOf(row), src = k === 'video' ? M.thumbSrc(row) : k === 'seed' && row.sv ? M.thumbSrc({ vid: row.sv }) : k === 'image' ? Scrap.cached(row.blob) : k === 'link' && row.image && Scrap.okUrl(row.image) ? row.image : '';
+    const inner = src ? `<img src="${esc(src)}" alt="">` : k === 'video' ? Canvas.PLAY : k === 'seed' ? Icons.svg('three', 'ic') : k === 'link' ? Scrap.iconHtml(row) : ic(k === 'image' ? 'image' : 'type');
     return el(`<div class="vb-ghost"><div class="vb-th ${src ? '' : 'none'}">${inner}</div><span>${esc(nameOf(row))}</span></div>`);
   }
   function paintRow(e, r) {
@@ -203,7 +218,7 @@ const Box = (() => {
       $('.vbx-m', e).innerHTML = (r.channel ? `<span>${esc(r.channel)}</span>` : '') + `<span>${esc(fmtAt(r.at))}</span>`;
       return;
     }
-    const sig = JSON.stringify([k, r.url, r.title, r.image, r.icon, r.body, r.blob, r.name, r.at]); if (e.dataset.sig === sig) return; e.dataset.sig = sig;
+    const sig = JSON.stringify([k, r.url, r.title, r.image, r.icon, r.body, r.blob, r.name, r.at, r.sv, r.st]); if (e.dataset.sig === sig) return; e.dataset.sig = sig;
     const t = $('.vbx-t', e); t.classList.remove('untitled', 'guess'); t.title = '';
     let meta = '';
     if (k === 'link') { th.href = r.url || '#'; th.innerHTML = Scrap.lthHtml(r); Scrap.wireLth(th, r); t.textContent = Scrap.title(r); meta = `<span>${esc(Scrap.hostOf(r.url || ''))}</span>`; }
@@ -211,6 +226,11 @@ const Box = (() => {
       t.textContent = r.name || '그림'; meta = `<span>그림${r.ow ? ` · ${r.ow}×${r.oh}` : ''}</span>`;
       const put = d => { th.innerHTML = d ? `<img src="${d}" alt="" decoding="async">` : ic('image'); };
       const d = Scrap.cached(r.blob); if (d) put(d); else { th.innerHTML = ic('image'); Scrap.blob(r.blob).then(put); }
+    }
+    else if (k === 'seed') {   // v8.0 영감 카드 — 글이면 첫 줄 · 영상 장면이면 썸네일 + ▶ 시각
+      const body = String(r.body || ''); t.textContent = firstLine(body) || (r.title ? `영감 · ${r.title}` : '영감'); t.title = cut(body, 400);
+      if (r.sv) { const src = M.thumbSrc({ vid: r.sv }); th.innerHTML = (src ? `<img src="${esc(src)}" alt="" decoding="async">` : Icons.svg('three', 'ic')) + `<span class="vb-dur">▶ ${esc(tFmt(r.st))}</span>`; meta = `<span>영감 · ▶ ${esc(tFmt(r.st))}${r.title ? ' · ' + esc(cut(r.title, 30)) : ''}</span>`; }
+      else meta = `<span>영감 · ${body.replace(/\r?\n/g, '').length.toLocaleString('ko-KR')}자</span>`;
     }
     else { const body = String(r.body || ''); t.textContent = firstLine(body) || '메모'; meta = `<span>글 · ${body.replace(/\s/g, '').length.toLocaleString('ko-KR')}자</span>`; t.title = cut(body, 400); }
     $('.vbx-m', e).innerHTML = meta + `<span>${esc(fmtAt(r.at))}</span>`;
@@ -317,6 +337,14 @@ const Box = (() => {
     U.toast('메모를 상자에 담았어요', 3200, actsFor());
     return id;
   }
+  function addSeed(text, src) {   // src = { sv, st, title, channel, url, dur } — 보기 창에서 온 영상 장면
+    const body = String(text || '').replace(/\r\n/g, '\n').trim().slice(0, 20000); if (!body && !(src && src.sv)) return null;
+    const row = Object.assign({ kind: 'seed', body, at: Date.now(), by: Store.uid || null }, src && src.sv ? { sv: src.sv, st: Math.max(0, Math.floor(src.st || 0)), title: src.title || '', channel: src.channel || '', url: src.url || '', dur: src.dur || '' } : {});
+    const id = uid('b'); tx(null, put => put('box', id, row), { quiet: true });
+    render(); flash([id]);
+    U.toast(src && src.sv ? `영감 카드를 상자에 담았어요 · ▶ ${tFmt(row.st)}` : '영감 카드를 상자에 담았어요 — 이야기존 판에 끌어다 놓으세요', 3600, actsFor());
+    return id;
+  }
   function pickImages() {
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
     inp.addEventListener('change', () => { if (inp.files && inp.files.length) addImageFiles([...inp.files]); });
@@ -348,6 +376,8 @@ const Box = (() => {
     const k = typeOf(b), base = { zone: zoneId, x: 0, y: 0, z: 1, hidden: false, createdAt: Date.now(), by: Store.uid || null };
     if (k === 'link') return Object.assign(Scrap.newLink({ url: b.url, title: b.title || '', desc: b.desc || '', image: b.image || '', icon: b.icon || '' }, zoneId, { x: 0, y: 0 }, Canvas.freeSpot), { x: 0, y: 0 });
     if (k === 'image') return Object.assign(base, { kind: 'image', w: 300, h: Scrap.imageH(b.iw, b.ih), name: b.name || '그림', memo: '', blob: b.blob, iw: b.iw, ih: b.ih, ow: b.ow, oh: b.oh });
+    if (k === 'seed' && b.sv) return Object.assign(Canvas.newVideo({ vid: b.sv, kind: 'video', url: b.url || '', title: b.title || '', channel: b.channel || '', dur: b.dur || '' }, zoneId, { x: 0, y: 0 }), { seed: 1, t: b.st || 0, memo: String(b.body || '').slice(0, 4000), x: 0, y: 0 });   // v8.0 영상 장면 영감 — 영상 위젯 + t
+    if (k === 'seed') return Object.assign(base, { kind: 'text', seed: 1, w: 300, h: 180, name: '', body: String(b.body || '').slice(0, 20000) });   // v8.0 글 영감 — 반짝 머리 글 위젯
     return Object.assign(base, { kind: 'text', w: 300, h: 180, name: '', body: String(b.body || '').slice(0, 20000) });
   }
   // tx 안에서 줄들을 판에 놓고 상자에서 뺌 → { rows: [줄 id], widgets: [위젯 id] }. pos = 손 자리(하나씩 16px 비켜) · 없으면 빈 자리
@@ -357,7 +387,7 @@ const Box = (() => {
     rows.forEach((b, k) => {
       const doc = widgetOf(b, zoneId);
       const p = pos ? { x: pos.x + (k % 3) * 16, y: pos.y + (k % 3) * 16 } : Canvas.freeSpot(zoneId, doc.w, doc.h, fresh.map(f => f.doc));
-      doc.x = p.x; doc.y = p.y; fresh.push({ id: uid('w'), doc, row: b.id });
+      doc.x = p.x; doc.y = p.y; if (typeof Story !== 'undefined') Story.onPlace(doc, zoneId); fresh.push({ id: uid('w'), doc, row: b.id });
     });
     const z0 = M.topZ(zoneId); fresh.forEach((f, i) => { f.doc.z = z0 + 1 + i; });
     const gp = g ? Groups.placeIn(g.id, fresh.map(f => f.doc)) : null;
@@ -383,7 +413,7 @@ const Box = (() => {
     }
     // v7.2 링크 · 글 · 그림(영상과 섞여도) — 놓을 수 있는 것만(영상함 판은 영상 · 글) · 영상은 전처럼 · 한 되돌리기
     const okO = others.filter(b => canIn(b, zone)), noO = others.filter(b => !canIn(b, zone));
-    const skipT = noO.length ? `${tally(noO)}는 스크랩존 판에만 놓여요 — 상자에 그대로 둠` : '';
+    const skipT = noO.length ? onlyIn(noO) : '';
     if (!vids.length && !okO.length) { U.toast(skipT, 4500); return; }
     let placed = { rows: [], widgets: [] };
     const r = Canvas.putEntries(vids.map(entryOf), zone, pos, null, g ? g.id : null, { also: (put, del, es) => { unrow(put, del, es); placed = placeRows(put, del, okO, zone, vids.length ? null : pos, g); } });
@@ -411,7 +441,7 @@ const Box = (() => {
     return { z: Canvas.curZone(), fixed: false };
   }
   const pathOf = z => { const t = S.tabs[z.tab], p = t && S.pages[t.page]; return [p && p.name, t && t.name].filter(Boolean).join(' › '); };
-  const onScreen = z => !!z && !UI.tl && !UI.guide && !!document.querySelector(`#st-inner .secband[data-sec="${CSS.escape(z.id)}"]`);   // 그 구역 띠가 판에 그려져 있음(다른 탭 · 소분류 · 전체 보기면 아님)
+  const onScreen = z => !!z && Canvas.zoneShown(z.id);   // v8.0 화 보드의 화 칸도   // 그 구역 띠가 판에 그려져 있음(다른 탭 · 소분류 · 전체 보기면 아님)
   async function pickDest() {
     const d = destOf(), z = d.z; if (!z) { U.toast('먼저 구역이 있어야 해요'); return; }
     const r = await MovePick.open({ box: M.boxRows().length, start: z.id, mark: d.fixed ? z.id : null, title: '상자 — 전부 놓을 곳', text: '고른 곳을 이 기기에 기억해 두고, 상자 아래 ‘전부 ‘…’에’가 늘 그리로 놓아요. 탭을 누르면 그 탭의 맨 앞 구역이에요.', ok: '여기로 정하기', toLabel: '놓을 곳', extra: d.fixed ? [{ id: 'follow', label: '지금 보는 구역 따라가기', icon: 'eye' }] : [] });
@@ -438,21 +468,23 @@ const Box = (() => {
   }
   async function rowMenu(id, x, y) {
     const b = S.box[id]; if (!b) return; const z = destOf().z, k = typeOf(b), can = !!z && canIn(b, z.id);   // v7.3 정해 둔 곳
-    const items = [{ header: nameOf(b) }, { id: 'put', label: z ? `‘${z.name}’에 놓기` : '구역에 놓기', icon: 'move', dim: !can, hint: z && !can ? '스크랩존 판에만' : '' }];
+    const items = [{ header: nameOf(b) }, { id: 'put', label: z ? `‘${z.name}’에 놓기` : '구역에 놓기', icon: 'move', dim: !can, hint: z && !can ? (k === 'seed' ? '이야기존 판에만' : '스크랩존 · 이야기존 판에만') : '' }];
     if (k === 'link') items.push({ id: 'open', label: '열기(새 탭)', icon: 'out' });
-    items.push(k === 'text' ? { id: 'edit', label: '글 고치기', icon: 'edit' } : k === 'image' ? { id: 'title', label: '이름 바꾸기', icon: 'edit' } : { id: 'title', label: '제목 적기', icon: 'edit' });
+    if (k === 'seed' && b.sv) items.push({ id: 'yt', label: `유튜브에서 ${tFmt(b.st)}부터`, icon: 'out' });
+    items.push(k === 'text' || k === 'seed' ? { id: 'edit', label: '글 고치기', icon: 'edit' } : k === 'image' ? { id: 'title', label: '이름 바꾸기', icon: 'edit' } : { id: 'title', label: '제목 적기', icon: 'edit' });
     items.push({ id: 'pick', label: '여러 개 고르기', icon: 'picks' }, 'sep', { id: 'rm', label: '상자에서 빼기', icon: 'x', danger: true });
     const r = await U.menu(items, x, y);
     if (r === 'put' && can) drop([id], z.id, null);
     else if (r === 'open') window.open(b.url, '_blank', 'noopener');
+    else if (r === 'yt') window.open(`https://www.youtube.com/watch?v=${encodeURIComponent(b.sv)}&t=${Math.floor(b.st || 0)}s`, '_blank', 'noopener');
     else if (r === 'pick') pickStart(id);
     else if (r === 'title') {
       const img = k === 'image', v = await U.prompt(img ? '그림 이름' : k === 'link' ? '링크 제목' : '영상 제목', img ? '이름' : '제목', (img ? b.name : b.title) || ''); if (v == null) return;
       const cur = S.box[id]; if (cur) tx('제목', put => put('box', id, Object.assign({}, cur, img ? { name: v || '그림' } : { title: v })), { quiet: true }); render();
     }
     else if (r === 'edit') {
-      const v = await U.dialog({ title: '메모 고치기', fields: [{ id: 'v', type: 'textarea', rows: 8, value: b.body || '' }], ok: '고치기' }); if (!v) return;
-      const body = String(v.v || '').replace(/\r\n/g, '\n').trim(); const cur = S.box[id]; if (!body || !cur) return;
+      const v = await U.dialog({ title: k === 'seed' ? '영감 카드 고치기' : '메모 고치기', fields: [{ id: 'v', type: 'textarea', rows: 8, value: b.body || '' }], ok: '고치기' }); if (!v) return;
+      const body = String(v.v || '').replace(/\r\n/g, '\n').trim(); const cur = S.box[id]; if ((!body && !(k === 'seed' && cur && cur.sv)) || !cur) return;
       tx('메모 고치기', put => put('box', id, Object.assign({}, cur, { body: body.slice(0, 20000) })), { quiet: true }); render();
     }
     else if (r === 'rm') remove(id);
@@ -499,5 +531,5 @@ const Box = (() => {
     bb.hidden = !(bt.length >= 2 && more); if (!bb.hidden) { bb.textContent = `같이 담은 ${bt.length}개`; bb.title = '이 줄과 한꺼번에 담긴 것(재생목록 등)을 모두 골라요'; }
     const rm = $('[data-pk="rm"]', h); rm.disabled = !n; $('span', rm).textContent = n ? `${n}개 빼기` : '빼기';
   }
-  return { build, open, render, ingest, drop, putAll, pickDest, follow, destOf, remove, pickStart, pickEnd, typeOf, nameOf, namesOf, canIn, addLinks, addMemo, addImageFiles, get picking() { return !!pk; } };
+  return { build, open, render, ingest, drop, putAll, pickDest, follow, destOf, remove, pickStart, pickEnd, typeOf, nameOf, namesOf, canIn, addLinks, addMemo, addSeed, seedMode, addImageFiles, get picking() { return !!pk; } };
 })();

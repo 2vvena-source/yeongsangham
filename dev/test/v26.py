@@ -34,7 +34,7 @@ with sync_playwright() as pw:
     page.evaluate("window.__opened = []; window.open = (u) => { window.__opened.push(u); return null; }")
     # ① 위 띠 — 탭 셋 · 분야 바꾸기
     st = page.evaluate("[...document.querySelectorAll('#tabsx .ttab')].map(b => b.dataset.t + (b.classList.contains('on') ? '*' : ''))")
-    check('위 띠 탭 셋 — 영상함(지금) · 스크랩존 · 안내', st == ['main*', 'scrap', 'guide'], st)
+    check('위 띠 탭 — 영상함(지금) · 스크랩존 · 이야기존(v8.0) · 안내', st == ['main*', 'scrap', 'story', 'guide'], st)
     page.evaluate("App.goPage(M.pages().find(p => p.name === 'React 강의').id)"); page.wait_for_timeout(300)
     page.click('#tabsx .ttab[data-t="scrap"]'); page.wait_for_timeout(600)
     st = page.evaluate("[UI.space, M.pages().map(p => p.name), M.cats().map(c => c.name + ':' + c.space), document.querySelector('.path').textContent.trim(), document.querySelector('#tabsx .ttab.on').dataset.t, document.body.classList.contains('vb-scrap')]")

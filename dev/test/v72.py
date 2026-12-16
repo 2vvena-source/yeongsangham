@@ -73,7 +73,7 @@ with sync_playwright() as pw:
     link = W("M.boxRows().find(x => x.kind === 'link').id"); memo = W("M.boxRows().find(x => x.kind === 'text').id")
     W(f"Box.drop(['{link}'], '{ZV}', {{ x: 40, y: 60 }})"); page.wait_for_timeout(300)
     st = [W(TOAST), W(ACTS), W(f"!!S.box['{link}']"), W(ITEMS, ZV)]
-    check('③ 영상함 판에 링크 줄 → 안 놓임 · 상자에 그대로 · 알림 ‘링크 1개는 스크랩존 판에만 놓여요 — 상자에 그대로 둠’', st == ['링크 1개는 스크랩존 판에만 놓여요 — 상자에 그대로 둠', [], True, []], st)
+    check('③ 영상함 판에 링크 줄 → 안 놓임 · 상자에 그대로 · 알림 ‘링크 1개는 스크랩존 · 이야기존 판에만 놓여요 — 상자에 그대로 둠’(v8.0 이야기존)', st == ['링크 1개는 스크랩존 · 이야기존 판에만 놓여요 — 상자에 그대로 둠', [], True, []], st)
     # 진짜 끌기 — 글 줄을 영상함 판 띠에
     rr = W(f"(() => {{ const r = document.querySelector('#vbx .vbx-r[data-id=\"{memo}\"]').getBoundingClientRect(); const z = document.querySelector('#st-inner .secband[data-sec=\"{ZV}\"]').getBoundingClientRect(); return [r.x + 30, r.y + 20, z.x + 200, z.y + 90]; }})()")
     page.mouse.move(rr[0], rr[1]); page.mouse.down(); page.mouse.move(rr[0] - 40, rr[1] + 10, steps=4); page.mouse.move(rr[2], rr[3], steps=8)
@@ -111,7 +111,7 @@ with sync_playwright() as pw:
     n0 = len(W(KINDS))
     page.click('#vbx [data-all]'); page.wait_for_timeout(500)
     st = [W(ITEMS, ZV), W(KINDS), W(TOAST), W(ACTS)]
-    check('④ 영상함 판 ‘전부 ‘기본’에’ → 영상 · 글만 놓임 · 링크 · 그림은 상자에 · 알림 하나 + 되돌리기', st[0] == ['text', 'video'] and st[1] == ['image', 'image', 'image', 'image', 'link'] and st[2] == '영상 1개 · 글 1개를 ‘기본’에 놓았어요 · 링크 1개 · 그림 4개는 스크랩존 판에만 놓여요 — 상자에 그대로 둠' and st[3] == ['되돌리기'], st)
+    check('④ 영상함 판 ‘전부 ‘기본’에’ → 영상 · 글만 놓임 · 링크 · 그림은 상자에 · 알림 하나 + 되돌리기', st[0] == ['text', 'video'] and st[1] == ['image', 'image', 'image', 'image', 'link'] and st[2] == '영상 1개 · 글 1개를 ‘기본’에 놓았어요 · 링크 1개 · 그림 4개는 스크랩존 · 이야기존 판에만 놓여요 — 상자에 그대로 둠' and st[3] == ['되돌리기'], st)
     page.click('#toast .tact:has-text("되돌리기")'); page.wait_for_timeout(400)
     check('④ 되돌리기 한 번 → 영상 · 글 위젯 없어지고 줄 다 돌아옴', W(ITEMS, ZV) == [] and len(W(KINDS)) == n0, [W(ITEMS, ZV), W(KINDS)])
     # 스크랩존 판(넷 다)

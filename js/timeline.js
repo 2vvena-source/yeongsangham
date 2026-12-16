@@ -12,7 +12,8 @@ const Timeline = (() => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = U.esc;
   const WD = ['일', '월', '화', '수', '목', '금', '토'];
-  const KIND = { link: '링크', image: '그림', file: '파일', doc: '문서', video: '유튜브' }, KORDER = ['link', 'image', 'file', 'doc', 'video'];
+  const KIND = { link: '링크', image: '그림', file: '파일', doc: '문서', video: '유튜브', text: '조각글', seed: '영감' }, KORDER = ['link', 'image', 'file', 'doc', 'video'], KORDER_S = ['text', 'seed', 'video', 'link', 'image', 'file', 'doc'];   // v8.0 이야기존 = 조각글 · 영감 카드가 앞
+  const korder = () => (M.space() === 'story' ? KORDER_S : KORDER);
   const CHUNK = 60;
   let host = null;
   const st = { base: null, sel: null, days: [], byId: new Map(), sched: new Map(), shown: 0, sig: '', sp: '', hold: false, idleT: 0, capT: 0, raf: 0, io: null, fresh: false,
@@ -36,11 +37,11 @@ const Timeline = (() => {
 
   /* ---------- 모음 — 찾기(find.js pool)와 같은 모음에서 지금 공간의 것 ---------- */
   function entries() {
-    const sp = M.space(), kinds = sp === 'scrap' ? KORDER : ['video'], out = [];
+    const sp = M.space(), kinds = sp === 'story' ? ['text', 'video', 'link', 'image', 'file', 'doc'] : sp === 'scrap' ? KORDER : ['video'], out = [];
     for (const r of Find.pool()) {
       if (r.g) continue;
-      if (r.box) { if (sp === 'video' ? !!r.b.vid : (!r.b.vid && kinds.includes(r.b.kind))) out.push(r); continue; }   // v7.2 스크랩존은 상자의 링크 · 그림 줄
-      if (r.sp !== sp || !r.i || !kinds.includes(r.i.kind)) continue;
+      if (r.box) { if (sp === 'video' ? !!r.b.vid : sp === 'story' ? r.b.kind === 'seed' : (!r.b.vid && r.b.kind !== 'seed' && kinds.includes(r.b.kind))) out.push(r); continue; }   // v7.2 스크랩존은 상자의 링크 · 그림 줄 · v8.0 이야기존은 상자의 영감 줄
+      if (r.sp !== sp || !r.i || !kinds.includes(r.i.kind) || (r.i.kind === 'text' && r.i.bare)) continue;
       out.push(r);
     }
     return out.sort((a, b) => (b.at || 0) - (a.at || 0));
@@ -50,7 +51,7 @@ const Timeline = (() => {
     for (const r of list) { const k = r.at ? dkey(new Date(r.at)) : 'none'; let g = map.get(k); if (!g) map.set(k, g = { key: k, list: [] }); g.list.push(r); }
     return [...map.values()].sort((a, b) => (a.key === 'none' ? 1 : b.key === 'none' ? -1 : a.key < b.key ? 1 : -1));
   }
-  const kindOf = r => (r.box ? (r.b.vid ? 'video' : r.b.kind) : r.i.kind);
+  const kindOf = r => (r.box ? (r.b.kind === 'seed' ? 'seed' : r.b.vid ? 'video' : r.b.kind) : r.i.seed ? 'seed' : r.i.kind);
   function thumbOf(r) {
     if (r.box) return r.b.vid ? M.thumbSrc(r.b) : r.b.kind === 'image' ? (Scrap.cached(r.b.blob) || null) : r.b.kind === 'link' ? (r.b.image || null) : null;
     const i = r.i;
@@ -60,8 +61,8 @@ const Timeline = (() => {
     return null;
   }
   function counts(list) {
-    if (M.space() !== 'scrap') { const n = list.length, b = list.filter(r => r.box).length; return `영상 ${n}${b ? ` · 그중 상자에 ${b}` : ''}`; }
-    return KORDER.map(k => [k, list.filter(r => kindOf(r) === k).length]).filter(x => x[1]).map(([k, n]) => `${KIND[k]} ${n}`).join(' · ');
+    if (!M.wide()) { const n = list.length, b = list.filter(r => r.box).length; return `영상 ${n}${b ? ` · 그중 상자에 ${b}` : ''}`; }
+    return korder().map(k => [k, list.filter(r => kindOf(r) === k).length]).filter(x => x[1]).map(([k, n]) => `${KIND[k]} ${n}`).join(' · ');
   }
 
   /* ---------- 틀 ---------- */
@@ -69,7 +70,7 @@ const Timeline = (() => {
     if (host) return;
     host = U.el(`<div class="vb-tl" id="vbtl" role="region" aria-label="타임라인 — 날마다 담은 것" hidden><div class="tl-in">
       <header class="tl-h"><h2>타임라인</h2><span class="tl-sub"></span>
-        <span class="seg tl-chips" role="group" aria-label="어느 공간"><button type="button" data-sp="video">영상함</button><button type="button" data-sp="scrap">스크랩존</button></span></header>
+        <span class="seg tl-chips" role="group" aria-label="어느 공간"><button type="button" data-sp="video">영상함</button><button type="button" data-sp="scrap">스크랩존</button><button type="button" data-sp="story">이야기존</button></span></header>
       <section class="tl-cal" aria-label="달력 — 고른 주와 그다음 주">
         <div class="tl-calh"><b class="tl-m"></b><span class="tl-pick" aria-live="polite"></span><span class="tl-nav">
           <button type="button" class="ibtn tl-w" data-w="-1" title="앞 주" aria-label="앞 주">${Icons.ui('back')}</button>
@@ -132,7 +133,7 @@ const Timeline = (() => {
     if (st.fresh) { st.fresh = false; st.sel = todayKey(); st.base = sunday(Date.now()); st.shown = 0; st.sig = ''; host.scrollTop = 0; }   // 새로 열면 오늘부터(숨어 있던 동안의 굴림은 버림)
     const sp = M.space();
     $$('.tl-chips button', host).forEach(b => { const o = b.dataset.sp === sp; b.classList.toggle('on', o); b.setAttribute('aria-pressed', String(o)); });
-    $('.tl-sub', host).textContent = `${sp === 'scrap' ? '스크랩존' : '영상함'}에 날마다 담은 것`;
+    $('.tl-sub', host).textContent = `${M.SPN[sp]}에 날마다 ${sp === 'story' ? '쓰고 담은' : '담은'} 것`;
     paintFold();
     const spChanged = st.sp !== sp;
     if (spChanged) { $('.tl-days', host).textContent = ''; }   // 공간이 바뀌면 옛 공간의 카드부터 걷음
@@ -195,7 +196,7 @@ const Timeline = (() => {
   function release() { st.hold = false; clearTimeout(st.idleT); clearTimeout(st.capT); paintToday(); }
   function cardOf(r) {
     let c;
-    if (r.box) { c = Canvas.card(Object.assign({}, r.b, { id: r.id }), { name: '상자' }, { name: '' }); c.dataset.box = '1'; }
+    if (r.box) { const b = r.b, o = b.kind === 'seed' ? (b.sv ? { kind: 'video', vid: b.sv, title: b.title || '', channel: b.channel || '', seed: 1, t: b.st || 0, memo: b.body || '' } : { kind: 'text', seed: 1, body: b.body || '', name: '' }) : b; c = Canvas.card(Object.assign({}, o, { id: r.id, createdAt: b.at }), { name: '상자' }, { name: '' }); c.dataset.box = '1'; }   // v8.0 상자의 영감 줄
     else { const tr = r.page ? r.host : null, ti = tr ? Math.max(0, Tarae.pages(tr.id).findIndex(p => p.id === r.id)) : 0; c = Canvas.card(r.i, r.t, r.z, tr, ti); }
     const cw = $('.vb-cw span', c); if (cw) cw.textContent = r.box ? '상자' : `${r.p.name || ''} › ${r.t.name || ''}`;
     const cb = $('.vb-cbody', c); if (cb) { cb.title = r.box ? '상자에서 보기 · 우클릭 메뉴' : `작업대의 이 자리로${isVidR(r) ? ' · 끌어서 달력의 날에 놓으면 그날 볼 것' : ''} · 우클릭 메뉴`; cb.insertAdjacentHTML('beforeend', `<span class="tl-at">${r.at ? hm(r.at) : ''}</span>`); }   // v6.0.2 끌어 놓기 · 우클릭 귀띔
@@ -205,8 +206,8 @@ const Timeline = (() => {
   function dayEl(g) {
     const lb = dayLabel(g.key), tk = todayKey();
     const sec = U.el(`<section class="tl-day${g.key === tk ? ' today' : ''}" data-k="${g.key}" aria-label="${esc(lb.b)}"><h3 class="tl-dh"><span class="tl-knot" aria-hidden="true"></span><b>${esc(lb.b)}</b>${lb.t ? `<span class="t">${lb.t}</span>` : ''}<span class="n">· ${esc(counts(g.list))}</span></h3></section>`);
-    if (M.space() === 'scrap') {
-      KORDER.forEach(k => {
+    if (M.wide()) {
+      korder().forEach(k => {
         const L = g.list.filter(r => kindOf(r) === k); if (!L.length) return;
         const kd = U.el(`<div class="tl-kind" data-kind="${k}"><span class="tl-kl">${KIND[k]} ${L.length}</span><div class="tl-grid" role="list"></div></div>`);
         const gr = $('.tl-grid', kd); L.forEach(r => gr.appendChild(cardOf(r))); sec.appendChild(kd);
@@ -224,7 +225,7 @@ const Timeline = (() => {
     $('.tl-more', host).hidden = n >= st.days.length;
     const em = $('.tl-empty', host);
     em.hidden = !!st.days.length;
-    if (!st.days.length) em.innerHTML = M.space() === 'scrap' ? '아직 담은 것이 없어요.<br>링크 · 그림 · 파일을 붙여넣거나(Ctrl+V) 끌어 놓으면 그날 여기에 쌓여요.' : '아직 담은 영상이 없어요.<br>유튜브 링크를 Ctrl+V로 담으면 그날 여기에 쌓여요.';
+    if (!st.days.length) em.innerHTML = M.space() === 'story' ? '아직 쓴 것이 없어요.<br>조각글을 쓰거나 영감 카드를 담으면 그날 여기에 쌓여요.' : M.space() === 'scrap' ? '아직 담은 것이 없어요.<br>링크 · 그림 · 파일을 붙여넣거나(Ctrl+V) 끌어 놓으면 그날 여기에 쌓여요.' : '아직 담은 영상이 없어요.<br>유튜브 링크를 Ctrl+V로 담으면 그날 여기에 쌓여요.';
     fitEnd();
   }
   // 끝 여백 — 다 그렸으면 맨 끝 날도 달력 바로 밑까지 올라올 만큼만(내용이 한 화면에 들면 없음)

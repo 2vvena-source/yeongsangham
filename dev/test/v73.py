@@ -66,7 +66,7 @@ with sync_playwright() as pw:
     page.click('#vbx [data-all]'); page.wait_for_timeout(500)
     t = W(TOAST); a = W(ACTS)
     st = W(f"[({ITEMS})('Z2'), ({ITEMS})('{Z1}'), M.boxRows().map(b => Box.typeOf(b)), UI.tab, Canvas.curPage().id, !!document.querySelector('#st-inner .wbw.sel')]")
-    check('⑥ 탭 보기 · 다른 탭 → 영상 · 글은 ‘구조 공부’에 · 링크는 상자에 · 지금 탭 · 고른 것 그대로 · 알림 ‘작법 › 구조 공부’ + 가서 보기 · 되돌리기', st == [['text', 'video'], [], ['link'], T1, P1, False] and '‘작법 › 구조 공부’에 놓았어요' in t and '링크 1개는 스크랩존 판에만 놓여요' in t and a == ['가서 보기', '되돌리기'], [st, t, a])
+    check('⑥ 탭 보기 · 다른 탭 → 영상 · 글은 ‘구조 공부’에 · 링크는 상자에 · 지금 탭 · 고른 것 그대로 · 알림 ‘작법 › 구조 공부’ + 가서 보기 · 되돌리기', st == [['text', 'video'], [], ['link'], T1, P1, False] and '‘작법 › 구조 공부’에 놓았어요' in t and '링크 1개는 스크랩존 · 이야기존 판에만 놓여요' in t and a == ['가서 보기', '되돌리기'], [st, t, a])
     page.locator('#toast.on .tact', has_text='가서 보기').click(); page.wait_for_timeout(700)
     st = W("[UI.tab, Canvas.curZone().id, (() => { const e = document.querySelector('#st-inner .wbw.sel'); return e ? (S.items[e.dataset.wb] || {}).zone : null; })()]")
     check('⑦ 가서 보기 → 그 탭 · 그 구역 · 놓은 것을 고름', st == ['T2', 'Z2', 'Z2'], st)

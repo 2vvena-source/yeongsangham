@@ -9,6 +9,7 @@
      ← → ↑ ↓ = 한 줄(라디오 묶음) 안에서 옮겨 고름 · Enter = 옮기기(고를 곳이 없으면 닫지 않음) · Esc = 취소.
      MovePick.open({ title, from(지금 구역 id), w(위젯) | g(그룹) }) → Promise<{ page, tab, zone } | null>
      v7.3 상자 모드 — MovePick.open({ box: 상자 줄 수, start: 처음 고른 구역, mark: ‘지금 놓는 곳’ 표를 달 구역, ok, toLabel, extra: [{ id, label }] })
+     v8.0 seed: true = 영감 카드 놓을 곳(상자 모드처럼 · 반짝 그림) · sp = 차례를 그 공간 것으로(영상함에서 이야기존 고르기)
        빼 둘 구역(from)이 없어 어느 구역이든 고를 수 있음 · 점선 자리는 상자 그림 · extra 단추를 누르면 { extra: id }
    ============================================================ */
 const MovePick = (() => {
@@ -19,6 +20,7 @@ const MovePick = (() => {
   // 구역 판의 타일 — 영상은 썸네일 · 그룹은 그 색 테 · 나머지는 종류 그림(작가 .dpk-doc 크기)
   function tileOf(o, ghost) {
     const cls = `dpk-doc${ghost ? ' dpk-ghost' : ''}`;
+    if (o.seed) return `<i class="${cls} vb-mvbox vb-mvseed" title="영감 카드가 여기에 놓여요">${Icons.svg('three', 'ic')}</i>`;   // v8.0 영감 카드 놓을 곳
     if (o.box != null) return `<i class="${cls} vb-mvbox" title="상자의 것이 여기에 놓여요">${Icons.svg('drawer', 'ic')}${o.box ? `<b>${o.box}</b>` : ''}</i>`;   // v7.3 상자 모드
     if (o.g) return `<i class="${cls} vb-mvg" style="--fh:${esc(Groups.hueCss(o.g.hue))}" title="${esc(ghost ? '여기에 들어가요' : (o.g.name || '그룹') + ' — 그룹')}">${ic('frame')}</i>`;
     const w = o.w, t = ghost ? '여기에 들어가요' : Canvas.title(w);
@@ -41,7 +43,7 @@ const MovePick = (() => {
 
   async function open(o = {}) {
     const from = o.from || null, z0 = S.zones[o.start || from], t0 = z0 && S.tabs[z0.tab], p0 = t0 && S.pages[t0.page]; if (!p0) return null;
-    const box = o.box != null, subj = box ? { box: o.box } : o.g ? { g: o.g } : { w: o.w };
+    const box = o.box != null || !!o.seed, subj = o.seed ? { seed: true } : box ? { box: o.box } : o.g ? { g: o.g } : { w: o.w };   // v8.0 seed — 영감 카드 놓을 곳(상자 모드처럼 아무 구역이나)
     const zoneOk = z => !!z && z.id !== from;
     const firstZone = tab => (M.zonesOf(tab).find(zoneOk) || { id: '' }).id;
     const tabOk = t => M.zonesOf(t.id).some(zoneOk);
@@ -50,7 +52,7 @@ const MovePick = (() => {
     const pick1 = pid => { const ts = M.tabsOf(pid); const t = (pid === p0.id && tabOk(t0) ? t0 : null) || ts.find(tabOk) || ts[0] || null; st.page = pid; st.tab = t ? t.id : ''; st.zone = t ? firstZone(t.id) : ''; };
     let D = null;
     const paintRail = () => {
-      const cats = M.cats(), pages = M.pages(), byCat = {}; pages.forEach(p => { (byCat[p.cat] = byCat[p.cat] || []).push(p); });
+      const sp = o.sp || M.space(), cats = M.catsIn(sp), pages = M.pagesIn(sp), byCat = {}; pages.forEach(p => { (byCat[p.cat] = byCat[p.cat] || []).push(p); });   // v8.0 sp = 다른 공간의 차례(영상함에서 이야기존 고르기)
       const tile = p => { const on = p.id === st.page, none = !M.tabsOf(p.id).some(t => M.zonesOf(t.id).length); return `<button type="button" class="tb vb-mvp${on ? ' on' : ''}" data-page="${esc(p.id)}" data-k="${esc(p.id)}" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}"${none ? ' aria-disabled="true"' : ''} title="${esc(p.name)}${p.id === p0.id ? ' — 지금 소분류' : ''}"><span class="tile">${Icons.svg(p.icon || 'guide', 'ic')}</span><span class="nm">${esc(p.name)}</span></button>`; };
       let h = ''; cats.forEach(c => { const ps = byCat[c.id] || []; delete byCat[c.id]; h += `<div class="tsep" role="separator"><span>${esc(c.name)}</span></div>`; ps.forEach(p => { h += tile(p); }); });
       Object.keys(byCat).forEach(k => byCat[k].forEach(p => { h += tile(p); }));

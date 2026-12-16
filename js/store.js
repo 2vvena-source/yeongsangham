@@ -167,15 +167,20 @@ function redo() {
 /* ---------- 모양(읽기 도우미) ---------- */
 const M = {
   byOrder: (a, b) => (a.order || 0) - (b.order || 0) || (a.createdAt || 0) - (b.createdAt || 0),
-  // v2.6 분야(위 띠 탭): 'video' = 영상함 · 'scrap' = 스크랩존. 대분류 · 소분류에 space를 적고(없으면 영상함), 차례 · 고르기는 지금 분야의 것만
-  space: () => (UI.space === 'scrap' ? 'scrap' : 'video'),
-  catSpace: c => (c && c.space === 'scrap' ? 'scrap' : 'video'),
-  pageSpace: p => (!p ? 'video' : p.space === 'scrap' || p.space === 'video' ? p.space : M.catSpace(S.cats[p.cat])),
+  // v2.6 분야(위 띠 탭): 'video' = 영상함 · 'scrap' = 스크랩존 · v8.0 'story' = 이야기존. 대분류 · 소분류에 space를 적고(없으면 영상함), 차례 · 고르기는 지금 분야의 것만
+  SPN: { video: '영상함', scrap: '스크랩존', story: '이야기존' },
+  spOk: s => (s === 'scrap' || s === 'story' ? s : 'video'),
+  space: () => M.spOk(UI.space),
+  wide: sp => (sp || M.space()) !== 'video',   // v8.0 넓은 판(스크랩존 · 이야기존) — 링크 · 그림 · 파일 · 문서도 놓임(영상함 판은 영상 · 글)
+  catSpace: c => M.spOk(c && c.space),
+  pageSpace: p => (!p ? 'video' : p.space === 'scrap' || p.space === 'video' || p.space === 'story' ? p.space : M.catSpace(S.cats[p.cat])),
   itemSpace: it => { const z = it && S.zones[it.zone]; const t = z && S.tabs[z.tab]; return M.pageSpace(t && S.pages[t.page]); },
   catsAll: () => Object.values(S.cats).sort(M.byOrder),
   pagesAll: () => Object.values(S.pages).sort(M.byOrder),
-  cats: () => M.catsAll().filter(c => M.catSpace(c) === M.space()),
-  pages: () => M.pagesAll().filter(p => M.pageSpace(p) === M.space()),
+  catsIn: sp => M.catsAll().filter(c => M.catSpace(c) === sp),   // v8.0 다른 공간의 차례(영감 카드 놓을 곳 — 옮기기 창)
+  pagesIn: sp => M.pagesAll().filter(p => M.pageSpace(p) === sp),
+  cats: () => M.catsIn(M.space()),
+  pages: () => M.pagesIn(M.space()),
   pagesOf: cat => Object.values(S.pages).filter(p => p.cat === cat).sort(M.byOrder),
   pagesInToc: () => { const out = []; const seen = new Set(); M.cats().forEach(c => M.pagesOf(c.id).forEach(p => { out.push(p); seen.add(p.id); })); M.pages().forEach(p => { if (!seen.has(p.id)) out.push(p); }); return out; },   // 차례에 보이는 차례대로(대분류 › 소분류, 대분류 없는 것은 뒤에)
   tabsOf: page => Object.values(S.tabs).filter(t => t.page === page).sort(M.byOrder),

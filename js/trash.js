@@ -17,7 +17,7 @@ const Trash = (() => {
   const list = () => Object.values(T()).filter(e => e && e.id && e.w && e.w.kind && !(S.items[e.id] && S.items[e.id].kind)).sort((a, b) => (b.at || 0) - (a.at || 0) || String(a.id).localeCompare(String(b.id)));
   const count = () => list().length;
   const docsOf = e => [e.w].concat(Array.isArray(e.pages) ? e.pages : []).filter(d => d && d.id);
-  const spName = sp => (sp === 'scrap' ? '스크랩존' : '영상함');
+  const spName = sp => M.SPN[M.spOk(sp)];   // v8.0 이야기존도
   const short = (s, n = 28) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
   // 있던 곳 글 — 공간 › 소분류 › 탭( › 구역 — 탭과 이름이 다를 때만). 지울 때 적어 둔다(나중에 그 구역이 없어져도 보이게)
   function whereOf(w) {
@@ -40,7 +40,7 @@ const Trash = (() => {
   /* ---------- 되살리기 ---------- */
   function targetOf(e) {   // 되살릴 구역 — 있던 구역 → 지금 보는 구역(같은 공간일 때) → 그 공간의 첫 구역
     const z0 = S.zones[e.w.zone]; if (z0 && S.tabs[z0.tab]) return { zone: z0.id, same: true };
-    const sp = e.sp === 'scrap' ? 'scrap' : 'video';
+    const sp = M.spOk(e.sp);
     const cz = sp === M.space() ? Canvas.curZone() : null; if (cz) return { zone: cz.id, same: false };
     for (const p of M.pagesAll().filter(q => M.pageSpace(q) === sp)) for (const t of M.tabsOf(p.id)) { const z = M.zonesOf(t.id)[0]; if (z) return { zone: z.id, same: false }; }
     return null;

@@ -72,7 +72,7 @@ const Canvas = (() => {
     { const list = M.pagesInToc(), i = list.findIndex(p => p.id === page.id); const nb = $$('.carnav', head); nb[0].disabled = i <= 0; nb[1].disabled = i < 0 || i >= list.length - 1; nb[0].title = i > 0 ? `앞 소분류 — ${list[i - 1].name}` : '앞 소분류 없음'; nb[1].title = i >= 0 && i < list.length - 1 ? `다음 소분류 — ${list[i + 1].name}` : '다음 소분류 없음'; }
     if (bd) { const zids = (mode === 'stream' ? tabs : tab ? [tab] : []).reduce((a, t) => a.concat(M.zonesOf(t.id).map(z => z.id)), []); $('.cstat', head).textContent = `보드 · ${mode === 'stream' ? '이어보기 · ' : ''}탭 ${tabs.length} · 구역 ${zids.length} · 카드 ${Board.count(zids)}`; }   // v6.1 작업실 견본 ‘보드 · 구역 n · 카드 m’
     else if (mode === 'stream') { const zs = tabs.reduce((n, t) => n + M.zonesOf(t.id).length, 0), ws = tabs.reduce((n, t) => n + M.countTab(t.id), 0); $('.cstat', head).textContent = `이어보기 · 탭 ${tabs.length} · 구역 ${zs} · 위젯 ${ws}`; }
-    else if (mode === 'all') $('.cstat', head).textContent = `전체 · 탭 ${tabs.length} · ${M.space() === 'scrap' ? '카드' : '영상'} ${allVideos(page).length}`;
+    else if (mode === 'all') $('.cstat', head).textContent = `전체 · 탭 ${tabs.length} · ${M.wide() ? '카드' : '영상'} ${allVideos(page).length}`;
     else $('.cstat', head).textContent = `작업대 · 탭 ${tabs.length} · 구역 ${zones.length} · 위젯 ${nW}`;
     cb.style.setProperty('--vb-headh', head.offsetHeight + 'px');   // 탭 줄은 머리 바로 아래에 붙는다(굴려도)
     // 탭 줄
@@ -95,10 +95,11 @@ const Canvas = (() => {
     $('.add', nav).addEventListener('click', () => addTab());
     }
     // 몸 — 보기마다
-    if (mode === 'all') { syncBands(cb, []); $$(':scope > .vb-tsec', cb).forEach(x => x.remove()); renderAll(cb, page); }
+    if (mode === 'all') { syncBands(cb, []); $$(':scope > .vb-tsec', cb).forEach(x => x.remove()); if (typeof Story !== 'undefined') Story.render(cb, page, tab, nav, mode); renderAll(cb, page); }
     else {
       $$(':scope > .vb-all, :scope > .vb-allempty', cb).forEach(x => x.remove());
-      if (mode === 'stream') renderStream(cb, tabs, nav);
+      if (mode === 'stream') { renderStream(cb, tabs, nav); if (typeof Story !== 'undefined') Story.render(cb, page, tab, nav, mode); }
+      else if (typeof Story !== 'undefined' && Story.render(cb, page, tab, nav, mode)) { syncBands(cb, []); $$(':scope > .vb-tsec', cb).forEach(x => x.remove()); }   // v8.0 이야기존 화 보드 · 원고 이어보기(띠 대신)
       else { syncBands(cb, tab ? [{ after: nav, zones }] : []); $$(':scope > .vb-tsec', cb).forEach(x => x.remove()); }
     }
     let hint = $(':scope > .vb-notab', cb);
@@ -227,10 +228,10 @@ const Canvas = (() => {
   function allVideos(page) {
     const out = [];
     M.tabsOf(page.id).forEach(t => M.zonesOf(t.id).filter(z => !z.off).forEach(z => {
-      const kinds = M.space() === 'scrap' ? ['video', 'link', 'image', 'file', 'doc'] : ['video'];
+      const kinds = M.space() === 'story' ? ['text', 'video', 'link', 'image', 'file', 'doc'] : M.wide() ? ['video', 'link', 'image', 'file', 'doc'] : ['video'];   // v8.0 이야기존은 조각글 · 영감 카드도
       // v3 그룹 안의 것은 판 위 자리(상자 자리 + 안쪽 자리)로 차례를 셈 · 닫아 둔 그룹 안의 것은 빠짐(접은 그룹은 그대로)
       const at = w => { const g = M.liveGroup(w); return g ? { x: (g.x || 0) + Groups.F.bd + (w.x || 0), y: (g.y || 0) + Groups.F.bd + Groups.F.head + (w.y || 0) } : { x: w.x || 0, y: w.y || 0 }; };
-      const ws = M.itemsOf(z.id).filter(w => (kinds.includes(w.kind) || w.kind === 'tarae') && !w.hidden && !w.trashed && !(M.liveGroup(w) && M.liveGroup(w).hidden)).map(w => ({ w, p: at(w) })).sort((a, b) => a.p.y - b.p.y);
+      const ws = M.itemsOf(z.id).filter(w => (kinds.includes(w.kind) || w.kind === 'tarae') && !(w.kind === 'text' && isBare(w)) && !w.hidden && !w.trashed && !(M.liveGroup(w) && M.liveGroup(w).hidden)).map(w => ({ w, p: at(w) })).sort((a, b) => a.p.y - b.p.y);
       const rows = []; ws.forEach(o => { const r = rows[rows.length - 1]; if (r && Math.abs(o.p.y - r.y) < 80) r.list.push(o); else rows.push({ y: o.p.y, list: [o] }); });
       rows.forEach(r => r.list.sort((a, b) => a.p.x - b.p.x).forEach(o => { if (o.w.kind === 'tarae') Tarae.pages(o.w.id).forEach((p, i) => { if (kinds.includes(p.kind)) out.push({ w: p, t, z, tr: o.w, i }); }); else out.push({ w: o.w, t, z }); }));   // v4 타래는 그 자리에 장을 차례대로(카드마다 타래 표 · v4.3 번호는 타래 창과 같게 — 메모가 아닌 장 전부)
     }));
@@ -244,29 +245,30 @@ const Canvas = (() => {
     list.forEach(({ w, t, z, tr, i }) => { let c = keep.get(w.id); keep.delete(w.id); if (!c) c = cardEl(w.id); if (after ? after.nextElementSibling !== c : wrap.firstElementChild !== c) { if (after) after.after(c); else wrap.prepend(c); } after = c; paintCard(c, w, t, z, tr, i); });
     keep.forEach(c => c.remove());
     let em = $(':scope > .vb-allempty', cb);
-    if (!list.length) { if (!em) { em = el(`<div class="vb-allempty">${PLAY}<p></p></div>`); cb.appendChild(em); } $('p', em).innerHTML = M.space() === 'scrap' ? '이 소분류에는 아직 링크 · 그림 · 파일 · 문서 · 영상이 없어요.<br>주소 · 그림 · 파일을 붙여넣거나(Ctrl+V) 끌어 놓으면 지금 구역에 담겨요.' : '이 소분류에는 아직 영상이 없어요.<br>유튜브 링크를 복사해 붙여넣으면(Ctrl+V) 지금 구역에 담겨요.'; }
+    if (!list.length) { if (!em) { em = el(`<div class="vb-allempty">${PLAY}<p></p></div>`); cb.appendChild(em); } $('p', em).innerHTML = M.space() === 'story' ? '이 작품에는 아직 조각글 · 영감 카드가 없어요.<br>＋ 위젯 › 조각글로 쓰거나, 글을 붙여넣으면(Ctrl+V) 지금 구역에 담겨요.' : M.space() === 'scrap' ? '이 소분류에는 아직 링크 · 그림 · 파일 · 문서 · 영상이 없어요.<br>주소 · 그림 · 파일을 붙여넣거나(Ctrl+V) 끌어 놓으면 지금 구역에 담겨요.' : '이 소분류에는 아직 영상이 없어요.<br>유튜브 링크를 복사해 붙여넣으면(Ctrl+V) 지금 구역에 담겨요.'; }
     else if (em) em.remove();
   }
   function cardEl(id) {
     const c = el(`<div class="vb-card" role="listitem" data-card="${esc(id)}"><a class="vb-th" target="_blank" rel="noopener" draggable="false" title="열기(새 탭)"></a><button type="button" class="vb-cbody" title="작업대의 이 자리로"><span class="vb-ct"></span><span class="vb-cm"></span><span class="vb-cw">${ic('folder')}<span></span></span></button></div>`);
     $('.vb-cbody', c).addEventListener('click', () => { const w = S.items[id]; if (w && Tarae.isPage(w)) Tarae.open(w.tarae, id); else goTo(id); });   // v4 타래의 장 = 타래 창의 그 장
     $('.vb-th', c).addEventListener('dragstart', ev => ev.preventDefault());
-    $('.vb-th', c).addEventListener('click', ev => { const w = S.items[id]; if (w && w.kind === 'image') { ev.preventDefault(); Scrap.view(id); } else if (w && w.kind === 'file' && Scrap.fileState(w) !== 'ok') ev.preventDefault(); else if (w && w.kind === 'doc') { ev.preventDefault(); Docs.open(id); } else if (w && (w.kind || 'video') === 'video' && typeof Watch !== 'undefined') Watch.thumb(id, ev, ev.currentTarget); });   // 그림 카드는 크게 보기 · v4.10 영상 카드는 고르는 칸이 먼저 · 파일은 다 오른 뒤에 열림 · 문서는 문서 창
+    $('.vb-th', c).addEventListener('click', ev => { const w = S.items[id]; if (w && w.kind === 'text') { ev.preventDefault(); goTo(id); } else if (w && w.kind === 'image') { ev.preventDefault(); Scrap.view(id); } else if (w && w.kind === 'file' && Scrap.fileState(w) !== 'ok') ev.preventDefault(); else if (w && w.kind === 'doc') { ev.preventDefault(); Docs.open(id); } else if (w && (w.kind || 'video') === 'video' && typeof Watch !== 'undefined') Watch.thumb(id, ev, ev.currentTarget); });   // 그림 카드는 크게 보기 · v4.10 영상 카드는 고르는 칸이 먼저 · 파일은 다 오른 뒤에 열림 · 문서는 문서 창
     c.addEventListener('contextmenu', ev => { ev.preventDefault(); cardMenu(id, ev.clientX, ev.clientY); });
     U.longPress(c, ev => cardMenu(id, ev.clientX, ev.clientY));
     return c;
   }
   function paintCard(c, w, t, z, tr, ti) {
-    const sig = JSON.stringify([w.kind, w.title, w.name, w.vid, w.dur, w.kind2, M.thumbSrc(w), w.memo, w.url, w.channel, w.image, w.blob, w.size, w.kind === 'file' ? Scrap.fileState(w) : '', w.prev, w.dprev, w.chars, t.name, z.name, tr ? [Tarae.nameOf(tr), ti] : 0, w.when || '', w.st || '', When.day]); if (c.dataset.sig === sig) return; c.dataset.sig = sig;
+    const sig = JSON.stringify([w.kind, w.title, w.name, w.vid, w.dur, w.kind2, M.thumbSrc(w), w.memo, w.url, w.channel, w.image, w.blob, w.size, w.kind === 'text' ? [w.body, w.pst, w.seed] : 0, w.kind === 'file' ? Scrap.fileState(w) : '', w.prev, w.dprev, w.chars, t.name, z.name, tr ? [Tarae.nameOf(tr), ti] : 0, w.when || '', w.st || '', When.day]); if (c.dataset.sig === sig) return; c.dataset.sig = sig;
     { let chip = $('.vb-ctr', c); if (tr) { if (!chip) { chip = el(`<span class="vb-ctr">${Icons.svg('tarae', 'ic')}<span></span></span>`); $('.vb-cw', c).before(chip); } $('span', chip).textContent = `${Tarae.nameOf(tr)} · ${ti + 1}장`; } else if (chip) chip.remove(); }   // v4 타래의 장 — ‘타래 이름 · n장’ 표
     const th = $('.vb-th', c); c.classList.toggle('k-link', w.kind === 'link'); c.classList.toggle('k-image', w.kind === 'image'); c.classList.toggle('k-file', w.kind === 'file'); c.classList.toggle('k-doc', w.kind === 'doc');
     if (w.kind === 'link') { th.href = w.url || '#'; th.title = '열기(새 탭)'; th.classList.remove('none'); th.innerHTML = Scrap.lthHtml(w); Scrap.wireLth(th, w); }
     else if (w.kind === 'doc') { th.removeAttribute('href'); th.title = '문서 창으로 열기'; th.classList.remove('none'); th.innerHTML = `<span class="vb-dpage"><b>${esc(w.name || '문서')}</b><span>${esc((tr ? w.dprev : w.prev) || '비어 있어요')}</span></span>`; }   // v2.8 문서 — 첫머리 글 한 장
     else if (w.kind === 'file') { const ok = Scrap.fileState(w) === 'ok'; if (ok) th.href = w.url; else th.removeAttribute('href'); th.title = ok ? '열기(새 탭)' : '올리는 중'; th.classList.remove('none'); th.innerHTML = Scrap.fileBan(w); }
+    else if (w.kind === 'text') { th.removeAttribute('href'); th.title = '작업대의 이 자리로'; th.classList.remove('none'); th.innerHTML = `<span class="vb-dpage vb-tpage"><b>${esc(title(w))}</b><span>${esc(String(w.body || '').replace(/\s+/g, ' ').trim().slice(0, 160) || '비어 있어요')}</span></span>`; }   // v8.0 이야기존 — 조각글 · 영감 카드(글)
     else if (w.kind === 'image') { th.removeAttribute('href'); th.title = '크게 보기'; th.classList.remove('none'); const d = Scrap.cached(w.blob); th.innerHTML = d ? `<img src="${d}" alt="">` : ''; if (!d) Scrap.blob(w.blob).then(x => { if (x && th.isConnected) th.innerHTML = `<img src="${x}" alt="">`; }); }
     else { th.href = w.url || `https://www.youtube.com/watch?v=${w.vid}`; th.title = THT(w); th.innerHTML = thumbInner(w) + `<span class="vb-play" aria-hidden="true">${PLAY}</span>`; th.classList.toggle('none', !M.thumbSrc(w)); tint(th, w); When.badge(th, w, false); }   // v5.0 상태 알약(보기만)
     $('.vb-ct', c).textContent = title(w);
-    const sub2 = w.kind === 'link' ? Scrap.hostOf(w.url || '') : w.kind === 'image' ? '그림' : w.kind === 'file' ? `${Scrap.fileKind(w).label} · ${Scrap.sizeText(w.size)}` : w.kind === 'doc' ? `문서 · ${(w.chars || 0).toLocaleString('ko-KR')}자` : w.channel || '';
+    const sub2 = w.kind === 'text' && typeof Story !== 'undefined' ? (Story.isSeed(w) ? '영감 카드' : `${Story.isPiece(w) ? Story.ST[Story.stOf(w)] + ' · ' : ''}${Story.countOf(w).toLocaleString('ko-KR')}자`) : w.kind === 'link' ? Scrap.hostOf(w.url || '') : w.kind === 'image' ? '그림' : w.kind === 'file' ? `${Scrap.fileKind(w).label} · ${Scrap.sizeText(w.size)}` : w.kind === 'doc' ? `문서 · ${(w.chars || 0).toLocaleString('ko-KR')}자` : w.channel || '';
     const m = $('.vb-cm', c); const memo = (w.memo || '').split('\n').map(x => x.trim()).find(Boolean) || ''; m.textContent = memo || sub2; m.hidden = !(memo || sub2); m.classList.toggle('ch', !memo);
     When.chip($('.vb-cbody', c), w, false, m.nextSibling);   // v5.0 언제 볼지(정한 영상만 — 보기만)
     $('.vb-cw span', c).textContent = `${t.name} › ${z.name}`;
@@ -277,6 +279,7 @@ const Canvas = (() => {
     { const pg = wNow(id); if (pg && Tarae.isPage(pg)) { const tid = pg.tarae; if (!wNow(tid)) return; goTo(tid); requestAnimationFrame(() => requestAnimationFrame(() => Tarae.open(tid, id))); return; } }   // v4 타래의 장 — 그 타래 자리로 가서 창의 그 장
     const g = !wNow(id) && gNow(id) ? gNow(id) : null;   // v3.1 그룹 상자도(옮기기 창 ‘가서 보기’)
     const w = g || wNow(id); if (!w) return; const z = S.zones[w.zone]; const t = z && S.tabs[z.tab]; if (!t) return;
+    { const sp = M.pageSpace(S.pages[t.page]); if (sp !== M.space() && typeof App !== 'undefined') App.setSpace(sp); }   // v8.0 다른 공간의 것(영감 카드 ‘가서 보기’)
     UI.tl = false;   // v6.0 타임라인에서 왔으면 판으로
     { const cur = view(); UI.view = cur === 'all' ? (UI.view0 === 'stream' ? 'stream' : 'tab') : cur; }   // v6.0.3 전체에서 왔을 때만 ‘전체 전 보기’로 — 이어보기 · 탭은 그대로(전에는 타임라인 · 찾기에서 와도 옛 기억 view0를 따라 이어보기 → 탭으로 바뀔 수 있었음)
     UI.page = t.page; UI.tab = t.id; UI.zone[t.id] = z.id; saveUI();
@@ -314,8 +317,9 @@ const Canvas = (() => {
     else if (r === 'close') closeWidget(id);
   }
   function emptyPage() {
-    const sc = M.space() === 'scrap';   // v7.2 스크랩존이 비었을 때도 ‘영상함’이라 적히던 것
-    const e = el(`<div class="vb-nopage"><div class="vb-nopage-in"><h2>${sc ? '스크랩존' : '영상함'}</h2><p>왼쪽 차례에서 소분류를 하나 만들면 작업대가 열려요.<br>${sc ? '링크 · 그림 · 파일 · 글은 판에 Ctrl+V로 바로 — 상자에 모아 둔 것도 끌어다 놓아요.' : '유튜브 링크는 어디서나 Ctrl+V — 상자에 쌓이고, 끌어다 놓으면 영상 위젯이 돼요.'}</p><button type="button" class="ibtn primary">${ic('plus')}<span>첫 소분류 만들기</span></button></div></div>`);
+    const sp = M.space();   // v7.2 스크랩존이 비었을 때도 ‘영상함’이라 적히던 것 · v8.0 이야기존
+    const say = sp === 'story' ? '작품 하나 = 소분류 하나. 조각글을 쓰고, 탭을 ‘화 보드’로 켜면 구역 하나가 한 화예요.' : sp === 'scrap' ? '링크 · 그림 · 파일 · 글은 판에 Ctrl+V로 바로 — 상자에 모아 둔 것도 끌어다 놓아요.' : '유튜브 링크는 어디서나 Ctrl+V — 상자에 쌓이고, 끌어다 놓으면 영상 위젯이 돼요.';
+    const e = el(`<div class="vb-nopage"><div class="vb-nopage-in"><h2>${M.SPN[sp]}</h2><p>왼쪽 차례에서 소분류를 하나 만들면 작업대가 열려요.<br>${say}</p><button type="button" class="ibtn primary">${ic('plus')}<span>첫 소분류 만들기</span></button></div></div>`);
     $('button', e).addEventListener('click', () => App.addPage());
     return e;
   }
@@ -424,7 +428,7 @@ const Canvas = (() => {
   function paintLabs() { const z = curZone(); $$('#st-inner .secband').forEach(b => b.classList.toggle('cur', !!z && b.dataset.sec === z.id)); }
 
   /* ---------- 위젯 ---------- */
-  const title = w => w.kind === 'video' ? (w.title || `제목 없음 · ${w.vid}`) : w.kind === 'link' ? Scrap.title(w) : w.kind === 'image' ? (w.name || KIND.image.n) : w.kind === 'file' ? (w.name || KIND.file.n) : w.kind === 'doc' ? (w.name || KIND.doc.n) : w.kind === 'tarae' ? Tarae.nameOf(w) : isBare(w) ? bareName(w) : (w.name || KIND.text.n);
+  const title = w => w.kind === 'video' ? (w.title || `제목 없음 · ${w.vid}`) : w.kind === 'link' ? Scrap.title(w) : w.kind === 'image' ? (w.name || KIND.image.n) : w.kind === 'file' ? (w.name || KIND.file.n) : w.kind === 'doc' ? (w.name || KIND.doc.n) : w.kind === 'tarae' ? Tarae.nameOf(w) : isBare(w) ? bareName(w) : (w.name || (typeof Story !== 'undefined' ? Story.textName(w) : KIND.text.n));
   const iconOf = w => { const isF = w.kind === 'file', isL = w.kind === 'link' || isF; return w.kind === 'video' ? PLAY : isF ? Scrap.fileBadge(w) : isL ? Scrap.iconHtml(w) : w.kind === 'doc' ? Icons.svg('doc', 'ic') : w.kind === 'tarae' ? Icons.svg('tarae', 'ic') : ic((KIND[w.kind] || KIND.text).icon); };   // v6.1 보드 그룹 카드의 줄도 같은 그림
   function widgetEl(w) {
     const isF = w.kind === 'file', isL = w.kind === 'link' || isF;   // v2.6 링크: 사이트 그림 · 주소(한 줄 모양) · 열기 단추 — 이름표는 마우스를 올리면(scrap.js). v2.7 파일도 같은 모양(.k-link를 같이) — 종류 표 · 크기
@@ -434,7 +438,8 @@ const Canvas = (() => {
     return e;
   }
   function place(e, w) { e.style.left = (w.x || 0) + 'px'; e.style.top = (w.y || 0) + 'px'; e.style.width = (w.w || 300) + 'px'; if (isBare(w)) { e.style.height = ''; e.style.setProperty('--ts', String(tsOf(w))); } else e.style.height = (w.h || 180) + 'px'; e.style.zIndex = String(w.z || 0); }   // v4.2 텍스트는 글 높이 그대로(h는 고친 뒤에 잰 값)
-  function paint(e, w) {
+  function paint(e, w) { paint0(e, w); if (typeof Story !== 'undefined') Story.dress(e, w); }   // v8.0 조각글 바닥 줄 · 영감 표(그 위젯 그리기 뒤에)
+  function paint0(e, w) {
     const sig = JSON.stringify([w.title, w.name, w.vid, w.channel, w.dur, w.kind2, M.thumbSrc(w), w.memo, w.body, w.url, w.mat || 0, w.when || '', w.st || '', When.day]);   // v4.11 mat = 서식 있는 메모의 때 · v5.0 언제 볼지 · 상태(날이 바뀌면 day — ‘내일’ → ‘오늘’)
     e.classList.toggle('sel', V.sel === w.id);
     e.setAttribute('aria-label', `${title(w)} — ${isBare(w) ? '텍스트' : (KIND[w.kind] || KIND.text).n} 위젯`);
@@ -674,12 +679,12 @@ const Canvas = (() => {
     const nm = title(w), t = nm.length > 24 ? nm.slice(0, 23) + '…' : nm;
     U.toast(`‘${t}’ → ‘${z.name}’${tid ? ` · ‘${g2.name || '그룹'}’ 안` : ''}`, 2600, { label: '되돌리기', fn: undo });
   }
-  function elOf(id) { return $(`#st-inner .wbw[data-wb="${CSS.escape(id)}"]`); }
+  function elOf(id) { return $(`#st-inner .wbw[data-wb="${CSS.escape(id)}"]`) || $(`#st-inner .hw-card[data-wb="${CSS.escape(id)}"]`); }   // v8.0 화 보드 카드도
   function select(id, scroll = true) {
     const nodeOf = x => elOf(x) || Groups.elOf(x) || (typeof Board !== 'undefined' ? Board.gcard(x) : null);   // v6.1 보드의 그룹 카드
     if (V.sel === id) { if (scroll && id) reveal(nodeOf(id)); return; }
-    V.sel = id; $$('#st-inner .wbw.sel, #st-inner .wbg.sel').forEach(x => x.classList.remove('sel'));
-    if (id) { const e = nodeOf(id); if (e) { if (e.classList.contains('wbw') || e.classList.contains('wbg')) e.classList.add('sel'); if (scroll) reveal(e); } }   // v3 그룹을 고르면 레이어 창 줄만 진하게(상자는 그대로 — 작가 앱처럼)
+    V.sel = id; $$('#st-inner .wbw.sel, #st-inner .wbg.sel, #st-inner .hw-card.sel').forEach(x => x.classList.remove('sel'));
+    if (id) { const e = nodeOf(id); if (e) { if (e.classList.contains('wbw') || e.classList.contains('wbg') || e.classList.contains('hw-card')) e.classList.add('sel'); if (scroll) reveal(e); } }   // v3 그룹을 고르면 레이어 창 줄만 진하게(상자는 그대로 — 작가 앱처럼)
     if (typeof Layers !== 'undefined') Layers.paintSel();
   }
   // 그것이 보이게(그룹 안에서 굴려져 가려졌으면 그룹 안쪽부터 · 머리 · 탭 줄에 가리지 않게) + 반짝 — near = 막 만든 그룹(다 보일 만큼만)
@@ -761,7 +766,7 @@ const Canvas = (() => {
     else if (K === 'image') items.push({ id: 'view', label: '크게 보기', icon: 'full' }, ...(canCrop ? [crop] : []), mwin);
     else if (K === 'doc') items.push({ id: 'opendoc', label: '문서 창으로 열기', icon: 'full' });
     else if (K === 'file') { const ok = Scrap.fileState(w) === 'ok'; items.push({ id: 'open', label: '열기(새 탭)', icon: 'out', dim: !ok }, ...(rich ? [] : [{ id: 'memo', label: '메모 쓰기', svg: 'memo' }]), mwin, { id: 'copy', label: '받는 주소 복사', icon: 'copy', dim: !ok }); }
-    else if (K === 'text') items.push({ id: 'big', label: '창으로 크게 쓰기', icon: 'full' });   // v3 글 위젯 — 작가 건의(12/8) ‘창으로 크게 쓰기’
+    else if (K === 'text') { items.push({ id: 'big', label: '창으로 크게 쓰기', icon: 'full' }); if (typeof Story !== 'undefined' && Story.isPiece(w)) items.push(Story.stItem(w)); }   // v3 글 위젯 — 작가 건의(12/8) ‘창으로 크게 쓰기’ · v8.0 조각글 상태 ›
     items.push('sep');
     if (M.liveGroup(w)) items.push({ id: 'out', label: '그룹에서 빼기', icon: 'ungroup' });   // v3 그룹 안의 위젯 — 상자 옆으로(작가 v7.2)
     const onB = (typeof Board !== 'undefined' && Board.on()), inRow = onB && !!(elOf(id) && elOf(id).classList.contains('wbk'));   // v6.1 보드 — 닫기 대신 ‘보드에서 내리기’ · ‘작업대에서 보기’(그룹 카드 안의 줄은 X가 없어 귀띔 없이)
@@ -770,6 +775,7 @@ const Canvas = (() => {
     const pr = U.menu(items, x, y); dressMenu(items.some(it => it && (it.id === 'tjoin' || it.id === 'topen')));
     const r = await pr;
     if (When.onMenu(id, r, x, y)) return;   // v5.0
+    if (typeof Story !== 'undefined' && Story.onMenu(id, r)) return;   // v8.0 조각글 상태
     if (r === 'mwin' || (r === 'memo' && typeof Memo !== 'undefined' && Memo.rich(wNow(id)))) { if (typeof Watch !== 'undefined') Watch.edit(id); }   // v5.1
     else if (r === 'memo') {
       const cur = wNow(id); if (cur && (cur.kind === 'link' || cur.kind === 'file') && (cur.h || 0) < 64) { tx('메모 칸 열기', put => put('items', id, Object.assign({}, cur, { h: 120 })), { quiet: true }); render(); }   // 한 줄이면 메모가 보이는 높이로
@@ -803,6 +809,7 @@ const Canvas = (() => {
     const r = await MovePick.open({ title: `‘${t1}’ 옮기기`, from: w.zone, w });
     const cw = wNow(id); if (!r || !cw || r.zone === cw.zone || !S.zones[r.zone]) return;
     const p = freeSpot(r.zone, cw.w || 300, cw.h || 180), nw = Object.assign({}, cw, { zone: r.zone, x: p.x, y: p.y, z: M.topZ(r.zone) + 1 }); delete nw.group;
+    if (typeof Story !== 'undefined') Story.onPlace(nw, r.zone);   // v8.0 화 보드면 그 화 맨 끝
     tx('다른 구역으로 옮기기', put => put('items', id, nw), { quiet: true });
     const z = S.zones[r.zone], tb = S.tabs[z.tab];
     U.toast(`‘${t1}’ → ${tb.name} › ${z.name}의 빈 자리로`, 8000, [{ label: '가서 보기', fn: () => goTo(id) }, { label: '되돌리기', fn: undo }]);
@@ -844,11 +851,12 @@ const Canvas = (() => {
   }
   // 손 자리 아래의 구역 띠 → { zone, x, y } (위젯이 손 아래 가운데 오게)
   function dropAt(cx, cy, w = 300, h = 268) {
-    const els = document.elementsFromPoint(cx, cy); const band = els.map(x => x.closest && x.closest('#st-inner .secband')).find(Boolean); if (!band) return null;
+    const els = document.elementsFromPoint(cx, cy); const band = els.map(x => x.closest && x.closest('#st-inner .secband')).find(Boolean);
+    if (!band) { const col = els.map(x => x.closest && x.closest('#st-inner .hw-col')).find(Boolean); if (!col || !S.zones[col.dataset.hz]) return null; const p = freeSpot(col.dataset.hz, w, h); return { zone: col.dataset.hz, band: col, group: null, hw: true, x: p.x, y: p.y }; }   // v8.0 화 보드의 화 칸 — 그 화 맨 끝(판 자리는 빈 곳)
     const r = band.getBoundingClientRect(), g = band.classList.contains('wbz-off') ? null : groupAt(band, cx, cy);   // v3 손이 그룹 상자(펴진 것) 위면 그 그룹 안으로(상자 안의 것 아래 — Groups.placeIn)
     return { zone: band.dataset.sec, band, group: g ? g.gid : null, x: snap(cx - r.left - band.clientLeft - w / 2), y: snap(Math.max(36, cy - r.top - band.clientTop - 16)) };
   }
-  function markDrop(band, gid) { $$('#st-inner .secband.drop').forEach(b => { if (b !== band || gid) b.classList.remove('drop'); }); if (band && !gid) band.classList.add('drop'); markGroup(band, gid || null); }   // v3 그룹 위면 띠 대신 그 상자에 테
+  function markDrop(band, gid) { $$('#st-inner .secband.drop, #st-inner .hw-col.drop').forEach(b => { if (b !== band || gid) b.classList.remove('drop'); }); if (band && !gid) band.classList.add('drop'); markGroup(band, gid || null); }   // v3 그룹 위면 띠 대신 그 상자에 테
   // v2.3 Ctrl+V → 캔버스에 바로(작가 건의 ‘상자는 모바일용’): 마우스가 구역 띠 위에 있으면 그 자리에, 아니면 지금 구역의 빈 자리에. 재생목록은 유튜브에 물어 펼친다. 구역이 없으면 false(→ 상자).
   const lastP = { x: -1, y: -1 };
   document.addEventListener('pointermove', ev => { if (ev.pointerType === 'touch') return; lastP.x = ev.clientX; lastP.y = ev.clientY; }, { passive: true });
@@ -922,14 +930,14 @@ const Canvas = (() => {
   }
   // 붙여넣기(스크랩존 · 글 칸 밖) — 마우스가 구역 띠 위면 그 자리, 아니면 지금 구역. 놓을 것이 없거나 구역이 없으면 false
   function pasteClip(dt) {
-    if (UI.guide || UI.tl || M.space() !== 'scrap') return false;
+    if (UI.guide || UI.tl || !M.wide()) return false;   // v8.0 이야기존도
     const r = Scrap.read(dt); if (!r.files.length && !r.uploads.length && !r.dirs && !r.links.length && !r.yt.length && !r.text) return false;
     const d = lastP.x >= 0 ? dropAt(lastP.x, lastP.y) : null; const z = d ? S.zones[d.zone] : curZone(); if (!z) return false;
     return placeScrap(r, z.id, d ? { x: d.x, y: d.y } : null, d && d.group);
   }
   // 끌어 놓기(스크랩존) — 그림 · 파일(v2.7) · 주소창의 주소 · 웹 페이지의 링크 · 글을 구역 띠에
   function wireDrop(cv) {
-    const ok = ev => M.space() === 'scrap' && !UI.guide && !UI.tl && view() !== 'all' && ev.dataTransfer && [...ev.dataTransfer.types].some(t => t === 'Files' || t === 'text/uri-list' || t === 'text/plain' || t === 'text/html');
+    const ok = ev => M.wide() && !UI.guide && !UI.tl && view() !== 'all' && ev.dataTransfer && [...ev.dataTransfer.types].some(t => t === 'Files' || t === 'text/uri-list' || t === 'text/plain' || t === 'text/html');
     // v2.9(작가 12/8 ‘파일을 끌어 놓으면 그냥 열려 버림’): 판 어디에 놓아도 받는다 — 구역 띠 위면 그 자리, 아니면 지금 구역의 빈 자리(띠에 불이 들어옴)
     const curBand = () => { const z = curZone(); return z ? $(`#st-inner .secband[data-sec="${CSS.escape(z.id)}"]`) : null; };
     cv.addEventListener('dragover', ev => { if (!ok(ev)) return; ev.preventDefault(); ev.dataTransfer.dropEffect = 'copy'; const d = dropAt(ev.clientX, ev.clientY); markDrop(d ? d.band : curBand(), d && d.group); });
@@ -937,7 +945,7 @@ const Canvas = (() => {
     // 판 밖(차례 · 상자 · 영상함 판 …)에 파일을 떨어뜨려도 브라우저가 그 파일을 열어 앱을 떠나지 않게 — 받는 곳(판 · 문서 창 편집기)이 먼저 받으면 그대로
     const hasFiles = ev => !!ev.dataTransfer && [...ev.dataTransfer.types].includes('Files');
     document.addEventListener('dragover', ev => { if (!hasFiles(ev) || ev.defaultPrevented) return; ev.preventDefault(); ev.dataTransfer.dropEffect = 'none'; });
-    document.addEventListener('drop', ev => { if (!hasFiles(ev) || ev.defaultPrevented) return; ev.preventDefault(); markDrop(null); U.toast(M.space() === 'scrap' ? '파일은 판 위에 놓아 주세요' : '파일은 스크랩존 판에 놓아 주세요 — 위 띠의 ‘스크랩존’', 3200); });
+    document.addEventListener('drop', ev => { if (!hasFiles(ev) || ev.defaultPrevented) return; ev.preventDefault(); markDrop(null); U.toast(M.wide() ? '파일은 판 위에 놓아 주세요' : '파일은 스크랩존 · 이야기존 판에 놓아 주세요 — 위 띠의 탭', 3200); });
     cv.addEventListener('drop', ev => { if (!ok(ev)) return; ev.preventDefault(); const d = dropAt(ev.clientX, ev.clientY); markDrop(null); const z = d ? S.zones[d.zone] : curZone(); if (!z) { U.toast('놓을 구역이 없어요 — 구역을 먼저 만들어 주세요'); return; } const r = Scrap.read(ev.dataTransfer); if (!r.files.length && !r.uploads.length && !r.dirs && !r.links.length && !r.yt.length && !r.text) return; placeScrap(r, z.id, d ? { x: d.x, y: d.y } : null, d && d.group); });
   }
   function pickImages(zoneId) {
@@ -1032,7 +1040,9 @@ const Canvas = (() => {
   async function tabMenu(id, x, y) {
     const t = S.tabs[id]; if (!t) return; const empty = M.zonesOf(id).every(z => M.zoneEmpty(z.id));   // v3 그룹 상자도 셈
     const cp = M.zonesOf(id).length ? Clip.menuRow('이 탭에 붙여넣기') : null;   // v3.2 — 그 탭의 지금 구역(없으면 첫 구역)
-    const r = await U.menu([{ header: t.name }, ...(cp ? [cp, 'sep'] : []), { id: 'rename', label: '이름 바꾸기', icon: 'edit' }, { id: 'del', label: empty ? '탭 지우기' : '탭 지우기 — 비어 있을 때만', icon: 'trash', danger: empty, dim: !empty }], x, y);
+    const hw = typeof Story !== 'undefined' ? Story.tabItem(t) : null;   // v8.0 이야기존 — 화 보드로 · 작업대로
+    const r = await U.menu([{ header: t.name }, ...(cp ? [cp, 'sep'] : []), ...(hw ? [hw] : []), { id: 'rename', label: '이름 바꾸기', icon: 'edit' }, { id: 'del', label: empty ? '탭 지우기' : '탭 지우기 — 비어 있을 때만', icon: 'trash', danger: empty, dim: !empty }], x, y);
+    if (hw && Story.onTabMenu(id, r)) return;
     if (r === 'cpaste') Clip.pasteHere({ tab: id });
     else if (r === 'rename') renameTab(id);
     else if (r === 'del' && empty) { const zs = M.zonesOf(id); tx(`‘${t.name}’ 탭을 지웠어요`, (put, del) => { zs.forEach(z => del('zones', z.id)); del('tabs', id); }); if (UI.tab === id) { UI.tab = null; } App.render(); }
@@ -1071,7 +1081,8 @@ const Canvas = (() => {
 
   // v6.0 타임라인(timeline.js)이 쓰는 카드 — 전체 보기 카드 그대로(썸네일 누르기 · 우클릭 메뉴 · 길게 누르기 같음)
   function card(w, t, z, tr, ti) { const c = cardEl(w.id); paintCard(c, w, t, z, tr, ti); return c; }
-  return { V, view, setView, goTo, card, jump, widgetEl, paint, fillBody, iconOf, adoptTab, render, curPage, curTab, curZone, setZone, select, pick, reveal, elOf, isBare, fitBare, freeSpot, takenOf, closeWidget, showWidget, removeWidget, removeWidgets, renameWidget, widgetMenu, dropAt, markDrop, putEntries, sayPut, dupSay, pasteAt, pasteClip, placeScrap, pickImages, pickFiles, putFiles, addText, newVideo, pickTab, addTab, tabMenu, addZone, renameZone, renameTab, zoneMenu, toggleZone, wake, raise, raiseGroup, fillHost, stepPage, title, fitBand, PLAY,
+  const zoneShown = zid => !!zid && !UI.tl && !UI.guide && (!!$(`#st-inner .secband[data-sec="${CSS.escape(zid)}"]`) || !!$(`#st-inner .hw-col[data-hz="${CSS.escape(zid)}"]`));   // v8.0 그 구역이 판에 보이나(띠 · 화 보드의 화 칸)
+  return { V, view, setView, goTo, zoneShown, card, jump, widgetEl, paint, fillBody, iconOf, adoptTab, render, curPage, curTab, curZone, setZone, select, pick, reveal, elOf, isBare, fitBare, freeSpot, takenOf, closeWidget, showWidget, removeWidget, removeWidgets, renameWidget, widgetMenu, dropAt, markDrop, putEntries, sayPut, dupSay, pasteAt, pasteClip, placeScrap, pickImages, pickFiles, putFiles, addText, newVideo, pickTab, addTab, tabMenu, addZone, renameZone, renameTab, zoneMenu, toggleZone, wake, raise, raiseGroup, fillHost, stepPage, title, fitBand, PLAY,
     hopStart, hopMove, hopEdge, hopEnd, roOf, flash, moveWidget,
     freeNear, pointer: () => ({ x: lastP.x, y: lastP.y }) };   // v3.2 잘라내기 · 복사 · 붙여넣기(clip.js)   // v3.1 구역끼리 끌어 옮기기(groups.js 상자도) · 옮기기 창(movepick.js)
 })();
