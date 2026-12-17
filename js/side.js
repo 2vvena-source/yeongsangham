@@ -468,7 +468,7 @@ const Side = (() => {
     let u = $('.sd-u', h); const us = k === 'piece' && w.used ? `✓ ${usedText(w)}` : '';
     if (us && !u) { u = el(`<span class="sd-u" title="원고에 넣은 조각글"></span>`); n.before(u); } else if (!us && u) { u.remove(); u = null; }
     if (u && u.textContent !== us) u.textContent = us;
-    let p = $('.sd-pn', h); const pw = k === 'mood' || k === 'snip' || k === 'kw' || k === 'chk' || k === 'quest' || (k === 'piece' && !!w.pin);
+    let p = $('.sd-pn', h); const pw = M.space() === 'story' && (k === 'mood' || k === 'snip' || k === 'kw' || k === 'chk' || k === 'quest' || (k === 'piece' && !!w.pin));   // v8.3 핀(원고의 곁)은 이야기존에서만 — 영상함 · 스크랩존의 체크리스트 · 퀘스트에는 없음
     if (pw && !p) { p = el(`<button type="button" class="sd-pn fbtn">${ic('pin')}</button>`); p.addEventListener('pointerdown', ev => ev.stopPropagation()); p.addEventListener('click', ev => { ev.stopPropagation(); togglePin(e.dataset.wb); }); const x = $('.wbw-x', h); if (x) x.before(p); else h.appendChild(p); }
     else if (!pw && p) { p.remove(); p = null; }
     if (p) { const on = !!w.pin; p.classList.toggle('on', on); p.setAttribute('aria-pressed', String(on)); p.title = on ? '작품 내내 곁에 — 누르면 이 화 곁에만' : '원고의 곁 — 이 화에만 · 누르면 작품 내내(모든 화)'; p.setAttribute('aria-label', p.title); }
