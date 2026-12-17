@@ -1,7 +1,7 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일 · 공용: 안내 · 휴지통) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v8.1';
+const VERSION = 'v8.2';
 // v2.8 색 고르기 창(Picker)은 작가 앱 picker.js 그대로(js/ed/picker.js — index.html에서 먼저) — util.js 대화상자 · 편집기가 함께 씀
 // v2.9 ↗(새 탭으로 열기) — 작가 12/8 ‘X 옆 박스 아이콘을 써 주신 화살표로(영상함도 전부)’. icons.js는 그대로 두고 영상함이 그림 하나를 더 얹는다
 Icons.UI.out = '<path d="M7 17 17 7"/><path d="M9.5 7H17v7.5"/>';
@@ -133,8 +133,9 @@ const App = (() => {
       const r = ev.currentTarget.getBoundingClientRect(); const z = Canvas.curZone();
       if (M.space() === 'story') {   // v8.0 이야기존: 조각글 · 영감 카드가 앞 — 그 밖은 스크랩존과 같음
         const pz = Story.pieceZone(), tz = pz || z;   // v8.1 화 보드 · 원고로 보는 중이면 지금 원고 화에
-        const pk = await U.menu([{ header: tz ? `‘${Story.zName(tz.id)}’ 구역에` : '구역이 없어요' }, { id: 'text', label: '조각글', svg: 'pen', dim: !z, hint: '글자 수 · 상태' }, { id: 'seed', label: '영감 카드', svg: 'three', dim: !z, hint: '떠오른 것 한 줄' }, 'sep', { id: 'link', label: '링크 넣기…', icon: 'clip', dim: !z, hint: 'Ctrl+V' }, { id: 'btext', label: '텍스트', icon: 'ttext', dim: !z, hint: '테 없이 글자만' }, { id: 'image', label: '그림 올리기…', icon: 'image', dim: !z }, { id: 'file', label: '파일 올리기…', icon: 'upload', dim: !z, hint: '100MB 미만' }, { id: 'doc', label: '문서', svg: 'doc', dim: !z, hint: '서식 · 문서 창' }, 'sep', { id: 'group', label: '그룹', icon: 'frame', dim: !z, hint: '위젯을 묶는 상자' }], r.left, r.bottom + 6);
+        const pk = await U.menu([{ header: tz ? `‘${Story.zName(tz.id)}’ 구역에` : '구역이 없어요' }, { id: 'text', label: '조각글', svg: 'pen', dim: !z, hint: '메모 · 원고에 넣기' }, { id: 'seed', label: '영감 카드', svg: 'three', dim: !z, hint: '떠오른 것 한 줄' }, { id: 'mood', label: '무드보드', icon: 'palette', dim: !z, hint: '그림 · 색 · 무늬' }, { id: 'snip', label: '메모 보드', icon: 'board', dim: !z, hint: '복붙 줄' }, 'sep', { id: 'link', label: '링크 넣기…', icon: 'clip', dim: !z, hint: 'Ctrl+V' }, { id: 'btext', label: '텍스트', icon: 'ttext', dim: !z, hint: '테 없이 글자만' }, { id: 'image', label: '그림 올리기…', icon: 'image', dim: !z }, { id: 'file', label: '파일 올리기…', icon: 'upload', dim: !z, hint: '100MB 미만' }, { id: 'doc', label: '문서', svg: 'doc', dim: !z, hint: '서식 · 문서 창' }, 'sep', { id: 'group', label: '그룹', icon: 'frame', dim: !z, hint: '위젯을 묶는 상자' }], r.left, r.bottom + 6);
         if (pk === 'text' && tz) { if (pz) Story.addPiece(pz.id); else Canvas.addText(z.id); }   // 화 보드 · 원고면 그 화 맨 끝에 · v8.1 원고에서 바로 씀
+        else if ((pk === 'mood' || pk === 'snip') && tz) Story.attach(pk, tz.id);   // v8.2 무드보드 · 메모 보드(원고면 지금 화의 곁에)
         else if (pk === 'seed' && z) Story.addSeedText(z.id); else if (pk === 'link' && z) linkDialog(z.id); else if (pk === 'btext' && z) Canvas.addText(z.id, null, null, { bare: true }); else if (pk === 'image' && z) Canvas.pickImages(z.id); else if (pk === 'file' && z) Canvas.pickFiles(z.id); else if (pk === 'doc' && z) Docs.create(z.id); else if (pk === 'group' && z) Groups.create(z.id);
         return;
       }

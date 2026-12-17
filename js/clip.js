@@ -43,6 +43,8 @@ const Clip = (() => {
     if (w.kind === 'text') return (w.body || '').trim() || w.name || '글 위젯';
     if (w.kind === 'image') return w.name || '그림';
     if (w.kind === 'doc') return w.name || '문서';
+    if (w.kind === 'snip') return [w.name || '메모 보드', ...((w.pages || []).flatMap(p => (p && p.rows) || []).map(r => r && r.t).filter(Boolean))].join('\n');   // v8.2 메모 보드 — 이름 + 줄들
+    if (w.kind === 'mood') return [w.name || '무드보드', ...new Set((w.pages || []).flatMap(p => (p && p.tiles) || []).filter(t => t && (t.k === 'col' || t.k === 'grad' || t.k === 'pat') && t.c).map(t => t.c))].join('\n');   // v8.2 무드보드 — 이름 + 색 코드
     if (w.kind === 'tarae') return [w.name || '타래', ...(typeof Tarae !== 'undefined' ? Tarae.pages(w.id).map(p => p.kind === 'video' ? (p.url || `https://youtu.be/${p.vid}`) : (p.kind === 'link' || (p.kind === 'file' && p.state === 'ok')) ? (p.url || '') : '').filter(Boolean) : [])].join('\n');   // v4 타래 — 이름 + 장의 주소들(v4.1 메모 장은 빼고 · v4.3 링크 · 파일 장의 주소도)
     return w.name || w.title || '';
   }
@@ -197,7 +199,7 @@ const Clip = (() => {
   /* ---------- 표시 — 잘라 둔 것(옅게 · 점선) · 클립 막대 ---------- */
   // 판 위젯 · 그룹 상자 · 레이어 창 줄 · 전체 카드 — 잘라 둔 것 .vb-cut(옅게 · 점선) · v3.3.2 복사해 둔 것 .vb-copy(겹선 테)
   const keyOf = e => e.dataset.wb || e.dataset.fid || e.dataset.id || e.dataset.card;
-  const elsOf = id => $$(`#st-inner .wbw[data-wb="${CSS.escape(id)}"], #st-inner .hw-card[data-wb="${CSS.escape(id)}"], #st-inner .hwms-pc[data-wb="${CSS.escape(id)}"], #st-inner .frame[data-fid="${CSS.escape(id)}"], #wbl .wbl-r[data-id="${CSS.escape(id)}"], #st-inner .vb-card[data-card="${CSS.escape(id)}"]`);
+  const elsOf = id => $$(`#st-inner .wbw[data-wb="${CSS.escape(id)}"], #st-inner .hw-card[data-wb="${CSS.escape(id)}"], #st-inner .hwms-pc[data-wb="${CSS.escape(id)}"], #st-inner .sd-w[data-wb="${CSS.escape(id)}"], #st-inner .frame[data-fid="${CSS.escape(id)}"], #wbl .wbl-r[data-id="${CSS.escape(id)}"], #st-inner .vb-card[data-card="${CSS.escape(id)}"]`);
   function mark() {
     const c = get(); const cutId = c && c.mode === 'cut' ? c.id : null, cpId = c && c.mode === 'copy' ? c.id : null;
     $$('.vb-cut').forEach(e => { if (keyOf(e) !== cutId) e.classList.remove('vb-cut'); });

@@ -106,6 +106,9 @@ const Trash = (() => {
     else if (k === 'file') { src = /^image\//.test(w.type || '') && w.url ? w.url : null; icon = ic('upload'); }
     else if (k === 'doc') icon = Icons.svg('doc', 'ic');
     else if (k === 'tarae') icon = Icons.svg('tarae', 'ic');
+    else if (k === 'mood') icon = ic('palette');   // v8.2
+    else if (k === 'snip') icon = ic('board');
+    else if (w.ms) icon = Icons.svg('book', 'ic');
     else if (w.bare) icon = ic('ttext');
     return `<span class="tm-th"${more}>${src ? `<img src="${esc(src)}" alt="" draggable="false">` : icon}</span>`;
   }

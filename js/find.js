@@ -48,6 +48,8 @@ const Find = (() => {
     if (K === 'image' || K === 'file') return { names: [i.name || ''], aliases: [i.memo || '', ...br] };
     if (K === 'doc') return { names: [i.name || ''], aliases: [(r.page ? i.dprev : i.prev) || '', ...br] };
     if (K === 'tarae') return { names: [i.name || ''], aliases: [] };
+    if (K === 'mood') return { names: [i.name || '무드보드'], aliases: [...(i.pages || []).flatMap(p => (p && p.tiles) || []).map(t => (t && [t.cap, t.c].filter(Boolean).join(' ')) || ''), ...br] };   // v8.2 무드보드 — 칸 이름 · 색 코드
+    if (K === 'snip') return { names: [i.name || '메모 보드'], aliases: [...(i.pages || []).flatMap(p => (p && p.rows) || []).map(r => (r && [r.t, r.n].filter(Boolean).join(' ')) || ''), ...br] };   // v8.2 메모 보드 — 줄 · 곁말
     if (K === 'text') return { names: [i.name || first(i.body)], aliases: [i.body || '', ...br] };   // 글 위젯 · 텍스트 · 메모 장(이름이 없으면 첫 줄이 이름)
     return { names: [Canvas.title(i)], aliases: [] };
   }

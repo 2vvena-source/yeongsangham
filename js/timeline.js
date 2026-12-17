@@ -12,7 +12,7 @@ const Timeline = (() => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = U.esc;
   const WD = ['일', '월', '화', '수', '목', '금', '토'];
-  const KIND = { link: '링크', image: '그림', file: '파일', doc: '문서', video: '유튜브', text: '조각글', seed: '영감' }, KORDER = ['link', 'image', 'file', 'doc', 'video'], KORDER_S = ['text', 'seed', 'video', 'link', 'image', 'file', 'doc'];   // v8.0 이야기존 = 조각글 · 영감 카드가 앞
+  const KIND = { link: '링크', image: '그림', file: '파일', doc: '문서', video: '유튜브', text: '조각글', seed: '영감', ms: '원고' }, KORDER = ['link', 'image', 'file', 'doc', 'video'], KORDER_S = ['ms', 'text', 'seed', 'video', 'link', 'image', 'file', 'doc'];   // v8.2 원고 본문   // v8.0 이야기존 = 조각글 · 영감 카드가 앞
   const korder = () => (M.space() === 'story' ? KORDER_S : KORDER);
   const CHUNK = 60;
   let host = null;
@@ -51,7 +51,7 @@ const Timeline = (() => {
     for (const r of list) { const k = r.at ? dkey(new Date(r.at)) : 'none'; let g = map.get(k); if (!g) map.set(k, g = { key: k, list: [] }); g.list.push(r); }
     return [...map.values()].sort((a, b) => (a.key === 'none' ? 1 : b.key === 'none' ? -1 : a.key < b.key ? 1 : -1));
   }
-  const kindOf = r => (r.box ? (r.b.kind === 'seed' ? 'seed' : r.b.vid ? 'video' : r.b.kind) : r.i.seed ? 'seed' : r.i.kind);
+  const kindOf = r => (r.box ? (r.b.kind === 'seed' ? 'seed' : r.b.vid ? 'video' : r.b.kind) : r.i.seed ? 'seed' : r.i.kind === 'text' && r.i.ms ? 'ms' : r.i.kind);
   function thumbOf(r) {
     if (r.box) return r.b.vid ? M.thumbSrc(r.b) : r.b.kind === 'image' ? (Scrap.cached(r.b.blob) || null) : r.b.kind === 'link' ? (r.b.image || null) : null;
     const i = r.i;

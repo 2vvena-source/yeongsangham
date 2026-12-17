@@ -271,7 +271,7 @@ const Docs = (() => {
       const ed = Editor.mount(host, { doc: { id, name: w.name, styles: w.styles || null, fmt: null }, count: cntOf(w), load: async () => ({ blocks: JSON.parse(JSON.stringify(b.blocks)), chars: b.chars }), save: (blocks, chars) => save(id, blocks, chars), docs: docList, onGoDoc: did => { stopText(); if (inBd && typeof Tarae !== 'undefined' && Tarae.close) Tarae.close(); open(did); } });
       const L = { id, el: e, ed, mode: 'edit', base: b.at || 0, typed: false, key: null }; live = L; e.classList.add('editing'); if (Canvas.V) Canvas.V.editing = id; b0.scrollTop = top;
       if (typeof Live !== 'undefined') { Live.hold(id); L.unwatch = Store.watchBody(id, (bd, meta) => onBody(id, L, bd, meta)); }   // v3.3 고치는 동안 내 표 · 다른 곳의 저장을 지켜봄
-      L.out = ev => { const t = ev.target; if (e.contains(t) || (t.closest && t.closest('.menu, .pick, .bubble, .bpop, .slash, .selbar, .bselbar, .toast, .lightbox, .vb-lb'))) return; if (t.closest && t.closest('.dlg, .backdrop') && !(inBd && t.closest('.backdrop') === inBd)) return; stopText(); };   // 떠 있는 창 · 메뉴는 그대로(v4.1 글이 든 창 자체는 바깥)
+      L.out = ev => { const t = ev.target; if (e.contains(t) || (t.closest && t.closest('.menu, .pick, .bubble, .bpop, .slash, .selbar, .bselbar, .toast, .lightbox, .vb-lb, .sd-keep'))) return; if (t.closest && t.closest('.dlg, .backdrop') && !(inBd && t.closest('.backdrop') === inBd)) return; stopText(); };   // 떠 있는 창 · 메뉴는 그대로(v4.1 글이 든 창 자체는 바깥) · v8.2 곁의 ‘넣기’ · 메모 보드 줄 · 팔레트(.sd-keep)는 쓰던 자리 그대로
       document.addEventListener('pointerdown', L.out, true);
       // / 메뉴 · @ 문서 찾기는 편집기가 글 칸 안에 띄움 — 작은 위젯이면 잘리므로 같은 자리 그대로 화면 맨 위 층으로 꺼냄(아래가 모자라면 그 줄 위로)
       L.mo = new MutationObserver(rs => rs.forEach(r => r.addedNodes.forEach(n => { if (n.nodeType === 1 && n.classList.contains('slash')) lift(n); })));
@@ -393,7 +393,7 @@ const Docs = (() => {
   const isOpen = () => !!cur;
   const hostOf = w => (w && !w.zone && w.tarae && S.items[w.tarae]) || w;   // v4.3 타래의 장 → 그 타래 위젯(자리 · 분야)
   const where = w => { const h = hostOf(w), tr = h !== w ? h : null; const z = S.zones[h.zone]; const t = z && S.tabs[z.tab]; const p = t && S.pages[t.page]; const sp = M.SPN[M.pageSpace(p)] || '영상함'; return (p ? `${sp} › ${p.name}${t ? ' › ' + t.name : ''}` : sp) + (tr ? ` › 타래 ‘${String(tr.name || '').trim() || '이름 없는 타래'}’` : ''); };   // v3 영상함의 글 위젯도 창으로 · v4.3 타래의 문서 장은 ‘› 타래 ‘이름’’
-  const cntOf = w => (typeof Story !== 'undefined' && Story.isPiece(w) ? Story.counter : null);   // v8.0 조각글 — 편집기 상태 줄 · 저장하는 글자 수도 공백 포함
+  const cntOf = w => (typeof Story !== 'undefined' && (Story.isPiece(w) || (Story.isMs && Story.isMs(w))) ? Story.counter : null);   // v8.0 조각글 · v8.2 원고 본문 — 편집기 상태 줄 · 저장하는 글자 수도 공백 포함
   const docList = () => Object.values(S.items).filter(i => i.kind === 'doc' && !i.trashed && M.wide(M.itemSpace(hostOf(i)))).map(i => ({ id: i.id, name: i.name || '문서', icon: 'doc', where: where(i) }));
   // 여는 중(편집기 파일을 처음 불러오는 사이)에 또 열면 같은 약속을 돌려준다 — 창이 둘 겹쳐 하나가 안 닫히던 것(작가 12/8 ‘문서 창이 안 닫힘’)
   let opening = null;   // { id, p }
@@ -563,8 +563,34 @@ const Docs = (() => {
     if (live) { e.preventDefault(); const id = live.id; stopText().then(() => { if (typeof Canvas !== 'undefined') Canvas.select(id, false); }); }
   });
 
+  /* ---------- v8.2 원고에 넣기(story.js) — 글 위젯 본문에 블록으로 넣고 · 되돌릴 때 그 전 본문으로 ---------- */
+  const textBody = id => { const w = S.items[id]; return w && w.kind === 'text' ? ready().then(() => tbody(S.items[id] || w)) : Promise.resolve(null); };
+  async function setBlocks(id, blocks) {
+    const w = S.items[id]; if (!w) return;
+    if (live && live.id === id) await stopText();
+    await ready(); const f = cntOf(S.items[id] || w), bl = clone(blocks || []);
+    await save(id, bl, f ? f(bl) : (Editor.countChars ? Editor.countChars(bl) : 0));
+  }
+  // after = 그 블록(맨 위 줄의 블록) 뒤 · '^' = 맨 앞 · null = 끝(끝의 빈 줄 앞) · what = 글(줄마다 문단) 또는 블록들(서식째 — 새 id) → { prev, next, ids }
+  async function insertText(id, after, what) {
+    const w = S.items[id]; if (!w || w.kind !== 'text') return null;
+    if (live && live.id === id) await stopText();
+    await ready();
+    const b = await tbody(S.items[id] || w), prev = clone((b && b.blocks) || []);
+    const fresh = bl => (bl || []).map(x => { const y = clone(x); y.id = U.uid(); if (Array.isArray(y.kids)) y.kids = fresh(y.kids); return y; });
+    const nb = Array.isArray(what) ? fresh(what) : String(what || '').replace(/\r\n?/g, '\n').split('\n').map(l => Editor.mk('p', l));
+    if (!nb.length) return null;
+    const emptyP = x => !!x && x.type === 'p' && !(x.runs || []).some(r => r && r.t) && !(x.kids && x.kids.length);
+    let arr = clone(prev);
+    if (!arr.length || arr.every(emptyP)) arr = nb.slice();
+    else if (after === '^') arr.splice(0, 0, ...nb);
+    else { let i = after ? arr.findIndex(x => x.id === after) : -1; if (i < 0) { i = arr.length - 1; while (i > 0 && emptyP(arr[i])) i--; } arr.splice(i + 1, 0, ...nb); }
+    const f = cntOf(S.items[id] || w);
+    await save(id, arr, f ? f(arr) : (Editor.countChars ? Editor.countChars(arr) : 0));
+    return { prev, next: clone(arr), ids: nb.map(x => x.id) };
+  }
   // v3.2 복사해 붙인 문서 · 글 위젯 — 새 본문을 이 화면에 바로(저장소에는 clip.js가 따로 씀)
   function seed(id, v) { if (!id || !v || !Array.isArray(v.blocks)) return; bodies.set(id, { blocks: v.blocks, chars: v.chars || 0, at: v.at || 0 }); seenAt.set(id, v.at || 0); }
   return { W, H, ready, body, save, seed, forget, get mode() { return cur ? cur.mode : null; }, win: () => (cur ? { id: cur.id, el: cur.el, ed: cur.ed, mode: cur.mode } : null),   // v4.6 영상 시각 — 문서 창의 본문 · 편집기
-    fillDoc, paintDoc, fillText, paintText, startText, stopText, get textLive() { return live ? live.id : null; }, open, close, isOpen, create, docList, decoOf, openDeco: id => { const b = cur && cur.id === id && $('[data-a="deco"]', cur.el); if (b) openDeco(id, b); }, closeDeco, get current() { return cur ? cur.id : null; }, get editor() { return cur ? cur.ed : null; } };
+    fillDoc, paintDoc, fillText, paintText, startText, stopText, textBody, setBlocks, insertText, get textLive() { return live ? live.id : null; }, open, close, isOpen, create, docList, decoOf, openDeco: id => { const b = cur && cur.id === id && $('[data-a="deco"]', cur.el); if (b) openDeco(id, b); }, closeDeco, get current() { return cur ? cur.id : null; }, get editor() { return cur ? cur.ed : null; } };
 })();

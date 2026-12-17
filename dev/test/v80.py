@@ -8,6 +8,7 @@
 #   ⑧ 영감 카드 썸네일 → 그 장면부터 ⑨ 탭 메뉴 ‘화 보드로’ → 세로 칸 · 합계 / 목표 · 막대 · 영감은 안 셈 · 화 더하기
 #   ⑩ 끌어 차례 · 다른 화로 · 되돌리기 한 번 · Alt+↓ · 카드 메뉴 ⑪ Ctrl+C · Ctrl+X · Ctrl+V · Delete — 화 보드 카드(붙인 것은 그 화 맨 끝)
 #   ⑫ 목표(작품 · 화마다) ⑬ 원고 이어보기 · 원고 글 · Esc ⑭ 상자에서 화 칸으로 · 작업대로 ⑮ 전체 · 타임라인 · 찾기 ⑯ 영상함 · 스크랩존 그대로 ⑰ 폰
+#   v8.2부터 조각글 = 메모(머리에 글자 수 · 상태는 화로 zone.pst) · 글자 수 · 원고 = 화마다 원고 본문(ms: 1) — ② · ③ · ④ · ⑤ · ⑨ · ⑩ · ⑬ · ⑮를 그에 맞게 고침
 import os, sys, json
 sys.path.insert(0, os.path.dirname(__file__))
 from harness import URL, install_routes, _serve, paste
@@ -24,8 +25,8 @@ MENU = "[...document.querySelectorAll('body > .menu button')].map(b => b.textCon
 def menu_pick(page, label):
     page.evaluate("(l) => { const b = [...document.querySelectorAll('body > .menu button')].find(x => x.textContent.trim().startsWith(l)); if (b) b.click(); }", label); page.wait_for_timeout(350)
 SEEDS = "() => Object.values(S.items).filter(w => w.seed && !w.trashed).map(w => [w.kind, w.t == null ? null : w.t, M.itemSpace(w)])"
-HW = "(() => { const h = document.querySelector('#st-inner .hw'); if (!h) return null; return { cols: [...h.querySelectorAll('.hw-col')].map(c => [c.querySelector('.hw-ch .t b').textContent, (c.querySelector('.hw-ch .t span') || {}).textContent || '', c.querySelector('.hw-ch .n').textContent, c.querySelector('.hw-ch .n').className, [...c.querySelectorAll('.hw-card')].map(x => x.dataset.wb)]), sum: h.querySelector('.hw-sum').textContent, goal: h.querySelector('.hw-goal').textContent }; })()"
-ORDER = "(tid) => M.zonesOf(tid).map(z => Story.cardsOf(z.id).map(w => w.id).join(','))"
+HW = "(() => { const h = document.querySelector('#st-inner .hw'); if (!h) return null; return { cols: [...h.querySelectorAll('.hw-col')].map(c => [c.querySelector('.hw-ch .t b').textContent, (c.querySelector('.hw-ch .t span') || {}).textContent || '', c.querySelector('.hw-msc .ms-st .n').textContent, c.querySelector('.hw-msc .ms-st .n').className, [...c.querySelectorAll('.hw-card')].map(x => x.dataset.wb)]), sum: h.querySelector('.hw-sum').textContent, goal: h.querySelector('.hw-goal').textContent }; })()"
+ORDER = "(tid) => M.zonesOf(tid).map(z => Story.listOf(z.id).map(w => w.id).join(','))"
 VIDW = lambda zid, wid='wv': f"""tx(null, put => put('items', '{wid}', {{ kind: 'video', zone: '{zid}', x: 24, y: 40, w: 300, h: 268, z: 1, hidden: false, vid: 'rofanCCCCC3', kind2: 'video', url: 'https://www.youtube.com/watch?v=rofanCCCCC3', title: '비 오는 날 재회', channel: '로판 연구소', dur: '24:10', memo: '', createdAt: Date.now() }}), {{ quiet: true, raw: true }}); App.render();"""
 
 with sync_playwright() as pw:
@@ -68,34 +69,27 @@ with sync_playwright() as pw:
     stl = W("(() => { const e = document.querySelector('#st-inner .wbw.editing'); const s = e && e.querySelector('.estat, .ed-status, .wr-stat'); return e ? (e.textContent.match(/\\d+자/) || [''])[0] : ''; })()")
     page.mouse.click(1150, 860); page.wait_for_timeout(1200)
     P1 = W("Object.values(S.items).find(w => w.kind === 'text' && !w.seed && M.itemSpace(w) === 'story').id")
-    pf = W(f"(() => {{ const w = S.items['{P1}'], e = Canvas.elOf('{P1}'); return [w.body, w.chars, Story.countOf(w), e.querySelector('.st-pf') ? [...e.querySelectorAll('.st-pf > *')].map(x => x.textContent) : null, e.querySelector('.wbw-t').textContent, e.classList.contains('st-piece')]; }})()")
-    check('② 조각글 — 바닥 줄(초안 · 10자 · 공백 포함) · 이름 ‘조각글’', pf[3] == ['초안', '10자', '공백 포함'] and pf[4] == '조각글' and pf[5], pf)
+    pf = W(f"(() => {{ const w = S.items['{P1}'], e = Canvas.elOf('{P1}'); return [w.body, w.chars, Story.countOf(w), (e.querySelector('.wbw-h .sd-n') || {{}}).textContent || null, e.querySelector('.wbw-t').textContent, e.classList.contains('st-piece'), !e.querySelector('.st-pf')]; }})()")
+    check('② 조각글(메모) — 머리에 글자 수 10자 · 상태 줄 없음(v8.2 상태는 화로) · 이름 ‘조각글’', pf[3] == '10자' and pf[4] == '조각글' and pf[5] and pf[6], pf)
     check('② 글자 수 = 공백 포함 · 줄바꿈 뺌(저장하는 chars도 같음)', pf[0] == '가나다 라마바\n사아자' and pf[1] == 10 and pf[2] == 10, pf[:3])
 
-    # ③ 상태 칩 → 메뉴
-    page.click(f'#st-inner .wbw[data-wb="{P1}"] .st-chip'); page.wait_for_timeout(350)
-    sm = W(MENU)
-    menu_pick(page, '다듬는 중'); page.wait_for_timeout(500)
-    chip = W(f"[S.items['{P1}'].pst, Canvas.elOf('{P1}').querySelector('.st-chip').textContent, Canvas.elOf('{P1}').querySelector('.st-chip').className]")
-    check('③ 상태 칩 → 메뉴(초안 · 다듬는 중 · 완성) → 다듬는 중', sm == ['초안', '다듬는 중', '완성'] and chip[0] == 'edit' and chip[1] == '다듬는 중' and 'edit' in chip[2], [sm, chip])
-    W("undo()"); page.wait_for_timeout(400)
-    check('③ 되돌리기 → 초안', W(f"Story.stOf(S.items['{P1}'])") == 'draft')
+    # ③ v8.2 조각글 위젯 메뉴 — 상태 대신 ‘원고에 넣기’ · ‘작품 내내 곁에’(상태는 화 — ⑨)
     r = W(f"(() => {{ const e = Canvas.elOf('{P1}').querySelector('.wbw-h'), r = e.getBoundingClientRect(); return [r.x + 60, r.y + 10]; }})()")
     page.mouse.click(r[0], r[1], button='right'); page.wait_for_timeout(350)
     wm = W(MENU); page.keyboard.press('Escape'); page.wait_for_timeout(200)
-    check('③ 위젯 메뉴에 ‘상태 ›’(창으로 크게 쓰기 다음)', any(x.startswith('상태') for x in wm), wm)
+    check('③ 조각글 위젯 메뉴 — ‘원고에 넣기’ · ‘작품 내내 곁에’ · 상태 ›는 없음(화로)', any(x.startswith('원고에 넣기') for x in wm) and any(x.startswith('작품 내내 곁에') for x in wm) and not any(x.startswith('상태') for x in wm), wm)
 
     # ⑤ 이야기존 판에 글 붙여넣기 → 조각글
     page.mouse.move(700, 600); paste(page, '비가 쏟아지기 시작한 건 정원 한가운데서였다.'); page.wait_for_timeout(900)
     P2 = W("Object.values(S.items).filter(w => w.kind === 'text' && !w.seed && M.itemSpace(w) === 'story').sort((a, b) => b.createdAt - a.createdAt)[0]")
-    check('⑤ 판에 글 붙여넣기 → 조각글(바닥 줄)', P2 and P2['body'].startswith('비가') and W(f"!!Canvas.elOf('{P2['id']}').querySelector('.st-pf')"), P2 and P2['body'])
+    check('⑤ 판에 글 붙여넣기 → 조각글(머리에 글자 수)', P2 and P2['body'].startswith('비가') and W(f"!!Canvas.elOf('{P2['id']}').querySelector('.wbw-h .sd-n')"), P2 and P2['body'])
     P2 = P2['id']
 
     # ④ 영상함으로 옮기면 보통 글 위젯
     W(f"(() => {{ const w = S.items['{P2}']; tx(null, put => put('items', w.id, Object.assign({{}}, w, {{ zone: '{Z0}', x: 400, y: 40 }})), {{ quiet: true }}); }})()"); page.wait_for_timeout(300)
     W("App.setSpace('video')"); page.wait_for_timeout(800)
-    mv = W(f"(() => {{ const e = Canvas.elOf('{P2}'); return e ? [!!e.querySelector('.st-pf'), e.classList.contains('st-piece'), e.querySelector('.wbw-t').textContent] : null; }})()")
-    check('④ 영상함에서는 보통 글 위젯(바닥 줄 없음 · 이름 ‘글’)', mv == [False, False, '글'], mv)
+    mv = W(f"(() => {{ const e = Canvas.elOf('{P2}'); return e ? [!!e.querySelector('.wbw-h .sd-n'), e.classList.contains('st-piece'), e.querySelector('.wbw-t').textContent] : null; }})()")
+    check('④ 영상함에서는 보통 글 위젯(글자 수 없음 · 이름 ‘글’)', mv == [False, False, '글'], mv)
     W("undo()"); page.wait_for_timeout(300)
 
     # ⑥ 상자 ‘영감’
@@ -154,7 +148,7 @@ with sync_playwright() as pw:
 
     # ⑨ 화 보드
     W(f"""(() => {{ const z0 = S.zones['{ZS}']; tx(null, put => {{ put('zones', z0.id, Object.assign({{}}, z0, {{ name: '1화' }})); put('zones', 'H2', {{ tab: '{TS}', name: '대공저의 밤', order: z0.order + 1024, createdAt: Date.now() }}); }}, {{ quiet: true }}); }})()""")
-    W(f"""(() => {{ const ws = Object.values(S.items).filter(w => w.zone === '{ZS}' && w.kind === 'text' && !w.seed); tx(null, put => {{ put('items', 'Q1', {{ kind: 'text', zone: 'H2', x: 20, y: 40, w: 300, h: 180, z: 1, hidden: false, name: '첫날 밤의 규칙', body: '{'가' * 4800}', createdAt: Date.now() }}); put('items', 'Q2', {{ kind: 'text', zone: 'H2', x: 20, y: 240, w: 300, h: 180, z: 1, hidden: false, name: '서재의 불빛', body: '{'나' * 900}', createdAt: Date.now() + 5 }}); }}, {{ quiet: true }}); }})()""")
+    W(f"""(() => {{ const ws = Object.values(S.items).filter(w => w.zone === '{ZS}' && w.kind === 'text' && !w.seed); tx(null, put => {{ put('items', 'Q1', {{ kind: 'text', zone: 'H2', x: 20, y: 40, w: 300, h: 180, z: 1, hidden: false, name: '첫날 밤의 규칙', body: '{'가' * 4800}', createdAt: Date.now() }}); put('items', 'Q2', {{ kind: 'text', zone: 'H2', x: 20, y: 240, w: 300, h: 180, z: 1, hidden: false, name: '서재의 불빛', body: '{'나' * 900}', createdAt: Date.now() + 5 }}); put('items', 'M1', {{ kind: 'text', ms: 1, zone: '{ZS}', x: 700, y: 40, w: 300, h: 330, z: 1, hidden: false, name: '', body: '{'다' * 1200}', createdAt: Date.now() + 6 }}); put('items', 'M2', {{ kind: 'text', ms: 1, zone: 'H2', x: 700, y: 40, w: 300, h: 330, z: 1, hidden: false, name: '', body: '{'라' * 5700}', createdAt: Date.now() + 7 }}); }}, {{ quiet: true }}); }})()""")
     page.wait_for_timeout(400)
     r = W(f"(() => {{ const b = document.querySelector('#st-inner .wbnav [data-tab=\"{TS}\"]').getBoundingClientRect(); return [b.x + 20, b.y + 10]; }})()")
     page.mouse.click(r[0], r[1], button='right'); page.wait_for_timeout(350)
@@ -164,9 +158,13 @@ with sync_playwright() as pw:
     hw = W(HW)
     check('⑨ 세로 칸 — 1화 · 2화(부제 ‘대공저의 밤’) · 1화 부제 없음', hw and [c[0] for c in hw['cols']] == ['1화', '2화'] and hw['cols'][0][1] == '' and hw['cols'][1][1] == '대공저의 밤', hw and hw['cols'])
     n1 = W(f"Story.sumOf('{ZS}')")
-    check('⑨ 합계 — 조각글만(영감 카드 안 셈)', hw['cols'][0][2].startswith(f"{n1:,}") and n1 == W(f"Story.piecesOf('{ZS}').reduce((n, w) => n + Story.countOf(w), 0)") and len(hw['cols'][0][4]) == len(W(f"Story.cardsOf('{ZS}')")) and len(W(f"Story.piecesOf('{ZS}')")) < len(hw['cols'][0][4]), hw['cols'][0])
+    check('⑨ 합계 = 원고 본문만(v8.2 — 조각글 메모 · 영감 카드는 안 셈) · 곁 카드 = 본문 빼고', n1 == 1200 and hw['cols'][0][2].startswith('1,200 /') and len(hw['cols'][0][4]) == len(W(f"Story.listOf('{ZS}')")) and 'M1' not in hw['cols'][0][4] and len(W(f"Story.piecesOf('{ZS}')")) < len(hw['cols'][0][4]), hw['cols'][0])
     check('⑨ 2화 5,700자 — 넘침(주황) · 목표 5,000자', hw['cols'][1][2].startswith('5,700') and 'over' in hw['cols'][1][3] and '5,000자' in hw['goal'], hw['cols'][1])
-    check('⑨ 머리 줄 — 화 2 · 조각글 n · 합계', hw['sum'].startswith('화 2 · 조각글'), hw['sum'])
+    check('⑨ 머리 줄 — 화 2 · 원고 n자', hw['sum'] == '화 2 · 원고 6,900자', hw['sum'])
+    page.click(f'.hw-col[data-hz="{ZS}"] .hw-msc [data-zst]'); page.wait_for_timeout(350)
+    zm = W(MENU); menu_pick(page, '다듬는 중'); page.wait_for_timeout(500)
+    check('⑨ 원고 카드의 상태 칩 → 메뉴 → 다듬는 중(화의 상태 zone.pst) · 되돌리기', zm[:3] == ['초안', '다듬는 중', '완성'] and W(f"[S.zones['{ZS}'].pst, document.querySelector('.hw-col[data-hz=\"{ZS}\"] .hw-msc .st-chip').textContent]") == ['edit', '다듬는 중'], zm)
+    W("undo()"); page.wait_for_timeout(400)
     W("Canvas.select(null)"); page.click('#st-inner .hw-addcol'); page.wait_for_timeout(600)
     check('⑨ ‘3화 더하기’ → 3화 칸', [c[0] for c in W(HW)['cols']] == ['1화', '2화', '3화'] and W(f"M.zonesOf('{TS}')[2].name") == '3화')
     H3 = W(f"M.zonesOf('{TS}')[2].id")
@@ -192,7 +190,7 @@ with sync_playwright() as pw:
     r = W("(() => { const c = document.querySelector('.hw-card[data-wb=\"Q2\"]').getBoundingClientRect(); return [c.x + 60, c.y + 30]; })()")
     page.mouse.click(r[0], r[1], button='right'); page.wait_for_timeout(350)
     cm = W(MENU)
-    check('⑩ 카드 메뉴 — 크게 쓰기 · 상태 · 위로 · 아래로 · 다른 화로 · 잘라내기 · 복사 · 이름 · 지우기', all(any(x.startswith(k) for x in cm) for k in ['원고에서 쓰기', '상태', '위로', '아래로', '다른 화로', '잘라내기', '복사', '이름 바꾸기', '지우기']), cm)
+    check('⑩ 카드 메뉴 — 원고 곁에서 쓰기 · 원고에 넣기 · 위로 · 아래로 · 다른 화로 · 잘라내기 · 복사 · 이름 · 지우기', all(any(x.startswith(k) for x in cm) for k in ['원고 곁에서 쓰기', '원고에 넣기', '위로', '아래로', '다른 화로', '잘라내기', '복사', '이름 바꾸기', '지우기']), cm)
     menu_pick(page, '위로'); page.wait_for_timeout(500)
     check('⑩ 메뉴 ‘위로’', W(ORDER, TS)[1] == 'Q2,Q1', W(ORDER, TS))
 
@@ -233,10 +231,10 @@ with sync_playwright() as pw:
     # ⑬ 원고 이어보기
     page.click(f'.hw-col[data-hz="{ZS}"] .hw-ms'); page.wait_for_timeout(800)
     msv = W("(() => { const m = document.querySelector('#st-inner .hwms'); if (!m) return null; return [m.querySelectorAll('.hwms-hwa').length, [...m.querySelectorAll('.hwms-hwa h2')].map(x => x.textContent), m.querySelectorAll('.hwms-pc').length, m.querySelectorAll('.hwms-div').length, [...m.querySelectorAll('.hwms-chip')].map(x => x.textContent), m.querySelector('.hwms-chip.on').textContent, !document.querySelector('#st-inner .hw')]; })()")
-    npc = W(f"M.zonesOf('{TS}').reduce((n, z) => n + Story.piecesOf(z.id).length, 0)")
-    check('⑬ 원고 — 화 셋(제목 · 부제) · 조각글만 · 사이 금 · 칩(1화 켜짐) · 보드 대신', msv and msv[0] == 3 and msv[1][1] == '2화 · 대공저의 밤' and msv[2] == npc and msv[6] and msv[5].startswith('1화'), msv)
+    npc = W(f"M.zonesOf('{TS}').reduce((n, z) => n + Story.msOf(z.id).length, 0)")
+    check('⑬ 원고 — 화 셋(제목 · 부제) · 원고 본문(1화 · 2화) · 빈 종이(3화) · 칩(1화 켜짐) · 보드 대신', msv and msv[0] == 3 and msv[1][1] == '2화 · 대공저의 밤' and msv[2] == npc == 2 and msv[6] and msv[5].startswith('1화') and W("document.querySelectorAll('#st-inner .hwms-blank').length") == 1, msv)
     mt = W(f"Story.msText(['H2'])")
-    check('⑬ 원고 글(2화) = 조각글을 빈 줄로 이음 · 영감 카드 빠짐', mt == W("Story.piecesOf('H2').map(w => w.body.trim()).join('\\n\\n')"), mt[:40])
+    check('⑬ 원고 글(2화) = 원고 본문 · 조각글 메모 · 영감 카드 빠짐', mt == '라' * 5700, mt[:40])
     page.click('#st-inner .hwms-copy'); page.wait_for_timeout(600)
     cl = W("navigator.clipboard.readText().catch(() => '')")
     check('⑬ 원고 복사 → 클립보드(지금 화)', (cl and cl == W(f"Story.msText(['{ZS}'])")) or '복사' in W(TOAST) or W("!!document.querySelector('.dlg textarea')"), [cl[:30] if cl else cl, W(TOAST)])
@@ -262,7 +260,7 @@ with sync_playwright() as pw:
     # ⑮ 전체 · 타임라인 · 찾기
     W("Canvas.setView('all')"); page.wait_for_timeout(700)
     al = W("[...document.querySelectorAll('#st-inner .vb-card')].map(c => c.querySelector('.vb-cm').textContent)")
-    check('⑮ 전체 보기 — 조각글 카드(상태 · n자) · 영감 카드도', any('자' in x and ('초안' in x or '다듬는 중' in x) for x in al) and any(x == '영감 카드' for x in al), al[:6])
+    check('⑮ 전체 보기 — 조각글 카드(n자) · 원고 카드(원고 · n자) · 영감 카드도', any(x == '10자' for x in al) and any(x == '원고 · 1,200자' for x in al) and any(x == '영감 카드' for x in al), al[:8])
     W("Canvas.setView('tab')"); page.wait_for_timeout(500)
     page.click('[data-tl], #tlbtn, .toc [data-k="tl"]') if W("!!document.querySelector('[data-tl], #tlbtn')") else W("Timeline.open && Timeline.open(true)")
     page.wait_for_timeout(900)

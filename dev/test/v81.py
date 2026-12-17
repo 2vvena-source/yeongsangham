@@ -8,6 +8,7 @@
 #   ⑬ 원고 복사 — 챕터 전부 · 작품 전부(챕터 이름 줄) ⑭ 작업대의 구역 = 구분선(탭 모양 이름표 아님) · 원고 탭이면 ‘n화 · 부제’ · 영상함은 그대로
 #   ⑮ ＋ 위젯 › 조각글 — 원고면 지금 원고 화에 바로 ⑯ 이야기존은 격자 보드 안 씀 ⑰ 복사 · 붙여넣기(원고의 화) ⑱ 고치는 중 뼈대가 바뀌어도 편집기 그대로
 #   ⑲ 폰 — 보기 ▾ 메뉴에 작업대 · 화 보드 · 원고 ⑳ 빈 이야기존도 주소 줄 세 칸(누를 수 없음) · 콘솔 오류 없음
+#   v8.2부터 원고 = 화마다 원고 본문(ms: 1) · 조각글은 곁의 메모 — ⑦~⑪ · ⑬ · ⑮ · ⑰ · ⑱을 본문 · 곁으로 고침(나머지는 그대로)
 import os, sys, json
 sys.path.insert(0, os.path.dirname(__file__))
 from harness import URL, install_routes, _serve
@@ -33,10 +34,10 @@ SEED = r"""() => { App.setSpace('story'); const P = Canvas.curPage(), T = Canvas
     put('zones', 'Z1', { tab: 'T1', name: '기본', order: 1024, createdAt: now }); put('zones', 'Z2', { tab: 'T1', name: '계약', order: 2048, createdAt: now });
     put('tabs', 'T2', { page: P.id, name: '챕터 2', order: (T.order || 0) + 2048, hwa: 1, createdAt: now });
     put('zones', 'Z3', { tab: 'T2', name: '재회', order: 1024, createdAt: now });
-    put('items', 'A1', { kind: 'text', zone: 'Z1', x: 24, y: 40, w: 300, h: 180, z: 1, hidden: false, name: '첫 만남', body: '비가 왔다.\n그가 우산을 내밀었다.', pst: 'done', ho: 1024, createdAt: now + 1 });
+    put('items', 'A1', { kind: 'text', ms: 1, zone: 'Z1', x: 24, y: 40, w: 300, h: 330, z: 1, hidden: false, name: '', body: '비가 왔다.\n그가 우산을 내밀었다.', createdAt: now + 1 });
     put('items', 'A2', { kind: 'text', zone: 'Z1', x: 24, y: 240, w: 300, h: 180, z: 2, hidden: false, name: '두 번째 눈길', body: '“또 뵙네요.”', ho: 2048, createdAt: now + 2 });
-    put('items', 'B1', { kind: 'text', zone: 'Z2', x: 24, y: 40, w: 300, h: 180, z: 1, hidden: false, name: '계약서', body: '서명은 단 한 줄이었다.', ho: 1024, createdAt: now + 3 });
-    put('items', 'C1', { kind: 'text', zone: 'Z3', x: 24, y: 40, w: 300, h: 180, z: 1, hidden: false, name: '석 달 뒤', body: '석 달 만이었다.', ho: 1024, createdAt: now + 4 });
+    put('items', 'B1', { kind: 'text', ms: 1, zone: 'Z2', x: 24, y: 40, w: 300, h: 330, z: 1, hidden: false, name: '', body: '서명은 단 한 줄이었다.', createdAt: now + 3 });
+    put('items', 'C1', { kind: 'text', ms: 1, zone: 'Z3', x: 24, y: 40, w: 300, h: 330, z: 1, hidden: false, name: '', body: '석 달 만이었다.', createdAt: now + 4 });
     put('items', 'C2', { kind: 'text', zone: 'Z3', x: 24, y: 240, w: 300, h: 180, z: 2, hidden: false, name: '빗속의 대답', body: '“기다렸소.”', pst: 'edit', ho: 2048, createdAt: now + 5 });
   }, { quiet: true });
   UI.tab = 'T1'; UI.view = 'tab'; saveUI(); Undo.stack.length = 0; Undo.redo.length = 0; App.render(); return P.id; }"""
@@ -68,7 +69,7 @@ with sync_playwright() as pw:
     check('② 화 보드에서 [작업대] → 구역 띠(작업대) — 원고 탭은 그대로', s3 == [False, 2, 'desk', 1], s3)
     page.click('#stview [data-sv="ms"]'); page.wait_for_timeout(800)
     s4 = W(f"[!!document.querySelector('#st-inner .hwms'), {SV}, document.querySelector('.carhead .cstat').textContent]")
-    check('② [원고] → 원고 종이 · 머리 줄 ‘원고 · 화 n · 조각글 n’', s4[0] and s4[1] == 'ms' and s4[2].startswith('원고 · 화 2 · 조각글 3'), s4)
+    check('② [원고] → 원고 종이 · 머리 줄 ‘원고 · 화 n · 원고 n자’(v8.2 글자 수 = 원고 본문)', s4[0] and s4[1] == 'ms' and s4[2] == f"원고 · 화 2 · 원고 {W('Story.sumOf("Z1") + Story.sumOf("Z2")'):,}자", s4)
     page.click('#stview [data-sv="hwa"]'); page.wait_for_timeout(600)
     check('② [화 보드] ↔ [원고] ↔ [작업대] 한 번씩 눌러 바로 바뀜', W(f"[!!document.querySelector('#st-inner .hw'), !document.querySelector('#st-inner .hwms'), {SV}]") == [True, True, 'hwa'])
     W(HIDE)
@@ -100,7 +101,7 @@ with sync_playwright() as pw:
     page.click('#stview [data-sv="ms"]'); page.wait_for_timeout(900)
     W("document.querySelector('#st-canvas').scrollTop = 0"); page.wait_for_timeout(400)
     mv = W(MSV)
-    check('⑥ 이어보기 + 원고 — 챕터마다 종이 한 장 · 화 셋 · 조각글 다섯 · 작업대 탭은 얇은 줄', mv and mv['sheets'] == ['T1', 'T2'] and mv['hwa'] == ['1화', '2화 · 계약', '3화 · 재회'] and mv['pcs'] == ['A1', 'A2', 'B1', 'C1', 'C2'] and mv['off'] == ['씨앗'], mv)
+    check('⑥ 이어보기 + 원고 — 챕터마다 종이 한 장 · 화 셋 · 원고 본문 셋(조각글은 곁) · 작업대 탭은 얇은 줄', mv and mv['sheets'] == ['T1', 'T2'] and mv['hwa'] == ['1화', '2화 · 계약', '3화 · 재회'] and mv['pcs'] == ['A1', 'B1', 'C1'] and mv['off'] == ['씨앗'], mv)
     check('⑥ 막대 칩 — 챕터 이름 · 화마다 글자 수', mv and mv['chips'][0] == '챕터 1' and mv['chips'][3] == '챕터 2' and mv['chips'][4].startswith('3화'), mv and mv['chips'])
     W("document.querySelector('.hwms-paper[data-tsec=\"T2\"]').scrollIntoView()"); page.wait_for_timeout(700)
     cur = W("[UI.tab, (Canvas.curZone() || {}).id, (document.querySelector('.hwms-chip.on') || {}).textContent]")
@@ -112,54 +113,56 @@ with sync_playwright() as pw:
     lv = W("[Docs.textLive, !!document.querySelector('.hwms-pc[data-wb=\"C1\"].editing'), !!document.querySelector('.vb-doc, .doc.popup'), !!(document.activeElement && document.activeElement.closest('.hwms-pc[data-wb=\"C1\"]'))]")
     check('⑦ 원고 글을 누르면 그 자리에서 편집기(창 없음)', lv == ['C1', True, False, True], lv)
     page.keyboard.press('End'); page.keyboard.type(' 그는 그대로였다.'); page.wait_for_timeout(1600)
-    bd = W("[S.items['C1'].body, Story.countOf(S.items['C1']), document.querySelector('.hwms-div[data-wb=\"C1\"] .c').textContent, document.querySelector('.hwms-hwa[data-hz=\"Z3\"] .meta .n').textContent, Story.sumOf('Z3')]")
-    check('⑦ 쓴 글이 바로 저장 · 조각글 줄 · 화 머리의 글자 수도 바로', bd[0] == '석 달 만이었다. 그는 그대로였다.' and bd[2] == f'{bd[1]}자' and bd[3].startswith(f"{bd[4]:,} /"), bd)
+    bd = W("[S.items['C1'].body, Story.countOf(S.items['C1']), document.querySelector('.hwms-hwa[data-hz=\"Z3\"] .meta .n').textContent, Story.sumOf('Z3')]")
+    check('⑦ 쓴 글이 바로 저장 · 화 머리의 글자 수(원고 본문)도 바로', bd[0] == '석 달 만이었다. 그는 그대로였다.' and bd[1] == bd[3] == len('석 달 만이었다. 그는 그대로였다.') and bd[2].startswith(f"{bd[3]:,} /"), bd)
 
     # ⑧ ↓ · ↑ 조각글 넘나들기
-    page.keyboard.press('ArrowDown'); page.wait_for_timeout(900)
-    d1 = W("Docs.textLive")
     page.keyboard.press('Home'); page.keyboard.press('ArrowUp'); page.wait_for_timeout(900)
+    d1 = W("Docs.textLive")
+    page.keyboard.press('End'); page.keyboard.press('ArrowDown'); page.wait_for_timeout(900)
     d2 = W("Docs.textLive")
-    check('⑧ 조각글 끝에서 ↓ = 다음 조각글 · 처음에서 ↑ = 앞 조각글(이어 씀)', d1 == 'C2' and d2 == 'C1', [d1, d2])
+    check('⑧ 본문 처음에서 ↑ = 앞 화의 원고 · 끝에서 ↓ = 다음 화의 원고(챕터를 넘어 이어 씀)', d1 == 'B1' and d2 == 'C1', [d1, d2])
     page.keyboard.press('Escape'); page.wait_for_timeout(200)
     page.mouse.click(1250, 880); page.wait_for_timeout(700)
     check('⑧ 바깥을 누르면 저장하고 읽기로', W("Docs.textLive") is None and W("S.items['C1'].body") == '석 달 만이었다. 그는 그대로였다.')
 
-    # ⑨ 조각글 줄
-    W("document.querySelector('.hwms-div[data-wb=\"C2\"]').scrollIntoView({ block: 'center' })"); page.wait_for_timeout(300)
-    page.click('.hwms-div[data-wb="C2"] [data-st]'); page.wait_for_timeout(350)
+    # ⑨ v8.2 화의 상태(원고 화 머리) · 본문 메뉴
+    W("document.querySelector('.hwms-hwa[data-hz=\"Z3\"]').scrollIntoView({ block: 'center' })"); page.wait_for_timeout(300)
+    page.click('.hwms-hwa[data-hz="Z3"] .meta [data-zst]'); page.wait_for_timeout(350)
     sm = W(MENU); menu_pick(page, '완성'); page.wait_for_timeout(500)
-    check('⑨ 조각글 줄의 상태 칩 → 메뉴 → 완성', sm == ['초안', '다듬는 중', '완성'] and W("[S.items['C2'].pst, document.querySelector('.hwms-div[data-wb=\"C2\"] .st-chip').textContent]") == ['done', '완성'], sm)
-    page.click('.hwms-div[data-wb="C2"] .hwms-more'); page.wait_for_timeout(350)
+    check('⑨ 화 머리의 상태 칩 → 메뉴 → 완성(화의 상태 zone.pst)', sm == ['초안', '다듬는 중', '완성'] and W("[S.zones['Z3'].pst, document.querySelector('.hwms-hwa[data-hz=\"Z3\"] .meta .st-chip').textContent]") == ['done', '완성'], sm)
+    r = pc_rect(W, 'C1'); page.mouse.click(r[0] + 20, r[1] + 8, button='right'); page.wait_for_timeout(350)
     pm = W(MENU); page.keyboard.press('Escape'); page.wait_for_timeout(250)
-    check('⑨ ⋯ 메뉴 — 여기서 쓰기 · 상태 · 위로 · 아래로 · 다른 화로 · 잘라내기 · 복사 · 이름 · 화 보드에서 보기 · 지우기', all(any(x.startswith(k) for x in pm) for k in ['여기서 쓰기', '상태', '위로', '아래로', '다른 화로', '잘라내기', '복사', '이름 바꾸기', '화 보드에서 보기', '지우기']), pm)
-    W("document.querySelector('.hwms-div[data-wb=\"C2\"]').focus()"); page.keyboard.press('Alt+ArrowUp'); page.wait_for_timeout(700)
-    check('⑨ 조각글 줄에서 Alt+↑ = 위로(되돌리기 한 번)', W("Story.cardsOf('Z3').map(w => w.id).join()") == 'C2,C1' and W("[...document.querySelectorAll('.hwms-hwa[data-hz=\"Z3\"] .hwms-pc')].map(x => x.dataset.wb).join()") == 'C2,C1')
-    W("undo()"); page.wait_for_timeout(500)
+    check('⑨ 본문 우클릭 — 여기서 쓰기 · 창으로 크게 쓰기 · 이 화 원고 복사 · 화 보드에서 보기 · 작업대에서 보기', all(any(x.startswith(k) for x in pm) for k in ['여기서 쓰기', '창으로 크게 쓰기', '이 화 원고 복사', '화 보드에서 보기', '작업대에서 보기']), pm)
 
-    # ⑩ 원고의 ＋ 조각글
-    W("document.querySelector('.hwms-add[data-hz=\"Z3\"]').scrollIntoView({ block: 'center' })"); page.wait_for_timeout(200)
-    page.click('.hwms-add[data-hz="Z3"]'); page.wait_for_timeout(1100)
-    nid = W("Story.cardsOf('Z3').slice(-1)[0].id")
-    ad = W(f"[Docs.textLive === '{nid}', !!document.querySelector('.hwms-pc[data-wb=\"{nid}\"].editing'), !!document.querySelector('.vb-doc, .doc.popup'), Story.cardsOf('Z3').map(w => w.id).indexOf('{nid}')]")
-    check('⑩ 원고의 ＋ 조각글 → 그 화 맨 끝에 새 조각글 · 바로 그 자리에서 씀(창 없음)', ad == [True, True, False, 2], ad)
+    # ⑩ v8.2 빈 종이 — 화를 더하면 빈 종이 · 누르면 그 화의 원고 본문이 생기고 바로 씀
+    W("document.querySelector('.hwms-addh[data-tab=\"T2\"]').scrollIntoView({ block: 'center' })"); page.wait_for_timeout(200)
+    page.click('.hwms-addh[data-tab="T2"]'); page.wait_for_timeout(900)
+    nz = W("M.zonesOf('T2').slice(-1)[0].id")
+    W(f"document.querySelector('.hwms-blank[data-hz=\"{nz}\"]').scrollIntoView({{ block: 'center' }})"); page.wait_for_timeout(300)
+    page.click(f'.hwms-blank[data-hz="{nz}"]'); page.wait_for_timeout(1200)
+    nid = W(f"(Story.msOf('{nz}')[0] || {{}}).id || null")
+    ad = W(f"[!!'{nid}', Docs.textLive === '{nid}', !!document.querySelector('.hwms-pc[data-wb=\"{nid}\"].editing'), !!document.querySelector('.vb-doc, .doc.popup'), !document.querySelector('.hwms-blank[data-hz=\"{nz}\"]')]")
+    check('⑩ 빈 종이를 누르면 그 화의 원고 본문이 생기고 그 자리에서 바로 씀(창 없음)', ad == [True, True, True, False, True], ad)
     page.keyboard.type('새 장면.'); page.wait_for_timeout(1300)
     page.mouse.click(1250, 880); page.wait_for_timeout(600)
-    check('⑩ 새 조각글 글 저장', W(f"S.items['{nid}'].body") == '새 장면.')
+    check('⑩ 새 원고 본문 글 저장 · 작업대에는 원고 카드(ms)', W(f"[S.items['{nid}'].body, !!S.items['{nid}'].ms, S.items['{nid}'].zone]") == ['새 장면.', True, nz])
+    W(f"tx(null, (put, del) => {{ del('items', '{nid}'); del('zones', '{nz}'); }}, {{ quiet: true }})"); page.wait_for_timeout(500)
 
     # ⑪ 화 보드에서 조각글 열기 → 원고
     page.click('#viewseg [data-view="tab"]'); page.wait_for_timeout(500)
     W("(() => { UI.tab = 'T1'; saveUI(); App.render(); })()"); page.wait_for_timeout(500)
     page.click('#stview [data-sv="hwa"]'); page.wait_for_timeout(700)
-    page.dblclick('.hw-card[data-wb="B1"] p'); page.wait_for_timeout(1300)
-    ob = W(f"[{SV}, !!document.querySelector('#st-inner .hwms'), Docs.textLive, !!document.querySelector('.vb-doc, .doc.popup')]")
-    check('⑪ 화 보드의 조각글을 두 번 → 원고로 넘어가 그 조각글에서 바로 씀(창 없음)', ob == ['ms', True, 'B1', False], ob)
+    page.dblclick('.hw-card[data-wb="A2"] p'); page.wait_for_timeout(1300)
+    ob = W(f"[{SV}, !!document.querySelector('#st-inner .hwms'), Docs.textLive, !!document.querySelector('.vb-doc, .doc.popup'), !!document.querySelector('.sd-w[data-wb=\"A2\"].editing')]")
+    check('⑪ 화 보드의 조각글을 두 번 → 원고로 넘어가 곁의 그 조각글에서 바로 씀(창 없음)', ob == ['ms', True, 'A2', False, True], ob)
     page.mouse.click(1250, 880); page.wait_for_timeout(500)
     page.click('#stview [data-sv="hwa"]'); page.wait_for_timeout(600)
-    page.click('.hw-col[data-hz="Z1"] .hw-add'); page.wait_for_timeout(1300)
-    nid2 = W("Story.cardsOf('Z1').slice(-1)[0].id")
-    o2 = W(f"[{SV}, Docs.textLive === '{nid2}', !!document.querySelector('.vb-doc, .doc.popup')]")
-    check('⑪ 화 보드의 ＋ 조각글 → 원고에서 그 새 조각글을 바로 씀', o2 == ['ms', True, False], o2)
+    page.click('.hw-col[data-hz="Z1"] .hw-add'); page.wait_for_timeout(400)
+    hm = W(MENU); menu_pick(page, '조각글'); page.wait_for_timeout(1300)
+    nid2 = W("Story.listOf('Z1').slice(-1)[0].id")
+    o2 = W(f"[{SV}, Docs.textLive === '{nid2}', !!document.querySelector('.vb-doc, .doc.popup'), !!document.querySelector('.sd-col .sd-w[data-wb=\"' + '{nid2}' + '\"]')]")
+    check('⑪ 화 보드의 ＋ 붙이기 › 조각글 → 원고의 곁에서 그 새 조각글을 바로 씀', o2 == ['ms', True, False, True] and all(any(x.startswith(k) for x in hm) for k in ['조각글', '무드보드', '메모 보드', '영감 카드']), [o2, hm])
     page.mouse.click(1250, 880); page.wait_for_timeout(600)
 
     # ⑫ 전부 | 이 화만
@@ -178,7 +181,7 @@ with sync_playwright() as pw:
     cm = W(MENU); page.keyboard.press('Escape'); page.wait_for_timeout(200)
     check('⑬ 원고 복사 ↓ — 화마다 · 챕터 전부 · 작품 전부(챕터 2)', any(x.startswith('3화') for x in cm) and any(x.startswith('‘챕터 2’ 전부') for x in cm) and any(x.startswith('‘달빛 계약’ 전부 — 챕터 2') for x in cm), cm)
     allt = W("Story.msText(['Z1', 'Z2', 'Z3'], true, true)")
-    check('⑬ 작품 전부 = 챕터 이름 줄 · 화 제목 · 조각글', allt.startswith('챕터 1\n\n1화\n\n비가 왔다.') and '\n\n\n챕터 2\n\n3화 · 재회\n\n' in allt, allt[:80])
+    check('⑬ 작품 전부 = 챕터 이름 줄 · 화 제목 · 원고 본문(조각글 메모는 안 들어감)', allt.startswith('챕터 1\n\n1화\n\n비가 왔다.\n그가 우산을 내밀었다.\n\n\n2화 · 계약\n\n서명은 단 한 줄이었다.') and '\n\n\n챕터 2\n\n3화 · 재회\n\n석 달 만이었다. 그는 그대로였다.' in allt and '또 뵙네요' not in allt, allt[:120])
 
     # ⑭ 작업대의 구역 = 구분선
     page.click('#stview [data-sv="desk"]'); page.wait_for_timeout(700)
@@ -191,8 +194,8 @@ with sync_playwright() as pw:
     W("Canvas.setZone('Z2')")
     page.click('#wbadd'); page.wait_for_timeout(300)
     am = W("[document.querySelector('body > .menu .mh').textContent, ...[...document.querySelectorAll('body > .menu button')].map(b => b.textContent.trim())]"); menu_pick(page, '조각글'); page.wait_for_timeout(1300)
-    nid3 = W("Story.cardsOf('Z2').slice(-1)[0].id")
-    check('⑮ ＋ 위젯 › 조각글(원고) → 지금 화(2화) 맨 끝 · 바로 씀', am[0].startswith('‘2화 · 계약’') and W(f"[Docs.textLive === '{nid3}', !!document.querySelector('.vb-doc, .doc.popup')]") == [True, False], [am[:2], nid3])
+    nid3 = W("Story.listOf('Z2').slice(-1)[0].id")
+    check('⑮ ＋ 위젯 › 조각글(원고) → 지금 화(2화)의 곁에 · 바로 씀', am[0].startswith('‘2화 · 계약’') and W(f"[Docs.textLive === '{nid3}', !!document.querySelector('.vb-doc, .doc.popup'), !!document.querySelector('.sd-col .sd-w[data-wb=\"' + '{nid3}' + '\"].editing')]") == [True, False, True], [am[:2], nid3])
     page.mouse.click(1250, 880); page.wait_for_timeout(600)
 
     # ⑯ 격자 보드 안 씀
@@ -200,22 +203,22 @@ with sync_playwright() as pw:
     check('⑯ 이야기존은 격자 보드를 안 씀(예전에 켜 둔 것이 있어도)', W("[Board.form(), Board.on(), !!document.querySelector('#st-inner .wbboard')]") == ['desk', False, False])
 
     # ⑰ 복사 · 붙여넣기 — 원고의 화로
-    page.click('.hwms-div[data-wb="A1"]'); page.wait_for_timeout(300)
+    W("Canvas.select('A2', false)"); page.wait_for_timeout(200)
     page.keyboard.press('Control+c'); page.wait_for_timeout(400)
     r = W("(() => { const s = document.querySelector('.hwms-hwa[data-hz=\"Z2\"] .meta'); s.scrollIntoView({ block: 'center' }); const q = s.getBoundingClientRect(); return [q.x + 200, q.y + 8]; })()")
     page.mouse.move(r[0], r[1]); page.wait_for_timeout(200)
-    n0 = W("Story.cardsOf('Z2').length")
+    n0 = W("Story.listOf('Z2').length")
     page.keyboard.press('Control+v'); page.wait_for_timeout(900)
-    lastz2 = W("(() => { const w = Story.cardsOf('Z2').slice(-1)[0]; return [w.name, w.body]; })()")
-    check('⑰ 조각글 줄을 눌러 고르고 Ctrl+C → 다른 화 위에서 Ctrl+V → 그 화 맨 끝에 복사본', W("Story.cardsOf('Z2').length") == n0 + 1 and lastz2 == ['첫 만남', '비가 왔다.\n그가 우산을 내밀었다.'], lastz2)
+    lastz2 = W("(() => { const w = Story.listOf('Z2').slice(-1)[0]; return [w.name, w.body]; })()")
+    check('⑰ 조각글을 고르고 Ctrl+C → 다른 화 위에서 Ctrl+V → 그 화의 곁 맨 끝에 복사본', W("Story.listOf('Z2').length") == n0 + 1 and lastz2 == ['두 번째 눈길', '“또 뵙네요.”'], lastz2)
     W(HIDE)
 
     # ⑱ 고치는 동안 뼈대가 바뀌어도 편집기 그대로
-    r = pc_rect(W, 'A2'); page.mouse.click(r[0] + r[2] - 4, r[1] + r[3] / 2); page.wait_for_timeout(1000)
-    W("tx(null, put => put('zones', 'Z9', { tab: S.zones[S.items['A2'].zone].tab, name: '외전', order: 9999, createdAt: Date.now() }), { quiet: true })"); page.wait_for_timeout(700)
+    r = pc_rect(W, 'B1'); page.mouse.click(r[0] + r[2] - 4, r[1] + r[3] / 2); page.wait_for_timeout(1000)
+    W("tx(null, put => put('zones', 'Z9', { tab: S.zones[S.items['B1'].zone].tab, name: '외전', order: 9999, createdAt: Date.now() }), { quiet: true })"); page.wait_for_timeout(700)
     page.keyboard.type('!'); page.wait_for_timeout(1300)
-    kp = W("[Docs.textLive, !!(document.activeElement && document.activeElement.closest('.hwms-pc[data-wb=\"A2\"]')), S.items['A2'].body, !!document.querySelector('.hwms-hwa[data-hz=\"Z9\"]')]")
-    check('⑱ 쓰는 동안 다른 곳에서 화가 늘어도(뼈대 다시 지음) 편집기 · 커서 그대로', kp == ['A2', True, '“또 뵙네요.”!', True], kp)
+    kp = W("[Docs.textLive, !!(document.activeElement && document.activeElement.closest('.hwms-pc[data-wb=\"B1\"]')), S.items['B1'].body, !!document.querySelector('.hwms-hwa[data-hz=\"Z9\"]')]")
+    check('⑱ 쓰는 동안 다른 곳에서 화가 늘어도(뼈대 다시 지음) 편집기 · 커서 그대로', kp == ['B1', True, '서명은 단 한 줄이었다.!', True], kp)
     page.mouse.click(1250, 880); page.wait_for_timeout(600)
 
     # ⑳ 빈 이야기존(소분류를 다 지움) — 주소 줄은 세 칸 그대로(누를 수 없음) · 예전 [작업대] 단추는 숨음 · 안내 글도 보기 셋 말

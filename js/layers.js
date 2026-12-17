@@ -102,6 +102,9 @@ const Layers = (() => {
     if (w.kind === 'doc') return `<span class="kd">${Icons.svg('doc', 'ic')}</span>`;   // v2.8 문서
     if (w.kind === 'tarae') return `<span class="kd vb-ktr">${Icons.svg('tarae', 'ic')}</span>`;   // v4 타래
     if (w.kind === 'text' && w.bare) return `<span class="kd">${ic('ttext')}</span>`;   // v4.2 텍스트
+    if (w.kind === 'mood') return `<span class="kd">${ic('palette')}</span>`;   // v8.2 무드보드
+    if (w.kind === 'snip') return `<span class="kd">${ic('board')}</span>`;   // v8.2 메모 보드
+    if (w.kind === 'text' && w.ms) return `<span class="kd">${Icons.svg('book', 'ic')}</span>`;   // v8.2 원고 본문
     return `<span class="kd">${ic('type')}</span>`;
   };
   // 지금 구역의 줄 — 구역 판의 것(위젯 · 그룹)을 겹친 차례로(위가 위) · 그룹 줄 아래에 안의 위젯 줄(그 안의 겹친 차례)

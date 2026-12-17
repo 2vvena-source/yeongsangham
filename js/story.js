@@ -19,6 +19,11 @@
      v8.1(작가 12/17 00:22 ‘화 보드 on/off 접근성 · [이어보기]도 · 챕터 1,2,3으로 · 구역은 구분선 · 원고 페이지 안에서 편집 · 여러 장 또는 쓰는 페이지만 · 보드에서 켤 때도 이 디자인’):
        주소 줄 [작업대 | 화 보드 | 원고](소분류마다 · 이 기기 UI.sv) · 원고 탭(tab.hwa) = 챕터 · 화 번호는 챕터를 넘어 이어 셈 · [이어보기]면 챕터마다 화 보드 한 줄 · 원고 종이 한 장 ·
        원고 = 종이에서 바로 고치기(판의 글 위젯과 같은 편집기) · [전부 | 이 화만](UI.msOne) · 화 보드에서 조각글을 열면 원고로 · 작업대의 구역 이름표는 이야기존에서 구분선(vbox.css).
+     v8.2(작가 12/17 12:24 ‘조각글을 원고의 기본 단위로 두지 말고 메모로 · 원고는 원고대로(메인 편집 공간) · [원고]에서 조각글은 옆에 보조로 · 서브에도 위젯’ ·
+       13:29 견본 답 ‘가 / 나 둘 다 · 넣으면 어떻게 되는지 · 무드보드 빈 공간 · 얼마든지 · 페이지 · 메모 보드도 페이지 · 여럿 · 곁 범위는 위젯마다 · 써 둔 조각글은 곁에 메모로만 · 본문은 빈 종이부터’):
+       원고 본문 = 화(구역)마다 원고 글 위젯(kind 'text' · ms: 1 — 처음 쓸 때 생김 · 작업대에서는 ‘원고 카드’) · 글자 수 · 목표 · 원고 복사는 본문으로 · 상태는 화에(zone.pst).
+       조각글 = 메모(크림빛 — 곁 · 작업대 · 화 보드) · ‘원고에 넣기’ · 끌어서 종이에(파란 줄) · 넣은 것은 used { z, at }.
+       곁(side.js) · 무드보드(mood.js) · 메모 보드(snip.js) · 화 보드 = 화마다 원고 카드 + 곁 위젯 · 맨 위에 작품 내내(핀).
    ============================================================ */
 const Story = (() => {
   const { $, $$, el, esc } = U;
@@ -32,22 +37,25 @@ const Story = (() => {
 
   /* ---------- 조각글 · 영감 카드 — 판의 위젯 ---------- */
   const isSeed = w => !!w && !!w.seed && (w.kind === 'text' || w.kind === 'video');
-  const isPiece = w => !!w && w.kind === 'text' && !w.bare && !w.seed && !!w.zone && spOfW(w) === 'story';
+  const isMs = w => !!w && w.kind === 'text' && !!w.ms && !w.trashed;   // v8.2 원고 본문(화마다)
+  const isPiece = w => !!w && w.kind === 'text' && !w.bare && !w.seed && !w.ms && !!w.zone && spOfW(w) === 'story';
   const countText = t => String(t || '').replace(/\r?\n/g, '').length;   // 공백 포함(줄바꿈은 뺌)
-  const countOf = w => countText(w && w.body);
+  const countOf = w => (!w ? 0 : isMs(w) && w.at && typeof w.chars === 'number' ? w.chars : countText(w.body));   // v8.2 원고 본문은 편집기가 센 수(body 글은 2만 자에서 잘림)
   const counter = blocks => { try { return countText(Editor.plain(blocks || [])); } catch (e) { return 0; } };   // 편집기 상태 줄 · 저장하는 글자 수(docs.js)
   const stOf = w => (STK.includes(w && w.pst) ? w.pst : 'draft');
-  const textName = w => (isSeed(w) ? '영감 카드' : isPiece(w) ? '조각글' : '글');
+  const msName = w => { const z = w && S.zones[w.zone], t = z && S.tabs[z.tab]; return t && isHwa(t) ? `${hwaNo(z.id)}화 원고` : '원고'; };
+  const textName = w => (isSeed(w) ? '영감 카드' : isMs(w) ? msName(w) : isPiece(w) ? '조각글' : '글');
   const nameOf = w => (!w ? '' : w.kind === 'text' ? (w.name || textName(w)) : Canvas.title(w));
   const tFmt = t => (typeof VTime !== 'undefined' ? VTime.fmt(t || 0) : String(t || 0));
 
   // 판의 위젯에 얹기(canvas.js paint 끝에서 — 매번 · 같으면 안 건드림)
   function dress(e, w) {
     if (!e || !w) return;
-    const piece = isPiece(w), seed = isSeed(w);
-    e.classList.toggle('st-piece', piece); e.classList.toggle('st-seed', seed);
+    const piece = isPiece(w), seed = isSeed(w), ms = isMs(w);
+    e.classList.toggle('st-piece', piece); e.classList.toggle('st-seed', seed); e.classList.toggle('st-ms', ms);
+    if (typeof Side !== 'undefined') Side.dressDesk(e, w);   // v8.2 머리의 글자 수 · 칸 · 줄 · 핀 · 넣음 표
     const icb = $('.wbw-ic', e);
-    if (icb) { const want = piece ? 'pen' : seed ? 'three' : ''; if ((icb._st || '') !== want) { if (icb._ic0 == null) icb._ic0 = icb.innerHTML; icb.innerHTML = want ? sv(want) : icb._ic0; icb._st = want; } }
+    if (icb) { const want = piece ? 'pen' : seed ? 'three' : ms ? 'book' : ''; if ((icb._st || '') !== want) { if (icb._ic0 == null) icb._ic0 = icb.innerHTML; icb.innerHTML = want ? sv(want) : icb._ic0; icb._st = want; } }
     let ch = $('.wbw-h .st-ich', e); const chip = seed && !(w.kind === 'text' && !w.name);   // 이름 없는 글 영감은 머리가 ‘영감 카드’라 칩을 안 붙임(겹침)
     if (chip && !ch) { const t = $('.wbw-t', e); if (t) t.insertAdjacentHTML('afterend', '<span class="st-ich" title="영감 카드">영감</span>'); }
     else if (!chip && ch) ch.remove();
@@ -56,18 +64,33 @@ const Story = (() => {
       if (want && th) { if (!tc) { tc = el('<span class="st-tc"></span>'); th.appendChild(tc); } const s = '▶ ' + tFmt(w.t); if (tc.textContent !== s) tc.textContent = s; th.title = `누르면 ${tFmt(w.t)}부터 — 보면서 메모 · 유튜브에서 보기`; }
       else if (tc) tc.remove();
     }
-    let pf = $(':scope > .st-pf', e);
-    if (piece) {
-      if (!pf) {
-        pf = el(`<div class="st-pf"><button type="button" class="st-chip" title="상태 — 누르면 고르기(초안 · 다듬는 중 · 완성)"></button><span class="st-n" title="글자 수 — 공백 포함"></span><span class="st-g">공백 포함</span></div>`);
-        const b = $(':scope > .wbw-b', e); if (b) b.after(pf); else e.appendChild(pf);
-        const chip = $('.st-chip', pf);
-        chip.addEventListener('pointerdown', ev => ev.stopPropagation());
-        chip.addEventListener('click', ev => { ev.stopPropagation(); const r = chip.getBoundingClientRect(); stMenu(e.dataset.wb, r.left, r.bottom + 4); });
-      }
-      const s = stOf(w), chip = $('.st-chip', pf); if (chip.dataset.s !== s) { chip.dataset.s = s; chip.className = 'st-chip ' + s; chip.textContent = ST[s]; }
-      const n = fmt(countOf(w)) + '자', ne = $('.st-n', pf); if (ne.textContent !== n) ne.textContent = n;
-    } else if (pf) pf.remove();
+    { const pf = $(':scope > .st-pf', e); if (pf) pf.remove(); }   // v8.2 조각글 상태 줄은 화로(zone.pst) — 조각글은 메모(머리에 글자 수)
+  }
+  /* ---------- v8.2 작업대의 원고 카드(원고 본문 — canvas.js fillBody · paint가 부름): 화의 상태 · 글자 수 / 목표 · 막대 · 첫 줄들 · ‘원고에서 쓰기’(두 번 눌러도) ---------- */
+  function fillMsCard(e, w) {
+    const b = $(':scope > .wbw-b', e); if (!b) return;
+    b.classList.add('msc-b');
+    b.innerHTML = `<div class="msc-st"><button type="button" class="st-chip" data-zst title="이 화의 상태 — 누르면 고르기(초안 · 다듬는 중 · 완성)"></button><b class="n"></b><span class="g"></span></div><div class="hw-bar"><i></i><em></em></div><div class="msc-x"></div><div class="msc-f"><button type="button" class="msc-open">${sv('book')}<span>원고에서 쓰기</span></button><span class="hint">두 번 눌러도</span></div>`;
+    if (!b._mw) {
+      b._mw = 1;
+      b.addEventListener('click', ev => {
+        const id = e.dataset.wb, w0 = S.items[id]; if (!w0) return;
+        const ch = ev.target.closest('[data-zst]'); if (ch) { ev.stopPropagation(); const r = ch.getBoundingClientRect(); zstMenu(w0.zone, r.left, r.bottom + 4); return; }
+        if (ev.target.closest('.msc-open')) { ev.stopPropagation(); openBody(id); }
+      });
+      b.addEventListener('dblclick', ev => { if (ev.target.closest('button')) return; ev.stopPropagation(); openBody(e.dataset.wb); });
+    }
+    e.dataset.sig = '';
+  }
+  function paintMsCard(e, w) {
+    const b = $(':scope > .wbw-b', e); if (!b) return; if (!b.classList.contains('msc-b')) fillMsCard(e, w);
+    const z = S.zones[w.zone], t = z && S.tabs[z.tab], page = t && S.pages[t.page], hw = !!t && isHwa(t);
+    const sum = countOf(w), goal = goalOf(page, z), st = zstOf(z), tx0 = String(w.body || '').slice(0, 700).trim();
+    const sig = JSON.stringify([hw, st, sum, goal, tx0, hw ? hwaNo(z.id) : 0]); if (b._sig === sig) return; b._sig = sig;
+    const ch = $('[data-zst]', b); ch.hidden = !hw; ch.className = 'st-chip ' + st; ch.textContent = ST[st];
+    $('.msc-st .n', b).textContent = fmt(sum); $('.msc-st .g', b).textContent = hw ? `/ ${fmt(goal)}자` : '자';
+    const bar = $(':scope > .hw-bar', b); bar.hidden = !hw; if (hw) paintBar(bar, sum, goal);
+    const x = $('.msc-x', b); x.classList.toggle('empty', !tx0); x.textContent = tx0 || '빈 종이 — ‘원고에서 쓰기’로 시작해요';
   }
   // 상태 고르기 — 되돌리기 한 번(알림 없이)
   async function stMenu(id, x, y) {
@@ -83,7 +106,23 @@ const Story = (() => {
     if (r.startsWith('pst:')) { setSt(id, r.slice(4)); return true; }
     if (r === 'hwup' || r === 'hwdown') { nudge(id, r === 'hwup' ? -1 : 1); return true; }
     if (r.startsWith('hwto:')) { moveTo(id, r.slice(5)); return true; }
+    if (r === 'sdpin') { Side.togglePin(id); return true; }   // v8.2 곁 — 작품 내내
+    if (r === 'sdput') { insertPiece(id); return true; }
+    if (r === 'msopen') { openBody(id); return true; }
+    if (r === 'pgadd') { Side.addPage(id); return true; }
+    if (r === 'snadd') { Snip.onMenu(id); return true; }
+    if (r === 'mbadd' || r.startsWith('mbc:')) { const e = Canvas.elOf(id), q = e ? e.getBoundingClientRect() : { left: innerWidth / 2 - 100, top: innerHeight / 3 }; return Mood.onMenu(id, r, Math.max(8, q.left + 16), Math.max(8, q.top + 36)); }
     return false;
+  }
+  // v8.2 위젯 메뉴(canvas.js widgetMenu)에 더하는 줄 — 곁에 오는 것은 ‘작품 내내’ · 조각글은 ‘원고에 넣기’ · 무드보드 · 메모 보드 · 원고 본문
+  function menuItems(w) {
+    const out = []; if (!w) return out;
+    if (isMs(w)) out.push({ id: 'msopen', label: '원고에서 쓰기', svg: 'book', hint: '두 번 누르기' });
+    if (isPiece(w)) out.push({ id: 'sdput', label: '원고에 넣기', icon: 'insert', hint: w.used ? '넣은 적 있음' : '' });
+    if (w.kind === 'mood') out.push(...Mood.menuItems(w));
+    if (w.kind === 'snip') out.push(...Snip.menuItems(w));
+    if (typeof Side !== 'undefined' && Side.isSide(w) && spOfW(w) === 'story') out.push(Side.pinItem(w));
+    return out;
   }
 
   /* ---------- 영감 카드 ---------- */
@@ -155,6 +194,7 @@ const Story = (() => {
   // 고치기 — 판 · 원고에 있으면 그 자리에서 · 화 보드의 조각글은 원고로 가서 · 그 밖(화 보드의 영감 글 카드 등)은 창으로 크게
   function edit(id) {
     const w = S.items[id]; if (!w) return;
+    if (isMs(w)) { openBody(id); return; }   // v8.2 원고 본문 — 원고 종이에서
     if (w.kind === 'text') {
       const e = Canvas.elOf(id);
       if (e && e.classList.contains('hw-card')) { if (isPiece(w)) writeIn(id); else Docs.open(id); return; }
@@ -235,8 +275,8 @@ const Story = (() => {
     if (!isStoryPage(page) || mode === 'all') return null;
     const v = mode === 'stream' ? (hwaTabs(page).length ? pageView(page) : 'desk') : (tab ? viewOf(tab) : 'desk'); if (v === 'desk') return null;
     const on = mode === 'stream' ? hwaTabs(page) : [tab];
-    const zs = on.reduce((a, t) => a.concat(M.zonesOf(t.id)), []), nP = zs.reduce((n, z) => n + piecesOf(z.id).length, 0), tot = zs.reduce((n, z) => n + sumOf(z.id), 0);
-    return `${SVN[v]} · ${mode === 'stream' ? `이어보기 · 챕터 ${on.length} · ` : ''}화 ${zs.length} · 조각글 ${nP} · ${fmt(tot)}자`;
+    const zs = on.reduce((a, t) => a.concat(M.zonesOf(t.id)), []), tot = zs.reduce((n, z) => n + sumOf(z.id), 0);
+    return `${SVN[v]} · ${mode === 'stream' ? `이어보기 · 챕터 ${on.length} · ` : ''}화 ${zs.length} · 원고 ${fmt(tot)}자`;   // v8.2 글자 수 = 원고 본문
   }
 
   /* ---------- 화 · 카드 셈 ---------- */
@@ -244,7 +284,18 @@ const Story = (() => {
   const ordKey = w => (w.ho != null ? w.ho : 1e15 + (w.createdAt || 0));
   const cardsOf = zid => M.itemsOf(zid).filter(w => !w.hidden).sort((a, b) => ordKey(a) - ordKey(b) || (a.createdAt || 0) - (b.createdAt || 0));
   const piecesOf = zid => cardsOf(zid).filter(isPiece);
-  const sumOf = zid => piecesOf(zid).reduce((n, w) => n + countOf(w), 0);
+  // v8.2 원고 본문(그 화의 원고 글 위젯 — 보통 하나 · 닫아 둔 것도 원고) · 화 보드 · 곁의 카드(본문 · 작품 내내는 빼고) · 글자 수 = 본문 · 상태 = 화
+  const msOf = zid => M.itemsOf(zid).filter(isMs).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  const listOf = zid => cardsOf(zid).filter(w => !isMs(w) && !w.pin);
+  const sumOf = zid => msOf(zid).reduce((n, w) => n + countOf(w), 0);
+  const zstOf = z => (STK.includes(z && z.pst) ? z.pst : 'draft');
+  function setZst(zid, s) { const z = S.zones[zid]; if (!z || !STK.includes(s) || zstOf(z) === s) return; tx(`${hwaName(zid)} — ${ST[s]}`, put => put('zones', zid, Object.assign({}, S.zones[zid], { pst: s })), { quiet: true }); }
+  async function zstMenu(zid, x, y) {
+    const z = S.zones[zid]; if (!z) return; const cur = zstOf(z);
+    const r = await U.menu([{ header: `${hwaName(zid)} — 상태` }, ...STK.map(k => ({ id: 'zst:' + k, label: ST[k], ihtml: `<span class="st-dot ${k}"></span>`, on: k === cur }))], x, y);
+    if (r && r.startsWith('zst:')) setZst(zid, r.slice(4));
+  }
+  const chipHtml = z => `<button type="button" class="st-chip ${zstOf(z)}" data-zst="${esc(z.id)}" title="이 화의 상태 — 누르면 고르기(초안 · 다듬는 중 · 완성)">${ST[zstOf(z)]}</button>`;
   const goalOf = (page, z) => Math.max(1, Math.round(Number((z && z.goal) || (page && page.goal) || GOAL)));
   const autoName = n => /^\s*(\d+\s*화|기본)\s*$/.test(String(n || ''));
   const subOf = z => (autoName(z.name) ? '' : z.name || '');
@@ -286,37 +337,41 @@ const Story = (() => {
     let v = 'desk', tabs = [];
     if (isStoryPage(page) && mode === 'tab' && tab && isHwa(tab)) { v = pageView(page); tabs = [tab]; }
     else if (isStoryPage(page) && mode === 'stream' && hwaTabs(page).length) { v = pageView(page); tabs = M.tabsOf(page.id); }
-    if (v !== 'ms') { const b = $(':scope > .hwms', cb); if (b) { dropLive(b); b.remove(); } sigMs = ''; }
+    if (v !== 'ms') { const b = $(':scope > .hwms', cb); if (b) { dropLive(b); b.remove(); } sigMs = ''; document.body.classList.remove('vb-msv'); }
     if (v !== 'hwa') { $$(':scope > .hw', cb).forEach(x => x.remove()); sigHw = ''; }
     if (v === 'desk') return false;
     if (v === 'ms') renderMs(cb, page, tabs, nav, mode); else renderBoard(cb, page, tabs, nav, mode);
     return true;
   }
-  const dropLive = box => { const id = typeof Docs !== 'undefined' ? Docs.textLive : null; if (id && box.querySelector(`.hwms-pc[data-wb="${CSS.escape(id)}"]`)) Docs.stopText(); };
+  const dropLive = box => { const id = typeof Docs !== 'undefined' ? Docs.textLive : null; if (id && box.querySelector(`.hwms-pc[data-wb="${CSS.escape(id)}"], .sd-w[data-wb="${CSS.escape(id)}"]`)) Docs.stopText(); };   // v8.2 곁의 조각글도
 
   /* ---------- 화 보드 ---------- */
-  const cardSig = w => [w.id, w.kind, w.name, w.title, w.body ? w.body.length : 0, w.body ? w.body.slice(0, 90) : '', w.pst || '', w.seed || 0, w.t, w.memo ? w.memo.slice(0, 60) : '', w.vid, w.url, w.bare || 0];
+  const cardSig = w => [w.id, w.kind, w.name, w.title, w.body ? w.body.length : 0, w.body ? w.body.slice(0, 90) : '', w.pst || '', w.seed || 0, w.t, w.memo ? w.memo.slice(0, 60) : '', w.vid, w.url, w.bare || 0, w.used ? w.used.z || 1 : 0, w.pin || 0,
+    w.kind === 'mood' ? JSON.stringify([w.cols, (w.pages && w.pages[0] && w.pages[0].tiles) || []]) : w.kind === 'snip' ? JSON.stringify(((w.pages && w.pages[0] && w.pages[0].rows) || []).slice(0, 4)) : ''];   // v8.2 넣음 · 핀 · 무드보드 칸 · 메모 보드 줄
+  const msSig = z => [z.pst || '', msOf(z.id).map(w => [w.id, w.at || 0, w.chars || 0, (w.body || '').slice(0, 160)])];
   function renderBoard(cb, page, tabs, nav, mode) {
     if (drag) return;   // 끄는 동안은 그대로
     let box = $(':scope > .hw', cb);
     if (!box) { box = el('<div class="hw" role="region" aria-label="화 보드"></div>'); wireBoard(box); sigHw = ''; }
     if (nav.nextElementSibling !== box) nav.after(box);
-    const stream = mode === 'stream', on = tabs.filter(isHwa), goal = goalOf(page);
-    const sig = JSON.stringify([stream, page.id, page.goal || 0, tabs.map(t => [t.id, t.name, isHwa(t) ? M.zonesOf(t.id).map(z => [z.id, z.name, z.goal || 0, cardsOf(z.id).map(cardSig)]) : 0])]);   // 고른 것 · 지금 화 · 잘라 둔 것은 다시 그리지 않고 칠함(paintSel · clip.js)
+    const stream = mode === 'stream', on = tabs.filter(isHwa), goal = goalOf(page), pins = typeof Side !== 'undefined' ? Side.pinsOf(page) : [];
+    const sig = JSON.stringify([stream, page.id, page.goal || 0, tabs.map(t => [t.id, t.name, isHwa(t) ? M.zonesOf(t.id).map(z => [z.id, z.name, z.goal || 0, msSig(z), listOf(z.id).map(cardSig)]) : 0]), pins.map(cardSig)]);   // 고른 것 · 지금 화 · 잘라 둔 것은 다시 그리지 않고 칠함(paintSel · clip.js)
     if (sig !== sigHw || !box.childElementCount) {
       sigHw = sig;
       const N = numMap(page), sl = new Map(); $$('.hw-cols', box).forEach(c => sl.set(c.dataset.tab, c.scrollLeft));
       const zs = on.reduce((a, t) => a.concat(M.zonesOf(t.id)), []);
-      const nP = zs.reduce((n, z) => n + piecesOf(z.id).length, 0), tot = zs.reduce((n, z) => n + sumOf(z.id), 0);
+      const tot = zs.reduce((n, z) => n + sumOf(z.id), 0);
       const row = t => `<div class="hw-cols" role="list" data-tab="${esc(t.id)}" aria-label="${esc(t.name)}">${M.zonesOf(t.id).map(z => colHtml(page, z, N.get(z.id))).join('')}<button type="button" class="hw-addcol" data-tab="${esc(t.id)}" title="화 더하기 — 이 챕터 끝에 구역이 하나 더 생겨요">${ic('plus')}<span>${nextNo(t, N)}화 더하기</span></button></div>`;
       const sec = t => {
         if (!isHwa(t)) return offRow(t, 'hw-off');
         const sm = M.zonesOf(t.id).reduce((n, z) => n + sumOf(z.id), 0);
-        return `<section class="hw-sec vb-tsec" data-tsec="${esc(t.id)}"><div class="hw-th" data-tab="${esc(t.id)}" title="챕터(탭) — 누르면 지금 챕터 · 두 번 누르면 이름 바꾸기 · 우클릭 메뉴"><b>${esc(t.name)}</b><span>${rangeOf(t, N)} · 조각글 ${piecesInTab(t.id)} · ${fmt(sm)}자</span></div>${row(t)}</section>`;
+        return `<section class="hw-sec vb-tsec" data-tsec="${esc(t.id)}"><div class="hw-th" data-tab="${esc(t.id)}" title="챕터(탭) — 누르면 지금 챕터 · 두 번 누르면 이름 바꾸기 · 우클릭 메뉴"><b>${esc(t.name)}</b><span>${rangeOf(t, N)} · 원고 ${fmt(sm)}자</span></div>${row(t)}</section>`;
       };
-      box.innerHTML = `<div class="hw-h"><span class="hw-k">${sv('book')}화 보드</span><span class="hw-sum">${stream ? `챕터 ${on.length} · ` : ''}화 ${zs.length} · 조각글 ${nP} · 합계 <b>${fmt(tot)}</b>자</span><button type="button" class="hw-goal" title="목표 바꾸기 — 이 작품의 화마다(화 머리 메뉴에서 그 화만 따로)">목표 선 — 화마다 <b>${fmt(goal)}자</b> (공백 포함)${ic('edit')}</button></div>`
+      const pinRow = pins.length ? `<span class="hw-pins" title="작품 내내 — 모든 화의 곁에 뜨는 것(위젯 머리의 핀)">${ic('pin')}<span class="l">작품 내내</span>${pins.map(w => `<button type="button" class="hw-pchip" data-wb="${esc(w.id)}" title="${esc(Canvas.title(w))} — 누르면 메뉴">${Side.icOf(Side.kindOf(w))}<span>${esc(short(Canvas.title(w), 12))}</span></button>`).join('')}</span>` : '';
+      box.innerHTML = `<div class="hw-h"><span class="hw-k">${sv('book')}화 보드</span><span class="hw-sum">${stream ? `챕터 ${on.length} · ` : ''}화 ${zs.length} · 원고 <b>${fmt(tot)}</b>자</span>${pinRow}<button type="button" class="hw-goal" title="목표 바꾸기 — 이 작품의 화마다(화 머리 메뉴에서 그 화만 따로)">목표 선 — 화마다 <b>${fmt(goal)}자</b> (공백 포함)${ic('edit')}</button></div>`
         + (stream ? tabs.map(sec).join('') : row(tabs[0]));
       $$('.hw-cols', box).forEach(c => { const v = sl.get(c.dataset.tab); if (v) c.scrollLeft = v; });
+      if (typeof Mood !== 'undefined') Mood.hydrate(box);
     }
     paintSel(box);
     if (jumpZ) { const zid = jumpZ; jumpZ = null; requestAnimationFrame(() => showCol(box, zid)); }
@@ -328,14 +383,19 @@ const Story = (() => {
     if (row) { const l = c.offsetLeft - row.offsetLeft, r = l + c.offsetWidth; if (l < row.scrollLeft || r > row.scrollLeft + row.clientWidth) row.scrollLeft = Math.max(0, l - (row.clientWidth - c.offsetWidth) / 2); }
     const sec = c.closest('.hw-sec'); if (sec && Canvas.view() === 'stream') revealTop(sec);
   }
+  // v8.2 화 칸 = 머리(n화 · 부제 · 원고) → 원고 카드(상태 · 글자 수 / 목표 · 막대 · 첫 줄) → 곁(조각글 메모 · 무드보드 · 메모 보드 · 영감 카드 …) → ＋ 붙이기
   function colHtml(page, z, n) {
-    const sum = sumOf(z.id), goal = goalOf(page, z), b = barHtml(sum, goal), sub = subOf(z);
-    const cards = cardsOf(z.id).map(cardHtml).join('');
+    const sub = subOf(z), list = listOf(z.id);
     return `<section class="hw-col" data-hz="${esc(z.id)}" role="listitem" aria-label="${n}화${sub ? ' · ' + esc(sub) : ''}">
-      <div class="hw-ch" title="화 머리 — 누르면 이 화 · 두 번 누르면 부제 · 우클릭 메뉴"><div class="t"><b>${n}화</b>${sub ? `<span>${esc(sub)}</span>` : ''}<button type="button" class="hw-ms" title="${n}화를 원고에서 — 이어 읽고 바로 고치기">${sv('book')}원고</button></div>
-        <div class="n ${b.cls}"><b>${fmt(sum)}</b> / ${fmt(goal)}자${z.goal ? ' <small>이 화만</small>' : ''}</div>${b.html}</div>
-      <div class="hw-list">${cards}</div>
-      <button type="button" class="hw-add" title="이 화에 조각글 — 원고에서 바로 써요">${ic('plus')}<span>조각글</span></button></section>`;
+      <div class="hw-ch" title="화 머리 — 누르면 이 화 · 두 번 누르면 부제 · 우클릭 메뉴"><div class="t"><b>${n}화</b>${sub ? `<span>${esc(sub)}</span>` : ''}<button type="button" class="hw-ms" title="${n}화를 원고에서 — 이어 읽고 바로 고치기">${sv('book')}원고</button></div></div>
+      ${msCardHtml(page, z)}
+      <div class="hw-sec2">곁 <i>${list.length}</i></div>
+      <div class="hw-list">${list.map(cardHtml).join('')}</div>
+      <button type="button" class="hw-add" title="이 화에 붙이기 — 조각글 · 무드보드 · 메모 보드 · 영감 카드">${ic('plus')}<span>붙이기</span></button></section>`;
+  }
+  function msCardHtml(page, z) {
+    const ms = msOf(z.id), sum = sumOf(z.id), goal = goalOf(page, z), b = barHtml(sum, goal), tx0 = oneLine(ms.map(w => w.body || '').join(' ')).slice(0, 150);
+    return `<div class="hw-msc${ms.length && tx0 ? '' : ' empty'}" data-hz="${esc(z.id)}" tabindex="0" role="button" title="${tx0 ? '원고 — 누르면 원고 종이에서 이 화' : '빈 종이 — 누르면 원고에서 쓰기 시작'}"><div class="ms-st">${chipHtml(z)}<span class="n ${b.cls}"><b>${fmt(sum)}</b> / ${fmt(goal)}자${z.goal ? ' <small>이 화만</small>' : ''}</span></div>${b.html}<p>${tx0 ? esc(tx0) : '<i>빈 종이 — 눌러서 쓰기 시작</i>'}</p></div>`;
   }
   function barHtml(sum, goal) {
     const k = sum / goal, w = Math.min(k, 1.25) / 1.25 * 100, cut = k > 1 ? (1 / k) * 100 : 100;
@@ -349,10 +409,12 @@ const Story = (() => {
   }
   function cardHtml(w) {
     const id = esc(w.id), cut = '';
-    if (isPiece(w)) {
-      const s = stOf(w), pv = oneLine(w.body).slice(0, 90);
-      return `<div class="hw-card k-piece${cut}" data-wb="${id}" tabindex="0" role="button" title="끌어서 차례 · 다른 화로 · 두 번 누르면 원고에서 쓰기 · 우클릭 메뉴"><div class="h"><button type="button" class="st-chip ${s}" data-st title="상태 — 누르면 고르기">${ST[s]}</button><b>${esc(nameOf(w))}</b><span class="c">${fmt(countOf(w))}자</span></div><p>${pv ? esc(pv) : '<i>비어 있어요 — 두 번 눌러 쓰기</i>'}</p></div>`;
+    if (isPiece(w)) {   // v8.2 조각글 = 메모(크림빛 · 글자 수 · 넣음 표) — 상태는 화에
+      const pv = oneLine(w.body).slice(0, 120), u = w.used ? `<span class="hw-used">${ic('check')}원고에 넣음 · ${w.used.z && S.zones[w.used.z] ? hwaNo(w.used.z) + '화' : '원고'}</span>` : '';
+      return `<div class="hw-card k-piece${w.used ? ' used' : ''}${cut}" data-wb="${id}" tabindex="0" role="button" title="조각글(메모) — 끌어서 차례 · 다른 화로 · 두 번 누르면 원고 곁에서 쓰기 · 우클릭 메뉴"><div class="h">${sv('pen')}<b>${esc(nameOf(w))}</b><span class="c">${fmt(countOf(w))}자</span></div><p>${pv ? esc(pv) : '<i>비어 있어요 — 두 번 눌러 쓰기</i>'}</p>${u}</div>`;
     }
+    if (w.kind === 'mood' && typeof Mood !== 'undefined') return `<div class="hw-card k-mood" data-wb="${id}" tabindex="0" role="button" title="무드보드 — 끌어서 다른 화로 · 두 번 누르면 원고 곁에서 · 우클릭 메뉴"><div class="h">${ic('palette')}<b>${esc(Canvas.title(w))}</b><span class="c">${Mood.count(w)}칸</span></div>${Mood.mini(w)}</div>`;
+    if (w.kind === 'snip' && typeof Snip !== 'undefined') return `<div class="hw-card k-snip" data-wb="${id}" tabindex="0" role="button" title="메모 보드 — 끌어서 다른 화로 · 두 번 누르면 원고 곁에서 · 우클릭 메뉴"><div class="h">${ic('board')}<b>${esc(Canvas.title(w))}</b><span class="c">${Snip.count(w)}줄</span></div>${Snip.mini(w)}</div>`;
     if (isSeed(w)) {
       const note = oneLine(w.kind === 'video' ? w.memo : w.body);
       if (w.kind === 'video') { const src = M.thumbSrc(w); return `<div class="hw-card k-seed${cut}" data-wb="${id}" tabindex="0" role="button" title="영감 카드 — 글자 수에 안 셈 · 두 번 누르면 그 장면부터"><div class="sd"><span class="th">${src ? `<img src="${esc(src)}" alt="" loading="lazy" draggable="false">` : Canvas.PLAY}<span>▶ ${tFmt(w.t)}</span></span><span class="tx"><b>영감 · 세지 않음</b>${note ? esc(note.slice(0, 60)) : esc(short(w.title || '', 40))}<em>${esc(short(w.title || '', 34))}</em></span></div></div>`; }
@@ -379,8 +441,11 @@ const Story = (() => {
       const hn = t.closest('[data-hwon]'); if (hn) { setHwa(hn.dataset.hwon, true); return; }
       const th = t.closest('.hw-th'); if (th) { if (Canvas.view() === 'stream') Canvas.adoptTab(th.dataset.tab); return; }
       const col = t.closest('.hw-col'), zid = col && col.dataset.hz;
+      const zs = t.closest('[data-zst]'); if (zs) { ev.stopPropagation(); const r = zs.getBoundingClientRect(); zstMenu(zs.dataset.zst, r.left, r.bottom + 4); return; }   // v8.2 화의 상태
+      const pc = t.closest('.hw-pchip'); if (pc) { const r = pc.getBoundingClientRect(); pinMenu(pc.dataset.wb, r.left, r.bottom + 4); return; }
       if (t.closest('.hw-ms') && zid) { openMs(S.zones[zid].tab, zid); return; }
-      if (t.closest('.hw-add') && zid) { addPiece(zid); return; }
+      if (t.closest('.hw-msc') && zid) { openBodyZ(zid); return; }
+      if (t.closest('.hw-add') && zid) { const r = t.closest('.hw-add').getBoundingClientRect(); attachMenu(zid, r.left, r.bottom + 4); return; }
       const st = t.closest('[data-st]'), card = t.closest('.hw-card');
       if (st && card) { ev.stopPropagation(); const r = st.getBoundingClientRect(); stMenu(card.dataset.wb, r.left, r.bottom + 4); return; }
       if (card) { if (U.dragEnded && U.dragEnded()) return; Canvas.setZone(zid); Canvas.select(card.dataset.wb, false); paintSel(box); return; }
@@ -392,13 +457,14 @@ const Story = (() => {
       const th = ev.target.closest('.hw-th'); if (th) Canvas.renameTab(th.dataset.tab);
     });
     box.addEventListener('keydown', ev => {
+      const mc = ev.target.closest && ev.target.closest('.hw-msc'); if (mc && ev.key === 'Enter') { ev.preventDefault(); openBodyZ(mc.dataset.hz); return; }
       const card = ev.target.closest && ev.target.closest('.hw-card'); if (!card) return;
       if (ev.key === 'Enter') { ev.preventDefault(); open(card.dataset.wb); }
       else if (ev.altKey && (ev.key === 'ArrowUp' || ev.key === 'ArrowDown')) { ev.preventDefault(); nudge(card.dataset.wb, ev.key === 'ArrowUp' ? -1 : 1); }
     });
     box.addEventListener('focusin', ev => { const card = ev.target.closest && ev.target.closest('.hw-card'); if (card && Canvas.V.sel !== card.dataset.wb) { Canvas.select(card.dataset.wb, false); paintSel(box); } });
     const ctx = (ev, x, y) => {
-      const t = ev.target, card = t.closest && t.closest('.hw-card'), ch = t.closest && t.closest('.hw-ch'), th = t.closest && t.closest('.hw-th');
+      const t = ev.target, card = t.closest && t.closest('.hw-card'), ch = t.closest && t.closest('.hw-ch, .hw-msc'), th = t.closest && t.closest('.hw-th');
       if (card) { Canvas.select(card.dataset.wb, false); paintSel(box); cardMenu(card.dataset.wb, x, y); return true; }
       if (ch) { colMenu(ch.closest('.hw-col').dataset.hz, x, y); return true; }
       if (th) { Canvas.tabMenu(th.dataset.tab, x, y); return true; }
@@ -457,8 +523,8 @@ const Story = (() => {
   // 그 화의 at 자리로(같은 화 안이면 차례만 — 다른 챕터의 화로도) — 되돌리기 한 번
   function place(id, zid, at) {
     const w = S.items[id], z = S.zones[zid]; if (!w || !z) return;
-    const list = cardsOf(zid).filter(x => x.id !== id); at = Math.max(0, Math.min(at, list.length));
-    const same = w.zone === zid, old = cardsOf(zid).map(x => x.id).join();
+    const list = listOf(zid).filter(x => x.id !== id); at = Math.max(0, Math.min(at, list.length));
+    const same = w.zone === zid, old = listOf(zid).map(x => x.id).join();
     list.splice(at, 0, w);
     if (same && list.map(x => x.id).join() === old) { sigHw = ''; Canvas.render(); return; }
     const t = S.tabs[z.tab];
@@ -474,19 +540,20 @@ const Story = (() => {
     requestAnimationFrame(() => { Canvas.select(id, false); const c = Canvas.elOf(id); if (c) { c.classList.remove('vb-flash'); void c.offsetWidth; c.classList.add('vb-flash'); } });
   }
   function nudge(id, d) {
-    const w = S.items[id]; if (!w) return; const list = cardsOf(w.zone); const i = list.findIndex(x => x.id === id); if (i < 0) return;
+    const w = S.items[id]; if (!w) return; const list = listOf(w.zone); const i = list.findIndex(x => x.id === id); if (i < 0) return;
     const j = i + d; if (j < 0 || j >= list.length) return;
     place(id, w.zone, j);
   }
-  function moveTo(id, zid) { const w = S.items[id]; if (!w || !S.zones[zid] || w.zone === zid) return; place(id, zid, cardsOf(zid).length); }
+  function moveTo(id, zid) { const w = S.items[id]; if (!w || !S.zones[zid] || w.zone === zid) return; place(id, zid, listOf(zid).length); }
   async function cardMenu(id, x, y) {
     const w = S.items[id]; if (!w) return; const z = S.zones[w.zone]; if (!z) return;
-    const list = cardsOf(w.zone), i = list.findIndex(c => c.id === id), kids = hwaKids(z);
-    const items = [{ header: short(nameOf(w), 26) }];
-    if (isPiece(w)) items.push({ id: 'open', label: '원고에서 쓰기', icon: 'book', hint: '두 번 누르기' });
+    const list = listOf(w.zone), i = list.findIndex(c => c.id === id), kids = hwaKids(z), side = typeof Side !== 'undefined' && Side.isSide(w);
+    const items = [{ header: short(Canvas.title(w), 26) }];
+    if (isPiece(w)) items.push({ id: 'open', label: '원고 곁에서 쓰기', icon: 'book', hint: '두 번 누르기' }, { id: 'sdput', label: '원고에 넣기', icon: 'insert', hint: `${hwaNo(z.id)}화 끝` });
+    else if (side) items.push({ id: 'open', label: '원고 곁에서 보기', icon: 'book', hint: '두 번 누르기' });
     else if (w.kind === 'text') items.push({ id: 'open', label: '고치기', icon: 'full', hint: '두 번 누르기' });
     else items.push({ id: 'open', label: w.kind === 'video' ? (isSeed(w) ? `${tFmt(w.t)}부터 보기` : '보기') : '열기', icon: 'full' });
-    if (isPiece(w)) items.push(stItem(w));
+    if (side) items.push({ id: 'desk', label: '작업대에서 보기', icon: 'tools' }, Side.pinItem(w));
     items.push('sep', { id: 'hwup', label: '위로', icon: 'up', dim: i <= 0, hint: 'Alt+↑' }, { id: 'hwdown', label: '아래로', icon: 'down', dim: i >= list.length - 1, hint: 'Alt+↓' });
     if (kids.length) items.push({ id: 'hwto', label: '다른 화로', icon: 'move', kids });
     items.push('sep', { id: 'ccut', label: '잘라내기', svg: 'scissors', hint: 'Ctrl+X' }, { id: 'ccopy', label: '복사', icon: 'copy', hint: 'Ctrl+C' }, { id: 'rename', label: '이름 바꾸기', icon: 'edit' }, 'sep', { id: 'del', label: '지우기', icon: 'trash', danger: true, hint: 'Delete' });
@@ -494,15 +561,30 @@ const Story = (() => {
     if (!r) return;
     if (onMenu(id, r)) return;
     if (r === 'open') open(id);
+    else if (r === 'desk') showOnDesk(id);
     else if (r === 'ccut') Clip.take('cut', 'w', id);
     else if (r === 'ccopy') Clip.take('copy', 'w', id);
     else if (r === 'rename') Canvas.renameWidget(id);
     else if (r === 'del') Canvas.removeWidget(id);
   }
-  // 카드 열기 — 조각글 = 원고에서 바로 쓰기(창 없이) · 영감 글 = 창으로 · 영상 = 그 장면부터 · 그 밖은 제 길
+  // 화 보드 맨 위 ‘작품 내내’ 칩 — 원고 곁에서 · 작업대에서 · 핀 빼기
+  async function pinMenu(id, x, y) {
+    const w = S.items[id]; if (!w) return; Canvas.select(id, false);
+    const r = await U.menu([{ header: short(Canvas.title(w), 26) }, { id: 'open', label: '원고 곁에서 보기', icon: 'book' }, { id: 'desk', label: '작업대에서 보기', icon: 'tools' }, 'sep', Side.pinItem(w)], x, y);
+    if (r === 'open') open(id); else if (r === 'desk') showOnDesk(id); else if (r) onMenu(id, r);
+  }
+  // 작업대(그 위젯이 있는 탭)로 가서 그 위젯 — 화 보드 · 원고에서
+  async function showOnDesk(id) {
+    const w = S.items[id]; if (!w) return; const z = S.zones[w.zone], t = z && S.tabs[z.tab], page = t && S.pages[t.page]; if (!page) return;
+    if (isStoryPage(page) && pageView(page) !== 'desk') { UI.sv = Object.assign({}, UI.sv || {}, { [page.id]: 'desk' }); saveUI(); sigHw = ''; sigMs = ''; }
+    Canvas.goTo(id);
+  }
+  // 카드 열기 — 조각글 = 원고 곁에서 쓰기 · 무드보드 · 메모 보드 = 원고 곁에서 · 영감 글 = 창으로 · 영상 = 그 장면부터 · 그 밖은 제 길
   function open(id) {
     const w = S.items[id]; if (!w) return;
     if (isPiece(w)) { writeIn(id); return; }
+    if (w.kind === 'mood' || w.kind === 'snip') { inSide(id); return; }
+    if (isMs(w)) { openBody(id); return; }
     if (w.kind === 'text') { Docs.open(id); return; }
     if (w.kind === 'video') { const c = elOf(id), r = c ? c.getBoundingClientRect() : { left: innerWidth / 2, bottom: innerHeight / 2 }; if (typeof Watch !== 'undefined') Watch.ask(id, r.left + 20, r.bottom - 10, isSeed(w) && w.t != null ? w.t : null); return; }
     if (w.kind === 'doc') { Docs.open(id); return; }
@@ -517,14 +599,15 @@ const Story = (() => {
     const cp = typeof Clip !== 'undefined' ? Clip.menuRow('이 화에 붙여넣기') : null;
     const empty = M.zoneEmpty(zid), zs = M.zonesOf(z.tab), i = zs.findIndex(q => q.id === zid);
     const look = inMs ? [{ id: 'one', label: UI.msOne ? '화 전부 보기' : '이 화만 보기', icon: 'paper' }, { id: 'hw', label: '화 보드에서 보기', icon: 'book' }, { id: 'copy', label: '이 화 원고 복사', icon: 'copy' }] : [{ id: 'ms', label: '원고에서 보기', icon: 'book', hint: '이어 읽고 바로 고치기' }];
-    const r = await U.menu([{ header: hwaName(zid) }, ...(cp ? [cp, 'sep'] : []), ...look, { id: 'add', label: '조각글 쓰기', icon: 'plus' }, { id: 'rename', label: '부제 바꾸기', icon: 'edit', hint: '두 번 누르기' }, { id: 'goal', label: '이 화 목표', icon: 'edit', hint: z.goal ? `${fmt(z.goal)}자` : `작품 ${fmt(goalOf(page))}자` }, { id: 'left', label: '앞으로', icon: 'back', dim: i <= 0 }, { id: 'right', label: '뒤로', icon: 'chevron', dim: i >= zs.length - 1 }, 'sep', { id: 'del', label: empty ? '이 화 지우기' : '이 화 지우기 — 비어 있을 때만', icon: 'trash', danger: empty, dim: !empty }], x, y);
+    const r = await U.menu([{ header: hwaName(zid) }, ...(cp ? [cp, 'sep'] : []), ...look, { id: 'zst', label: '상태', svg: 'pen', hint: ST[zstOf(z)], kids: STK.map(k => ({ id: 'zst:' + k, label: ST[k], ihtml: `<span class="st-dot ${k}"></span>`, on: k === zstOf(z) })) }, { id: 'add', label: '붙이기…', icon: 'plus', hint: '조각글 · 무드보드 · 메모 보드' }, { id: 'rename', label: '부제 바꾸기', icon: 'edit', hint: '두 번 누르기' }, { id: 'goal', label: '이 화 목표', icon: 'edit', hint: z.goal ? `${fmt(z.goal)}자` : `작품 ${fmt(goalOf(page))}자` }, { id: 'left', label: '앞으로', icon: 'back', dim: i <= 0 }, { id: 'right', label: '뒤로', icon: 'chevron', dim: i >= zs.length - 1 }, 'sep', { id: 'del', label: empty ? '이 화 지우기' : '이 화 지우기 — 비어 있을 때만', icon: 'trash', danger: empty, dim: !empty }], x, y);
     if (!r) return;
     if (r === 'cpaste') Clip.pasteHere({ zone: zid });
     else if (r === 'ms') openMs(z.tab, zid);
     else if (r === 'hw') { Canvas.setZone(zid); setView('hwa'); }
     else if (r === 'one') setOne(!UI.msOne, zid);
     else if (r === 'copy') copyMs([zid]);
-    else if (r === 'add') addPiece(zid);
+    else if (r === 'add') attachMenu(zid, x, y);
+    else if (r.startsWith('zst:')) setZst(zid, r.slice(4));
     else if (r === 'rename') Canvas.renameZone(zid);
     else if (r === 'goal') goalDialog(page, zid);
     else if ((r === 'left' && i > 0) || (r === 'right' && i < zs.length - 1)) { const b = zs[r === 'left' ? i - 1 : i + 1]; tx('화 차례를 바꿨어요', put => { put('zones', z.id, Object.assign({}, S.zones[z.id], { order: b.order || 0 })); put('zones', b.id, Object.assign({}, S.zones[b.id], { order: z.order || 0 })); }, { quiet: true }); }
@@ -548,36 +631,91 @@ const Story = (() => {
     if (Canvas.view() === 'stream' && UI.tab !== t.id) Canvas.adoptTab(t.id);
   }
   // 조각글 더하기 — 그 화 맨 끝 · 원고에서 바로 씀(화 보드에서 누르면 원고로 넘어가서)
-  function addPiece(zid) {
-    const z = S.zones[zid]; if (!z) return null; const id = U.uid('w'), p = Canvas.freeSpot(zid, 300, 180);
-    const doc = { kind: 'text', zone: zid, x: p.x, y: p.y, w: 300, h: 180, z: M.topZ(zid) + 1, hidden: false, name: '', body: '', createdAt: Date.now(), by: Store.uid || null };
+  // v8.2 붙이기 — 그 화(구역)에 조각글 · 무드보드 · 메모 보드(작업대에도 빈 자리에 놓임) → 원고면 곁에서 바로 · 화 보드의 조각글은 원고 곁으로 가서 씀
+  const KIND_N = { piece: '조각글', mood: '무드보드', snip: '메모 보드' };
+  function attach(kind, zid, o = {}) {
+    const z = S.zones[zid]; if (!z || !KIND_N[kind]) return null;
+    const t = S.tabs[z.tab], page = t && S.pages[t.page], id = U.uid('w'), now = Date.now();
+    const size = kind === 'mood' ? [320, 384] : kind === 'snip' ? [260, 240] : [300, 180], p = Canvas.freeSpot(zid, size[0], size[1]);   // 무드보드 = 4×4 판이 다 보이는 크기
+    const doc = { zone: zid, x: p.x, y: p.y, w: size[0], h: size[1], z: M.topZ(zid) + 1, hidden: false, createdAt: now, by: Store.uid || null };
+    if (kind === 'piece') Object.assign(doc, { kind: 'text', name: '', body: '' });
+    else {
+      const same = page ? M.tabsOf(page.id).reduce((n, tb) => n + M.zonesOf(tb.id).reduce((m, zz) => m + M.itemsOf(zz.id).filter(w => w.kind === (kind === 'mood' ? 'mood' : 'snip')).length, 0), 0) : 0;
+      Object.assign(doc, kind === 'mood' ? { kind: 'mood', name: `무드보드${same ? ' ' + (same + 1) : ''}`, cols: 4, pages: [Mood.blankPage()] } : { kind: 'snip', name: `메모 보드${same ? ' ' + (same + 1) : ''}`, pages: [Snip.blankPage()] });
+    }
+    if (o.pin) doc.pin = 1;
     onPlace(doc, zid);
-    const t = S.tabs[z.tab], v = viewOf(t);
     UI.zone[z.tab] = zid; saveUI();
-    tx('조각글 더하기', put => put('items', id, doc), { quiet: true });
-    if (v === 'ms' && Canvas.view() !== 'all') requestAnimationFrame(() => { if (!editMs(id)) requestAnimationFrame(() => editMs(id)); });
-    else if (isHwa(t)) writeIn(id);
-    else requestAnimationFrame(() => { Canvas.select(id, false); Docs.startText(id); });
+    tx(`${isHwa(t) ? hwaName(zid) : z.name}에 ${KIND_N[kind]}`, put => put('items', id, doc), { quiet: true });
+    const v = viewOf(t), inMs = v === 'ms' && Canvas.view() !== 'all' && !!$('#st-inner .hwms');
+    if (inMs) { if (Side.mode === 'off') { if (kind === 'piece') Docs.open(id); else U.toast(`${KIND_N[kind]}를 붙였어요 — 곁을 숨겨 둬서 작업대에 있어요`, 3600, { label: '작업대에서 보기', fn: () => showOnDesk(id) }); } else Side.show(id, kind === 'piece'); }
+    else if (v === 'hwa' && Canvas.view() !== 'all') { if (kind === 'piece') writeIn(id); else requestAnimationFrame(() => requestAnimationFrame(() => { Canvas.select(id, false); const c = elOf(id); if (c) Canvas.flash(c); })); }
+    else requestAnimationFrame(() => { Canvas.select(id, false); if (kind === 'piece') Docs.startText(id); });
     return id;
   }
+  const addPiece = zid => attach('piece', zid);
+  async function attachMenu(zid, x, y) {
+    const z = S.zones[zid]; if (!z) return;
+    const r = await U.menu([{ header: `${hwaName(zid)}에 붙이기` }, { id: 'piece', label: '조각글', svg: 'pen', hint: '메모 — 원고에 넣기' }, { id: 'mood', label: '무드보드', icon: 'palette', hint: '그림 · 색 · 무늬' }, { id: 'snip', label: '메모 보드', icon: 'board', hint: '복붙 줄' }, 'sep', { id: 'seed', label: '영감 카드', svg: 'three', hint: '떠오른 것 한 줄' }], x, y);
+    if (r === 'seed') addSeedText(zid);   // 화 보드 · 원고에서는 창으로 크게(edit)
+    else if (r) attach(r, zid);
+  }
 
-  /* ---------- 원고(v8.1) — 종이에서 바로 고치기 ----------
+  /* ---------- 원고 — 종이에서 바로 고치기(v8.1) · v8.2 본문 = 화마다 원고 글 위젯 ----------
      [탭] = 지금 챕터 종이 한 장 · [이어보기] = 원고 탭마다 종이 한 장씩 위아래로(작업대 탭은 얇은 줄 — ‘원고 탭으로’) · 막대의 [전부 | 이 화만](UI.msOne — 이 기기).
-     조각글 몸 = 판의 글 위젯과 같은 편집기(docs.js fillText · paintText · startText — 누른 자리에 커서 · 바깥을 누르면 저장) · 그리지 않은 조각글은 보일 때쯤 서식까지(IntersectionObserver).
-     뼈대(챕터 · 화 · 조각글 차례)가 같으면 다시 짓지 않고 글자 수 · 상태 · 이름만 칠함 — 쓰는 동안 편집기가 그대로. 뼈대가 바뀌면 조각글 몸은 그대로 옮겨 넣고 커서를 되살림.
-     조각글 끝에서 ↓ · 처음에서 ↑ = 다음 · 앞 조각글로(그 자리에서 이어 씀). */
+     화마다 = 머리(n화 · 부제) · 상태 칩(화의 상태) · 글자 수 / 목표 · 막대 → 본문(그 화의 원고 글 위젯 — 판의 글 위젯과 같은 편집기 · 누른 자리에 커서 · 바깥을 누르면 저장 ·
+       보일 때쯤 서식까지) · 본문이 없으면 빈 종이(누르면 그 화의 원고 글 위젯이 생기고 바로 씀). 곁 = side.js(오른쪽 곁 칸 · 바깥 · 서랍 — 막대의 ‘곁’).
+     뼈대(챕터 · 화 · 본문)가 같으면 다시 짓지 않고 칠함 — 쓰는 동안 편집기가 그대로. 뼈대가 바뀌면 본문은 그대로 옮겨 넣고 커서를 되살림.
+     본문 끝에서 ↓ · 처음에서 ↑ = 다음 · 앞 화의 본문으로(빈 종이면 거기서 새로). */
+  // 조각글 쓰기 — 원고의 곁에서(작업대 탭의 것은 작업대에서 · 곁을 숨겨 뒀으면 창으로)
   function writeIn(id) {
     const w = S.items[id]; if (!isPiece(w)) { Docs.open(id); return; }
     const z = S.zones[w.zone], t = z && S.tabs[z.tab], page = t && S.pages[t.page]; if (!page) return;
     if (!isHwa(t)) { Canvas.goTo(id); requestAnimationFrame(() => Docs.startText(id)); return; }
+    if (Side.mode === 'off') { Docs.open(id); return; }
+    goMs(page, t, z.id); Side.show(id, true);
+  }
+  // 원고 화면의 그 화로(곁이 그 화를 따라옴)
+  function goMs(page, t, zid) {
     if (typeof App !== 'undefined' && M.space() !== 'story') App.setSpace('story');
     UI.sv = Object.assign({}, UI.sv || {}, { [page.id]: 'ms' });
     if (Canvas.view() === 'all') UI.view = UI.view0 === 'stream' ? 'stream' : 'tab';
-    UI.page = page.id; UI.tab = t.id; UI.zone[t.id] = z.id; saveUI();
+    UI.page = page.id; UI.tab = t.id; if (zid) UI.zone[t.id] = zid; saveUI();
     Canvas.V.streamTab = Canvas.view() === 'stream' ? t.id : null; sigMs = ''; Canvas.select(null);
-    App.render();
-    requestAnimationFrame(() => { if (!editMs(id)) requestAnimationFrame(() => editMs(id)); });
+    jumpZ = zid || null; App.render();
   }
+  // 무드보드 · 메모 보드 — 원고의 곁에서(곁을 숨겼거나 원고 화의 것이 아니면 작업대에서 · 작품 내내는 지금 원고 화에서)
+  function inSide(id) {
+    const w = S.items[id]; if (!w) return; const z = S.zones[w.zone], t = z && S.tabs[z.tab], page = t && S.pages[t.page]; if (!page) return;
+    if (Side.mode === 'off') { showOnDesk(id); return; }
+    let tt = t, zid = z.id;
+    if (!isHwa(t)) {
+      const hs = hwaTabs(page); if (!w.pin || !hs.length) { showOnDesk(id); return; }
+      const cz = Canvas.curZone(), ct = cz && S.tabs[cz.tab]; tt = ct && isHwa(ct) && ct.page === page.id ? ct : hs[0];
+      zid = cz && cz.tab === tt.id ? cz.id : ((M.zonesOf(tt.id)[0] || {}).id || null);
+    }
+    goMs(page, tt, zid); Side.show(id, false);
+  }
+  // 원고 본문 — 그 화의 원고 글 위젯(없으면 새로 — 작업대에는 그 구역의 빈 자리에 ‘원고 카드’로) → id
+  function ensureMs(zid) {
+    const ex = msOf(zid)[0]; if (ex) return ex.id;
+    const z = S.zones[zid]; if (!z) return null; const id = U.uid('w'), p = Canvas.freeSpot(zid, 300, 330);
+    tx(null, put => put('items', id, { kind: 'text', ms: 1, zone: zid, x: p.x, y: p.y, w: 300, h: 330, z: M.topZ(zid) + 1, hidden: false, name: '', body: '', createdAt: Date.now(), by: Store.uid || null }), { quiet: true });
+    return id;
+  }
+  // 원고에서 쓰기 — 그 본문(작업대의 원고 카드 · 메뉴) · 그 화(화 보드의 원고 카드 — 없으면 빈 종이에서 새로)
+  function openBody(id) {
+    const w = S.items[id]; if (!isMs(w)) return; const z = S.zones[w.zone], t = z && S.tabs[z.tab], page = t && S.pages[t.page]; if (!page) return;
+    if (!isHwa(t)) { Docs.open(id); return; }   // 원고 탭이 아닌 곳으로 옮겨진 본문 — 창으로
+    goMs(page, t, z.id); editSoon(id);
+  }
+  function openBodyZ(zid) {
+    const z = S.zones[zid], t = z && S.tabs[z.tab], page = t && S.pages[t.page]; if (!page) return;
+    const ms = msOf(zid)[0]; goMs(page, t, zid);
+    if (ms) editSoon(ms.id); else startBody(zid);
+  }
+  function startBody(zid) { const id = ensureMs(zid); if (!id) return; sigMs = ''; editSoon(id); }
+  function editSoon(id) { let n = 0; const go = () => { if (editMs(id)) return; if (n++ < 24) requestAnimationFrame(go); }; requestAnimationFrame(go); }
   function editMs(id) {
     const e = $(`#st-inner .hwms-pc[data-wb="${CSS.escape(id)}"]`); if (!e) return false;
     revealMs(e); Docs.startText(id);
@@ -621,24 +759,28 @@ const Story = (() => {
     let fz = null;
     if (one) { const cz = Canvas.curZone(); fz = cz && all.some(z => z.id === cz.id) ? cz.id : (all[0] ? all[0].id : null); }
     const every = one ? hwaTabs(page).reduce((a, t) => a.concat(M.zonesOf(t.id)), []) : all;   // 이 화만의 앞 화 · 다음 화 — 챕터를 넘어(탭 보기여도)
-    const struct = JSON.stringify([stream, one, fz, one ? every.map(z => z.id) : 0, page.id, page.name, tabs.map(t => [t.id, t.name, isHwa(t) ? M.zonesOf(t.id).map(z => [z.id, z.name, piecesOf(z.id).map(w => w.id)]) : 0])]);
+    const struct = JSON.stringify([stream, one, fz, one ? every.map(z => z.id) : 0, page.id, page.name, tabs.map(t => [t.id, t.name, isHwa(t) ? M.zonesOf(t.id).map(z => [z.id, z.name, msOf(z.id).map(w => w.id)]) : 0])]);
     if (struct !== sigMs || !box.childElementCount) { sigMs = struct; buildMs(box, page, tabs, on, all, stream, one, fz, every); }
     paintMs(box, page);
+    document.body.classList.add('vb-msv');
+    if (typeof Side !== 'undefined') Side.render(box, { page, cur: curMs(box), zones: one ? all.filter(z => z.id === fz) : all });   // v8.2 곁
     if (jumpZ) { const zid = jumpZ; jumpZ = null; requestAnimationFrame(() => jumpTo(box, zid)); }
   }
   function buildMs(box, page, tabs, on, all, stream, one, fz, every) {
     const N = numMap(page), old = new Map(); $$('.hwms-pc[data-wb]', box).forEach(e => old.set(e.dataset.wb, e));
-    const want = new Set(); (one ? all.filter(z => z.id === fz) : all).forEach(z => piecesOf(z.id).forEach(w => want.add(w.id)));
-    { const lid = typeof Docs !== 'undefined' ? Docs.textLive : null; if (lid && old.has(lid) && !want.has(lid)) Docs.stopText(); }   // 고치던 조각글이 이 뼈대에서 빠지면 저장하고 끝
+    const want = new Set(); (one ? all.filter(z => z.id === fz) : all).forEach(z => msOf(z.id).forEach(w => want.add(w.id)));
+    { const lid = typeof Docs !== 'undefined' ? Docs.textLive : null; if (lid && old.has(lid) && !want.has(lid)) Docs.stopText(); }   // 고치던 본문이 이 뼈대에서 빠지면 저장하고 끝
     const k = keepSel(box), cv = $('#st-canvas'), top = cv ? cv.scrollTop : 0;
+    const keepSide = $$(':scope > .hwms-body > .sd-col, :scope > .hwms-body > .sd-layer', box);   // 곁은 그대로 옮겨 씀(카드 · 편집기 · 굴림)
     const multi = stream && on.length > 1;
     const chip = z => `<button type="button" class="hwms-chip" data-hz="${esc(z.id)}" title="${N.get(z.id)}화로 — 우클릭 = 이 화 원고 복사"><span>${N.get(z.id)}화</span><small></small></button>`;
     const chips = multi ? on.map(t => `<button type="button" class="hwms-cl" data-tab="${esc(t.id)}" title="‘${esc(t.name)}’ 챕터로">${esc(short(t.name, 10))}</button>${M.zonesOf(t.id).map(chip).join('')}`).join('') : all.map(chip).join('');
-    const bar = `<div class="hwms-bar"><span class="hwms-tt">${esc(stream ? page.name : (tabs[0] ? tabs[0].name : ''))} 원고</span><span class="hwms-chips">${chips}</span><span class="seg hwms-one" role="group" aria-label="원고 보기"><button type="button" data-one="0" aria-pressed="false" title="화를 전부 이어서 — 굴려 읽기">전부</button><button type="button" data-one="1" aria-pressed="false" title="쓰는 화 한 장만 — 앞 화 · 다음 화로 넘기기">이 화만</button></span><button type="button" class="hwms-copy" title="지금 화의 글 전부를 복사 — 연재처에 붙여넣기 · 옆 ↓ = 고르기(챕터 전부 · 작품 전부)">${ic('copy')}<span>원고 복사</span></button><button type="button" class="hwms-cpm" title="원고 복사 — 고르기" aria-label="원고 복사 고르기">${ic('down')}</button></div>`;
+    const bar = `<div class="hwms-bar"><span class="hwms-tt">${esc(stream ? page.name : (tabs[0] ? tabs[0].name : ''))} 원고</span><span class="hwms-chips">${chips}</span><span class="seg hwms-one" role="group" aria-label="원고 보기"><button type="button" data-one="0" aria-pressed="false" title="화를 전부 이어서 — 굴려 읽기">전부</button><button type="button" data-one="1" aria-pressed="false" title="쓰는 화 한 장만 — 앞 화 · 다음 화로 넘기기">이 화만</button></span><button type="button" class="hwms-copy" title="지금 화의 원고를 복사 — 연재처에 붙여넣기 · 옆 ↓ = 고르기(챕터 전부 · 작품 전부)">${ic('copy')}<span>원고 복사</span></button><button type="button" class="hwms-cpm" title="원고 복사 — 고르기" aria-label="원고 복사 고르기">${ic('down')}</button><button type="button" class="sd-btn" aria-pressed="false">${ic('side')}<span>곁</span><i></i></button><button type="button" class="sd-btm" title="곁 모양 — 오른쪽 곁 칸 · 바깥에 자유롭게 · 숨기기" aria-label="곁 모양 고르기">${ic('down')}</button></div>`;
     const hwa = z => {
-      const ps = piecesOf(z.id), sub = subOf(z);
-      const items = ps.map(w => `<div class="hwms-div" data-wb="${esc(w.id)}" tabindex="0" title="조각글 — 누르면 고르기 · 우클릭 메뉴 · Alt+↑↓ 차례 · Enter 쓰기"><button type="button" class="st-chip" data-st title="상태 — 누르면 고르기"></button><b class="nm" title="두 번 누르면 이름 바꾸기"></b><span class="c"></span><button type="button" class="hwms-more" title="조각글 메뉴" aria-label="조각글 메뉴">${ic('dots')}</button></div><div class="hwms-pc" data-wb="${esc(w.id)}"></div>`).join('');
-      return `<section class="hwms-hwa" data-hz="${esc(z.id)}"><h2 class="hwms-h" tabindex="0" title="화 — 누르면 지금 화 · 두 번 누르면 부제 · 우클릭 메뉴"><span class="no">${N.get(z.id)}화</span>${sub ? `<span class="sub"> · ${esc(sub)}</span>` : ''}</h2><div class="meta"><span class="n"></span><div class="hw-bar"><i></i><em></em></div></div>${items || '<p class="hwms-none">이 화에는 아직 조각글이 없어요.</p>'}<button type="button" class="hwms-add" data-hz="${esc(z.id)}" title="이 화 끝에 조각글 — 바로 써요">${ic('plus')}<span>조각글</span></button></section>`;
+      const ms = msOf(z.id), sub = subOf(z);
+      const body = ms.length ? ms.map((w, i) => `${i ? '<div class="hwms-sep" aria-hidden="true"></div>' : ''}<div class="hwms-pc" data-wb="${esc(w.id)}"></div>`).join('')
+        : `<button type="button" class="hwms-blank" data-hz="${esc(z.id)}" title="누르면 ${N.get(z.id)}화의 원고를 바로 써요"><b>빈 종이</b><span>누르면 ${N.get(z.id)}화를 바로 써요 — 써 둔 조각글은 곁에 메모로 있어요</span></button>`;
+      return `<section class="hwms-hwa" data-hz="${esc(z.id)}"><h2 class="hwms-h" tabindex="0" title="화 — 누르면 지금 화 · 두 번 누르면 부제 · 우클릭 메뉴"><span class="no">${N.get(z.id)}화</span>${sub ? `<span class="sub"> · ${esc(sub)}</span>` : ''}</h2><div class="meta"><button type="button" class="st-chip" data-zst="${esc(z.id)}" title="이 화의 상태 — 누르면 고르기(초안 · 다듬는 중 · 완성)"></button><span class="n"></span><div class="hw-bar"><i></i><em></em></div></div>${body}</section>`;
     };
     const navHtml = () => {
       const L = every && every.length ? every : all, i = L.findIndex(z => z.id === fz), p = L[i - 1], n = L[i + 1], t = S.tabs[S.zones[fz].tab];
@@ -650,7 +792,8 @@ const Story = (() => {
       return `<section class="hwms-paper vb-tsec" data-tsec="${esc(t.id)}"><header class="hwms-ch" data-tab="${esc(t.id)}" title="챕터(탭) — 두 번 누르면 이름 바꾸기 · 우클릭 메뉴"><b>${esc(t.name)}</b><span class="m"></span></header>${zs.map(hwa).join('') || '<p class="hwms-none">이 챕터에는 아직 화가 없어요 — 아래 ‘화 더하기’로 만들어요.</p>'}${end}</section>`;
     };
     const sheets = tabs.map(t => (isHwa(t) ? sheet(t) : stream && !one ? offRow(t, 'hwms-off') : '')).join('');
-    box.innerHTML = bar + `<div class="hwms-sheets">${sheets || '<p class="hwms-none">원고 탭이 없어요.</p>'}</div>`;
+    box.innerHTML = bar + `<div class="hwms-body"><div class="hwms-sheets">${sheets || '<p class="hwms-none">원고 탭이 없어요.</p>'}</div></div>`;
+    { const bd = $('.hwms-body', box); keepSide.forEach(x => bd.appendChild(x)); }
     const io = ioOf();
     $$('.hwms-pc[data-wb]', box).forEach(ph => {
       const id = ph.dataset.wb, e0 = old.get(id); if (e0) { ph.replaceWith(e0); return; }   // 있던 몸은 그대로(편집기 · 서식 · 커서)
@@ -665,27 +808,21 @@ const Story = (() => {
     const N = numMap(page), cz = curMs(box), sel = Canvas.V.sel;
     $$('.hwms-chip', box).forEach(c => { const s = fmt(sumOf(c.dataset.hz)), sm = $('small', c); if (sm.textContent !== s) sm.textContent = s; c.classList.toggle('on', c.dataset.hz === cz); });
     $$('.hwms-one button', box).forEach(b => { const k = (b.dataset.one === '1') === !!UI.msOne; b.classList.toggle('on', k); b.setAttribute('aria-pressed', String(k)); });
-    $$('.hwms-ch', box).forEach(h => { const t = S.tabs[h.dataset.tab]; if (!t) return; const zs = M.zonesOf(t.id); const s = `${rangeOf(t, N)} · 조각글 ${piecesInTab(t.id)} · ${fmt(zs.reduce((n, z) => n + sumOf(z.id), 0))}자`, m = $('.m', h); if (m.textContent !== s) m.textContent = s; });
+    $$('.hwms-ch', box).forEach(h => { const t = S.tabs[h.dataset.tab]; if (!t) return; const zs = M.zonesOf(t.id); const s = `${rangeOf(t, N)} · 원고 ${fmt(zs.reduce((n, z) => n + sumOf(z.id), 0))}자`, m = $('.m', h); if (m.textContent !== s) m.textContent = s; });
     $$('.hwms-hwa', box).forEach(sec => {
-      const z = S.zones[sec.dataset.hz]; if (!z) return; const ps = piecesOf(z.id), sum = sumOf(z.id), g = goalOf(page, z);
-      const s = `${fmt(sum)} / ${fmt(g)}자(공백 포함) · 조각글 ${ps.length}${z.goal ? ' · 이 화 목표' : ''}`, n = $('.meta .n', sec); if (n.textContent !== s) n.textContent = s;
+      const z = S.zones[sec.dataset.hz]; if (!z) return; const sum = sumOf(z.id), g = goalOf(page, z);
+      const s = `${fmt(sum)} / ${fmt(g)}자(공백 포함)${z.goal ? ' · 이 화 목표' : ''}`, n = $('.meta .n', sec); if (n.textContent !== s) n.textContent = s;
+      const st = zstOf(z), ch = $('.meta [data-zst]', sec); if (ch && ch.dataset.s !== st) { ch.dataset.s = st; ch.className = 'st-chip ' + st; ch.textContent = ST[st]; }
       paintBar($('.meta .hw-bar', sec), sum, g); sec.classList.toggle('cur', sec.dataset.hz === cz);
-    });
-    $$('.hwms-div', box).forEach(d => {
-      const w = S.items[d.dataset.wb]; if (!w) return;
-      const s = stOf(w), ch = $('.st-chip', d); if (ch.dataset.s !== s) { ch.dataset.s = s; ch.className = 'st-chip ' + s; ch.textContent = ST[s]; }
-      const nm = nameOf(w), b = $('.nm', d); if (b.textContent !== nm) b.textContent = nm;
-      const c = fmt(countOf(w)) + '자', ce = $('.c', d); if (ce.textContent !== c) ce.textContent = c;
-      d.classList.toggle('sel', sel === w.id);
     });
     $$('.hwms-pc[data-wb]', box).forEach(e => {
       const w = S.items[e.dataset.wb]; if (!w) return; e.classList.toggle('sel', sel === w.id);
       if (e._seen) Docs.paintText(e, w);
       else { const h = $('.wbw-ed', e); if (h && !h._ed && h.textContent !== (w.body || '')) h.textContent = w.body || ''; }   // 아직 안 보인 것은 글만
     });
-    $$('.hwms-end .t', box).forEach(t0 => { const t = S.tabs[t0.closest('.hwms-paper').dataset.tsec]; if (!t) return; const zs = M.zonesOf(t.id); const s = `${t.name} 끝 · 화 ${zs.length} · ${fmt(zs.reduce((n, z) => n + sumOf(z.id), 0))}자`; if (t0.textContent !== s) t0.textContent = s; });
+    $$('.hwms-end .t', box).forEach(t0 => { const t = S.tabs[t0.closest('.hwms-paper').dataset.tsec]; if (!t) return; const zs = M.zonesOf(t.id); const s = `${t.name} 끝 · 화 ${zs.length} · 원고 ${fmt(zs.reduce((n, z) => n + sumOf(z.id), 0))}자`; if (t0.textContent !== s) t0.textContent = s; });
   }
-  const paintMsSel = box => { const sel = Canvas.V.sel; $$('.hwms-div, .hwms-pc', box).forEach(e => e.classList.toggle('sel', e.dataset.wb === sel)); };
+  const paintMsSel = box => { const sel = Canvas.V.sel; $$('.hwms-pc', box).forEach(e => e.classList.toggle('sel', e.dataset.wb === sel)); };
   const paintMsChips = box => { const cz = curMs(box); $$('.hwms-chip', box).forEach(c => c.classList.toggle('on', c.dataset.hz === cz)); $$('.hwms-hwa', box).forEach(s => s.classList.toggle('cur', s.dataset.hz === cz)); const on = $('.hwms-chip.on', box), row = $('.hwms-chips', box); if (on && row && row.scrollWidth > row.clientWidth) { const l = on.offsetLeft - row.offsetLeft; if (l < row.scrollLeft || l + on.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = Math.max(0, l - 40); } };
   // 머리 · 탭 줄 · 원고 막대 아래로 보이게(top = 맨 위로)
   function revealMs(e, top) {
@@ -711,62 +848,53 @@ const Story = (() => {
   function goZone(zid) {
     const z = S.zones[zid]; if (!z) return; const box = $('#st-inner .hwms');
     if (UI.msOne) { UI.zone[z.tab] = zid; UI.tab = z.tab; if (Canvas.view() === 'stream') Canvas.V.streamTab = z.tab; saveUI(); App.render(); const cv = $('#st-canvas'); if (cv) cv.scrollTop = 0; return; }
-    Canvas.setZone(zid); if (box) jumpTo(box, zid);
+    Canvas.setZone(zid); if (box) { jumpTo(box, zid); if (typeof Side !== 'undefined') Side.follow(box, zid); }
   }
   function wireMs(box) {
     box.addEventListener('click', ev => {
-      const t = ev.target;
+      const t = ev.target; if (t.closest('.sd-col, .sd-layer')) return;   // 곁은 제 손길(side.js)
       const one = t.closest('.hwms-one button'); if (one) { setOne(one.dataset.one === '1'); return; }
       if (t.closest('.hwms-copy')) { const z = curMs(box); copyMs(z ? [z] : []); return; }
       if (t.closest('.hwms-cpm')) { const r = t.closest('.hwms-cpm').getBoundingClientRect(); copyMenu(r.left - 150, r.bottom + 4); return; }
+      const sb = t.closest('.sd-btn'); if (sb) { Side.btn(sb); return; }
+      const sm = t.closest('.sd-btm'); if (sm) { const r = sm.getBoundingClientRect(); Side.modeMenu(Math.max(8, r.right - 230), r.bottom + 4); return; }
       const ch = t.closest('.hwms-chip'); if (ch) { goZone(ch.dataset.hz); return; }
       const cl = t.closest('.hwms-cl'); if (cl) { const zs = M.zonesOf(cl.dataset.tab); if (zs[0]) goZone(zs[0].id); return; }
       const go = t.closest('[data-go]'); if (go) { goZone(go.dataset.go); return; }
       const hn = t.closest('[data-hwon]'); if (hn) { setHwa(hn.dataset.hwon, true); return; }
       const ah = t.closest('.hwms-addh'); if (ah) { addHwa(ah.dataset.tab); return; }
-      const add = t.closest('.hwms-add'); if (add) { addPiece(add.dataset.hz); return; }
-      const dv = t.closest('.hwms-div'), st = t.closest('[data-st]');
-      if (st && dv) { const r = st.getBoundingClientRect(); stMenu(dv.dataset.wb, r.left, r.bottom + 4); return; }
-      const mo = t.closest('.hwms-more'); if (mo && dv) { const r = mo.getBoundingClientRect(); pieceMenu(dv.dataset.wb, r.left - 170, r.bottom + 4); return; }
-      if (dv) { Canvas.select(dv.dataset.wb, false); paintMsSel(box); return; }
-      const h = t.closest('.hwms-h'); if (h) { Canvas.setZone(h.closest('.hwms-hwa').dataset.hz); paintMsChips(box); return; }
+      const zs = t.closest('[data-zst]'); if (zs) { const r = zs.getBoundingClientRect(); zstMenu(zs.dataset.zst, r.left, r.bottom + 4); return; }
+      const bl = t.closest('.hwms-blank'); if (bl) { Canvas.setZone(bl.dataset.hz); startBody(bl.dataset.hz); return; }
+      const h = t.closest('.hwms-h'); if (h) { Canvas.setZone(h.closest('.hwms-hwa').dataset.hz); paintMsChips(box); if (typeof Side !== 'undefined') Side.follow(box, h.closest('.hwms-hwa').dataset.hz); return; }
       const hd = t.closest('.hwms-ch'); if (hd && Canvas.view() === 'stream') Canvas.adoptTab(hd.dataset.tab);
     });
     box.addEventListener('dblclick', ev => {
-      const t = ev.target;
+      const t = ev.target; if (t.closest('.sd-col, .sd-layer')) return;
       const h = t.closest('.hwms-h'); if (h) { Canvas.renameZone(h.closest('.hwms-hwa').dataset.hz); return; }
-      const nm = t.closest('.hwms-div .nm'); if (nm) { Canvas.renameWidget(nm.closest('.hwms-div').dataset.wb); return; }
       const hd = t.closest('.hwms-ch'); if (hd) Canvas.renameTab(hd.dataset.tab);
     });
     const ctx = (ev, x, y) => {
-      const t = ev.target; if (!t || !t.closest) return false;
-      const h = t.closest('.hwms-h'); if (h) { colMenu(h.closest('.hwms-hwa').dataset.hz, x, y); return true; }
-      const dv = t.closest('.hwms-div'); if (dv) { Canvas.select(dv.dataset.wb, false); paintMsSel(box); pieceMenu(dv.dataset.wb, x, y); return true; }
+      const t = ev.target; if (!t || !t.closest || t.closest('.sd-col, .sd-layer')) return false;
+      const h = t.closest('.hwms-h, .hwms-blank'); if (h) { colMenu(h.closest('.hwms-hwa').dataset.hz, x, y); return true; }
       const hd = t.closest('.hwms-ch'); if (hd) { Canvas.tabMenu(hd.dataset.tab, x, y); return true; }
       const ch = t.closest('.hwms-chip'); if (ch) { copyMs([ch.dataset.hz]); return true; }
-      const pc = t.closest('.hwms-pc'); if (pc && (typeof Docs === 'undefined' || Docs.textLive !== pc.dataset.wb)) { Canvas.select(pc.dataset.wb, false); paintMsSel(box); pieceMenu(pc.dataset.wb, x, y); return true; }   // 고치는 중이면 브라우저 메뉴(맞춤법 등) 그대로
+      const pc = t.closest('.hwms-pc'); if (pc && (typeof Docs === 'undefined' || Docs.textLive !== pc.dataset.wb)) { Canvas.select(pc.dataset.wb, false); paintMsSel(box); bodyMenu(pc.dataset.wb, x, y); return true; }   // 고치는 중이면 브라우저 메뉴(맞춤법 등) 그대로
       return false;
     };
     box.addEventListener('contextmenu', ev => { if (ctx(ev, ev.clientX, ev.clientY)) ev.preventDefault(); });
     U.longPress(box, ev => { ctx(ev, ev.clientX, ev.clientY); });
-    box.addEventListener('focusin', ev => { const d = ev.target.closest && ev.target.closest('.hwms-div'); if (d && Canvas.V.sel !== d.dataset.wb) { Canvas.select(d.dataset.wb, false); paintMsSel(box); } });
     box.addEventListener('keydown', ev => {
       const t = ev.target; if (!t || !t.classList) return;
-      if (t.classList.contains('hwms-div')) {
-        if (ev.key === 'Enter') { ev.preventDefault(); editMs(t.dataset.wb); }
-        else if (ev.altKey && (ev.key === 'ArrowUp' || ev.key === 'ArrowDown')) { ev.preventDefault(); nudge(t.dataset.wb, ev.key === 'ArrowUp' ? -1 : 1); }
-        return;
-      }
       if (t.classList.contains('hwms-h') && ev.key === 'Enter') { ev.preventDefault(); Canvas.setZone(t.closest('.hwms-hwa').dataset.hz); paintMsChips(box); return; }
-      // 조각글 끝에서 ↓ · 처음에서 ↑ — 다음 · 앞 조각글로 이어 씀
+      // 본문 끝에서 ↓ · 처음에서 ↑ — 다음 · 앞 화로 이어 씀(빈 종이면 거기서 새로)
       if (ev.defaultPrevented || ev.isComposing || ev.keyCode === 229 || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey || (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp')) return;   // 한글 조합 중에는 그대로
       const pc = t.closest && t.closest('.hwms-pc'); if (!pc || typeof Docs === 'undefined' || Docs.textLive !== pc.dataset.wb) return;
       const down = ev.key === 'ArrowDown'; if (!atEdge(pc, down)) return;
-      const list = $$('.hwms-pc[data-wb]', box), nx = list[list.indexOf(pc) + (down ? 1 : -1)]; if (!nx) return;
+      const list = $$('.hwms-pc[data-wb], .hwms-blank', box), nx = list[list.indexOf(pc) + (down ? 1 : -1)]; if (!nx) return;
       ev.preventDefault(); hop(nx, down);
     });
   }
-  // 커서가 그 조각글의 마지막 줄(↓) · 첫 줄(↑)에 있나
+  // 커서가 그 본문의 마지막 줄(↓) · 첫 줄(↑)에 있나
   function atEdge(pc, down) {
     const s = getSelection(); if (!s || !s.rangeCount || !s.isCollapsed) return false;
     const bts = $$('.bt', pc); if (!bts.length) return false;
@@ -778,28 +906,23 @@ const Story = (() => {
     return !t.toString().length;   // 빈 줄 — 앞 · 뒤 글이 없으면 끝
   }
   function hop(nx, down) {
+    if (nx.classList.contains('hwms-blank')) { if (down) { Canvas.setZone(nx.dataset.hz); startBody(nx.dataset.hz); } return; }   // 다음 화가 빈 종이 — 거기서 새로
     const id = nx.dataset.wb; revealMs(nx);
-    if (!down) { Docs.startText(id); return; }   // 앞 조각글 — 끝에
+    if (!down) { Docs.startText(id); return; }   // 앞 화 — 끝에
     const f = $('.bt', nx) || $('.wbw-b', nx), r = f.getBoundingClientRect();
-    Docs.startText(id, r.left + 1, r.top + Math.min(10, r.height / 2));   // 다음 조각글 — 첫 줄 처음에
+    Docs.startText(id, r.left + 1, r.top + Math.min(10, r.height / 2));   // 다음 화 — 첫 줄 처음에
   }
-  // 원고의 조각글 메뉴(조각글 줄 우클릭 · ⋯ · 글 우클릭)
-  async function pieceMenu(id, x, y) {
+  // 원고 본문 메뉴(글 우클릭 — 고치는 중이 아닐 때)
+  async function bodyMenu(id, x, y) {
     const w = S.items[id]; if (!w) return; const z = S.zones[w.zone]; if (!z) return;
-    const list = cardsOf(w.zone), i = list.findIndex(c => c.id === id), kids = hwaKids(z);
-    const items = [{ header: short(nameOf(w), 26) }, { id: 'write', label: '여기서 쓰기', icon: 'edit', hint: '글을 누르기' }, stItem(w), 'sep', { id: 'hwup', label: '위로', icon: 'up', dim: i <= 0, hint: 'Alt+↑' }, { id: 'hwdown', label: '아래로', icon: 'down', dim: i >= list.length - 1, hint: 'Alt+↓' }];
-    if (kids.length) items.push({ id: 'hwto', label: '다른 화로', icon: 'move', kids });
-    items.push('sep', { id: 'ccut', label: '잘라내기', svg: 'scissors', hint: 'Ctrl+X' }, { id: 'ccopy', label: '복사', icon: 'copy', hint: 'Ctrl+C' }, { id: 'rename', label: '이름 바꾸기', icon: 'edit', hint: '두 번 누르기' }, { id: 'hw', label: '화 보드에서 보기', icon: 'book' }, 'sep', { id: 'del', label: '지우기', icon: 'trash', danger: true, hint: 'Delete' });
-    const r = await U.menu(items, x, y); if (!r) return;
-    if (onMenu(id, r)) return;
+    const r = await U.menu([{ header: textName(w) }, { id: 'write', label: '여기서 쓰기', icon: 'edit', hint: '글을 누르기' }, { id: 'big', label: '창으로 크게 쓰기', icon: 'full' }, { id: 'copy', label: '이 화 원고 복사', icon: 'copy' }, 'sep', { id: 'hw', label: '화 보드에서 보기', icon: 'book' }, { id: 'desk', label: '작업대에서 보기', icon: 'tools' }], x, y);
     if (r === 'write') editMs(id);
-    else if (r === 'ccut') Clip.take('cut', 'w', id);
-    else if (r === 'ccopy') Clip.take('copy', 'w', id);
-    else if (r === 'rename') Canvas.renameWidget(id);
-    else if (r === 'hw') { Canvas.setZone(w.zone); await setView('hwa'); requestAnimationFrame(() => { Canvas.select(id, false); const c = elOf(id); if (c) { c.classList.remove('vb-flash'); void c.offsetWidth; c.classList.add('vb-flash'); } }); }
-    else if (r === 'del') Canvas.removeWidget(id);
+    else if (r === 'big') { if (Docs.textLive === id) await Docs.stopText(); Docs.open(id); }
+    else if (r === 'copy') copyMs([z.id]);
+    else if (r === 'hw') { Canvas.setZone(z.id); setView('hwa'); }
+    else if (r === 'desk') showOnDesk(id);
   }
-  // 굴리는 동안 지금 화(원고 막대 바로 아래에 닿은 화) — 칩 · 지금 화(＋ 위젯 · 상자 ‘전부 n화에’도 그 화로)
+  // 굴리는 동안 지금 화(원고 막대 바로 아래에 닿은 화) — 칩 · 지금 화(＋ 위젯 · 상자 ‘전부 n화에’도 그 화로) · 곁도 그 화로
   let spy = 0;
   function onScroll() {
     spy = 0; const box = $('#st-inner .hwms'), cv = $('#st-canvas'); if (!box || !cv || UI.msOne) return;
@@ -807,7 +930,8 @@ const Story = (() => {
     let cur = null;
     for (const s of $$('.hwms-hwa', box)) { const sh = s.parentElement, first = $('.hwms-hwa', sh) === s; if ((first ? sh : s).getBoundingClientRect().top <= lim) cur = s.dataset.hz; else break; }   // 챕터의 첫 화는 종이 맨 위부터(탭 줄 따라가기 · canvas.js topTab과 같은 셈)
     if (!cur) { const f = $('.hwms-hwa', box); cur = f ? f.dataset.hz : null; }
-    const cz = Canvas.curZone(); if (cur && (!cz || cz.id !== cur)) Canvas.setZone(cur);
+    if (cv.scrollTop > 0 && cv.scrollTop + cv.clientHeight >= cv.scrollHeight - 2) { const all = $$('.hwms-hwa', box); if (all.length) cur = all[all.length - 1].dataset.hz; }   // v8.2 끝까지 굴렸으면 마지막 화(짧은 원고 — 맨 아래 화가 막대까지 못 올라옴 · 작업대 탭 따라가기와 같게)
+    const cz = Canvas.curZone(); if (cur && (!cz || cz.id !== cur)) { Canvas.setZone(cur); if (typeof Side !== 'undefined') Side.follow(box, cur); }
     const on = $('.hwms-chip.on', box); if (!on || on.dataset.hz !== cur) paintMsChips(box);
   }
   async function copyMenu(x, y) {
@@ -822,29 +946,85 @@ const Story = (() => {
     else if (r === 'all') copyMs(allIds, true, true);
     else if (r.startsWith('z:')) copyMs([r.slice(2)]);
   }
-  // 원고 글 — 화마다 조각글을 빈 줄 하나로 잇고(화 제목은 여럿일 때만 · 챕터 전부면 챕터 이름 줄도) · 클립보드에(못 쓰면 창)
-  function msText(zids, heads, chap) {
-    let last = null;
-    return zids.map(zid => {
-      const z = S.zones[zid]; if (!z) return ''; const ps = piecesOf(zid).map(w => String(w.body || '').replace(/\r\n?/g, '\n').trim()).filter(Boolean);
+  // 원고 글 — 화마다 본문(원고 글 위젯 — 둘 이상이면 빈 줄 하나로 이음 · 화 제목은 여럿일 때만 · 챕터 전부면 챕터 이름 줄도)
+  async function msText(zids, heads, chap) {
+    let last = null; const out = [];
+    try { await Docs.ready(); } catch (e) { /* 글만 */ }
+    for (const zid of zids) {
+      const z = S.zones[zid]; if (!z) continue; const parts = [];
+      for (const w of msOf(zid)) {
+        let t = w.body || '';
+        try { const b = await Docs.textBody(w.id); if (b && Array.isArray(b.blocks)) t = Editor.plain(b.blocks); } catch (e) { t = w.body || ''; }
+        t = String(t || '').replace(/\r\n?/g, '\n').trim(); if (t) parts.push(t);
+      }
       let s = ''; if (chap && z.tab !== last) { const t = S.tabs[z.tab]; s += `${t ? t.name : ''}\n\n`; last = z.tab; }
-      return s + (heads ? `${hwaName(zid)}\n\n` : '') + ps.join('\n\n');
-    }).join('\n\n\n');
+      out.push(s + (heads ? `${hwaName(zid)}\n\n` : '') + parts.join('\n\n'));
+    }
+    return out.join('\n\n\n');
   }
   async function copyMs(zids, heads, chap) {
     zids = (zids || []).filter(z => S.zones[z]); if (!zids.length) { U.toast('복사할 화가 없어요', 2400); return; }
-    const t = msText(zids, heads || zids.length > 1, chap), n = countText(t.replace(/\n/g, ''));
-    if (!t.trim()) { U.toast('이 화에는 아직 글이 없어요', 2400); return; }
+    const t = await msText(zids, heads || zids.length > 1, chap), n = countText(t.replace(/\n/g, ''));
+    if (!zids.some(z => sumOf(z) > 0) || !t.trim()) { U.toast('이 화에는 아직 원고가 없어요', 2400); return; }
     const z0 = S.zones[zids[0]], t0 = z0 && S.tabs[z0.tab], pg = t0 && S.pages[t0.page];
     const what = chap ? `${pg ? pg.name : ''} 전부(챕터 ${new Set(zids.map(z => S.zones[z].tab)).size} · 화 ${zids.length})` : zids.length > 1 ? `${t0 ? t0.name : ''} 전부(화 ${zids.length})` : hwaName(zids[0]);
     try { await navigator.clipboard.writeText(t); U.toast(`원고를 복사했어요 — ${what} · ${fmt(n)}자`, 3600); }
     catch (e) { U.dialog({ title: `원고 — ${what}`, text: '이 브라우저는 바로 복사를 막았어요. 아래 글을 골라 복사하세요(Ctrl+A → Ctrl+C).', fields: [{ id: 't', label: '원고', type: 'textarea', rows: 12, value: t }], ok: '닫기' }); }
   }
+
+  /* ---------- v8.2 원고에 넣기 — 쓰던 자리(커서) · 끌어 놓은 자리(블록 사이) · 그 화 원고 끝 ----------
+     조각글(곁의 ‘원고에 넣기’ · 끌기 · 메뉴) · 메모 보드의 줄(‘넣기’). 커서가 있으면 편집기의 붙여넣기(되돌리기는 편집기 Ctrl+Z) ·
+     아니면 본문에 블록으로(조각글은 서식째) — 되돌리기 한 번(본문 + 넣음 표). 넣은 조각글은 used { z, at } = ‘✓ 원고에 넣음 · n화’(조각글은 그대로 곁에). */
+  function targetZone(o) {
+    if (o.zid && S.zones[o.zid]) return o.zid;
+    const src = o.src && S.items[o.src]; if (src && !src.pin) { const z = S.zones[src.zone]; if (z && isHwa(S.tabs[z.tab])) return z.id; }   // 조각글 — 제 화
+    const box = $('#st-inner .hwms'), z = box ? curMs(box) : null; if (z) return z;   // 원고 화면 — 지금 화
+    const pz = pieceZone(); return pz ? pz.id : null;
+  }
+  function markUsed(src, zid) { const w = src && S.items[src]; if (!w || !isPiece(w)) return null; const nw = Object.assign({}, w, { used: { z: zid || null, at: Date.now() } }); Store.write('items', src, nw); return nw; }
+  async function insertText(what0, o = {}) {
+    const isB = Array.isArray(what0), text = isB ? '' : String(what0 || '').replace(/\r\n?/g, '\n').replace(/^\n+|\s+$/g, '');
+    if (!isB && !text.trim()) { U.toast('넣을 글이 없어요', 2200); return false; }
+    const what = o.what || '글';
+    if (o.at !== 'block' && !isB && typeof Side !== 'undefined') {
+      const lid = Side.pasteAtCaret(text);
+      if (lid) { const lw = S.items[lid]; markUsed(o.src, lw && lw.zone); U.toast(`${what}${eulOf(what)} 쓰던 자리에 넣었어요 — 편집기에서 Ctrl+Z로 되돌려요`, 3200); return true; }
+    }
+    const zid = targetZone(o); if (!zid) { U.toast('넣을 원고 화가 없어요 — 원고 탭의 화를 열고 다시 눌러 주세요', 3600); return false; }
+    let id = o.ms && isMs(S.items[o.ms]) ? o.ms : ((msOf(zid)[0] || {}).id || null);
+    if (!id) id = ensureMs(zid); if (!id) return false;
+    const srcPrev = o.src && S.items[o.src] ? jcopy(S.items[o.src]) : null;
+    const r = await Docs.insertText(id, o.at === 'block' ? (o.after || null) : null, isB ? what0 : text);
+    if (!r) { U.toast('원고에 넣지 못했어요', 3000); return false; }
+    const srcNext = markUsed(o.src, zid);
+    const where = o.at === 'block' ? (o.after === '^' ? '맨 앞' : o.after ? '그 자리' : '끝') : '끝';
+    Undo.stack.push({ label: `${what} → ${hwaName(zid)} 원고`, fn: async () => { await Docs.setBlocks(id, r.prev); if (srcPrev) Store.write('items', srcPrev.id, srcPrev); }, redo: async () => { await Docs.setBlocks(id, r.next); if (srcNext) Store.write('items', srcNext.id, srcNext); } });
+    if (Undo.stack.length > Undo.max) Undo.stack.shift(); Undo.redo.length = 0;
+    U.toast(`${what}${eulOf(what)} ${hwaName(zid)} 원고 ${where}에 넣었어요`, 3600, { label: '되돌리기', fn: undo });
+    flashBlocks(id, r.ids);
+    return true;
+  }
+  // 조각글 넣기 — 커서가 있으면 그 자리에 글로 · 아니면 본문에 서식째(블록)
+  async function insertPiece(id, o = {}) {
+    const w = S.items[id]; if (!isPiece(w)) return false;
+    if (Docs.textLive === id) await Docs.stopText();
+    const cur = S.items[id], what = `‘${short(nameOf(cur), 14)}’`;
+    if (!String(cur.body || '').trim()) { U.toast('비어 있는 조각글이에요 — 먼저 써 주세요', 2600); return false; }
+    if (o.at !== 'block' && typeof Side !== 'undefined' && Side.pasteAtCaret) { const lid = Side.pasteAtCaret(String(cur.body || '').replace(/\s+$/, '')); if (lid) { markUsed(id, (S.items[lid] || {}).zone); U.toast(`${what}${eulOf(what)} 쓰던 자리에 넣었어요 — 편집기에서 Ctrl+Z로 되돌려요`, 3200); return true; } }
+    let blocks = null; try { const b = await Docs.textBody(id); if (b && Array.isArray(b.blocks) && b.blocks.length) blocks = b.blocks; } catch (e) { blocks = null; }
+    return insertText(blocks || String(cur.body || ''), Object.assign({}, o, { src: id, what, at: 'block', after: o.at === 'block' ? o.after : null }));
+  }
+  function flashBlocks(id, ids) {
+    if (!ids || !ids.length) return; let n = 0;
+    const go = () => { const es = ids.map(b => $(`#st-inner .hwms-pc[data-wb="${CSS.escape(id)}"] .blk[data-id="${CSS.escape(b)}"]`)).filter(Boolean); if (!es.length) { if (n++ < 40) requestAnimationFrame(go); return; } es.forEach(e => { e.classList.remove('sd-flash'); void e.offsetWidth; e.classList.add('sd-flash'); }); es[0].scrollIntoView({ block: 'nearest' }); };
+    requestAnimationFrame(go);
+  }
   document.addEventListener('scroll', ev => { if (ev.target && ev.target.id === 'st-canvas' && !spy && $('#st-inner .hwms')) spy = requestAnimationFrame(onScroll); }, { capture: true, passive: true });
 
-  return { zName, GOAL, ST, SVN, isSeed, isPiece, isHwa, countOf, countText, counter, stOf, textName, nameOf, dress, stMenu, setSt, stItem, onMenu,
+  return { zName, GOAL, ST, SVN, isSeed, isPiece, isMs, isHwa, countOf, countText, counter, stOf, textName, nameOf, dress, stMenu, setSt, stItem, onMenu, menuItems,
     seedDest, pickSeedDest, inspire, inspireMenu, addSeedText, goTo, edit, open,
-    render, onPlace, setHwa, tabItem, onTabMenu, elOf, shown, addPiece, addHwa, cardsOf, piecesOf, sumOf, goalOf, place, nudge, moveTo,
-    pageView, viewOf, curView, viewName, pieceZone, setView, paintView, cstat, newTabExtra, numMap, hwaNo, hwaName, writeIn, editMs, setOne, goZone,
-    openMs, closeMs, copyMs, msText, get ms() { const p = Canvas.curPage(), t = p && Canvas.curTab(p); return t && viewOf(t) === 'ms' ? { tab: t.id, zone: (Canvas.curZone() || {}).id || null } : null; } };
+    render, onPlace, setHwa, tabItem, onTabMenu, elOf, shown, addPiece, attach, attachMenu, addHwa, cardsOf, listOf, piecesOf, msOf, sumOf, goalOf, place, nudge, moveTo,
+    pageView, viewOf, curView, viewName, pieceZone, setView, paintView, cstat, newTabExtra, numMap, hwaNo, hwaName, writeIn, inSide, editMs, setOne, goZone,
+    openMs, openBody, openBodyZ, startBody, ensureMs, closeMs, copyMs, msText, zstOf, setZst, zstMenu, insertText, insertPiece, showOnDesk, fillMsCard, paintMsCard,
+    get ms() { const p = Canvas.curPage(), t = p && Canvas.curTab(p); return t && viewOf(t) === 'ms' ? { tab: t.id, zone: (Canvas.curZone() || {}).id || null } : null; } };
 })();

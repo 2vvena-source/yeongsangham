@@ -293,8 +293,10 @@ const Scrap = (() => {
   // v5.1 링크 · 그림 · 파일의 서식 있는 메모(mat)도 본문(bodies — 그 위젯 id) — 그림 · 파일은 저장소 것과 둘이 된다 → 위젯 하나의 정리 거리 전부(refsOf).
   //   정리 표(gone)의 칸 이름: 첫째 거리는 전처럼 위젯 id · 링크 · 그림 · 파일의 메모 본문은 ‘id~m’(그림 · 파일과 같은 위젯이 둘을 한꺼번에 놓을 수 있으므로)
   const memoRef = w => (!w || w.trashed || !w.id || !w.mat || !/^(link|image|file)$/.test(w.kind || '')) ? null : 'd:' + w.id;
-  const refsOf = w => [refOf(w), memoRef(w)].filter(Boolean);
-  const goneKey = (id, r, w) => (r.startsWith('d:') && w && /^(link|image|file)$/.test(w.kind || '') ? id + '~m' : id);
+  // v8.2 무드보드 — 칸마다 그림(blobs) · 쪽 전부(같은 그림을 두 칸이 써도 하나)
+  const moodRefs = w => (!w || w.trashed || w.kind !== 'mood' || !Array.isArray(w.pages) ? [] : [...new Set(w.pages.flatMap(p => (p && Array.isArray(p.tiles) ? p.tiles : []).filter(t => t && t.k === 'img' && t.blob).map(t => 'b:' + t.blob)))]);
+  const refsOf = w => [refOf(w), memoRef(w), ...moodRefs(w)].filter(Boolean);
+  const goneKey = (id, r, w) => (r.startsWith('d:') && w && /^(link|image|file)$/.test(w.kind || '') ? id + '~m' : w && w.kind === 'mood' && r.startsWith('b:') ? id + '~' + r.slice(2) : id);   // v8.2 무드보드는 그림마다 따로
   function onItemWrite(id, prev, body) {
     if (prev && prev.kind === 'file' && !body && ups.has(id)) { const c = ups.get(id).ctl; if (c && c.cancel) c.cancel(); }
     const A = refsOf(prev), B = refsOf(body);
