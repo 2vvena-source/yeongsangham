@@ -86,24 +86,27 @@ const Mood = (() => {
     const pid = Side.pidOf(w), ts = tilesOf(w, pid), cols = colsOf(w), ps = pagesOf(w);
     const sig = JSON.stringify([pid, cols, ts, ps.map(p => [p.id, p.name || ''])]);
     if (b._sig !== sig) { b._sig = sig; draw(b, w, ts, cols); }
+    b.classList.toggle('mb-ghover', w.grid === 'hover'); b.classList.toggle('mb-gshow', w.grid !== 'hover');   // v8.3 빈 칸 점선 — 늘(기본) · 마우스를 올릴 때만(위젯 메뉴)
     paintSel(b); fit(b);
   }
   function tileHtml(t) {
     const img = t.k === 'img', src = img && t.blob ? Scrap.cached(t.blob) : null, hexs = t.k === 'col' ? `<small>${hx(t.c)}</small>` : '';
-    const tip = `${t.cap ? t.cap + ' — ' : ''}${KN[t.k]}${t.k === 'col' ? ' ' + hx(t.c) : ''} · 두 번 누르면 ${img ? '크게 보기' : '바꾸기'} · 끌어서 옮기기`;
-    return `<div class="mb-t k-${t.k}${!img && lightOf(t) ? ' lt' : ''}${img ? ' im' : ''}${img && t.blob && !src ? ' ld' : ''}" role="listitem" data-t="${esc(t.id)}"${img && t.blob ? ` data-blob="${esc(t.blob)}"` : ''} style="grid-area:${t.y + 1}/${t.x + 1}/span ${t.h}/span ${t.w};${styleOf(t)}" title="${esc(tip)}">${img ? `<img alt="" draggable="false"${src ? ` src="${src}"` : ''}>` : ''}<span class="kd">${KN[t.k]}</span>${t.cap || hexs ? `<em>${esc(t.cap || '')}${hexs}</em>` : ''}<span class="mb-rz" title="끌어서 칸 크기" aria-hidden="true"></span></div>`;
+    const lab = `${t.cap ? t.cap + ' — ' : ''}${KN[t.k]}${t.k === 'col' ? ' ' + hx(t.c) : ''} · 두 번 누르면 ${img ? '크게 보기' : '바꾸기'} · 끌어서 옮기기`;
+    const sub = t.k === 'col' ? `색 · ${hx(t.c)}` : t.k === 'pat' ? `무늬 · ${patOf(t).n}` : KN[t.k];   // v8.3 이름이 잘리면 사이트 말풍선(tip.js)에 풀 네임 — 브라우저 기본 말풍선(title)은 안 씀
+    const tipA = t.cap ? ` data-tip="${esc(t.cap)}" data-tip2="${esc(sub)}"${t.k === 'col' ? ` data-tipc="${hx(t.c)}"` : ''} data-tipif="em"` : '';
+    return `<div class="mb-t k-${t.k}${!img && lightOf(t) ? ' lt' : ''}${img ? ' im' : ''}${img && t.blob && !src ? ' ld' : ''}" role="listitem" data-t="${esc(t.id)}"${img && t.blob ? ` data-blob="${esc(t.blob)}"` : ''} style="grid-area:${t.y + 1}/${t.x + 1}/span ${t.h}/span ${t.w};${styleOf(t)}" aria-label="${esc(lab)}"${tipA}>${img ? `<img alt="" draggable="false"${src ? ` src="${src}"` : ''}>` : ''}<span class="kd">${KN[t.k]}</span>${t.cap || hexs ? `<em>${esc(t.cap || '')}${hexs}</em>` : ''}<span class="mb-rz" title="끌어서 칸 크기" aria-hidden="true"></span></div>`;
   }
   function draw(b, w, ts, cols) {
     const grid = $('.mb-grid', b), R = Math.max(cols, rowsOf(ts));   // 판 = cols×cols(4×4) — 칸이 더 아래에 있으면 그만큼
     grid.style.setProperty('--cols', String(cols));
     const occ = new Set(); ts.forEach(t => { for (let i = 0; i < t.w; i++) for (let j = 0; j < t.h; j++) occ.add(`${t.x + i},${t.y + j}`); });
-    let cells = ''; for (let y = 0; y < R; y++) for (let x = 0; x < cols; x++) if (!occ.has(`${x},${y}`)) cells += `<i class="mb-c" data-x="${x}" data-y="${y}" style="grid-area:${y + 1}/${x + 1}" title="빈 칸 — 두 번 누르면 여기에 더하기"></i>`;
+    let cells = ''; for (let y = 0; y < R; y++) for (let x = 0; x < cols; x++) if (!occ.has(`${x},${y}`)) cells += `<i class="mb-c" data-x="${x}" data-y="${y}" style="grid-area:${y + 1}/${x + 1}" aria-label="빈 칸 — 두 번 누르면 여기에 더하기"></i>`;
     grid.innerHTML = cells + ts.map(tileHtml).join('');
     $$('.mb-t[data-blob]', grid).forEach(te => { if ($('img', te).getAttribute('src')) return; Scrap.blob(te.dataset.blob).then(d => { if (!te.isConnected) return; te.classList.remove('ld'); if (d) $('img', te).src = d; else te.classList.add('bad'); }); });
     const em = $('.mb-empty', b); em.hidden = ts.length > 0; em.textContent = '빈 보드예요 — 아래 ‘＋ 칸’으로 그림 · 색 · 그라데이션 · 무늬를 놓아요(빈 칸은 빈 채로 둬도 돼요)';
     const pal = []; ts.forEach(t => colorsOf(t).forEach(c => { if (!pal.includes(c)) pal.push(c); }));
-    $('.mb-pal', b).innerHTML = pal.slice(0, 10).map(c => `<button type="button" class="mb-sw" data-c="${c}" style="background:${c}" title="${c} — 누르면 색 코드 복사" aria-label="${c} 복사"></button>`).join('')
-      + `<span class="mb-pn">${pal.length ? `팔레트 ${pal.length}` : ''}</span><button type="button" class="mb-add" title="칸 더하기 — 그림 · 색 · 그라데이션 · 무늬">${ic('plus')}<span>칸</span></button>`;
+    $('.mb-pal', b).innerHTML = pal.slice(0, 10).map(c => `<button type="button" class="mb-sw" data-c="${c}" style="background:${c}" data-tip="${c}" data-tip2="누르면 색 코드 복사" data-tipc="${c}" aria-label="${c} 복사"></button>`).join('')
+      + `<span class="mb-pn">${pal.length ? `팔레트 ${pal.length}` : ''}</span><button type="button" class="mb-add" aria-label="칸 더하기 — 그림 · 색 · 그라데이션 · 무늬">${ic('plus')}<span>칸</span></button>`;
     $('.mb-pgs', b).innerHTML = Side.pagesHtml(w);
     b.classList.toggle('mb-none', !ts.length);
   }
@@ -214,7 +217,7 @@ const Mood = (() => {
     if (!r) return;
     if (r === 'img') { pickImages(wid, at); return; }
     if (r === 'page') { Side.addPage(wid); return; }
-    if (r === 'col' || r === 'grad') { const w = S.items[wid]; const n = count(w); const t0 = r === 'col' ? { k: 'col', c: DEF[n % DEF.length] } : { k: 'grad', c: '#2B3A67', c3: '#9A6A8E', c2: '#F0B999', ang: '135' }; const v = await dialog(t0, true); if (v) addTile(wid, Object.assign(t0, v), at); return; }
+    if (r === 'col' || r === 'grad') { const w = S.items[wid]; const n = count(w); const t0 = r === 'col' ? { k: 'col', c: DEF[n % DEF.length] } : { k: 'grad', c: '#2B3A67', c3: '#9A6A8E', c2: '#F0B999', ang: '135' }; const v = await dialog(t0, true, wid); if (v) addTile(wid, Object.assign(t0, v), at); return; }
     if (r.startsWith('pat:')) { const k = r.slice(4), P = PAT[k]; if (P) addTile(wid, { k: 'pat', p: k, c: P.bg, c2: P.ink, cap: '' }, at); }
   }
   function addTile(wid, t, at) {
@@ -248,8 +251,40 @@ const Mood = (() => {
     if (first) pick(wid, first);
     U.toast(out.length > 1 ? `그림 ${out.length}개를 무드보드에 놓았어요` : '그림을 무드보드에 놓았어요', 2600, { label: '되돌리기', fn: undo });
   }
+  /* ---------- 색 고르기 판(창 안에 펼친 채 — 작가 앱 고르기 창과 같은 모양 · 끌기 · 코드 · 자주 쓰는 색) ---------- */
+  function hsv2rgb(h, s, v) { const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return [f(5), f(3), f(1)].map(x => Math.round(x * 255)); }
+  function rgb2hsv(r, g, b) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d) { h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; } return [h, mx ? d / mx : 0, mx]; }
+  const toHex = a => '#' + a.map(x => x.toString(16).padStart(2, '0')).join('').toUpperCase();
+  function pad(start, onSet, presets) {
+    let [h, s, v] = rgb2hsv(...rgb(start));
+    const e = el(`<div class="mb-pad"><div class="pk-sv mb-sv" aria-label="밝기 · 진하기"><div class="pk-svh"></div></div><div class="pk-hue mb-hue" aria-label="색상"><div class="pk-hh"></div></div>`
+      + `<div class="pk-row"><button type="button" class="pk-eye" data-tip="화면에서 색 집기"${window.EyeDropper ? '' : ' hidden'} aria-label="화면에서 색 집기"><svg class="ic" viewBox="0 0 24 24"><path d="M14.5 5.5l4 4M12 8l4 4-7 7H5v-4zM16 4l2-2 4 4-2 2"/></svg></button><input class="pk-hex" spellcheck="false" maxlength="7" aria-label="색 코드(HEX)"><span class="pk-sw"></span></div>`
+      + `<div class="mb-pre" role="group" aria-label="자주 쓰는 색 · 이 보드의 색">${presets.map(c => `<button type="button" class="mb-preb" data-c="${c}" style="--c:${c}" data-tip="${c}" data-tipc="${c}" data-tip2="누르면 이 색" aria-label="${c}"></button>`).join('')}</div></div>`);
+    const sv = $('.mb-sv', e), svh = $('.pk-svh', e), hue = $('.mb-hue', e), hh = $('.pk-hh', e), hexIn = $('.pk-hex', e), swc = $('.pk-sw', e);
+    const now = () => toHex(hsv2rgb(h, s, v));
+    const paintP = fromText => {
+      sv.style.background = `linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(${h} 100% 50%))`;
+      svh.style.left = (s * 100) + '%'; svh.style.top = ((1 - v) * 100) + '%'; hh.style.left = (h / 360 * 100) + '%';
+      const c = now(); swc.style.setProperty('--c', c); if (!fromText) hexIn.value = c;
+      $$('.mb-preb', e).forEach(b => b.classList.toggle('on', b.dataset.c === c));
+    };
+    const set = (fromText) => { paintP(fromText); onSet(now()); };
+    const drag = (elm, fn) => elm.addEventListener('pointerdown', ev => {
+      ev.preventDefault(); elm.setPointerCapture(ev.pointerId);
+      const mv = m => { const r = elm.getBoundingClientRect(); fn(Math.max(0, Math.min(1, (m.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (m.clientY - r.top) / r.height))); set(); };
+      mv(ev); const up = () => { elm.removeEventListener('pointermove', mv); elm.removeEventListener('pointerup', up); elm.removeEventListener('pointercancel', up); };
+      elm.addEventListener('pointermove', mv); elm.addEventListener('pointerup', up); elm.addEventListener('pointercancel', up);
+    });
+    drag(sv, (x, y) => { s = x; v = 1 - y; }); drag(hue, x => { h = Math.min(359.9, x * 360); });
+    hexIn.addEventListener('input', () => { const m = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec(hexIn.value.trim()); if (!m) return; [h, s, v] = rgb2hsv(...rgb('#' + m[1])); set(true); });
+    hexIn.addEventListener('blur', () => paintP());
+    $('.mb-pre', e).addEventListener('click', ev => { const b = ev.target.closest('.mb-preb'); if (!b) return; [h, s, v] = rgb2hsv(...rgb(b.dataset.c)); set(); });
+    const eye = $('.pk-eye', e); if (eye && window.EyeDropper) eye.addEventListener('click', async () => { try { const r = await new EyeDropper().open(); if (okHex(r.sRGBHex)) { [h, s, v] = rgb2hsv(...rgb(r.sRGBHex)); set(); } } catch (x) { } });
+    paintP();
+    return e;
+  }
   // 칸 창 — 종류마다(새로 놓을 때도) → 고친 칸(patch) | null
-  function dialog(t, isNew) {
+  function dialog(t, isNew, wid) {
     const k = t.k, pv = '<div class="mb-pv"><div class="mb-t"></div></div>';
     const cap = { id: 'cap', label: '이름', value: t.cap || '', placeholder: k === 'col' ? '예: 밤하늘 · 카일의 눈' : k === 'img' ? '예: 대공저의 밤' : '예: 북부의 겨울' };
     const fields = k === 'col' ? [{ id: 'c', label: '색', type: 'color', value: hx(t.c, '#7A1F2B'), fallback: '#7A1F2B' }, cap]
@@ -259,7 +294,16 @@ const Mood = (() => {
     const tileOf = v => Object.assign({}, t, v, { ang: v.ang != null ? v.ang : t.ang });
     const paintPv = (v, d) => { const p = d && $('.mb-pv .mb-t', d); if (!p) return; const x = tileOf(v || {}); p.className = `mb-t k-${k}${k !== 'img' && lightOf(x) ? ' lt' : ''}`; p.setAttribute('style', styleOf(x)); p.innerHTML = k === 'img' && t.blob && Scrap.cached(t.blob) ? `<img alt="" src="${Scrap.cached(t.blob)}">` : ''; if (x.cap || k === 'col') p.insertAdjacentHTML('beforeend', `<em>${esc(x.cap || '')}${k === 'col' ? `<small>${hx(x.c)}</small>` : ''}</em>`); };
     const title = `${KN[k]} 칸${isNew ? ' 놓기' : ' 바꾸기'}`;
-    return U.dialog({ title, cls: 'mb-dlg', body: pv, fields, ok: isNew ? '놓기' : '바꾸기', extra: k === 'img' && !isNew ? [{ id: 'img', label: '그림 바꾸기', icon: 'image' }] : [], onChange: paintPv, onMount: d => paintPv(null, d) }).then(v => {
+    const mount = d => {   // v8.3 색 칸 = 색 고르기 판을 처음부터 펼쳐 둠(작가 12/18) · 이름 칸은 그대로(바로 쓸 수 있게 초점)
+      paintPv(null, d); if (k !== 'col') return;
+      const inp = $('#f-c', d), fld = inp && inp.closest('.field'); if (!fld) return;
+      const row = $('.swrow', fld); if (row) row.hidden = true; fld.classList.add('mb-padf');
+      const mine = []; const w = wid && S.items[wid]; if (isMood(w)) pagesOf(w).forEach(p => (p.tiles || []).forEach(x => colorsOf(x).forEach(c => { if (!mine.includes(c)) mine.push(c); })));
+      const cap = $('#f-cap', d);
+      fld.appendChild(pad(inp.value || '#7A1F2B', hex => { inp.value = hex; paintPv({ c: hex, cap: cap ? cap.value : '' }, d); }, DEF.concat(mine).filter((c, i, a) => a.indexOf(c) === i).slice(0, 16)));
+      if (cap) requestAnimationFrame(() => { cap.focus(); if (cap.value) cap.select(); });
+    };
+    return U.dialog({ title, cls: 'mb-dlg' + (k === 'col' ? ' mb-dlgc' : ''), body: pv, fields, ok: isNew ? '놓기' : '바꾸기', extra: k === 'img' && !isNew ? [{ id: 'img', label: '그림 바꾸기', icon: 'image' }] : [], onChange: paintPv, onMount: mount }).then(v => {
       if (!v) return null; if (v.__extra) return v;
       const out = { cap: String(v.cap || '').trim().slice(0, 40) };
       if (k === 'col') out.c = hx(v.c, '#7A1F2B');
@@ -270,7 +314,7 @@ const Mood = (() => {
   }
   async function editTile(wid, tid) {
     const w = S.items[wid], t = w && tilesOf(w).find(x => x.id === tid); if (!t) return;
-    pick(wid, tid); const v = await dialog(t, false); if (!v) return;
+    pick(wid, tid); const v = await dialog(t, false, wid); if (!v) return;
     if (v.__extra === 'img') { replaceImage(wid, tid); return; }
     change(wid, null, (nw, pg) => { const x = pg.tiles.find(q => q.id === tid); if (!x) return false; Object.assign(x, v); });
   }
@@ -311,10 +355,17 @@ const Mood = (() => {
     Editor.lightbox(list, Math.max(0, imgs.findIndex(t => t.id === tid)));
   }
   // 위젯 메뉴(canvas.js — story.js menuItems)
-  const menuItems = w => [{ id: 'mbadd', label: '칸 더하기…', icon: 'plus' }, { id: 'mbcols', label: '판 크기(칸 수)', icon: 'cols', hint: `${colsOf(w)}×${colsOf(w)}`, kids: [2, 3, 4, 5, 6].map(n => ({ id: 'mbc:' + n, label: `${n}×${n}`, hint: n === 4 ? '기본' : '', on: colsOf(w) === n })) }, { id: 'pgadd', label: '페이지 더하기', icon: 'plus' }];
+  const menuItems = w => [{ id: 'mbadd', label: '칸 더하기…', icon: 'plus' }, { id: 'mbcols', label: '판 크기(칸 수)', icon: 'cols', hint: `${colsOf(w)}×${colsOf(w)}`, kids: [2, 3, 4, 5, 6].map(n => ({ id: 'mbc:' + n, label: `${n}×${n}`, hint: n === 4 ? '기본' : '', on: colsOf(w) === n })) },
+    { id: 'mbgrid', label: '빈 칸 점선', icon: 'cols', hint: w.grid === 'hover' ? '올릴 때만' : '늘', kids: [{ id: 'mbg:show', label: '늘 보이기', hint: '기본', on: w.grid !== 'hover' }, { id: 'mbg:hover', label: '마우스를 올릴 때만', on: w.grid === 'hover' }] },
+    { id: 'pgadd', label: '페이지 더하기', icon: 'plus' }];
+  function setGrid(wid, v) {
+    const w = S.items[wid]; if (!isMood(w) || (w.grid === 'hover') === (v === 'hover')) return;
+    change(wid, v === 'hover' ? '빈 칸 점선 — 마우스를 올릴 때만' : '빈 칸 점선 — 늘 보이기', nw => { if (v === 'hover') nw.grid = 'hover'; else delete nw.grid; }, { loud: true });
+  }
   function onMenu(id, r, x, y) {
     if (r === 'mbadd') { addMenu(id, x, y); return true; }
     if (typeof r === 'string' && r.startsWith('mbc:')) { setCols(id, +r.slice(4)); return true; }
+    if (typeof r === 'string' && r.startsWith('mbg:')) { setGrid(id, r.slice(4)); return true; }
     return false;
   }
 
@@ -336,5 +387,5 @@ const Mood = (() => {
     if (cs && cs.length && !t.replace(re, '').replace(/[\s,;·|/]+/g, '')) { ev.preventDefault(); ev.stopImmediatePropagation(); addColors(id, cs); }
   }, true);
 
-  return { KN, PAT, isMood, blankPage, pagesOf, colsOf, tilesOf, count, fill, paint, mini, hydrate, addMenu, addTile, addColors, addImages, editTile, delTile, setCols, tileMenu, menuItems, onMenu, styleOf, colorsOf, settle, pick };
+  return { KN, PAT, isMood, blankPage, pagesOf, colsOf, tilesOf, count, fill, paint, mini, hydrate, addMenu, addTile, addColors, addImages, editTile, delTile, setCols, setGrid, tileMenu, menuItems, onMenu, styleOf, colorsOf, settle, pick };
 })();

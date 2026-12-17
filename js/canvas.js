@@ -22,7 +22,7 @@ const Canvas = (() => {
   const view = () => (VIEWS.includes(UI.view) ? UI.view : 'tab');
   const canvasEl = () => $('#st-canvas');
   const reduceMo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const KIND = { video: { n: '영상', icon: null }, text: { n: '글', icon: 'type' }, link: { n: '링크', icon: 'link' }, image: { n: '그림', icon: 'image' }, file: { n: '파일', icon: 'upload' }, doc: { n: '문서', icon: null }, tarae: { n: '타래', icon: null }, mood: { n: '무드보드', icon: 'palette' }, snip: { n: '메모 보드', icon: 'board' } };   // v2.6 링크 · 그림 · v2.7 파일은 스크랩존(scrap.js) · v2.8 문서(docs.js) · v4 타래(tarae.js)
+  const KIND = { video: { n: '영상', icon: null }, text: { n: '글', icon: 'type' }, link: { n: '링크', icon: 'link' }, image: { n: '그림', icon: 'image' }, file: { n: '파일', icon: 'upload' }, doc: { n: '문서', icon: null }, tarae: { n: '타래', icon: null }, mood: { n: '무드보드', icon: 'palette' }, snip: { n: '메모 보드', icon: 'board' }, kw: { n: '키워드 보관함', icon: 'tag' }, chk: { n: '체크리스트', icon: 'checks' }, quest: { n: '퀘스트', icon: 'quest' } };   // v2.6 링크 · 그림 · v2.7 파일은 스크랩존(scrap.js) · v2.8 문서(docs.js) · v4 타래(tarae.js)
   const snap = v => Math.max(0, Math.round(v / GRID) * GRID);
   // v4.2 텍스트(작가 12/9 14:32 ‘텍스트(및 서식)만 있는 위젯 — 문서 · 메모와 다름’ · 15:03 ‘(나) 방식 + 스케일 조절하는 바’) = 글 문서(kind text) + bare: 테 · 머리 · 바탕 없이 글자만
   //   글자를 끌면 옮김 · 두 번 누르면 고침(작가 편집기) · 한 번 누르면 점선 테 + 모서리 손잡이(글자째 배율 ts) · 오른쪽 변 막대(폭)
@@ -432,7 +432,7 @@ const Canvas = (() => {
   function paintLabs() { const z = curZone(); $$('#st-inner .secband').forEach(b => b.classList.toggle('cur', !!z && b.dataset.sec === z.id)); }
 
   /* ---------- 위젯 ---------- */
-  const title = w => w.kind === 'video' ? (w.title || `제목 없음 · ${w.vid}`) : w.kind === 'link' ? Scrap.title(w) : w.kind === 'image' ? (w.name || KIND.image.n) : w.kind === 'file' ? (w.name || KIND.file.n) : w.kind === 'doc' ? (w.name || KIND.doc.n) : w.kind === 'tarae' ? Tarae.nameOf(w) : w.kind === 'mood' || w.kind === 'snip' ? (w.name || KIND[w.kind].n) : isBare(w) ? bareName(w) : (w.name || (typeof Story !== 'undefined' ? Story.textName(w) : KIND.text.n));
+  const title = w => w.kind === 'video' ? (w.title || `제목 없음 · ${w.vid}`) : w.kind === 'link' ? Scrap.title(w) : w.kind === 'image' ? (w.name || KIND.image.n) : w.kind === 'file' ? (w.name || KIND.file.n) : w.kind === 'doc' ? (w.name || KIND.doc.n) : w.kind === 'tarae' ? Tarae.nameOf(w) : w.kind === 'mood' || w.kind === 'snip' || w.kind === 'kw' || w.kind === 'chk' || w.kind === 'quest' ? (w.name || KIND[w.kind].n) : isBare(w) ? bareName(w) : (w.name || (typeof Story !== 'undefined' ? Story.textName(w) : KIND.text.n));
   const iconOf = w => { const isF = w.kind === 'file', isL = w.kind === 'link' || isF; return w.kind === 'video' ? PLAY : isF ? Scrap.fileBadge(w) : isL ? Scrap.iconHtml(w) : w.kind === 'doc' ? Icons.svg('doc', 'ic') : w.kind === 'tarae' ? Icons.svg('tarae', 'ic') : ic((KIND[w.kind] || KIND.text).icon); };   // v6.1 보드 그룹 카드의 줄도 같은 그림
   function widgetEl(w) {
     const isF = w.kind === 'file', isL = w.kind === 'link' || isF;   // v2.6 링크: 사이트 그림 · 주소(한 줄 모양) · 열기 단추 — 이름표는 마우스를 올리면(scrap.js). v2.7 파일도 같은 모양(.k-link를 같이) — 종류 표 · 크기
@@ -454,6 +454,9 @@ const Canvas = (() => {
     if (w.kind === 'doc') { Docs.paintDoc(e, w); return; }
     if (w.kind === 'mood') { Mood.paint(e, w); return; }   // v8.2 무드보드 · 메모 보드 · 원고 카드(원고 본문)
     if (w.kind === 'snip') { Snip.paint(e, w); return; }
+    if (w.kind === 'kw') { Kw.paint(e, w); return; }   // v8.3 키워드 보관함 · 체크리스트
+    if (w.kind === 'chk') { Chk.paint(e, w); return; }
+    if (w.kind === 'quest') { Quest.paint(e, w); return; }
     if (w.kind === 'text' && typeof Story !== 'undefined' && Story.isMs(w)) { Story.paintMsCard(e, w); return; }
     if (w.kind === 'text') { Docs.paintText(e, w); return; }
     if (w.kind === 'tarae') { Tarae.paintWidget(e, w); return; }   // v4 표지 · 장 수 · 장 제목(장이 바뀌어도 다시 그림)
@@ -476,6 +479,9 @@ const Canvas = (() => {
     if (w.kind === 'doc') { Docs.fillDoc(e, w); return; }
     if (w.kind === 'mood') { Mood.fill(e, w); return; }   // v8.2
     if (w.kind === 'snip') { Snip.fill(e, w); return; }
+    if (w.kind === 'kw') { Kw.fill(e, w); return; }   // v8.3
+    if (w.kind === 'chk') { Chk.fill(e, w); return; }
+    if (w.kind === 'quest') { Quest.fill(e, w); return; }
     if (w.kind === 'text' && typeof Story !== 'undefined' && Story.isMs(w)) { Story.fillMsCard(e, w); return; }
     if (w.kind === 'text') { Docs.fillText(e, w); return; }   // v2.10 글 위젯 = 작가 앱 편집기(docs.js)
     if (w.kind === 'tarae') { Tarae.fillWidget(e, w); return; }   // v4 타래 — 누르면 타래 창
@@ -689,11 +695,11 @@ const Canvas = (() => {
     const nm = title(w), t = nm.length > 24 ? nm.slice(0, 23) + '…' : nm;
     U.toast(`‘${t}’ → ‘${z.name}’${tid ? ` · ‘${g2.name || '그룹'}’ 안` : ''}`, 2600, { label: '되돌리기', fn: undo });
   }
-  function elOf(id) { return $(`#st-inner .wbw[data-wb="${CSS.escape(id)}"]`) || $(`#st-inner .hwms-pc[data-wb="${CSS.escape(id)}"]`) || $(`#st-inner .sd-w[data-wb="${CSS.escape(id)}"]`) || $(`#st-inner .hw-card[data-wb="${CSS.escape(id)}"]`); }   // v8.2 원고의 곁 카드도   // v8.0 화 보드 카드도 · v8.1 원고의 조각글(종이에서 바로 고침 — docs.js startText가 이것으로 찾음)
+  function elOf(id) { return $(`#st-inner .wbw[data-wb="${CSS.escape(id)}"]`) || $(`#st-inner .hwms-pc[data-wb="${CSS.escape(id)}"]`) || $(`#sd-flts .sd-w[data-wb="${CSS.escape(id)}"]`) || $(`#st-inner .sd-w[data-wb="${CSS.escape(id)}"]`) || $(`#st-inner .hw-card[data-wb="${CSS.escape(id)}"]`); }   // v8.3 띄운 창(side.js)이 곁의 이름표보다 먼저   // v8.2 원고의 곁 카드도   // v8.0 화 보드 카드도 · v8.1 원고의 조각글(종이에서 바로 고침 — docs.js startText가 이것으로 찾음)
   function select(id, scroll = true) {
     const nodeOf = x => elOf(x) || Groups.elOf(x) || (typeof Board !== 'undefined' ? Board.gcard(x) : null);   // v6.1 보드의 그룹 카드
     if (V.sel === id) { if (scroll && id) reveal(nodeOf(id)); return; }
-    V.sel = id; $$('#st-inner .wbw.sel, #st-inner .wbg.sel, #st-inner .hw-card.sel, #st-inner .hwms-pc.sel, #st-inner .hwms-div.sel, #st-inner .sd-w.sel').forEach(x => x.classList.remove('sel'));
+    V.sel = id; $$('#st-inner .wbw.sel, #st-inner .wbg.sel, #st-inner .hw-card.sel, #st-inner .hwms-pc.sel, #st-inner .hwms-div.sel, #st-inner .sd-w.sel, #sd-flts .sd-w.sel').forEach(x => x.classList.remove('sel'));
     if (id) { const e = nodeOf(id); if (e) { if (e.classList.contains('wbw') || e.classList.contains('wbg') || e.classList.contains('hw-card') || e.classList.contains('hwms-pc') || e.classList.contains('sd-w')) e.classList.add('sel'); if (e.classList.contains('hwms-pc') && e.previousElementSibling && e.previousElementSibling.classList.contains('hwms-div')) e.previousElementSibling.classList.add('sel'); if (scroll) reveal(e); } }   // v3 그룹을 고르면 레이어 창 줄만 진하게(상자는 그대로 — 작가 앱처럼)
     if (typeof Layers !== 'undefined') Layers.paintSel();
   }
@@ -747,7 +753,7 @@ const Canvas = (() => {
   }
   async function renameWidget(id) {
     const w = wNow(id); if (!w) return;
-    const K = { video: ['영상 제목', 'title'], link: ['링크 제목', 'title'], image: ['그림 이름', 'name'], file: ['파일 이름', 'name'], doc: ['문서 이름', 'name'], tarae: ['타래 이름', 'name'], mood: ['무드보드 이름', 'name'], snip: ['메모 보드 이름', 'name'] }[w.kind] || ['글 위젯 이름', 'name'];
+    const K = { video: ['영상 제목', 'title'], link: ['링크 제목', 'title'], image: ['그림 이름', 'name'], file: ['파일 이름', 'name'], doc: ['문서 이름', 'name'], tarae: ['타래 이름', 'name'], mood: ['무드보드 이름', 'name'], snip: ['메모 보드 이름', 'name'], kw: ['키워드 보관함 이름', 'name'], chk: ['체크리스트 이름', 'name'], quest: ['퀘스트 이름', 'name'] }[w.kind] || ['글 위젯 이름', 'name'];
     const v = await U.prompt(K[0], '이름', w.kind === 'link' ? Scrap.title(w) : (w[K[1]] || ''));
     if (v == null) return; const cur = wNow(id); if (!cur) return;
     tx('이름 바꾸기', put => put('items', id, Object.assign({}, cur, { [K[1]]: v })), { quiet: true });

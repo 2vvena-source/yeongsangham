@@ -43,6 +43,9 @@ const Clip = (() => {
     if (w.kind === 'text') return (w.body || '').trim() || w.name || '글 위젯';
     if (w.kind === 'image') return w.name || '그림';
     if (w.kind === 'doc') return w.name || '문서';
+    if (w.kind === 'kw') return [w.name || '키워드 보관함', ...((w.pages || []).flatMap(p => (p && p.tags) || []).map(t => t && t.t).filter(Boolean))].join('\n');   // v8.3 키워드 보관함 — 이름 + 키워드
+    if (w.kind === 'chk') return [w.name || '체크리스트', ...((w.pages || []).flatMap(p => (p && p.items) || []).filter(x => x && x.t).map(x => (x.d ? '☑ ' : '☐ ') + x.t))].join('\n');   // v8.3 체크리스트 — ☐ · ☑
+    if (w.kind === 'quest') return [w.name || '퀘스트', ...((w.pages || []).flatMap(p => (p && p.qs) || []).filter(q => q && q.t).map(q => `${q.d ? '[완료] ' : ''}${q.t}${q.due ? ' (' + q.due + ')' : ''}`))].join('\n');   // v8.3 퀘스트
     if (w.kind === 'snip') return [w.name || '메모 보드', ...((w.pages || []).flatMap(p => (p && p.rows) || []).map(r => r && r.t).filter(Boolean))].join('\n');   // v8.2 메모 보드 — 이름 + 줄들
     if (w.kind === 'mood') return [w.name || '무드보드', ...new Set((w.pages || []).flatMap(p => (p && p.tiles) || []).filter(t => t && (t.k === 'col' || t.k === 'grad' || t.k === 'pat') && t.c).map(t => t.c))].join('\n');   // v8.2 무드보드 — 이름 + 색 코드
     if (w.kind === 'tarae') return [w.name || '타래', ...(typeof Tarae !== 'undefined' ? Tarae.pages(w.id).map(p => p.kind === 'video' ? (p.url || `https://youtu.be/${p.vid}`) : (p.kind === 'link' || (p.kind === 'file' && p.state === 'ok')) ? (p.url || '') : '').filter(Boolean) : [])].join('\n');   // v4 타래 — 이름 + 장의 주소들(v4.1 메모 장은 빼고 · v4.3 링크 · 파일 장의 주소도)

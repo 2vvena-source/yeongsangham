@@ -108,6 +108,9 @@ const Trash = (() => {
     else if (k === 'tarae') icon = Icons.svg('tarae', 'ic');
     else if (k === 'mood') icon = ic('palette');   // v8.2
     else if (k === 'snip') icon = ic('board');
+    else if (k === 'kw') icon = ic('tag');   // v8.3
+    else if (k === 'chk') icon = ic('checks');
+    else if (k === 'quest') icon = ic('quest');
     else if (w.ms) icon = Icons.svg('book', 'ic');
     else if (w.bare) icon = ic('ttext');
     return `<span class="tm-th"${more}>${src ? `<img src="${esc(src)}" alt="" draggable="false">` : icon}</span>`;

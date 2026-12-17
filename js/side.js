@@ -22,11 +22,13 @@ const Side = (() => {
   const COL_W = 970, FREE_W = 1224, GUT = 28;
 
   /* ---------- 곁에 오는 것 ---------- */
-  const kindOf = w => (!w || w.trashed ? null : w.kind === 'mood' ? 'mood' : w.kind === 'snip' ? 'snip' : typeof Story !== 'undefined' && Story.isPiece(w) ? 'piece' : null);
+  const kindOf = w => (!w || w.trashed ? null : w.kind === 'mood' ? 'mood' : w.kind === 'snip' ? 'snip' : w.kind === 'kw' ? 'kw' : w.kind === 'chk' ? 'chk' : w.kind === 'quest' ? 'quest' : typeof Story !== 'undefined' && Story.isPiece(w) ? 'piece' : null);
   const isSide = w => !!kindOf(w);
-  const KN = { piece: '조각글', mood: '무드보드', snip: '메모 보드' };
-  const icOf = k => (k === 'piece' ? sv('pen') : k === 'mood' ? ic('palette') : ic('board'));
-  const countText = w => { const k = kindOf(w); if (k === 'piece') return fmt(Story.countOf(w)) + '자'; if (k === 'mood') { const n = Mood.count(w); return n ? `${n}칸` : ''; } if (k === 'snip') { const n = Snip.count(w); return n ? `${n}줄` : ''; } return ''; };
+  const KN = { piece: '조각글', mood: '무드보드', snip: '메모 보드', kw: '키워드 보관함', chk: '체크리스트', quest: '퀘스트' };
+  const icOf = k => (k === 'piece' ? sv('pen') : k === 'mood' ? ic('palette') : k === 'kw' ? ic('tag') : k === 'chk' ? ic('checks') : k === 'quest' ? ic('quest') : ic('board'));
+  const countText = w => { const k = kindOf(w); if (k === 'piece') return fmt(Story.countOf(w)) + '자'; if (k === 'mood') { const n = Mood.count(w); return n ? `${n}칸` : ''; } if (k === 'snip') { const n = Snip.count(w); return n ? `${n}줄` : ''; } if (k === 'kw') return Kw.countText(w); if (k === 'chk') return Chk.countText(w); if (k === 'quest') return Quest.countText(w); return ''; };
+  const FILL = { mood: (e, w) => Mood.fill(e, w), snip: (e, w) => Snip.fill(e, w), kw: (e, w) => Kw.fill(e, w), chk: (e, w) => Chk.fill(e, w), quest: (e, w) => Quest.fill(e, w) }, PAINT = { mood: (e, w) => Mood.paint(e, w), snip: (e, w) => Snip.paint(e, w), kw: (e, w) => Kw.paint(e, w), chk: (e, w) => Chk.paint(e, w), quest: (e, w) => Quest.paint(e, w) };
+  const FLK = ['mood', 'snip', 'kw', 'chk', 'quest'];   // v8.3 창으로 띄울 수 있는 것
   // 그 화(구역)의 곁 — 판 차례(화 보드 차례 ho)대로 · 작품 내내(핀)는 빼고
   const hereOf = zid => (typeof Story !== 'undefined' ? Story.cardsOf(zid) : M.itemsOf(zid).filter(w => !w.hidden)).filter(w => isSide(w) && !w.pin);
   // 작품 내내 — 이 소분류의 모든 구역(작업대 탭도)에서 핀 꽂은 것(만든 차례)
@@ -53,7 +55,7 @@ const Side = (() => {
   }
 
   /* ---------- 페이지(무드보드 · 메모 보드) ---------- */
-  const modOf = w => (!w ? null : w.kind === 'mood' ? Mood : w.kind === 'snip' ? Snip : null);
+  const modOf = w => (!w ? null : w.kind === 'mood' ? Mood : w.kind === 'snip' ? Snip : w.kind === 'kw' ? Kw : w.kind === 'chk' ? Chk : w.kind === 'quest' ? Quest : null);
   function pidOf(w) { const M0 = modOf(w); if (!M0) return 'p1'; const ps = M0.pagesOf(w), v = (UI.wpg || {})[w.id]; return ps.some(p => p.id === v) ? v : ps[0].id; }
   function setPid(wid, pid) { UI.wpg = Object.assign({}, UI.wpg || {}, { [wid]: pid }); saveUI(); scheduleRender(); }
   function pagesHtml(w) {
@@ -101,9 +103,9 @@ const Side = (() => {
   /* ---------- 카드(곁 · 바깥) ---------- */
   function card(w, free) {
     const k = kindOf(w); if (!k) return null;
-    const e = el(`<div class="sd-w k-${k}${free ? ' sd-fr' : ''}" data-wb="${esc(w.id)}" role="group" aria-label="${esc(KN[k])}"><div class="sd-h" title="${k === 'piece' ? '머리를 끌어 종이에 놓으면 그 자리에 넣어요 · ' : ''}${free ? '끌어서 자리 · ' : ''}두 번 누르면 이름 · 우클릭 메뉴"><span class="sd-ic">${icOf(k)}</span><b class="sd-t"></b><span class="sd-n"></span><button type="button" class="sd-pn" aria-pressed="false">${ic('pin')}</button>${k !== 'piece' ? `<button type="button" class="sd-fo" title="접기 · 펴기 — 이 기기">${ic('chevron')}</button>` : ''}<button type="button" class="sd-dt" title="메뉴" aria-label="메뉴">${ic('dots')}</button></div><div class="wbw-b"></div>${k === 'piece' ? '<div class="sd-f"></div>' : ''}</div>`);
+    const e = el(`<div class="sd-w k-${k}${free ? ' sd-fr' : ''}" data-wb="${esc(w.id)}" role="group" aria-label="${esc(KN[k])}"><div class="sd-h" title="${k === 'piece' ? '머리를 끌어 종이에 놓으면 그 자리에 넣어요 · ' : ''}${free ? '끌어서 자리 · ' : ''}두 번 누르면 이름 · 우클릭 메뉴"><span class="sd-ic">${icOf(k)}</span><b class="sd-t"></b><span class="sd-n"></span>${FLK.includes(k) ? `<button type="button" class="sd-pop" aria-label="창으로 띄우기 — 크게 · 자유롭게">${ic('popup')}</button>` : ''}<button type="button" class="sd-pn" aria-pressed="false">${ic('pin')}</button>${k !== 'piece' ? `<button type="button" class="sd-fo" title="접기 · 펴기 — 이 기기">${ic('chevron')}</button>` : ''}<button type="button" class="sd-dt" title="메뉴" aria-label="메뉴">${ic('dots')}</button></div><div class="wbw-b"></div>${k === 'piece' ? '<div class="sd-f"></div>' : ''}</div>`);
     wireCard(e);
-    if (k === 'piece') Docs.fillText(e, w); else if (k === 'mood') Mood.fill(e, w); else Snip.fill(e, w);
+    if (k === 'piece') Docs.fillText(e, w); else FILL[k](e, w);
     return e;
   }
   function paintCard(e, w) {
@@ -115,8 +117,12 @@ const Side = (() => {
     const fold = k !== 'piece' && !!(UI.sdfold || {})[w.id]; e.classList.toggle('fold', fold);
     { const fo = $('.sd-fo', e); if (fo) fo.setAttribute('aria-expanded', String(!fold)); }
     e.classList.toggle('sel', Canvas.V.sel === w.id);
+    { const p = $('.sd-pop', e); if (p) { const on = isFloat(w.id); p.classList.toggle('on', on); p.setAttribute('aria-pressed', String(on)); p.dataset.tip = on ? '창으로 띄워 둠' : '창으로 띄우기'; p.dataset.tip2 = on ? '누르면 그 창을 앞으로' : '크게 · 자유롭게 옮기고 크기 조절'; } }
+    const away = isFloat(w.id) && !e.classList.contains('sd-flt'); e.classList.toggle('away', away);   // v8.3 창으로 띄운 것 — 곁에는 이름표만(‘제자리로’)
+    if (away) { let a = $(':scope > .sd-aw', e); if (!a) { a = el(`<div class="sd-aw">${ic('popup')}<span>창으로 띄워 둠</span><button type="button" class="sd-back">제자리로</button></div>`); a.addEventListener('click', ev => { if (ev.target.closest('.sd-back')) { ev.stopPropagation(); floatClose(e.dataset.wb); } else floatFront(e.dataset.wb); }); e.appendChild(a); } return; }
+    else { const a = $(':scope > .sd-aw', e); if (a) a.remove(); }
     if (k === 'piece') { e.classList.toggle('used', !!w.used); paintFoot(e, w); Docs.paintText(e, w); }
-    else if (!fold) { if (k === 'mood') Mood.paint(e, w); else Snip.paint(e, w); }
+    else if (!fold) { PAINT[k](e, w); }
   }
   const usedText = w => (!w || !w.used ? '' : w.used.z && S.zones[w.used.z] ? `${Story.hwaNo(w.used.z)}화` : '원고');
   function paintFoot(e, w) {
@@ -130,6 +136,8 @@ const Side = (() => {
     head.addEventListener('click', ev => {
       const b = ev.target.closest('button'); if (!b) return; ev.stopPropagation();
       if (b.classList.contains('sd-pn')) togglePin(id());
+      else if (b.classList.contains('sd-pop')) floatOpen(id());
+      else if (b.classList.contains('sd-x')) floatClose(id());
       else if (b.classList.contains('sd-fo')) toggleFold(id());
       else if (b.classList.contains('sd-dt')) { const r = b.getBoundingClientRect(); Canvas.widgetMenu(id(), Math.max(8, r.right - 220), r.bottom + 4); }
     });
@@ -258,7 +266,7 @@ const Side = (() => {
   // ＋ 붙이기 — 지금 화에
   async function addMenu(x, y) {
     const z = last && last.cur && S.zones[last.cur]; if (!z) { U.toast('붙일 화가 없어요 — 화를 먼저 만들어 주세요', 2600); return; }
-    const r = await U.menu([{ header: `${Story.hwaName(z.id)} 곁에 붙이기` }, { id: 'piece', label: '조각글', svg: 'pen', hint: '메모 — 원고에 넣기' }, { id: 'mood', label: '무드보드', icon: 'palette', hint: '그림 · 색 · 무늬' }, { id: 'snip', label: '메모 보드', icon: 'board', hint: '복붙 줄' }], x, y);
+    const r = await U.menu([{ header: `${Story.hwaName(z.id)} 곁에 붙이기` }, { id: 'piece', label: '조각글', svg: 'pen', hint: '메모 — 원고에 넣기' }, { id: 'mood', label: '무드보드', icon: 'palette', hint: '그림 · 색 · 무늬' }, { id: 'kw', label: '키워드 보관함', icon: 'tag', hint: '분위기 · 써야 할 것' }, { id: 'chk', label: '체크리스트', icon: 'checks', hint: '할 일 · 순서 바꾸기' }, { id: 'quest', label: '퀘스트', icon: 'quest', hint: '기한 · 보상 · Lv' }, { id: 'snip', label: '메모 보드', icon: 'board', hint: '복붙 줄' }], x, y);
     if (r) Story.attach(r, z.id);
   }
   // 곁의 그 카드를 보이게(서랍이면 열고) · edit = 조각글이면 바로 씀
@@ -368,6 +376,88 @@ const Side = (() => {
   document.addEventListener('mousedown', ev => { const t = ev.target; if (t && t.closest && t.closest('.sd-keep') && !t.closest('input, textarea, [contenteditable="true"], .editing')) ev.preventDefault(); }, true);
   addEventListener('resize', U.debounce(() => { if ($('#st-inner .hwms')) scheduleRender(); }, 150));
 
+  /* ---------- 창으로 띄우기(v8.3 — 작가 12/18 01:11 ‘무드보드는 창 크기를 더 키울 수 있으면 · 자유 조절이되 확대 축소나 이동에 그리드 스냅이 어느 정도 ·
+       아예 팝업처럼 띄우는 방식도 좋음(고정되는 것도 있어야 함)’)
+       무드보드 · 키워드 보관함 · 메모 보드를 화면 위 창으로 — 머리를 끌면 옮기기 · 오른쪽 아래 모서리를 끌면 크기(16px 칸에 딱딱 · 화면 가장자리에 붙음 · 끄는 동안 점 격자).
+       띄운 창은 원고 · 화 보드에서 그 작품일 때 보임(작업대에서는 판의 그 위젯이 제자리) · 곁에는 ‘창으로 띄워 둠 · 제자리로’ 이름표만.
+       자리 · 크기 = 이 기기(UI.flt { id: { x, y, w, h } }) · ×(또는 제자리로) = 곁으로 돌아감(위젯은 그대로). ---------- */
+  const FG = 16, FMIN = { w: 240, h: 192 };
+  const canFloat = w => !!w && !w.trashed && FLK.includes(kindOf(w));
+  const fltOf = id => ((UI.flt || {})[id]) || null;
+  const isFloat = id => !!fltOf(id) && canFloat(S.items[id]);
+  const pageOfW = w => { const z = w && S.zones[w.zone], t = z && S.tabs[z.tab]; return t ? t.page : null; };
+  let fz = 0;
+  const snapF = v => Math.round(v / FG) * FG;
+  function fitG(g) {   // 화면 안으로(머리는 늘 보이게)
+    const w = Math.max(FMIN.w, Math.min(innerWidth - 16, g.w || 400)), h = Math.max(FMIN.h, Math.min(innerHeight - 16, g.h || 440));
+    return { w, h, x: Math.max(8, Math.min(innerWidth - w - 8, g.x)), y: Math.max(8, Math.min(innerHeight - 56, g.y)) };
+  }
+  function magnet(v, lo, hi) { if (Math.abs(v - lo) < FG) return lo; if (Math.abs(v - hi) < FG) return hi; return v; }
+  const fltView = () => { const v = M.space() === 'story' && typeof Story !== 'undefined' ? Story.curView() : null; return v === 'ms' || v === 'hwa' ? v : null; };
+  function floatOpen(id) {
+    const w = S.items[id]; if (!canFloat(w)) return;
+    const here = fltView() && (Canvas.curPage() || {}).id === pageOfW(w);
+    if (fltOf(id) && here) { floatFront(id); return; }
+    const fresh = !fltOf(id);
+    if (fresh) {
+      const n = Object.keys(UI.flt || {}).length, W = snapF(Math.min(innerWidth - 48, w.kind === 'mood' ? 448 : w.kind === 'kw' ? 416 : w.kind === 'quest' ? 400 : 352)), H = snapF(Math.min(innerHeight - 128, w.kind === 'mood' ? 528 : 448));
+      UI.flt = Object.assign({}, UI.flt || {}, { [id]: fitG({ x: snapF(innerWidth - W - 40 - (n % 6) * 32), y: snapF(112 + (n % 6) * 32), w: W, h: H }) }); saveUI();
+    }
+    if (here) App.render();
+    else if (!(typeof Story !== 'undefined' && Story.msFor(id))) {   // 작업대 등에서 — 그 작품의 원고로(원고 화가 없으면 못 띄움)
+      if (fresh) { const f = Object.assign({}, UI.flt || {}); delete f[id]; UI.flt = f; saveUI(); }
+      U.toast('창으로 띄우려면 원고(화)가 있어야 해요 — 탭을 [원고]로 먼저 켜 주세요', 3400); return;
+    }
+    requestAnimationFrame(() => { floatFront(id); const c = $(`#sd-flts .sd-w[data-wb="${CSS.escape(id)}"]`); if (c) Canvas.flash(c); });
+    if (fresh) U.toast(`‘${short(Canvas.title(w), 16)}’ — 창으로 띄웠어요 · 머리를 끌면 옮기기 · 모서리를 끌면 크기`, 3200);
+  }
+  function floatClose(id) {
+    if (!fltOf(id)) return; const f = Object.assign({}, UI.flt || {}); delete f[id]; UI.flt = f; saveUI();
+    const c = $(`#sd-flts .sd-w[data-wb="${CSS.escape(id)}"]`); if (c) { if (typeof Docs !== 'undefined' && Docs.textLive === id) Docs.stopText(); c.remove(); }
+    App.render();
+  }
+  function floatFront(id) { const c = $(`#sd-flts .sd-w[data-wb="${CSS.escape(id)}"]`); if (c) c.style.zIndex = String(62 + (++fz)); }
+  function fltLayer() { let L = $('#sd-flts'); if (!L) { L = el('<div id="sd-flts" aria-label="띄운 창"></div>'); document.body.appendChild(L); } return L; }
+  // App.render 끝에서 — 이야기존의 원고 · 화 보드에서 지금 작품의 띄운 창들
+  function floats() {
+    const page = fltView() ? Canvas.curPage() : null, L = page || $('#sd-flts') ? fltLayer() : null; if (!L) return;
+    const ids = page ? Object.keys(UI.flt || {}).filter(id => { const w = S.items[id]; return canFloat(w) && !w.hidden && pageOfW(w) === page.id; }) : [];
+    $$(':scope > .sd-w', L).forEach(c => { if (!ids.includes(c.dataset.wb)) { if (typeof Docs !== 'undefined' && Docs.textLive === c.dataset.wb) Docs.stopText(); c.remove(); } });
+    ids.forEach(id => {
+      const w = S.items[id]; let c = $(`:scope > .sd-w[data-wb="${CSS.escape(id)}"]`, L);
+      if (!c) { c = card(w, false); if (!c) return; c.classList.add('sd-flt'); fltChrome(c); L.appendChild(c); c.style.zIndex = String(62 + (++fz)); }
+      const g = fitG(fltOf(id)); c.style.left = g.x + 'px'; c.style.top = g.y + 'px'; c.style.width = g.w + 'px'; c.style.height = g.h + 'px';
+      paintCard(c, w);
+    });
+    L.hidden = !ids.length;
+  }
+  function fltChrome(c) {
+    const h = $('.sd-h', c), fo = $('.sd-fo', h); if (fo) fo.remove();
+    const pop = $('.sd-pop', h); if (pop) pop.remove();
+    h.appendChild(el(`<button type="button" class="sd-x" data-tip="창 닫기" data-tip2="곁(제자리)으로 돌아가요" aria-label="창 닫기 — 곁(제자리)으로">${ic('x')}</button>`));
+    c.appendChild(el('<i class="flt-rz" aria-hidden="true"></i>'));
+    c.addEventListener('pointerdown', () => floatFront(c.dataset.wb), true);
+    const grid = on => { let g = $('#sd-fltgrid'); if (on && !g) { g = el('<div id="sd-fltgrid" aria-hidden="true"></div>'); document.body.appendChild(g); } if (g) g.classList.toggle('on', !!on); };
+    const geo = () => ({ x: parseFloat(c.style.left) || 0, y: parseFloat(c.style.top) || 0, w: c.offsetWidth, h: c.offsetHeight });
+    const save = () => { const id = c.dataset.wb; if (!fltOf(id)) return; UI.flt = Object.assign({}, UI.flt || {}, { [id]: geo() }); saveUI(); };
+    let down = null, s = null;
+    h.addEventListener('pointerdown', ev => { down = { x: ev.clientX, y: ev.clientY }; });
+    U.drag(h, {
+      skip: ev => !!ev.target.closest('button'),
+      onStart: mv => { s = Object.assign(geo(), { d: down || { x: mv.clientX, y: mv.clientY } }); c.classList.add('moving'); grid(true); document.body.classList.add('vb-dragging'); },
+      onMove: mv => { if (!s) return; let x = snapF(s.x + mv.clientX - s.d.x), y = snapF(s.y + mv.clientY - s.d.y); x = magnet(x, 8, innerWidth - s.w - 8); y = magnet(y, 8, innerHeight - s.h - 8); const g = fitG({ x, y, w: s.w, h: s.h }); c.style.left = g.x + 'px'; c.style.top = g.y + 'px'; },
+      onEnd: () => { if (!s) return; s = null; c.classList.remove('moving'); grid(false); document.body.classList.remove('vb-dragging'); save(); }
+    });
+    const rz = $('.flt-rz', c); let r0 = null, rd = null;
+    rz.addEventListener('pointerdown', ev => { rd = { x: ev.clientX, y: ev.clientY }; ev.stopPropagation(); });
+    U.drag(rz, {
+      onStart: mv => { r0 = Object.assign(geo(), { d: rd || { x: mv.clientX, y: mv.clientY } }); c.classList.add('sizing'); grid(true); document.body.classList.add('vb-dragging'); },
+      onMove: mv => { if (!r0) return; let w = snapF(r0.w + mv.clientX - r0.d.x), hh = snapF(r0.h + mv.clientY - r0.d.y); w = magnet(r0.x + w, 0, innerWidth - 8) - r0.x; hh = magnet(r0.y + hh, 0, innerHeight - 8) - r0.y; const g = fitG({ x: r0.x, y: r0.y, w, h: hh }); c.style.width = g.w + 'px'; c.style.height = g.h + 'px'; },
+      onEnd: () => { if (!r0) return; r0 = null; c.classList.remove('sizing'); grid(false); document.body.classList.remove('vb-dragging'); save(); }
+    });
+  }
+  addEventListener('resize', U.debounce(() => { if ($('#sd-flts .sd-w')) floats(); }, 120));
+
   /* ---------- 작업대의 위젯 머리(story.js dress가 부름) — 글자 수 · 칸 · 줄 · 핀(무드보드 · 메모 보드) · 넣음 표 ---------- */
   function dressDesk(e, w) {
     const k = kindOf(w), h = $(':scope > .wbw-h', e); if (!h) return;
@@ -378,12 +468,13 @@ const Side = (() => {
     let u = $('.sd-u', h); const us = k === 'piece' && w.used ? `✓ ${usedText(w)}` : '';
     if (us && !u) { u = el(`<span class="sd-u" title="원고에 넣은 조각글"></span>`); n.before(u); } else if (!us && u) { u.remove(); u = null; }
     if (u && u.textContent !== us) u.textContent = us;
-    let p = $('.sd-pn', h); const pw = k === 'mood' || k === 'snip' || (k === 'piece' && !!w.pin);
+    let p = $('.sd-pn', h); const pw = k === 'mood' || k === 'snip' || k === 'kw' || k === 'chk' || k === 'quest' || (k === 'piece' && !!w.pin);
     if (pw && !p) { p = el(`<button type="button" class="sd-pn fbtn">${ic('pin')}</button>`); p.addEventListener('pointerdown', ev => ev.stopPropagation()); p.addEventListener('click', ev => { ev.stopPropagation(); togglePin(e.dataset.wb); }); const x = $('.wbw-x', h); if (x) x.before(p); else h.appendChild(p); }
     else if (!pw && p) { p.remove(); p = null; }
     if (p) { const on = !!w.pin; p.classList.toggle('on', on); p.setAttribute('aria-pressed', String(on)); p.title = on ? '작품 내내 곁에 — 누르면 이 화 곁에만' : '원고의 곁 — 이 화에만 · 누르면 작품 내내(모든 화)'; p.setAttribute('aria-label', p.title); }
   }
 
   return { kindOf, isSide, KN, icOf, countText, hereOf, pinsOf, togglePin, pinItem, toggleFold, copy, pidOf, setPid, pagesHtml, addPage, wirePages, card, paintCard,
-    render, follow, placeFree, btn, modeMenu, addMenu, show, insAt, pasteAtCaret, canInsert, dressDesk, get mode() { return modeOf(); }, get drawer() { return drawer; } };
+    render, follow, placeFree, btn, modeMenu, addMenu, show, insAt, pasteAtCaret, canInsert, dressDesk, canFloat, isFloat, floatOpen, floatClose, floatFront, floats, FG,
+    get mode() { return modeOf(); }, get drawer() { return drawer; } };
 })();

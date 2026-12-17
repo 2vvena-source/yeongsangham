@@ -1,7 +1,7 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일 · 공용: 안내 · 휴지통) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v8.2';
+const VERSION = 'v8.3';
 // v2.8 색 고르기 창(Picker)은 작가 앱 picker.js 그대로(js/ed/picker.js — index.html에서 먼저) — util.js 대화상자 · 편집기가 함께 씀
 // v2.9 ↗(새 탭으로 열기) — 작가 12/8 ‘X 옆 박스 아이콘을 써 주신 화살표로(영상함도 전부)’. icons.js는 그대로 두고 영상함이 그림 하나를 더 얹는다
 Icons.UI.out = '<path d="M7 17 17 7"/><path d="M9.5 7H17v7.5"/>';
@@ -133,19 +133,20 @@ const App = (() => {
       const r = ev.currentTarget.getBoundingClientRect(); const z = Canvas.curZone();
       if (M.space() === 'story') {   // v8.0 이야기존: 조각글 · 영감 카드가 앞 — 그 밖은 스크랩존과 같음
         const pz = Story.pieceZone(), tz = pz || z;   // v8.1 화 보드 · 원고로 보는 중이면 지금 원고 화에
-        const pk = await U.menu([{ header: tz ? `‘${Story.zName(tz.id)}’ 구역에` : '구역이 없어요' }, { id: 'text', label: '조각글', svg: 'pen', dim: !z, hint: '메모 · 원고에 넣기' }, { id: 'seed', label: '영감 카드', svg: 'three', dim: !z, hint: '떠오른 것 한 줄' }, { id: 'mood', label: '무드보드', icon: 'palette', dim: !z, hint: '그림 · 색 · 무늬' }, { id: 'snip', label: '메모 보드', icon: 'board', dim: !z, hint: '복붙 줄' }, 'sep', { id: 'link', label: '링크 넣기…', icon: 'clip', dim: !z, hint: 'Ctrl+V' }, { id: 'btext', label: '텍스트', icon: 'ttext', dim: !z, hint: '테 없이 글자만' }, { id: 'image', label: '그림 올리기…', icon: 'image', dim: !z }, { id: 'file', label: '파일 올리기…', icon: 'upload', dim: !z, hint: '100MB 미만' }, { id: 'doc', label: '문서', svg: 'doc', dim: !z, hint: '서식 · 문서 창' }, 'sep', { id: 'group', label: '그룹', icon: 'frame', dim: !z, hint: '위젯을 묶는 상자' }], r.left, r.bottom + 6);
+        const pk = await U.menu([{ header: tz ? `‘${Story.zName(tz.id)}’ 구역에` : '구역이 없어요' }, { id: 'text', label: '조각글', svg: 'pen', dim: !z, hint: '메모 · 원고에 넣기' }, { id: 'seed', label: '영감 카드', svg: 'three', dim: !z, hint: '떠오른 것 한 줄' }, { id: 'mood', label: '무드보드', icon: 'palette', dim: !z, hint: '그림 · 색 · 무늬' }, { id: 'kw', label: '키워드 보관함', icon: 'tag', dim: !z, hint: '분위기 · 써야 할 것' }, { id: 'chk', label: '체크리스트', icon: 'checks', dim: !z, hint: '할 일 · 순서 바꾸기' }, { id: 'quest', label: '퀘스트', icon: 'quest', dim: !z, hint: '기한 · 보상 · Lv' }, { id: 'snip', label: '메모 보드', icon: 'board', dim: !z, hint: '복붙 줄' }, 'sep', { id: 'link', label: '링크 넣기…', icon: 'clip', dim: !z, hint: 'Ctrl+V' }, { id: 'btext', label: '텍스트', icon: 'ttext', dim: !z, hint: '테 없이 글자만' }, { id: 'image', label: '그림 올리기…', icon: 'image', dim: !z }, { id: 'file', label: '파일 올리기…', icon: 'upload', dim: !z, hint: '100MB 미만' }, { id: 'doc', label: '문서', svg: 'doc', dim: !z, hint: '서식 · 문서 창' }, 'sep', { id: 'group', label: '그룹', icon: 'frame', dim: !z, hint: '위젯을 묶는 상자' }], r.left, r.bottom + 6);
         if (pk === 'text' && tz) { if (pz) Story.addPiece(pz.id); else Canvas.addText(z.id); }   // 화 보드 · 원고면 그 화 맨 끝에 · v8.1 원고에서 바로 씀
-        else if ((pk === 'mood' || pk === 'snip') && tz) Story.attach(pk, tz.id);   // v8.2 무드보드 · 메모 보드(원고면 지금 화의 곁에)
+        else if ((pk === 'mood' || pk === 'snip' || pk === 'kw' || pk === 'chk' || pk === 'quest') && tz) Story.attach(pk, tz.id);   // v8.3 키워드 보관함 · 체크리스트   // v8.2 무드보드 · 메모 보드(원고면 지금 화의 곁에)
         else if (pk === 'seed' && z) Story.addSeedText(z.id); else if (pk === 'link' && z) linkDialog(z.id); else if (pk === 'btext' && z) Canvas.addText(z.id, null, null, { bare: true }); else if (pk === 'image' && z) Canvas.pickImages(z.id); else if (pk === 'file' && z) Canvas.pickFiles(z.id); else if (pk === 'doc' && z) Docs.create(z.id); else if (pk === 'group' && z) Groups.create(z.id);
         return;
       }
       if (M.space() === 'scrap') {   // v2.6 스크랩존: 링크 · 글 · 그림 · v2.7 파일
-        const pk = await U.menu([{ header: z ? `‘${z.name}’ 구역에` : '구역이 없어요' }, { id: 'link', label: '링크 넣기…', icon: 'clip', dim: !z, hint: 'Ctrl+V' }, { id: 'btext', label: '텍스트', icon: 'ttext', dim: !z, hint: '테 없이 글자만' }, { id: 'text', label: '글 위젯(메모)', icon: 'type', dim: !z }, { id: 'image', label: '그림 올리기…', icon: 'image', dim: !z }, { id: 'file', label: '파일 올리기…', icon: 'upload', dim: !z, hint: '100MB 미만' }, { id: 'doc', label: '문서', svg: 'doc', dim: !z, hint: '서식 · 문서 창' }, 'sep', { id: 'group', label: '그룹', icon: 'frame', dim: !z, hint: '위젯을 묶는 상자' }], r.left, r.bottom + 6);   // v3 그룹
-        if (pk === 'link' && z) linkDialog(z.id); else if (pk === 'text' && z) Canvas.addText(z.id); else if (pk === 'btext' && z) Canvas.addText(z.id, null, null, { bare: true }); else if (pk === 'image' && z) Canvas.pickImages(z.id); else if (pk === 'file' && z) Canvas.pickFiles(z.id); else if (pk === 'doc' && z) Docs.create(z.id); else if (pk === 'group' && z) Groups.create(z.id);
+        const pk = await U.menu([{ header: z ? `‘${z.name}’ 구역에` : '구역이 없어요' }, { id: 'link', label: '링크 넣기…', icon: 'clip', dim: !z, hint: 'Ctrl+V' }, { id: 'btext', label: '텍스트', icon: 'ttext', dim: !z, hint: '테 없이 글자만' }, { id: 'text', label: '글 위젯(메모)', icon: 'type', dim: !z }, { id: 'image', label: '그림 올리기…', icon: 'image', dim: !z }, { id: 'file', label: '파일 올리기…', icon: 'upload', dim: !z, hint: '100MB 미만' }, { id: 'doc', label: '문서', svg: 'doc', dim: !z, hint: '서식 · 문서 창' }, 'sep', { id: 'chk', label: '체크리스트', icon: 'checks', dim: !z, hint: '할 일 · 순서 바꾸기' }, { id: 'quest', label: '퀘스트', icon: 'quest', dim: !z, hint: '기한 · 보상 · Lv' }, 'sep', { id: 'group', label: '그룹', icon: 'frame', dim: !z, hint: '위젯을 묶는 상자' }], r.left, r.bottom + 6);   // v3 그룹
+        if (pk === 'link' && z) linkDialog(z.id); else if (pk === 'text' && z) Canvas.addText(z.id); else if (pk === 'btext' && z) Canvas.addText(z.id, null, null, { bare: true }); else if (pk === 'image' && z) Canvas.pickImages(z.id); else if (pk === 'file' && z) Canvas.pickFiles(z.id); else if (pk === 'doc' && z) Docs.create(z.id); else if (pk === 'group' && z) Groups.create(z.id); else if ((pk === 'chk' || pk === 'quest') && z) Story.attach(pk, z.id);   // v8.3 체크리스트 · 퀘스트 — 모든 존
         return;
       }
-      const pick = await U.menu([{ header: z ? `‘${z.name}’ 구역에` : '구역이 없어요' }, { id: 'btext', label: '텍스트', icon: 'ttext', dim: !z, hint: '테 없이 글자만' }, { id: 'text', label: '글 위젯', icon: 'type', dim: !z }, { id: 'paste', label: '영상 링크 붙여넣기…', icon: 'clip', dim: !z }, { id: 'group', label: '그룹', icon: 'frame', dim: !z, hint: '위젯을 묶는 상자' }, 'sep', { id: 'box', label: '상자 열기', svg: 'drawer', hint: String(M.boxRows().length || '') }], r.left, r.bottom + 6);   // v3 그룹
+      const pick = await U.menu([{ header: z ? `‘${z.name}’ 구역에` : '구역이 없어요' }, { id: 'btext', label: '텍스트', icon: 'ttext', dim: !z, hint: '테 없이 글자만' }, { id: 'text', label: '글 위젯', icon: 'type', dim: !z }, { id: 'paste', label: '영상 링크 붙여넣기…', icon: 'clip', dim: !z }, 'sep', { id: 'chk', label: '체크리스트', icon: 'checks', dim: !z, hint: '할 일 · 순서 바꾸기' }, { id: 'quest', label: '퀘스트', icon: 'quest', dim: !z, hint: '기한 · 보상 · Lv' }, 'sep', { id: 'group', label: '그룹', icon: 'frame', dim: !z, hint: '위젯을 묶는 상자' }, 'sep', { id: 'box', label: '상자 열기', svg: 'drawer', hint: String(M.boxRows().length || '') }], r.left, r.bottom + 6);   // v3 그룹
       if (pick === 'text' && z) Canvas.addText(z.id);
+      else if ((pick === 'chk' || pick === 'quest') && z) Story.attach(pick, z.id);   // v8.3 체크리스트 · 퀘스트
       else if (pick === 'btext' && z) Canvas.addText(z.id, null, null, { bare: true });   // v4.2 텍스트
       else if (pick === 'group' && z) Groups.create(z.id);
       else if (pick === 'paste' && z) pasteDialog(z.id);
@@ -360,6 +361,7 @@ const App = (() => {
     { const cs = $('#cstage'); if (cs) cs.classList.toggle('vb-tlon', !!UI.tl); }   // v6.0.3 판을 그리기 전에 보이게 — 숨은 판을 재면 구역 띠가 가장 작은 높이(248)로 남아 위젯이 잘려 보임(작가 12/12 23:32 타임라인 카드 → 판)
     run('판', () => Canvas.render()); run('미리보기 칸', () => Preview.render()); run('상자', () => Box.render()); run('레이어 창', () => Layers.render());
     if (typeof Trash !== 'undefined') run('휴지통', () => Trash.render());
+    if (typeof Side !== 'undefined' && Side.floats) run('띄운 창', () => Side.floats());   // v8.3 무드보드 · 키워드 보관함 등을 창으로
     if (typeof Watch !== 'undefined') run('보기 창', () => Watch.render());
     if (typeof Timeline !== 'undefined') run('타임라인', () => Timeline.render());
     run('뒤로 · 앞으로', () => { Nav.note(); Nav.paint(); });

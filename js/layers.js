@@ -104,6 +104,9 @@ const Layers = (() => {
     if (w.kind === 'text' && w.bare) return `<span class="kd">${ic('ttext')}</span>`;   // v4.2 텍스트
     if (w.kind === 'mood') return `<span class="kd">${ic('palette')}</span>`;   // v8.2 무드보드
     if (w.kind === 'snip') return `<span class="kd">${ic('board')}</span>`;   // v8.2 메모 보드
+    if (w.kind === 'kw') return `<span class="kd">${ic('tag')}</span>`;   // v8.3 키워드 보관함
+    if (w.kind === 'chk') return `<span class="kd">${ic('checks')}</span>`;   // v8.3 체크리스트
+    if (w.kind === 'quest') return `<span class="kd">${ic('quest')}</span>`;   // v8.3 퀘스트
     if (w.kind === 'text' && w.ms) return `<span class="kd">${Icons.svg('book', 'ic')}</span>`;   // v8.2 원고 본문
     return `<span class="kd">${ic('type')}</span>`;
   };

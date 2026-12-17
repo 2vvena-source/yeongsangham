@@ -130,7 +130,7 @@ with sync_playwright() as pw:
     W("document.querySelector('.hwms-hwa[data-hz=\"Z3\"]').scrollIntoView({ block: 'center' })"); page.wait_for_timeout(300)
     page.click('.hwms-hwa[data-hz="Z3"] .meta [data-zst]'); page.wait_for_timeout(350)
     sm = W(MENU); menu_pick(page, '완성'); page.wait_for_timeout(500)
-    check('⑨ 화 머리의 상태 칩 → 메뉴 → 완성(화의 상태 zone.pst)', sm == ['초안', '다듬는 중', '완성'] and W("[S.zones['Z3'].pst, document.querySelector('.hwms-hwa[data-hz=\"Z3\"] .meta .st-chip').textContent]") == ['done', '완성'], sm)
+    check('⑨ 화 머리의 상태 칩 → 메뉴 → 완성(화의 상태 zone.pst)', sm == ['초안', '쓰는 중', '다듬는 중', '완성'] and W("[S.zones['Z3'].pst, document.querySelector('.hwms-hwa[data-hz=\"Z3\"] .meta .st-chip').textContent]") == ['done', '완성'], sm)
     r = pc_rect(W, 'C1'); page.mouse.click(r[0] + 20, r[1] + 8, button='right'); page.wait_for_timeout(350)
     pm = W(MENU); page.keyboard.press('Escape'); page.wait_for_timeout(250)
     check('⑨ 본문 우클릭 — 여기서 쓰기 · 창으로 크게 쓰기 · 이 화 원고 복사 · 화 보드에서 보기 · 작업대에서 보기', all(any(x.startswith(k) for x in pm) for k in ['여기서 쓰기', '창으로 크게 쓰기', '이 화 원고 복사', '화 보드에서 보기', '작업대에서 보기']), pm)

@@ -163,7 +163,7 @@ with sync_playwright() as pw:
     check('⑨ 머리 줄 — 화 2 · 원고 n자', hw['sum'] == '화 2 · 원고 6,900자', hw['sum'])
     page.click(f'.hw-col[data-hz="{ZS}"] .hw-msc [data-zst]'); page.wait_for_timeout(350)
     zm = W(MENU); menu_pick(page, '다듬는 중'); page.wait_for_timeout(500)
-    check('⑨ 원고 카드의 상태 칩 → 메뉴 → 다듬는 중(화의 상태 zone.pst) · 되돌리기', zm[:3] == ['초안', '다듬는 중', '완성'] and W(f"[S.zones['{ZS}'].pst, document.querySelector('.hw-col[data-hz=\"{ZS}\"] .hw-msc .st-chip').textContent]") == ['edit', '다듬는 중'], zm)
+    check('⑨ 원고 카드의 상태 칩 → 메뉴(v8.3 쓰는 중 더함 — 넷) → 다듬는 중(화의 상태 zone.pst) · 되돌리기', zm[:4] == ['초안', '쓰는 중', '다듬는 중', '완성'] and W(f"[S.zones['{ZS}'].pst, document.querySelector('.hw-col[data-hz=\"{ZS}\"] .hw-msc .st-chip').textContent]") == ['edit', '다듬는 중'], zm)
     W("undo()"); page.wait_for_timeout(400)
     W("Canvas.select(null)"); page.click('#st-inner .hw-addcol'); page.wait_for_timeout(600)
     check('⑨ ‘3화 더하기’ → 3화 칸', [c[0] for c in W(HW)['cols']] == ['1화', '2화', '3화'] and W(f"M.zonesOf('{TS}')[2].name") == '3화')

@@ -76,6 +76,7 @@ const Docs = (() => {
     const w = S.items[id];
     if (w && w.kind === 'text') { const t = plainOf(v.blocks).slice(0, 20000); if (w.body !== t || w.chars !== v.chars || !w.at) { Store.write('items', id, Object.assign({}, w, { body: t, chars: v.chars, at })); seenAt.set(id, at); } }   // v2.10 글 위젯 — 글만(body)은 예전 판 · 찾기용
     else if (w) { const prev = prevOf(v.blocks), k = pvKey(w); if (w[k] !== prev || w.chars !== v.chars) { Store.write('items', id, Object.assign({}, w, { [k]: prev, chars: v.chars, at })); seenAt.set(id, at); } }   // v4.3 타래의 문서 장은 dprev(prev = 앞 장)
+    if (!ack && w && typeof Story !== 'undefined' && Story.typedMs) Story.typedMs(id, v.chars);   // v8.3 초안인 화 → 쓰는 중(한 번)
     scheduleRender();
     return Promise.resolve();
   }
