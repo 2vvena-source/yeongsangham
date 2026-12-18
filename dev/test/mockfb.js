@@ -11,6 +11,9 @@ const FB = (() => {
   const newId = () => 'test' + Math.random().toString(36).slice(2).padEnd(20, 'x');
   function resolve() { if (boxId) return boxId; let id = idFromHash(); let saved = null; try { saved = localStorage.getItem(KEY); } catch (e) { /* */ } if (!okId(id)) id = okId(saved) ? saved : null; if (!id) { id = newId(); fresh = true; } try { localStorage.setItem(KEY, id); } catch (e) { /* */ } if (idFromHash() !== id) { try { history.replaceState(null, '', location.pathname + location.search + '#b=' + id); } catch (e) { /* */ } } boxId = id; return id; }
   const link = () => location.origin + location.pathname + '#b=' + resolve();
+  // v9.0 받는 주소 — 이번 화면에서 올린 것은 그 파일 그대로(blob:) · 아니면 files.test(harness가 작은 그림으로 답함). 저장소가 열리기 전에도 쓸 수 있음(fb.js처럼)
+  const blobUrls = {}; window.__fbBlobUrls = blobUrls;
+  const fileUrl = (rel, token) => blobUrls[rel] || `https://files.test/${resolve()}/${rel}?alt=media&token=${token || ''}`;
   const emit = c => { if (!store[c]) store[c] = {}; const snap = { docs: Object.keys(store[c]).map(id => ({ id, exists: true, data: () => JSON.parse(JSON.stringify(store[c][id])) })), metadata: { fromCache: false, pending: false } }; (subs[c] || []).forEach(cb => cb(snap)); };
   // v3.3 문서 하나 지켜보기(watch) — set · delete · __fbRemote 때 그 길의 지켜보는 이에게. 처음 한 번은 지금 모습
   const dsubs = {};
@@ -41,15 +44,17 @@ const FB = (() => {
         k++; if (onProg) onProg(Math.min(1, k / steps));
         if (k < steps) { setTimeout(tick, window.__fbFileSlow || 40); return; }
         files[rel] = { name: file.name, size: file.size, type: file.type, meta: JSON.parse(JSON.stringify(meta || {})) }; persistFiles();
+        try { blobUrls[rel] = URL.createObjectURL(file); } catch (e) { /* */ }
         window.__fbPuts = (window.__fbPuts || 0) + 1;
         res({ url: `https://files.test/${boxId}/${rel}?alt=media&token=t`, size: file.size });
       };
       setTimeout(tick, window.__fbFileSlow || 40);
     });
-    db.delFile = async rel => { await new Promise(r => setTimeout(r, 20)); window.__fbFileDels = (window.__fbFileDels || 0) + 1; delete files[rel]; persistFiles(); };
+    // v9.0 받는 주소 — 이번 화면에서 올린 것은 그 파일 그대로(blob:) · 아니면 files.test(harness가 작은 그림으로 답함)
+    db.delFile = async rel => { await new Promise(r => setTimeout(r, 20)); window.__fbFileDels = (window.__fbFileDels || 0) + 1; delete files[rel]; delete blobUrls[rel]; persistFiles(); };
     window.__fbEmitAll = () => Object.keys(store).forEach(emit);
     return { db, boxId, fresh };
   }
   function switchTo(id) { if (!okId(id)) return false; try { localStorage.setItem(KEY, id); } catch (e) { /* */ } location.hash = '#b=' + id; location.reload(); return true; }
-  return { open, resolve, link, switchTo, newId, okId, get boxId() { return boxId; }, get fresh() { return fresh; } };
+  return { open, resolve, link, switchTo, newId, okId, fileUrl, get boxId() { return boxId; }, get fresh() { return fresh; } };
 })();

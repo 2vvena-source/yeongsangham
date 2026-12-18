@@ -299,7 +299,9 @@ const Scrap = (() => {
   const moodRefs = w => (!w || w.trashed || w.kind !== 'mood' || !Array.isArray(w.pages) ? [] : [...new Set(w.pages.flatMap(p => (p && Array.isArray(p.tiles) ? p.tiles : []).filter(t => t && t.k === 'img' && t.blob).map(t => 'b:' + t.blob)))]);
   // v8.5 퀘스트 — 퀘스트마다 배너 그림(q.img) · 쪽 전부
   const questRefs = w => (!w || w.trashed || w.kind !== 'quest' || !Array.isArray(w.pages) ? [] : [...new Set(w.pages.flatMap(p => (p && Array.isArray(p.qs) ? p.qs : []).filter(q => q && q.img).map(q => 'b:' + q.img)))]);
-  const refsOf = w => [refOf(w), memoRef(w), ...moodRefs(w), ...questRefs(w)].filter(Boolean);
+  // v9.0 장면 묶음 — 그 묶음의 파일 전부 + 본문(장 목록 · 메모)을 한 거리로(s:위젯 id → Shots.purge)
+  const shotsRef = w => (!w || w.trashed || w.kind !== 'shots' || !w.id) ? null : 's:' + w.id;
+  const refsOf = w => [refOf(w), memoRef(w), shotsRef(w), ...moodRefs(w), ...questRefs(w)].filter(Boolean);
   const goneKey = (id, r, w) => (r.startsWith('d:') && w && /^(link|image|file)$/.test(w.kind || '') ? id + '~m' : w && (w.kind === 'mood' || w.kind === 'quest') && r.startsWith('b:') ? id + '~' + r.slice(2) : id);   // v8.2 무드보드는 그림마다 따로 · v8.5 퀘스트의 배너 그림도
   function onItemWrite(id, prev, body) {
     if (prev && prev.kind === 'file' && !body && ups.has(id)) { const c = ups.get(id).ctl; if (c && c.cancel) c.cancel(); }
@@ -320,7 +322,7 @@ const Scrap = (() => {
       for (const [gid, g] of Object.entries(S.gone || {})) {
         if (!g || !g.ref || live.has(g.ref)) { Store.write('gone', gid, null); continue; }   // 되돌아왔거나 다른 위젯이 씀
         if (now - (g.at || 0) < DAY) continue;
-        try { if (g.ref.startsWith('f:')) await Store.delFile(g.ref.slice(2)); else if (g.ref.startsWith('b:')) await Store.delBlob(g.ref.slice(2)); else if (g.ref.startsWith('d:')) await Store.delBody(g.ref.slice(2)); Store.write('gone', gid, null); } catch (e) { /* 다음에 다시 */ }
+        try { if (g.ref.startsWith('f:')) await Store.delFile(g.ref.slice(2)); else if (g.ref.startsWith('b:')) await Store.delBlob(g.ref.slice(2)); else if (g.ref.startsWith('d:')) await Store.delBody(g.ref.slice(2)); else if (g.ref.startsWith('s:')) { if (typeof Shots === 'undefined') continue; await Shots.purge(g.ref.slice(2)); } Store.write('gone', gid, null); } catch (e) { /* 다음에 다시 */ }
       }
     } finally { sweeping = false; }
   }

@@ -48,6 +48,7 @@ def install_routes(context, api_log=None):
     context.route(re.compile(r'https://www\.googleapis\.com/youtube/v3/.*'), yt)
     context.route(re.compile(r'https://i\.ytimg\.com/.*'), lambda route: route.fulfill(status=200, content_type='image/png', body=PNG))
     context.route(re.compile(r'https://fonts\.googleapis\.com/.*'), lambda route: route.fulfill(status=200, content_type='text/css', body=''))
+    context.route(re.compile(r'https://files\.test/.*'), lambda route: route.fulfill(status=200, content_type='image/png', body=PNG))   # v9.0 장면 묶음 — 다시 연 화면의 그림 주소
     # v4.10 보면서 메모 — 유튜브 영상 칸(iframe youtube.com/embed/영상id?…) 자리에 가짜 쪽(mockyt.html — 진짜 영상 칸이 부모와 주고받는 말만 흉내 · 출처가 다른 진짜 iframe).
     #   v4.10.4부터 앱은 유튜브 재생기 script(iframe_api)를 받지 않는다 — youtube.com으로 가는 다른 청은 막고 YT['other']에 적는다(시험이 ‘없음’을 본다).
     #   앱이 연 영상 칸 주소는 YT['embeds']에(시험이 ‘영상함 열쇠가 실린 주소가 없음’을 본다). 가짜 쪽의 기록(new · seek · play · pause · drop)은 YT['log']에.

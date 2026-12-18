@@ -22,7 +22,7 @@ const Canvas = (() => {
   const view = () => (VIEWS.includes(UI.view) ? UI.view : 'tab');
   const canvasEl = () => $('#st-canvas');
   const reduceMo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const KIND = { video: { n: '영상', icon: null }, text: { n: '글', icon: 'type' }, link: { n: '링크', icon: 'link' }, image: { n: '그림', icon: 'image' }, file: { n: '파일', icon: 'upload' }, doc: { n: '문서', icon: null }, tarae: { n: '타래', icon: null }, mood: { n: '무드보드', icon: 'palette' }, snip: { n: '메모 보드', icon: 'board' }, kw: { n: '키워드 보관함', icon: 'tag' }, chk: { n: '체크리스트', icon: 'checks' }, quest: { n: '퀘스트', icon: 'quest' } };   // v2.6 링크 · 그림 · v2.7 파일은 스크랩존(scrap.js) · v2.8 문서(docs.js) · v4 타래(tarae.js)
+  const KIND = { video: { n: '영상', icon: null }, text: { n: '글', icon: 'type' }, link: { n: '링크', icon: 'link' }, image: { n: '그림', icon: 'image' }, file: { n: '파일', icon: 'upload' }, doc: { n: '문서', icon: null }, tarae: { n: '타래', icon: null }, mood: { n: '무드보드', icon: 'palette' }, snip: { n: '메모 보드', icon: 'board' }, kw: { n: '키워드 보관함', icon: 'tag' }, chk: { n: '체크리스트', icon: 'checks' }, quest: { n: '퀘스트', icon: 'quest' }, shots: { n: '장면 묶음', icon: 'shots' } };   // v2.6 링크 · 그림 · v2.7 파일은 스크랩존(scrap.js) · v2.8 문서(docs.js) · v4 타래(tarae.js)
   const snap = v => Math.max(0, Math.round(v / GRID) * GRID);
   // v4.2 텍스트(작가 12/9 14:32 ‘텍스트(및 서식)만 있는 위젯 — 문서 · 메모와 다름’ · 15:03 ‘(나) 방식 + 스케일 조절하는 바’) = 글 문서(kind text) + bare: 테 · 머리 · 바탕 없이 글자만
   //   글자를 끌면 옮김 · 두 번 누르면 고침(작가 편집기) · 한 번 누르면 점선 테 + 모서리 손잡이(글자째 배율 ts) · 오른쪽 변 막대(폭)
@@ -432,7 +432,7 @@ const Canvas = (() => {
   function paintLabs() { const z = curZone(); $$('#st-inner .secband').forEach(b => b.classList.toggle('cur', !!z && b.dataset.sec === z.id)); }
 
   /* ---------- 위젯 ---------- */
-  const title = w => w.kind === 'video' ? (w.title || `제목 없음 · ${w.vid}`) : w.kind === 'link' ? Scrap.title(w) : w.kind === 'image' ? (w.name || KIND.image.n) : w.kind === 'file' ? (w.name || KIND.file.n) : w.kind === 'doc' ? (w.name || KIND.doc.n) : w.kind === 'tarae' ? Tarae.nameOf(w) : w.kind === 'mood' || w.kind === 'snip' || w.kind === 'kw' || w.kind === 'chk' || w.kind === 'quest' ? (w.name || KIND[w.kind].n) : isBare(w) ? bareName(w) : (w.name || (typeof Story !== 'undefined' ? Story.textName(w) : KIND.text.n));
+  const title = w => w.kind === 'video' ? (w.title || `제목 없음 · ${w.vid}`) : w.kind === 'link' ? Scrap.title(w) : w.kind === 'image' ? (w.name || KIND.image.n) : w.kind === 'file' ? (w.name || KIND.file.n) : w.kind === 'doc' ? (w.name || KIND.doc.n) : w.kind === 'tarae' ? Tarae.nameOf(w) : w.kind === 'mood' || w.kind === 'snip' || w.kind === 'kw' || w.kind === 'chk' || w.kind === 'quest' || w.kind === 'shots' ? (w.name || KIND[w.kind].n) : isBare(w) ? bareName(w) : (w.name || (typeof Story !== 'undefined' ? Story.textName(w) : KIND.text.n));
   const iconOf = w => { const isF = w.kind === 'file', isL = w.kind === 'link' || isF; return w.kind === 'video' ? PLAY : isF ? Scrap.fileBadge(w) : isL ? Scrap.iconHtml(w) : w.kind === 'doc' ? Icons.svg('doc', 'ic') : w.kind === 'tarae' ? Icons.svg('tarae', 'ic') : ic((KIND[w.kind] || KIND.text).icon); };   // v6.1 보드 그룹 카드의 줄도 같은 그림
   function widgetEl(w) {
     const isF = w.kind === 'file', isL = w.kind === 'link' || isF;   // v2.6 링크: 사이트 그림 · 주소(한 줄 모양) · 열기 단추 — 이름표는 마우스를 올리면(scrap.js). v2.7 파일도 같은 모양(.k-link를 같이) — 종류 표 · 크기
@@ -457,6 +457,7 @@ const Canvas = (() => {
     if (w.kind === 'kw') { Kw.paint(e, w); return; }   // v8.3 키워드 보관함 · 체크리스트
     if (w.kind === 'chk') { Chk.paint(e, w); return; }
     if (w.kind === 'quest') { Quest.paint(e, w); return; }
+    if (w.kind === 'shots') { Shots.paint(e, w); return; }   // v9.0 장면 묶음 — 표지 · 장 수
     if (w.kind === 'text' && typeof Story !== 'undefined' && Story.isMs(w)) { Story.paintMsCard(e, w); return; }
     if (w.kind === 'text') { Docs.paintText(e, w); return; }
     if (w.kind === 'tarae') { Tarae.paintWidget(e, w); return; }   // v4 표지 · 장 수 · 장 제목(장이 바뀌어도 다시 그림)
@@ -482,6 +483,7 @@ const Canvas = (() => {
     if (w.kind === 'kw') { Kw.fill(e, w); return; }   // v8.3
     if (w.kind === 'chk') { Chk.fill(e, w); return; }
     if (w.kind === 'quest') { Quest.fill(e, w); return; }
+    if (w.kind === 'shots') { Shots.fill(e, w); return; }   // v9.0 누르면 묶음 창
     if (w.kind === 'text' && typeof Story !== 'undefined' && Story.isMs(w)) { Story.fillMsCard(e, w); return; }
     if (w.kind === 'text') { Docs.fillText(e, w); return; }   // v2.10 글 위젯 = 작가 앱 편집기(docs.js)
     if (w.kind === 'tarae') { Tarae.fillWidget(e, w); return; }   // v4 타래 — 누르면 타래 창
@@ -753,7 +755,7 @@ const Canvas = (() => {
   }
   async function renameWidget(id) {
     const w = wNow(id); if (!w) return;
-    const K = { video: ['영상 제목', 'title'], link: ['링크 제목', 'title'], image: ['그림 이름', 'name'], file: ['파일 이름', 'name'], doc: ['문서 이름', 'name'], tarae: ['타래 이름', 'name'], mood: ['무드보드 이름', 'name'], snip: ['메모 보드 이름', 'name'], kw: ['키워드 보관함 이름', 'name'], chk: ['체크리스트 이름', 'name'], quest: ['퀘스트 이름', 'name'] }[w.kind] || ['글 위젯 이름', 'name'];
+    const K = { video: ['영상 제목', 'title'], link: ['링크 제목', 'title'], image: ['그림 이름', 'name'], file: ['파일 이름', 'name'], doc: ['문서 이름', 'name'], tarae: ['타래 이름', 'name'], mood: ['무드보드 이름', 'name'], snip: ['메모 보드 이름', 'name'], kw: ['키워드 보관함 이름', 'name'], chk: ['체크리스트 이름', 'name'], quest: ['퀘스트 이름', 'name'], shots: ['묶음 이름', 'name'] }[w.kind] || ['글 위젯 이름', 'name'];
     const v = await U.prompt(K[0], '이름', w.kind === 'link' ? Scrap.title(w) : (w[K[1]] || ''));
     if (v == null) return; const cur = wNow(id); if (!cur) return;
     tx('이름 바꾸기', put => put('items', id, Object.assign({}, cur, { [K[1]]: v })), { quiet: true });
@@ -784,6 +786,7 @@ const Canvas = (() => {
     else if (K === 'image') items.push({ id: 'view', label: '크게 보기', icon: 'full' }, ...(canCrop ? [crop] : []), mwin);
     else if (K === 'doc') items.push({ id: 'opendoc', label: '문서 창으로 열기', icon: 'full' });
     else if (K === 'file') { const ok = Scrap.fileState(w) === 'ok'; items.push({ id: 'open', label: '열기(새 탭)', icon: 'out', dim: !ok }, ...(rich ? [] : [{ id: 'memo', label: '메모 쓰기', svg: 'memo' }]), mwin, { id: 'copy', label: '받는 주소 복사', icon: 'copy', dim: !ok }); }
+    else if (K === 'shots') items.push({ id: 'sopen', label: '펼쳐서 넘겨 보기', icon: 'full' });   // v9.0 장면 묶음
     else if (K === 'text') items.push({ id: 'big', label: '창으로 크게 쓰기', icon: 'full' });   // v8.2 조각글 상태는 화로(zone.pst)
     if (typeof Story !== 'undefined' && Story.menuItems) { const sm = Story.menuItems(w); if (fam && sm.length) items.push('sep'); items.push(...sm); }   // v8.4 그 위젯의 묶음은 구분선 아래(작가 12/18 ‘배열부터 새 그룹처럼’)   // v8.2 원고에서 쓰기 · 원고에 넣기 · 무드보드 · 메모 보드 · 작품 내내   // v3 글 위젯 — 작가 건의(12/8) ‘창으로 크게 쓰기’ · v8.0 조각글 상태 ›
     items.push('sep');
@@ -794,6 +797,7 @@ const Canvas = (() => {
     const pr = U.menu(items, x, y); dressMenu(items.some(it => it && (it.id === 'tjoin' || it.id === 'topen' || (top && it === top))));
     const r = await pr;
     if (When.onMenu(id, r, x, y)) return;   // v5.0
+    if (r === 'sopen') { Shots.open(id); return; }   // v9.0
     if (typeof Story !== 'undefined' && Story.onMenu(id, r)) return;   // v8.0 조각글 상태
     if (r === 'mwin' || (r === 'memo' && typeof Memo !== 'undefined' && Memo.rich(wNow(id)))) { if (typeof Watch !== 'undefined') Watch.edit(id); }   // v5.1
     else if (r === 'memo') {
@@ -965,7 +969,9 @@ const Canvas = (() => {
     const hasFiles = ev => !!ev.dataTransfer && [...ev.dataTransfer.types].includes('Files');
     document.addEventListener('dragover', ev => { if (!hasFiles(ev) || ev.defaultPrevented) return; ev.preventDefault(); ev.dataTransfer.dropEffect = 'none'; });
     document.addEventListener('drop', ev => { if (!hasFiles(ev) || ev.defaultPrevented) return; ev.preventDefault(); markDrop(null); U.toast(M.wide() ? '파일은 판 위에 놓아 주세요' : '파일은 스크랩존 · 이야기존 판에 놓아 주세요 — 위 띠의 탭', 3200); });
-    cv.addEventListener('drop', ev => { if (!ok(ev)) return; ev.preventDefault(); const d = dropAt(ev.clientX, ev.clientY); markDrop(null); const z = d ? S.zones[d.zone] : curZone(); if (!z) { U.toast('놓을 구역이 없어요 — 구역을 먼저 만들어 주세요'); return; } const r = Scrap.read(ev.dataTransfer); if (!r.files.length && !r.uploads.length && !r.dirs && !r.links.length && !r.yt.length && !r.text) return; placeScrap(r, z.id, d ? { x: d.x, y: d.y } : null, d && d.group); });
+    cv.addEventListener('drop', ev => { if (!ok(ev)) return; ev.preventDefault(); const d = dropAt(ev.clientX, ev.clientY); markDrop(null); const z = d ? S.zones[d.zone] : curZone(); if (!z) { U.toast('놓을 구역이 없어요 — 구역을 먼저 만들어 주세요'); return; } const dirs = typeof Shots !== 'undefined' && M.space() !== 'video' ? Shots.dirsOf(ev.dataTransfer) : []; const r = Scrap.read(ev.dataTransfer); if (dirs.length) r.dirs = 0;   // v9.0 끌어 놓은 폴더 = 장면 묶음(폴더마다 하나 — 스크랩존 · 이야기존)
+      if (r.files.length || r.uploads.length || r.dirs || r.links.length || r.yt.length || r.text) placeScrap(r, z.id, d ? { x: d.x, y: d.y } : null, d && d.group);
+      if (dirs.length) Shots.addDirs(dirs, z.id, d ? { x: d.x, y: d.y } : null); });
   }
   function pickImages(zoneId) {
     const z = S.zones[zoneId]; if (!z) return;

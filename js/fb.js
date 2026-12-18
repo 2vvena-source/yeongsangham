@@ -53,6 +53,9 @@ const FB = (() => {
         () => { SM.getDownloadURL(task.snapshot.ref).then(url => res({ url, size: task.snapshot.totalBytes }), e => rej(normS(e))); });
     }), e => { throw normS(e); });
   }
+  // v9.0 받는 주소 — 길 + 토큰으로 다시 만듦(장면 묶음은 장마다 토큰만 적어 둠 — 주소 전체를 수백 번 적지 않게)
+  //   저장소가 열리기 전(이 기기에 둔 판을 먼저 그릴 때)에도 쓸 수 있게 FB.fileUrl로 내놓음
+  const fileUrl = (rel, token) => `https://firebasestorage.googleapis.com/v0/b/${CFG.storageBucket}/o/${encodeURIComponent(`boxes/${resolve()}/${rel}`)}?alt=media${token ? '&token=' + encodeURIComponent(token) : ''}`;
   async function delFile(rel) { const s = await storage(); try { await SM.deleteObject(SM.ref(s, `boxes/${boxId}/${rel}`)); } catch (e) { const n = normS(e); if (n.code === 'object_not_found') return; throw n; } }
 
   async function open() {
@@ -79,5 +82,5 @@ const FB = (() => {
   }
   // 다른 함 링크로 옮겨 가기(이 브라우저의 사본은 함별로 따로 있으니 그냥 새로고침)
   function switchTo(id) { if (!okId(id)) return false; try { localStorage.setItem(KEY, id); } catch (e) { /* */ } location.hash = '#b=' + id; location.reload(); return true; }
-  return { open, resolve, link, switchTo, newId, okId, get boxId() { return boxId; }, get fresh() { return fresh; } };
+  return { open, resolve, link, switchTo, newId, okId, fileUrl, get boxId() { return boxId; }, get fresh() { return fresh; } };
 })();

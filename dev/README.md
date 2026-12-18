@@ -5,6 +5,29 @@
 - 그림 1 원고 가(오른쪽 곁 칸 — 이 화 · 작품 내내(핀) · 곁 단추) · 2 원고 나(양쪽 바깥 자유 — 문단 옆 점선) · 3 조각글(원고에 넣기 · 끌어 넣기 파란 줄 · 넣음 표시) · 4 무드보드(작업대 넓게 · 칸 넷 · ‘＋ 칸’ 메뉴 · 무늬 갈래) · 5 메모 보드(줄 = 복사 · 넣기 · 복사함 · 여럿 · 접기) · 6 작업대(원고 카드 + 위젯 · 영감 카드는 그대로) · 7 화 보드(화마다 원고 카드 + 곁).
 - 다음 판(작가가 고른 뒤): 원고 본문 = 화마다 글 하나(구역의 원고 글 위젯) · 곁 = 그 화 구역의 위젯 + 핀(작품 내내) · 새 위젯 둘(무드보드 · 메모 보드) · 조각글 상태 칩은 화로.
 
+## v9.0 (12/19 새벽 — 장면 묶음: 그림 여러 장 · 폴더째 · zip → 넘겨 보기 + 장마다 메모. 스크랩존 · 이야기존. 작가 12/18 21:22 · 22:29 · 23:34 · 23:50)
+- 작가 말: 21:22 ‘만화 · 드라마의 여러 장면을 이미지 슬라이드처럼 배치하고, 각각의 이미지마다 메모 · 같은 만화나 이야기를 여러 위젯으로 다루고 싶지 않음 · 큰 만화를 그대로 올리기 · 보관 겸 보는 뷰어 + 메모’ ·
+  22:29 ‘하나의 주제가 한 묶음 · 스크랩존에도 그림 여러 장 / 폴더째 / zip · 원본 보관’ · 23:34 ‘500GB · 사이트에서 볼 땐 원본 이미지’ · 23:50 ‘인풋존의 새 기능은 스크랩존 · 이야기존에도’.
+- 새 위젯 kind 'shots'(js/shots.js · 모양은 css/vbox.css 끝 ‘v9.0 장면 묶음’ · 견본 3 ‘장면첩’ 그대로). ＋ 위젯 › 장면 묶음(스크랩존 · 이야기존 — 영상함 공간은 아직).
+  - 위젯 문서는 가볍게: { name, n(장 수), m(메모한 장 수), cv[{ id, tk }](앞의 넉 장) } — 수백 장이어도 판 자료 S가 무거워지지 않게.
+  - 장 목록 · 메모 = 본문 칸 bodies/{위젯 id} = { pages: [{ id, e, w, h, b, nm, d(바로 위 폴더 — 출처의 실마리), k(원본 주소 토큰), tk(작은 그림 토큰), t · y · u · s · st · at }] } — 창을 열 때 읽음.
+  - 파일 = 파일 저장소 boxes/{함}/shots/{위젯 id}/{장 id}.{확장자}(원본 그대로 — 볼 때도 이것) + {장 id}.t.jpg(작은 그림: 띠 · 표지 · 한눈에). cacheControl 1년(다시 볼 때 다시 받지 않게).
+  - 받는 주소 = 길 + 토큰으로 다시 만듦(FB.fileUrl · Store.fileUrl — 저장소가 열리기 전에도: 이 기기에 둔 판을 먼저 그릴 때 표지가 비지 않게. 검사가 잡음).
+- 넣는 길: 창의 ‘장면 넣기’(그림 고르기 · 폴더째 · zip · cbz) · 창에 끌어 놓기 · **판에 폴더를 끌어 놓으면 폴더마다 묶음 하나**(이름 = 폴더 이름 — 전에는 ‘폴더는 올릴 수 없어요’).
+  - 이름 순(Intl.Collator numeric — 1 · 2 · 10) · 그림 아닌 것은 뺌 · zip은 남의 script 없이 목차를 직접 읽고 DecompressionStream('deflate-raw')로 풂(저장 · deflate · 한글 이름 UTF-8 / EUC-KR · zip64 끝 기록 + 덧칸 0x0001).
+  - 두 줄로 올림(장마다 원본 + 작은 그림) · 8장마다 본문 저장 · 창 위 띠 + 위젯에 ‘올리는 중 n / m’ · 멈춤 · 저장소가 안 받으면 알림.
+  - 더한 것(작가에게 알림): 같은 그림(이름 · 크기 같음)은 다시 넣지 않음 — 끊긴 뒤 같은 폴더를 다시 넣으면 이어서 · 한 묶음 1,500장까지(본문 칸 1MB) · 올리는 중에 창을 닫으려 하면 브라우저가 한 번 물음 ·
+    이야기존의 화 보드 · 원고에서 만들었으면 닫을 때 ‘작업대에 놓였어요’.
+- 창: 넘겨 보기(큰 그림 = 원본 · 작은 그림이 먼저 깔림 · 한 장이 다 보이게 ↔ 누르면 폭에 맞춰 크게 · 세로로 긴 그림은 처음부터 폭에 맞춰 굴림) · 한눈에 · 메모만. ← → · 스페이스 · 휠 · Home · End · Esc.
+  - 이 장의 메모: 한 줄(제목 글꼴 · 밑줄) · 왜 좋았나(머리 + 가는 줄) · 내 글에 쓴다면(강조색 세로줄) · ¶ 출처(점선) · 별표 — 칸마다 생김새가 달라 이름표 없이도 구분. 적는 대로 저장(0.8초 · 장을 넘길 때 · 닫을 때).
+  - 장 빼기 → 그 장의 파일 둘을 정리 표(gone — f:길)에 · 알림의 ‘되돌리기’로 제자리.
+- 이어진 곳: canvas.js(KIND · title · paint · fill · 우클릭 ‘펼쳐서 넘겨 보기’ · 이름 바꾸기 · 폴더 끌어 놓기) · app.js(＋ 위젯 두 메뉴) · scrap.js(refsOf에 s:위젯 id → sweep이 Shots.purge: 파일 전부 + 본문) ·
+  clip.js(복사는 안 함 — 원본이 통째로 두 벌이 되므로. 잘라내기로 옮김) · layers.js · movepick.js · trash.js(첫 장 그림) · fb.js · store.js(fileUrl) · mockfb.js · harness.py(files.test 그림 답).
+- 아직 아닌 것: 장 차례 바꾸기 · 장 메모를 찾기에서 찾기(본문이 S 밖) · 폰 손가락 넘김 · PDF · 라벨(v9.1) · 묶음 복사.
+- 요금 계획(작가 500GB · 볼 때도 원본): 파일 저장소 Standard 1GB 한 달 약 $0.02 → 500GB 약 $10/월(무료 5GB 빼고) · 올리기는 무료 · 내려받기 한 달 100GB까지 무료(넘으면 1GB $0.12 — 1년 캐시로 다시 볼 때는 안 듦) ·
+  안 보는 원본을 30일 뒤 반값 칸으로 저절로 내리는 설정(Autoclass)은 콘솔에서 작가가 켜는 것(v9.1에서 용량 보기와 함께 안내). 한 파일 100MB 규칙은 그림에는 충분(PDF 때 다시).
+- 시험: dev/test/v90.py(72가지). 그림: dev/fig/rep90.py(v9.0 그림 1 넘겨 보기 · 2 넣는 길 · 3 판의 위젯).
+
 ## v8.7 (12/18 밤 — 곁줄: 끝에서 멈춤 · 화면은 원고 끝까지만 · 좁은 창 서랍 잘림. 작가 12/18 21:22)
 - 작가 21:22: ‘곁줄 왜 아래가 잘리는지 모르겠습니다. 곁줄 줄대로 화면 길어지게 하든지, 확실하게 원고 사이즈에 맞게 줄이든지(처음엔 화면 크기) 해서 스크롤 바닥에 닿으면 멈추게 ·
   지금 너무 불편하게 사이트가 내려갑니다(위젯 끝까지 스크롤 내렸을 때 화면도 더 내려가 버림)’. 고른 길 = 뒤의 것(곁 칸은 화면 높이에 꼭 맞고 제 안에서만 굴러감 — 곁은 지금 화를 따라와야 하므로 화면을 곁만큼 늘이지 않음).
@@ -982,7 +1005,7 @@
 - 담기 단추(북마클릿) 코드에는 % · # 를 쓰지 않는다 — 즐겨찾기 주소는 %XX를 글자로 풀어 버려(s%3600 → s600) 문법이 깨진다(v1.2에서 작가가 붙여 준 코드로 확인). dev/test/bm.py가 검사하고, 진짜 javascript: 주소(앵커 클릭)로도 돌려 본다.
 - PC · 폰 앱 설치: PWA(beforeinstallprompt). 주소창의 설치 아이콘으로도 된다.
 
-## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py && python3 v27.py && python3 v28.py && python3 v29.py && python3 v210.py && python3 v3.py && python3 v31.py && python3 v32.py && python3 v33.py && python3 v34.py && python3 v4.py && python3 v41.py && python3 v42.py && python3 v43.py && python3 v44.py && python3 v45.py && python3 v46.py && python3 v47.py && python3 v48.py && python3 v49.py && python3 v410.py && python3 v411.py && python3 v412.py && python3 v50.py && python3 v51.py && python3 v52.py && python3 v521.py && python3 v60.py && python3 v601.py && python3 v602.py && python3 v603.py && python3 v61.py && python3 v62.py && python3 v63.py && python3 v64.py && python3 v641.py && python3 v70.py && python3 v71.py && python3 v72.py && python3 v73.py && python3 v80.py && python3 v81.py && python3 v82.py && python3 v83.py && python3 v84.py && python3 v85.py && python3 v86.py && python3 v87.py` — 두 줄로 나눠 돌리려면 dev/test/runlane.sh)
+## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py && python3 v27.py && python3 v28.py && python3 v29.py && python3 v210.py && python3 v3.py && python3 v31.py && python3 v32.py && python3 v33.py && python3 v34.py && python3 v4.py && python3 v41.py && python3 v42.py && python3 v43.py && python3 v44.py && python3 v45.py && python3 v46.py && python3 v47.py && python3 v48.py && python3 v49.py && python3 v410.py && python3 v411.py && python3 v412.py && python3 v50.py && python3 v51.py && python3 v52.py && python3 v521.py && python3 v60.py && python3 v601.py && python3 v602.py && python3 v603.py && python3 v61.py && python3 v62.py && python3 v63.py && python3 v64.py && python3 v641.py && python3 v70.py && python3 v71.py && python3 v72.py && python3 v73.py && python3 v80.py && python3 v81.py && python3 v82.py && python3 v83.py && python3 v84.py && python3 v85.py && python3 v86.py && python3 v87.py && python3 v90.py` — 두 줄로 나눠 돌리려면 dev/test/runlane.sh)
 - dev/test/harness.py — 저장소 폴더를 127.0.0.1:8765로 내고, js/fb.js를 mockfb.js(메모리 + localStorage '__mockfb')로, googleapis.com/youtube/v3를 가짜 응답(VIDEOS · PLAYLISTS)으로, i.ytimg.com을 작은 PNG로 바꾼다. 진짜 Firestore · 유튜브는 이 환경에서 닿지 않으므로 발행 뒤 작가 크롬에서 확인한다.
 - dev/test/v33.py — v3.3: 표(열면 쥠 · 닫으면 지움 · 사본 · 백업에 없음) · 비춤(점선 · 상태 · 읽기만 · 그쪽 저장 → 새 글로 · 판의 문서 위젯도) · 넘겨받기(넘겨줌을 받으면 바로 · 없으면 1.5초) · 넘겨주기(친 글 저장 · 비춤 · 표는 그대로) · 잠들었다 깸(다른 곳이 가져감 → 안 씀 · 비었는데 본문이 바뀜 → 그 글로 · 화면이 다시 보임 · 아무도 안 고침 → 저장 · 막 깬 뒤 늦게 온 저장) · 표를 쥔 쪽이 이김 · 고치던 쪽이 닫음 → 이어받음 · 판의 글 위젯(쥠 · 점선 · 누르면 넘겨받음 · 넘겨주기 · 그쪽 글로) · 새로고침(지난 표 치움).
 - dev/test/v412.py — v4.12 같은 영상 알림: Ctrl+V 같은 구역 · 다른 소분류 · 타래의 장(M.findVid) · 두 곳 이상(외 n곳) · 섞어 붙이기 · 다 이미 있던 것 · 처음 보는 것(전과 같음) · ‘영상 링크 붙여넣기’ 창 · 상자 담기(판에 있으면 담고 알림 · 상자에 있으면 안 담음 · 가서 보기 = 줄 반짝) · 상자에서 놓기(알림 · 되돌리기 한 번에 위젯 · 줄 둘 다) · 스크랩존(공간마다 따로) · 가서 보기(있던 것 고름 · 소분류 · 타래 창) · 안내 글.

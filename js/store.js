@@ -102,7 +102,8 @@ const Store = {
   delBody(id) { if (this.mode !== 'db' || !this.db) { try { localStorage.removeItem('vbox.body:' + id); } catch (e) { /* */ } return Promise.resolve(); } return this.db.doc('bodies/' + id).delete(); },
   // v2.7 파일 — 파일 저장소(Storage). 공유 저장소에 이어졌을 때만(이 기기만 모드면 code 'local')
   async putFile(rel, file, meta, onProg, ctl) { if (this.mode !== 'db' || !this.db || !this.db.putFile) { const e = new Error('local'); e.code = 'local'; throw e; } return this.db.putFile(rel, file, meta, onProg, ctl); },
-  async delFile(rel) { if (this.mode !== 'db' || !this.db || !this.db.delFile) return; await this.db.delFile(rel); }
+  async delFile(rel) { if (this.mode !== 'db' || !this.db || !this.db.delFile) return; await this.db.delFile(rel); },
+  fileUrl(rel, token) { return HAS_FB && FB.fileUrl ? FB.fileUrl(rel, token) : ''; }   // v9.0 받는 주소(길 + 토큰) — 저장소가 열리기 전에도
 };
 const needFill = (ex, e) => (e.title && (!ex.title || (ex.tguess && !e.tguess))) || (e.channel && !ex.channel) || (e.dur && !ex.dur);
 const mergeIn = (ex, e) => Object.assign({}, ex, { title: (ex.title && !(ex.tguess && e.title && !e.tguess)) ? ex.title : (e.title || ex.title || ''), tguess: (ex.title && !(ex.tguess && e.title && !e.tguess)) ? !!ex.tguess : !!(e.tguess && !ex.title), channel: ex.channel || e.channel || '', dur: ex.dur || e.dur || '', thumb: ex.thumb && ex.thumb.k === 'url' ? ex.thumb : null });
