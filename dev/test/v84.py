@@ -24,7 +24,7 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda e: errs.append('pc: ' + str(e))); page.on('console', lambda m: m.type == 'error' and errs.append('pc: ' + m.text))
     W = page.evaluate; page.set_default_timeout(8000)
     page.goto(URL); page.wait_for_timeout(1800)
-    check('판 표시 v8.4', W("document.getElementById('ver').textContent") == 'v8.4')
+    check('판 표시 = 지금 판(v8.4 이상)', W("document.getElementById('ver').textContent") == W("VERSION") and W("VERSION") >= 'v8.4')
 
     # ① 레이어 창 고정
     paste(page, 'https://youtu.be/dQw4w9WgXcQ\nhttps://youtu.be/kJQP7kiw5Fk'); page.wait_for_timeout(1400); W(HIDE)

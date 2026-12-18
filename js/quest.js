@@ -16,6 +16,9 @@
      차례: 그룹 밖 → 그룹(만든 차례 · 메뉴로 위아래) · 그룹 안에서는 ★ → 진행 중 → 완료 — 같은 칸 안은 손으로 옮긴 차례.
      손길: 줄 누르기 = 펼치기 · ★ 누르기 · 두 번 = 고치기 · 우클릭(손가락은 길게) = 메뉴 · 끌어서 차례 · 다른 그룹으로(포인트 색 줄 = 놓일 자리 · 그룹 머리에 놓으면 그 그룹 맨 위) ·
        그룹 머리 누르기 = 접기.
+   v8.5(작가 12/18 17:11 · 17:13): 퀘스트에 칸 넷 더 — td(할 일 — 한 줄에 하나 · 줄바꿈으로 이은 글) · n(메모) · img(배너 그림 — scrap.js 저장소 그림 id · 정리는 Scrap.questRefs) · iy(그림의 보이는 자리 0 위 ~ 100 아래 · 50은 안 적음).
+     b는 이름만 ‘내용’ → ‘개요’(같은 칸 — 이사 없음). 펼친 퀘스트 = 배너 그림 → 개요 → 할 일(번호 줄) → 메모(크림빛 쪽지) → 보상(옅은 초록 글자) · 실패 시(옅은 빨강 글자 — 적은 글은 기본색).
+     퀘스트 창 = ‘퀘스트 한 장’(아래 dialog — 칸마다 제 생김새 · 제목 없이는 닫히지 않음).
    ============================================================ */
 Icons.UI.quest = '<path d="M7.5 4h10a2 2 0 0 1 2 2v1.6h-3.8"/><path d="M15.7 5.8v12.4a2 2 0 0 1-2 2H6.3a2 2 0 0 1-2-2v-1.4h9.4v1.4a2 2 0 0 0 2 2"/><path d="M7.5 4a2 2 0 0 0-2 2v10.8"/><path d="M9 9.2h3.6M9 12.6h3.6"/>';
 Icons.UI.gift = '<rect x="4" y="9.5" width="16" height="10.5" rx="1.6"/><path d="M3.2 9.5h17.6M12 9.5V20"/><path d="M12 9.3c-1.4-3.4-5.6-3.9-5.6-1.5 0 1.2 1.6 1.5 5.6 1.5zM12 9.3c1.4-3.4 5.6-3.9 5.6-1.5 0 1.2-1.6 1.5-5.6 1.5z"/>';
@@ -57,6 +60,8 @@ const Quest = (() => {
   const count = w => stat(w).n;
   const countText = w => { const s = stat(w); return s.n ? `진행 ${s.n - s.d}${s.d ? ` · 완료 ${s.d}` : ''}` : ''; };
   const lvOf = q => Math.max(0, Math.min(99, Math.round(+(q && q.lv) || 0)));
+  const tdOf = q => String((q && q.td) || '').split('\n').map(s => s.trim()).filter(Boolean);   // v8.5 할 일 — 한 줄에 하나
+  const iyOf = q => { const v = q && q.iy != null ? +q.iy : 50; return isFinite(v) ? Math.max(0, Math.min(100, v)) : 50; };   // v8.5 배너 그림의 보이는 자리(위 0 ~ 아래 100 · 처음 = 가운데)
   const FN = { all: '전부', on: '진행 중', done: '완료' };
   const filtOf = wid => { const f = (UI.qf || {})[wid]; return FN[f] ? f : 'all'; };
   const open = new Set();   // 펼친 퀘스트(이 화면 동안)
@@ -102,7 +107,11 @@ const Quest = (() => {
     const act = q.d
       ? `<span class="qs-clr">${DONE}${q.da ? `${esc(daTxt(q.da))}에 ` : ''}완료</span><span class="sp"></span><button type="button" class="ibtn qs-undo">${ic('redo')}<span>완료 취소</span></button><button type="button" class="ibtn qs-ed">${ic('edit')}<span>고치기</span></button>`
       : `<button type="button" class="ibtn primary qs-done">${DONE}<span>완료</span></button><button type="button" class="ibtn qs-ed">${ic('edit')}<span>고치기</span></button>`;
-    const det = `<div class="qs-det">${q.b ? `<p class="qs-body">${esc(q.b)}</p>` : ''}${kv ? `<div class="qs-kv">${kv}</div>` : ''}${!q.b && !kv ? '<p class="qs-none">내용 · 보상 · 실패 시는 [고치기]에서 적어요</p>' : ''}<div class="qs-act">${act}</div></div>`;
+    // v8.5 배너 그림 · 개요(전의 ‘내용’ — 같은 칸 b) · 할 일(번호 줄) · 메모(크림빛 쪽지)
+    const src = q.img ? Scrap.cached(q.img) : null, td = tdOf(q);
+    const bn = q.img ? `<div class="qs-bn${src ? '' : ' ld'}" data-blob="${esc(q.img)}"><img alt="" draggable="false" style="object-position:50% ${iyOf(q)}%"${src ? ` src="${src}"` : ''}></div>` : '';
+    const more = (q.b ? `<p class="qs-body">${esc(q.b)}</p>` : '') + (td.length ? `<ol class="qs-td" aria-label="할 일">${td.map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : '') + (q.n ? `<p class="qs-memo">${esc(q.n)}</p>` : '');
+    const det = `<div class="qs-det">${bn}${more}${kv ? `<div class="qs-kv${more ? '' : ' top'}">${kv}</div>` : ''}${!bn && !more && !kv ? '<p class="qs-none">개요 · 할 일 · 메모 · 보상은 [고치기]에서 적어요</p>' : ''}<div class="qs-act">${act}</div></div>`;
     return `<div class="qs-q ${q.m ? 'm' : 's'}${q.d ? ' done' : ''}${q.star ? ' star' : ''} open" role="listitem" data-q="${esc(q.id)}">${row}${det}</div>`;
   }
   const bucket = q => (q.d ? 2 : q.star ? 0 : 1);
@@ -121,6 +130,7 @@ const Quest = (() => {
       if (!g.fold) h += sh.length ? sh.map(q => qHtml(w, q)).join('') : `<p class="qs-g0" data-g="${esc(g.id)}">${in0.length ? `${FN[f]} 퀘스트가 없어요` : '비어 있어요 — 퀘스트를 끌어다 놓거나 ＋'}</p>`;
     });
     $('.qs-list', b).innerHTML = h;
+    $$('.qs-bn[data-blob]', b).forEach(bn => { const im = $('img', bn); if (im.getAttribute('src')) return; Scrap.blob(bn.dataset.blob).then(d => { if (!bn.isConnected) return; bn.classList.remove('ld'); if (d) im.src = d; else bn.classList.add('bad'); }); });   // v8.5 배너 그림 — 아직 안 받은 것은 받아서
     const s = stat(w, pid), cnt = { all: s.n, on: s.n - s.d, done: s.d };
     $$('.qs-flt button', b).forEach(x => { const on = x.dataset.f === f; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); $('.n', x).textContent = cnt[x.dataset.f] ? String(cnt[x.dataset.f]) : ''; });
     const em = $('.qs-empty', b), none = !qs.length && !gs.length; em.hidden = !none && !!h; b.classList.toggle('qs-none0', none);
@@ -243,39 +253,146 @@ const Quest = (() => {
     else if (r === 'up' || r === 'down') change(wid, null, (nw, pg) => { const j = pg.groups.findIndex(z => z.id === gid), k = j + (r === 'up' ? -1 : 1); if (j < 0 || k < 0 || k >= pg.groups.length) return false; const [z] = pg.groups.splice(j, 1); pg.groups.splice(k, 0, z); });
     else if (r === 'del') change(wid, `‘${short(g.name)}’ 그룹을 풀었어요`, (nw, pg) => { pg.groups = pg.groups.filter(z => z.id !== gid); pg.qs.forEach(q => { if (q.g === gid) delete q.g; }); }, { loud: true });
   }
-  // 퀘스트 창(만들기 · 고치기) — 작가 앱 창(U.dialog). 난이도 = − n + · 기한 = 누르면 작은 달력(When.pickDate — ‘언제 볼지’와 같은 모양) · 그룹 = 칩
-  const dueBtn = k => { const d = pd(k); if (!d) return `${Icons.svg('calendar', 'ic')}<span class="v none">기한 없음</span><span class="h">눌러서 날짜 고르기</span>`; const diff = Math.round((d - pd(today())) / 86400000); return `${Icons.svg('calendar', 'ic')}<span class="v">${esc(dateTxt(d))}</span><span class="h ${diff < 0 ? 'late' : diff === 0 ? 'today' : ''}">${esc(ddTxt(diff))}</span>`; };
+  /* ---------- 퀘스트 창(만들기 · 고치기) — v8.5 ‘퀘스트 한 장’ ----------
+     작가 12/18 17:11 ‘인터넷 아무 창이나 가져온 것 같다 · 제목이 안 적혀 있으면 어디에 뭘 적는지 모를 정도 · 칸마다 구분되고 특색 있게 · 조잡하지 않게(기한 달력은 그대로)’
+        + 17:13 ‘상단에 이미지 첨부(이미지 배너 느낌) · 개요 · 할 일 · 메모 따로따로’.
+     틀(머리 · 닫기 · 아래 단추 · Esc)은 작가 앱 창(U.dialog) 그대로 — 안은 ‘라벨 + 같은 네모’를 걷고 칸마다 제 생김새로:
+       배너(점선 자리 → 그림 · 끌어서 보이는 자리) · 제목(단정해 큰 글 + 먹 밑줄 · 앞에 종류 아이콘) · 속성 줄(종류 = 알약 둘 · 난이도 = Lv 칩에 − ＋ · 기한 = 달력 칩)
+       · 그룹 칩 · 개요(왼쪽 줄 선 — 본문 한 단락) · 할 일(번호 줄 — Enter로 다음 줄) · 메모(크림빛 쪽지 — 조각글과 같은 색) · 보상(옅은 초록 칸) | 실패 시(옅은 빨강 칸).
+     배너 그림은 고를 때 줄여서 보여만 주고 [저장]에서 저장소에(Scrap.keepData) — 취소하면 남는 것이 없음. */
+  const dueBtn = k => { const d = pd(k); if (!d) return `${Icons.svg('calendar', 'ic')}<span class="v none">기한 없음</span>`; const diff = Math.round((d - pd(today())) / 86400000); return `${Icons.svg('calendar', 'ic')}<span class="v">${esc(dateTxt(d))}</span><span class="h ${diff < 0 ? 'late' : diff === 0 ? 'today' : diff <= 3 ? 'soon' : ''}">${esc(ddTxt(diff))}</span>`; };
+  const TD_MAX = 30;
   function dialog(wid, q, isNew) {
     const w = S.items[wid]; if (!isQuest(w)) return Promise.resolve(null);
     const gs = groupsOf(w), mk = (QI[w.icm] ? w.icm : DEF.m), sk = (QI[w.ics] ? w.ics : DEF.s);
-    let lv = lvOf(q), due = pd(q.due) ? q.due : '';
-    const lvHtml = `<div class="qs-lvf"><button type="button" class="qs-lvb" data-d="-1" aria-label="난이도 낮추기">${ic('minus')}</button><input id="f-lv" class="qs-lvin" type="text" inputmode="numeric" maxlength="2" value="${lv}" aria-label="난이도 Lv" autocomplete="off"><button type="button" class="qs-lvb" data-d="1" aria-label="난이도 높이기">${ic('plus')}</button><span class="qs-lvh">0 = 숨김</span></div>`;
-    const dueHtml = `<button type="button" class="qs-duef" id="f-due">${dueBtn(due)}</button>`;
-    return U.dialog({ title: isNew ? '새 퀘스트' : '퀘스트 고치기', cls: 'qs-dlg', ok: isNew ? '더하기' : '저장',
-      fields: [
-        { id: 't', label: '퀘스트 제목', value: q.t || '', placeholder: '예: 3화까지 고백 장면 쓰기' },
-        { id: 'm', type: 'chips', label: '종류', value: q.m ? '1' : '0', options: [{ value: '1', label: '메인', ihtml: qsvg(mk) }, { value: '0', label: '서브', ihtml: qsvg(sk) }], half: true },
-        { id: 'lvbox', type: 'html', label: '난이도', html: lvHtml, half: true },
-        { id: 'duebox', type: 'html', label: '기한', html: dueHtml },
-        ...(gs.length ? [{ id: 'g', type: 'chips', label: '그룹', value: gs.some(g => g.id === q.g) ? q.g : '', options: [{ value: '', label: '그룹 없음' }, ...gs.map(g => ({ value: g.id, label: g.name || '그룹' }))] }] : []),
-        { id: 'b', type: 'textarea', rows: 3, label: '내용', value: q.b || '', placeholder: '간략히 — 무엇을 하면 끝나는지' },
-        { id: 'r', label: '보상', value: q.r || '', placeholder: '예: 좋아하는 케이크', half: true },
-        { id: 'p', label: '실패 시', value: q.p || '', placeholder: '예: 주말 자유 시간 반납', half: true }
-      ],
+    let lv = lvOf(q), due = pd(q.due) ? q.due : '', img = q.img || '', iy = iyOf(q), pend = null, off = () => {}, read = () => ({});
+    const g0 = gs.some(g => g.id === q.g) ? q.g : '';
+    const tdRow = nw => `<li class="qs-tdr${nw ? ' new' : ''}"><i class="n" aria-hidden="true"></i><textarea rows="1" maxlength="200" spellcheck="false" aria-label="${nw ? '할 일 추가' : '할 일'}"${nw ? ' placeholder="할 일 추가 — 쓰고 Enter"' : ''}></textarea><button type="button" class="qs-tdx" tabindex="-1" aria-label="이 줄 지우기" data-tip="이 줄 지우기">${ic('x')}</button></li>`;
+    const body = `<div class="qs-sheet">`
+      + `<div class="qs-bnf" data-s="none"><button type="button" class="qs-bnadd">${ic('image')}<b>배너 그림</b><span>눌러서 고르기 · 끌어 놓기 · 붙여넣기</span></button>`
+      + `<div class="qs-bnp" hidden><img alt="" draggable="false"><span class="qs-bnh" aria-hidden="true">${ic('move')}끌어서 보이는 자리 맞추기</span><span class="qs-bnb"><button type="button" class="qs-bnch">${ic('image')}<span>바꾸기</span></button><button type="button" class="qs-bnrm">${ic('x')}<span>빼기</span></button></span></div></div>`
+      + `<div class="qs-hd"><span class="qs-kic" aria-hidden="true"></span><input id="f-t" class="qs-tin" type="text" maxlength="120" autocomplete="off" spellcheck="false" placeholder="퀘스트 제목" aria-label="퀘스트 제목" value="${esc(q.t || '')}"></div>`
+      + `<div class="qs-props"><input type="hidden" id="f-m" value="${q.m ? '1' : '0'}"><div class="qs-kind" role="radiogroup" aria-label="종류"><button type="button" role="radio" data-v="1">${qsvg(mk)}<span>메인</span></button><button type="button" role="radio" data-v="0">${qsvg(sk)}<span>서브</span></button></div>`
+      + `<div class="qs-lvf" data-tip="난이도" data-tip2="0이면 줄에 안 보여요"><button type="button" class="qs-lvb" data-d="-1" aria-label="난이도 낮추기">${ic('minus')}</button><label class="qs-lvc"><i>Lv</i><input id="f-lv" class="qs-lvin" type="text" inputmode="numeric" maxlength="2" value="${lv}" aria-label="난이도 Lv" autocomplete="off"></label><button type="button" class="qs-lvb" data-d="1" aria-label="난이도 높이기">${ic('plus')}</button></div>`
+      + `<button type="button" class="qs-duef" id="f-due" aria-label="기한">${dueBtn(due)}</button></div>`
+      + (gs.length ? `<div class="qs-grp"><span class="qs-gl">${ic('frame')}그룹</span><input type="hidden" id="f-g" value="${esc(g0)}"><div class="chips-f" role="radiogroup" aria-label="그룹"><button type="button" data-v="">없음</button>${gs.map(g => `<button type="button" data-v="${esc(g.id)}">${esc(g.name || '그룹')}</button>`).join('')}</div></div>` : '')
+      + `<section class="qs-sec k-b"><h4 class="qs-cap">${ic('lines')}<span>개요</span></h4><textarea id="f-b" rows="1" maxlength="1200" aria-label="개요" placeholder="무엇을 위한 퀘스트인지 — 한두 줄"></textarea></section>`
+      + `<section class="qs-sec k-td"><h4 class="qs-cap">${Icons.svg('list', 'ic')}<span>할 일</span></h4><ol id="f-td" class="qs-tde" aria-label="할 일"></ol></section>`
+      + `<section class="qs-sec k-n"><h4 class="qs-cap">${Icons.svg('memo', 'ic')}<span>메모</span></h4><textarea id="f-n" rows="2" maxlength="1200" aria-label="메모" placeholder="잊지 않게 적어 둘 것"></textarea></section>`
+      + `<div class="qs-out"><label class="qs-oc rw"><span class="qs-cap">${ic('gift')}<span>보상</span></span><input id="f-r" type="text" maxlength="200" autocomplete="off" placeholder="예: 좋아하는 케이크" value="${esc(q.r || '')}"></label>`
+      + `<label class="qs-oc pn"><span class="qs-cap">${Icons.svg('alert', 'ic')}<span>실패 시</span></span><input id="f-p" type="text" maxlength="200" autocomplete="off" placeholder="예: 주말 자유 시간 반납" value="${esc(q.p || '')}"></label></div>`
+      + `</div>`;
+    const touch = !!(window.matchMedia && matchMedia('(hover: none)').matches);
+    return U.dialog({ title: isNew ? '새 퀘스트' : '퀘스트 고치기', cls: 'qs-dlg', ok: isNew ? '더하기' : '저장', body, focus: isNew || !touch,   // 손가락 화면에서 고칠 때는 자판이 바로 튀어나오지 않게(창이 반쯤 가려짐)
       extra: isNew ? [] : [{ id: 'del', label: '지우기', icon: 'trash', danger: true }],
       onMount: d => {
-        const li = $('#f-lv', d), set = v => { lv = Math.max(0, Math.min(99, Math.round(+v || 0))); li.value = String(lv); };
+        const $d = s => $(s, d), grow = ta => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
+        // 종류 — 알약 둘 · 제목 앞 아이콘이 따라 바뀜
+        const mIn = $d('#f-m'), kic = $d('.qs-kic');
+        const drawM = () => { const on = mIn.value === '1'; $$('.qs-kind button', d).forEach(b => { const s = b.dataset.v === mIn.value; b.classList.toggle('on', s); b.setAttribute('aria-checked', String(s)); }); kic.innerHTML = qsvg(on ? mk : sk); kic.classList.toggle('m', on); };
+        $$('.qs-kind button', d).forEach(b => b.addEventListener('click', () => { mIn.value = b.dataset.v; drawM(); })); drawM();
+        // 그룹 칩
+        const gIn = $d('#f-g');
+        if (gIn) { const bs = $$('.qs-grp .chips-f button', d), drawG = () => bs.forEach(b => { const s = b.dataset.v === gIn.value; b.classList.toggle('on', s); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(s)); }); bs.forEach(b => b.addEventListener('click', () => { gIn.value = b.dataset.v; drawG(); })); drawG(); }
+        // 난이도 — Lv 칩에 − ＋ (0 = 흐리게: 줄에 안 보임)
+        const li = $d('#f-lv'), lvf = $d('.qs-lvf'), set = v => { lv = Math.max(0, Math.min(99, Math.round(+v || 0))); li.value = String(lv); lvf.classList.toggle('zero', !lv); };
         $$('.qs-lvb', d).forEach(x => x.addEventListener('click', () => set(lv + +x.dataset.d)));
-        li.addEventListener('input', () => { const t = li.value.replace(/\D/g, '').slice(0, 2); li.value = t; lv = Math.min(99, +t || 0); });
+        li.addEventListener('input', () => { const t = li.value.replace(/\D/g, '').slice(0, 2); li.value = t; lv = Math.min(99, +t || 0); lvf.classList.toggle('zero', !lv); });
         li.addEventListener('keydown', ev => { if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') { ev.preventDefault(); set(lv + (ev.key === 'ArrowUp' ? 1 : -1)); } });
-        li.addEventListener('focus', () => li.select());
-        const db = $('#f-due', d);
+        li.addEventListener('focus', () => li.select()); li.addEventListener('blur', () => set(lv)); lvf.classList.toggle('zero', !lv);
+        // 기한 — 누르면 작은 달력(When.pickDate)
+        const db = $d('#f-due');
         db.addEventListener('click', ev => { ev.preventDefault(); When.pickDate({ value: due, anchor: db, label: '퀘스트 기한', clear: '기한 없애기', onPick: k => { due = k; db.innerHTML = dueBtn(due); db.classList.toggle('set', !!due); } }); });
         db.classList.toggle('set', !!due);
+        // 개요 · 메모 — 쓰는 만큼 자람
+        const bIn = $d('#f-b'), nIn = $d('#f-n'); bIn.value = q.b || ''; nIn.value = q.n || '';
+        [bIn, nIn].forEach(ta => { ta.addEventListener('input', () => grow(ta)); grow(ta); });
+        // 할 일 — 번호 줄. 맨 아래는 늘 새 줄 칸(＋) · 쓰면 번호 줄이 되고 그 아래 새 칸 · Enter = 다음 줄(글 가운데면 나눔) · 빈 줄에서 ← 지우기 = 줄 지움 · 여러 줄 붙여넣기 = 줄마다
+        const ol = $d('#f-td'), rowsOf = () => $$('.qs-tdr', ol), taOf = r => $('textarea', r), isNw = r => r.classList.contains('new');
+        const mkRow = (t, nw) => { const r = el(tdRow(nw)); taOf(r).value = t || ''; return r; };
+        const renum = () => rowsOf().forEach((r, i) => { const n = $('.n', r); if (isNw(r)) n.innerHTML = ic('plus'); else n.textContent = String(i + 1); });
+        const full = () => rowsOf().filter(r => !isNw(r)).length >= TD_MAX;
+        const ensureNew = () => { const rs = rowsOf(), last = rs[rs.length - 1]; if (full()) { if (last && isNw(last)) last.remove(); return; } if (!last || !isNw(last)) ol.appendChild(mkRow('', true)); };
+        const tidy = () => { ensureNew(); renum(); };
+        const caret = (ta, at) => { ta.focus(); const n = at == null ? ta.value.length : at; ta.setSelectionRange(n, n); };
+        const promote = r => { r.classList.remove('new'); const ta = taOf(r); ta.removeAttribute('placeholder'); ta.setAttribute('aria-label', '할 일'); tidy(); };
+        tdOf(q).slice(0, TD_MAX).forEach(t => ol.appendChild(mkRow(t, false))); tidy(); rowsOf().forEach(r => grow(taOf(r)));
+        ol.addEventListener('input', ev => { const ta = ev.target.closest('textarea'); if (!ta) return; const r = ta.closest('.qs-tdr'); if (/[\r\n]/.test(ta.value)) ta.value = ta.value.replace(/\s*[\r\n]+\s*/g, ' '); grow(ta); if (isNw(r) && ta.value.trim()) promote(r); });
+        ol.addEventListener('keydown', ev => {
+          const ta = ev.target.closest('textarea'); if (!ta || ev.isComposing || ev.keyCode === 229) return;
+          const r = ta.closest('.qs-tdr'), rs = rowsOf(), i = rs.indexOf(r), a = ta.selectionStart, b = ta.selectionEnd;
+          if (ev.key === 'Enter') {
+            ev.preventDefault(); if (isNw(r)) return;
+            const head = ta.value.slice(0, a).trim(), tail = ta.value.slice(b).trim();
+            if (head && tail && !full()) { ta.value = head; grow(ta); const r2 = mkRow(tail, false); r.after(r2); tidy(); grow(taOf(r2)); caret(taOf(r2), 0); }
+            else if (rs[i + 1] && (isNw(rs[i + 1]) || !tail)) { if (!isNw(rs[i + 1]) && !full()) { const r2 = mkRow('', false); r.after(r2); tidy(); caret(taOf(r2)); } else caret(taOf(rs[i + 1])); }
+          }
+          else if (ev.key === 'Backspace' && a === 0 && b === 0 && i > 0 && (!ta.value || isNw(r))) { ev.preventDefault(); const pv = taOf(rs[i - 1]); if (!isNw(r)) { r.remove(); tidy(); } caret(pv); }
+          else if (ev.key === 'ArrowUp' && a === 0 && b === 0 && i > 0) { ev.preventDefault(); caret(taOf(rs[i - 1])); }
+          else if (ev.key === 'ArrowDown' && a === ta.value.length && rs[i + 1]) { ev.preventDefault(); caret(taOf(rs[i + 1])); }
+        });
+        ol.addEventListener('focusout', ev => { const ta = ev.target.closest('textarea'); if (!ta) return; const r = ta.closest('.qs-tdr'); ta.value = ta.value.trim(); grow(ta); if (!isNw(r) && !ta.value) setTimeout(() => { if (r.isConnected && !taOf(r).value && document.activeElement !== taOf(r)) { r.remove(); tidy(); } }, 0); });
+        ol.addEventListener('paste', ev => {
+          const ta = ev.target.closest('textarea'); if (!ta) return; const t = ev.clipboardData ? ev.clipboardData.getData('text/plain') : ''; const ls = String(t).split(/\r?\n/).map(s => s.replace(/^\s*(?:[-–—•·*▪☐☑□■]|\d{1,2}[.)])\s+/, '').trim()).filter(Boolean); if (ls.length < 2) return;
+          ev.preventDefault(); const r = ta.closest('.qs-tdr'); let cur = r;
+          ta.value = (ta.value.slice(0, ta.selectionStart) + ls[0]).slice(0, 200); grow(ta); if (isNw(r)) promote(r);
+          ls.slice(1).forEach(s => { if (full()) return; const r2 = mkRow(s.slice(0, 200), false); cur.after(r2); cur = r2; }); tidy(); rowsOf().forEach(x => grow(taOf(x))); caret(taOf(cur));
+        });
+        ol.addEventListener('click', ev => { const x = ev.target.closest('.qs-tdx'); if (!x) return; const r = x.closest('.qs-tdr'), rs = rowsOf(), nx = rs[rs.indexOf(r) + 1]; r.remove(); tidy(); const go = nx && nx.isConnected ? nx : rowsOf().pop(); if (go) caret(taOf(go)); });
+        // 배너 그림 — 점선 자리(눌러서 고르기 · 창 어디에나 끌어 놓기 · 붙여넣기) → 그림(끌어서 보이는 자리 · 바꾸기 · 빼기)
+        const bnf = $d('.qs-bnf'), bnp = $d('.qs-bnp'), bim = $('img', bnp), add = $d('.qs-bnadd');
+        const over = () => { const nw = bim.naturalWidth, nh = bim.naturalHeight; return nw && nh ? Math.max(0, bnp.clientWidth * nh / nw - bnp.clientHeight) : 0; };
+        const canMove = () => { const on = over() > 2; bnp.classList.toggle('mv', on); if (on) { bnp.tabIndex = 0; bnp.setAttribute('aria-label', '배너 그림 — 끌어서(또는 ↑ ↓) 보이는 자리 맞추기'); } else { bnp.removeAttribute('tabindex'); bnp.removeAttribute('aria-label'); } };
+        const showBn = src => { bnf.dataset.s = src ? 'pic' : 'none'; bnp.hidden = !src; add.hidden = !!src; if (src) { bim.style.objectPosition = `50% ${iy}%`; bim.src = src; } else bim.removeAttribute('src'); };
+        bim.addEventListener('load', canMove);
+        const take = async f => {
+          if (!f || !/^image\//.test(f.type || '')) { U.toast('그림 파일만 배너로 쓸 수 있어요', 2400); return; }
+          const was = bnf.dataset.s; bnf.dataset.s = 'load';
+          try { const r = await Scrap.shrink(f); if (!d.isConnected) return; pend = { r, name: f.name || '' }; img = ''; iy = 50; showBn(r.data); }
+          catch (e) { bnf.dataset.s = was; U.toast('그림을 읽지 못했어요 — 다른 그림으로 해 보세요', 3000); }
+        };
+        const pickFile = () => { const inp = el('<input type="file" accept="image/*" hidden>'); document.body.appendChild(inp); inp.addEventListener('change', () => { const f = inp.files[0]; inp.remove(); if (f) take(f); }, { once: true }); inp.click(); setTimeout(() => { if (inp.isConnected && !inp.files.length) inp.remove(); }, 60000); };
+        add.addEventListener('click', pickFile); $d('.qs-bnch').addEventListener('click', pickFile);
+        $d('.qs-bnrm').addEventListener('click', () => { pend = null; img = ''; iy = 50; showBn(null); add.focus(); });
+        const hasFiles = ev => !!ev.dataTransfer && [...(ev.dataTransfer.types || [])].includes('Files');
+        d.addEventListener('dragover', ev => { if (!hasFiles(ev)) return; ev.preventDefault(); ev.stopPropagation(); ev.dataTransfer.dropEffect = 'copy'; bnf.classList.add('drop'); });
+        d.addEventListener('dragleave', ev => { if (!d.contains(ev.relatedTarget)) bnf.classList.remove('drop'); });
+        d.addEventListener('drop', ev => { if (!hasFiles(ev)) return; ev.preventDefault(); ev.stopPropagation(); bnf.classList.remove('drop'); take([...ev.dataTransfer.files].find(x => /^image\//.test(x.type || '')) || ev.dataTransfer.files[0]); });
+        const onPaste = ev => { if (!d.isConnected) return; const fs = [...((ev.clipboardData && ev.clipboardData.files) || [])].filter(f => /^image\//.test(f.type || '')); if (!fs.length) return; ev.preventDefault(); ev.stopImmediatePropagation(); take(fs[0]); };
+        document.addEventListener('paste', onPaste, true); off = () => document.removeEventListener('paste', onPaste, true);
+        let mv = null;   // 끌어서 보이는 자리(위아래) — 그림이 배너보다 길 때만
+        const mvEnd = () => { if (!mv) return; mv = null; iy = Math.round(iy); bnp.classList.remove('moving'); };
+        bnp.addEventListener('pointerdown', ev => { if (ev.button || ev.target.closest('button')) return; const o = over(); if (o <= 2) return; ev.preventDefault(); mv = { y: ev.clientY, iy, o }; try { bnp.setPointerCapture(ev.pointerId); } catch (e) { /* 그대로 */ } bnp.classList.add('moving'); });
+        bnp.addEventListener('pointermove', ev => { if (!mv) return; iy = Math.max(0, Math.min(100, mv.iy - (ev.clientY - mv.y) / mv.o * 100)); bim.style.objectPosition = `50% ${iy}%`; });
+        bnp.addEventListener('pointerup', mvEnd); bnp.addEventListener('pointercancel', mvEnd);
+        bnp.addEventListener('keydown', ev => { if (ev.target !== bnp || (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown') || over() <= 2) return; ev.preventDefault(); iy = Math.max(0, Math.min(100, iy + (ev.key === 'ArrowUp' ? -5 : 5))); bim.style.objectPosition = `50% ${iy}%`; });
+        if (img) { const c = Scrap.cached(img); if (c) showBn(c); else { bnf.dataset.s = 'load'; Scrap.blob(img).then(x => { if (!d.isConnected || pend || img !== q.img) return; if (x) showBn(x); else bnf.dataset.s = 'bad'; }); } }
+        const tIn = $d('#f-t'), rIn = $d('#f-r'), pIn = $d('#f-p'), hd = $d('.qs-hd');
+        // 제목 없이 [더하기 · 저장] · Enter = 창을 닫지 않고 제목 칸으로(전에는 창이 닫히며 적은 것이 사라짐)
+        const need = () => { if (tIn.value.trim()) return false; tIn.focus(); hd.classList.remove('need'); void hd.offsetWidth; hd.classList.add('need'); U.toast('퀘스트 제목을 적어 주세요', 2200); return true; };
+        $('.dlg-ft', d).addEventListener('click', ev => { if (ev.target.closest('.ibtn.primary') && need()) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+        d.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229 && ev.target.tagName === 'INPUT' && need()) ev.stopPropagation(); });
+        tIn.addEventListener('input', () => hd.classList.remove('need'));
+        if (!isNew) setTimeout(() => { if (document.activeElement === tIn) { const n = tIn.value.length; tIn.setSelectionRange(n, n); } }, 0);   // 고칠 때는 제목을 통째로 고르지 않고 끝에 커서(실수로 한 글자 치면 제목이 지워지던 것)
+        read = () => ({ t: tIn.value, m: mIn.value, g: gIn ? gIn.value : undefined, lv, due, b: bIn.value, n: nIn.value, r: rIn.value, p: pIn.value, iy,
+          td: rowsOf().map(r => taOf(r).value.trim()).filter(Boolean).slice(0, TD_MAX).join('\n') });
       }
-    }).then(r => { if (r && !r.__extra) { r.lv = lv; r.due = due; } return r; });
+    }).then(async r => {
+      off(); if (!r) return null; if (r.__extra) return r;
+      const out = read(); out.img = pend ? await Scrap.keepData(pend.r, pend.name) : img;
+      return out;
+    });
   }
-  const pack = (r, q0 = {}) => { const o = Object.assign({}, q0, { t: String(r.t || '').trim().slice(0, 120), b: String(r.b || '').trim().slice(0, 1200), r: String(r.r || '').trim().slice(0, 200), p: String(r.p || '').trim().slice(0, 200), due: /^\d{4}-\d{2}-\d{2}$/.test(r.due || '') ? r.due : '' }); const lv = Math.max(0, Math.min(99, Math.round(+r.lv || 0))); if (lv) o.lv = lv; else delete o.lv; if (r.m === '1') o.m = 1; else delete o.m; if (r.g) o.g = r.g; else if (r.g === '') delete o.g; ['b', 'r', 'p', 'due'].forEach(k => { if (!o[k]) delete o[k]; }); return o; };
+  const pack = (r, q0 = {}) => {
+    const o = Object.assign({}, q0, { t: String(r.t || '').trim().slice(0, 120), b: String(r.b || '').trim().slice(0, 1200), n: String(r.n || '').trim().slice(0, 1200), r: String(r.r || '').trim().slice(0, 200), p: String(r.p || '').trim().slice(0, 200), due: /^\d{4}-\d{2}-\d{2}$/.test(r.due || '') ? r.due : '',
+      td: String(r.td || '').split('\n').map(s => s.trim().slice(0, 200)).filter(Boolean).slice(0, TD_MAX).join('\n') });
+    const lv = Math.max(0, Math.min(99, Math.round(+r.lv || 0))); if (lv) o.lv = lv; else delete o.lv;
+    if (r.m === '1') o.m = 1; else delete o.m;
+    if (r.g) o.g = r.g; else if (r.g === '') delete o.g;
+    if (r.img) { o.img = r.img; const y = Math.max(0, Math.min(100, Math.round(+r.iy))); if (isFinite(y) && y !== 50) o.iy = y; else delete o.iy; } else { delete o.img; delete o.iy; }
+    ['b', 'td', 'n', 'r', 'p', 'due'].forEach(k => { if (!o[k]) delete o[k]; });
+    return o;
+  };
   async function addQuest(wid, o = {}) {
     const w = S.items[wid]; if (!isQuest(w)) return null;
     const r = await dialog(wid, { g: o.g || '', m: o.m != null ? o.m : (qsOf(w).length ? 0 : 1) }, true); if (!r) return null;
@@ -292,7 +409,7 @@ const Quest = (() => {
     const nq = pack(r, q); if (!nq.t) return;
     change(wid, null, (nw, pg) => { const i = pg.qs.findIndex(x => x.id === qid); if (i < 0) return false; pg.qs[i] = nq; });
   }
-  const textOf = q => [q.t, q.due ? `기한 ${q.due}` : '', q.lv ? `Lv ${q.lv}` : '', q.b, q.r ? `보상: ${q.r}` : '', q.p ? `실패 시: ${q.p}` : ''].filter(Boolean).join('\n');
+  const textOf = q => [q.t, q.due ? `기한 ${q.due}` : '', q.lv ? `Lv ${q.lv}` : '', q.b, ...tdOf(q).map((t, i) => `${i + 1}. ${t}`), q.n ? `메모: ${q.n}` : '', q.r ? `보상: ${q.r}` : '', q.p ? `실패 시: ${q.p}` : ''].filter(Boolean).join('\n');
   async function qMenu(wid, qid, x, y) {
     const w = S.items[wid], q = qOf(wid, qid); if (!q) return;
     const gs = groupsOf(w), story = M.space() === 'story', can = story && Side.canInsert();
@@ -303,7 +420,7 @@ const Quest = (() => {
       'sep', { id: 'mt', label: q.m ? '서브 퀘스트로' : '메인 퀘스트로', ihtml: qsvg(icOf(w, { m: q.m ? 0 : 1 })) },
       { id: 'grp', label: '그룹', icon: 'frame', hint: (gs.find(g => g.id === q.g) || {}).name || '없음', kids: [{ id: 'g:', label: '그룹 없음', on: !gs.some(g => g.id === q.g) }, ...gs.map(g => ({ id: 'g:' + g.id, label: g.name || '그룹', on: g.id === q.g })), 'sep', { id: 'g:+', label: '새 그룹…', icon: 'plus' }] },
       { id: 'up', label: '위로', icon: 'up' }, { id: 'down', label: '아래로', icon: 'down' },
-      'sep', { id: 'copy', label: '복사', icon: 'copy' }, ...(story ? [{ id: 'ins', label: '원고에 넣기', icon: 'insert', dim: !can, hint: can ? '제목 · 내용' : '원고 화면에서' }] : []),
+      'sep', { id: 'copy', label: '복사', icon: 'copy' }, ...(story ? [{ id: 'ins', label: '원고에 넣기', icon: 'insert', dim: !can, hint: can ? '제목 · 개요' : '원고 화면에서' }] : []),
       'sep', { id: 'del', label: '퀘스트 지우기', icon: 'trash', danger: true }], x, y);
     if (!r) return;
     if (r === 'done' || r === 'undo') complete(wid, qid, r === 'done');

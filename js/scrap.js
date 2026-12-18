@@ -177,12 +177,14 @@ const Scrap = (() => {
     const memo = $('.vb-memo', e); if (memo) Memo.paint(memo, w);   // v5.1
   }
   // 그림 파일 하나 → 줄여서 저장소(blobs)에 → { bid, r: { data, w, h, ow, oh } } (읽지 못하면 throw) — v7.2 addImages와 상자(그림 줄)가 함께
-  async function keepImage(file) {
-    const r = await shrink(file); const bid = uid('g'); cache.set(bid, r.data);
-    try { await Store.putBlob(bid, { data: r.data, w: r.w, h: r.h, type: 'image/jpeg', name: file.name || '', at: Date.now() }); }
+  //   v8.5 keepData(r, 이름) — 이미 줄여 둔 것(shrink)을 저장소에(퀘스트 창의 배너 그림: 고를 때는 줄여서 보여만 주고, [저장]을 눌러야 저장소에 — 취소하면 남는 것이 없게)
+  async function keepData(r, name) {
+    const bid = uid('g'); cache.set(bid, r.data);
+    try { await Store.putBlob(bid, { data: r.data, w: r.w, h: r.h, type: 'image/jpeg', name: name || '', at: Date.now() }); }
     catch (e) { U.toast('그림을 공유 저장소에 저장하지 못했어요 — 이 화면에서만 보여요', 4500); }
-    return { bid, r };
+    return bid;
   }
+  async function keepImage(file) { const r = await shrink(file); const bid = await keepData(r, file.name || ''); return { bid, r }; }
   const imageH = (iw, ih) => Math.round(Math.min(420, Math.max(140, 300 * (ih || 1) / (iw || 1))) + 36 + 58);   // 그림 위젯 높이(폭 300)
   // 그림 파일들 → 저장소(blobs) + 위젯. 자리는 손 아래(pos)부터 옆으로. bad(files) = 그림으로 못 읽은 것(heic 등) — v2.7 파일로 올린다
   async function addImages(files, zone, pos, free, done, bad) {
@@ -295,8 +297,10 @@ const Scrap = (() => {
   const memoRef = w => (!w || w.trashed || !w.id || !w.mat || !/^(link|image|file)$/.test(w.kind || '')) ? null : 'd:' + w.id;
   // v8.2 무드보드 — 칸마다 그림(blobs) · 쪽 전부(같은 그림을 두 칸이 써도 하나)
   const moodRefs = w => (!w || w.trashed || w.kind !== 'mood' || !Array.isArray(w.pages) ? [] : [...new Set(w.pages.flatMap(p => (p && Array.isArray(p.tiles) ? p.tiles : []).filter(t => t && t.k === 'img' && t.blob).map(t => 'b:' + t.blob)))]);
-  const refsOf = w => [refOf(w), memoRef(w), ...moodRefs(w)].filter(Boolean);
-  const goneKey = (id, r, w) => (r.startsWith('d:') && w && /^(link|image|file)$/.test(w.kind || '') ? id + '~m' : w && w.kind === 'mood' && r.startsWith('b:') ? id + '~' + r.slice(2) : id);   // v8.2 무드보드는 그림마다 따로
+  // v8.5 퀘스트 — 퀘스트마다 배너 그림(q.img) · 쪽 전부
+  const questRefs = w => (!w || w.trashed || w.kind !== 'quest' || !Array.isArray(w.pages) ? [] : [...new Set(w.pages.flatMap(p => (p && Array.isArray(p.qs) ? p.qs : []).filter(q => q && q.img).map(q => 'b:' + q.img)))]);
+  const refsOf = w => [refOf(w), memoRef(w), ...moodRefs(w), ...questRefs(w)].filter(Boolean);
+  const goneKey = (id, r, w) => (r.startsWith('d:') && w && /^(link|image|file)$/.test(w.kind || '') ? id + '~m' : w && (w.kind === 'mood' || w.kind === 'quest') && r.startsWith('b:') ? id + '~' + r.slice(2) : id);   // v8.2 무드보드는 그림마다 따로 · v8.5 퀘스트의 배너 그림도
   function onItemWrite(id, prev, body) {
     if (prev && prev.kind === 'file' && !body && ups.has(id)) { const c = ups.get(id).ctl; if (c && c.cancel) c.cancel(); }
     const A = refsOf(prev), B = refsOf(body);
@@ -384,6 +388,6 @@ const Scrap = (() => {
     return out;
   }
 
-  return { ROW_H, hostOf, fileOf, titleOf, title, iconHtml, wireIcon, lthHtml, wireLth, formOf, reform, fillLink, paintLink, newLink, wireTip, hideTip, blob, cached, shrink, keepImage, imageH, fillImage, paintImage, addImages, view, read, readText, okUrl,
+  return { ROW_H, hostOf, fileOf, titleOf, title, iconHtml, wireIcon, lthHtml, wireLth, formOf, reform, fillLink, paintLink, newLink, wireTip, hideTip, blob, cached, shrink, keepImage, keepData, imageH, fillImage, paintImage, addImages, view, read, readText, okUrl,
     MAX_FILE, isImg, fileKind, fileBadge, fileBan, fileState, sizeText, metaText, fillFile, paintFile, addFiles, onItemWrite, refOf, refsOf, release, sweep, startSweep, get uploading() { return ups.size; } };
 })();

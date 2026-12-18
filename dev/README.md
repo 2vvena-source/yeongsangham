@@ -5,6 +5,24 @@
 - 그림 1 원고 가(오른쪽 곁 칸 — 이 화 · 작품 내내(핀) · 곁 단추) · 2 원고 나(양쪽 바깥 자유 — 문단 옆 점선) · 3 조각글(원고에 넣기 · 끌어 넣기 파란 줄 · 넣음 표시) · 4 무드보드(작업대 넓게 · 칸 넷 · ‘＋ 칸’ 메뉴 · 무늬 갈래) · 5 메모 보드(줄 = 복사 · 넣기 · 복사함 · 여럿 · 접기) · 6 작업대(원고 카드 + 위젯 · 영감 카드는 그대로) · 7 화 보드(화마다 원고 카드 + 곁).
 - 다음 판(작가가 고른 뒤): 원고 본문 = 화마다 글 하나(구역의 원고 글 위젯) · 곁 = 그 화 구역의 위젯 + 핀(작품 내내) · 새 위젯 둘(무드보드 · 메모 보드) · 조각글 상태 칩은 화로.
 
+## v8.5 (12/18 — 퀘스트 창 ‘퀘스트 한 장’ · 배너 그림 · 개요 · 할 일 · 메모 · 보상 · 실패 시 글자 색. 작가 12/18 17:11 · 17:13)
+- 작가 17:11: ‘보상 글자는 옅은 초록 · 실패 시는 옅은 빨강 · 내가 적는 글은 기본색’ · ‘퀘스트 고치는 창 — 여전히 인터넷 아무 창 같다 · 기능만 구현하고 마는 정도로 끝내지 말라 · 제목이 안 적혀 있으면 어디에 뭘 적는지 모를 정도 ·
+  칸마다 구분되고 특색 있게 · 너무 조잡하지 않게 · 기한 달력 빼고 다 마음에 안 든다(위젯은 나쁘지 않음)’. 17:13: ‘상단에 이미지 첨부(이미지 배너 느낌) · 개요 · 할 일 · 메모 따로따로’.
+- **자료**(quest.js — 이사 없음): 퀘스트에 td(할 일 — 한 줄에 하나 · 줄바꿈으로 이은 글 · 30줄 · 줄마다 200자) · n(메모 1,200자) · img(배너 그림 = 저장소 그림 id) · iy(보이는 자리 0 위 ~ 100 아래 · 50은 안 적음).
+  b는 이름만 ‘내용’ → ‘개요’(전에 적은 것이 그대로 개요 칸에). 정리: scrap.js questRefs(쪽 전부의 q.img) → refsOf · goneKey(그림마다 따로 — 무드보드와 같음) — 그림을 빼거나 바꾸거나 퀘스트 · 위젯을 지우면 정리 표에(하루 뒤 지움 · 되돌리면 표에서 빠짐).
+  Scrap.keepData(r, 이름) = 이미 줄인 것(shrink)을 저장소에 — 창에서 고를 때는 줄여서 보여만 주고 [저장]에서 올림(취소하면 저장소에 남는 것이 없음). keepImage는 shrink + keepData.
+- **퀘스트 창**(quest.js dialog — 틀은 작가 앱 창 U.dialog 그대로(머리 · 닫기 · 아래 단추 · Esc) · 안은 opts.body 한 덩이 .qs-sheet — ‘라벨 + 같은 네모’(.dlg-f .field)를 쓰지 않음. 폭 560):
+  배너(.qs-bnf — 없을 때 점선 자리 ‘배너 그림 · 눌러서 고르기 · 끌어 놓기 · 붙여넣기’ → 그림 128 높이 꽉 차게 · 손을 올리면 [바꾸기] [빼기] · 위아래로 남는 그림은 끌어서 보이는 자리(.mv · ↑ ↓) · 창 어디에나 끌어 놓기 · 창이 떠 있는 동안 그림 붙여넣기) →
+  제목(.qs-hd — 종류 아이콘 + #f-t 단정해 21px · 네모 없이 먹 밑줄 1.5 · 초점이면 포인트 색 · 제목 없이 [더하기 · 저장] · Enter는 창을 닫지 않고 제목 칸으로(.need 붉은 줄 + 알림 — 전에는 창이 닫히며 적은 것이 사라짐)) →
+  속성 줄(.qs-props — 알약 셋: 종류 .qs-kind(메인 · 서브 — 고른 쪽 먹 · 제목 앞 아이콘이 따라 바뀜 · 숨은 #f-m) · 난이도 .qs-lvf(− Lv n ＋ · 0은 흐리게) · 기한 #f-due(달력 칩 — When.pickDate 그대로)) → 그룹 칩(.qs-grp — 그룹이 있을 때 · 숨은 #f-g) →
+  개요(#f-b — 왼쪽 줄 선 · 쓰는 만큼 자람) · 할 일(#f-td .qs-tdr — 번호 줄 · 줄마다 가는 선 · 맨 아래 늘 새 줄 칸(＋ ‘할 일 추가 — 쓰고 Enter’) · 쓰면 번호 줄이 되고 그 아래 새 칸 · Enter = 다음 줄(글 가운데면 나눔) · 빈 줄에서 ← 지우기 = 그 줄 지움 · ↑ ↓ · 줄의 × · 여러 줄 붙여넣기 = 줄마다(앞의 - · 1. · ☐ 는 뗌)) ·
+  메모(#f-n — 크림빛 쪽지 = 조각글 메모 색 #FBF6E8) → 보상(.qs-oc.rw 옅은 초록 칸) | 실패 시(.qs-oc.pn 옅은 빨강 칸). 칸 이름(.qs-cap)은 작은 그림 + 단정해 14.5 + 가는 선. 색은 초록 · 빨강 · 크림빛뿐.
+  고칠 때 제목은 끝에 커서(통째로 고르지 않음) · 손가락 화면에서 고칠 때는 자판이 바로 뜨지 않게(focus: false). 폰 폭(520 아래)은 보상 · 실패 시가 위아래로.
+- **위젯**(qHtml · vbox.css): 펼친 퀘스트 = 배너 그림(.qs-bn 84 높이 — 받아 둔 것은 바로 · 아니면 받아서) → 개요(.qs-body) → 할 일(ol.qs-td — CSS 번호) → 메모(.qs-memo 크림빛) → 보상 · 실패 시. ‘보상’ 글자 = --qs-g(--n-green 90%) · ‘실패 시’ 글자 = --qs-r(--n-red 84%) — 그림도 같은 색 · 적은 글은 기본색.
+  복사(textOf)에 개요 · 할 일(1. 2. …) · 메모 · 찾기(find.js)에 td · n · 안내 글(guide.js).
+- 쌓아 둔 것(작가에게 물음): 할 일 줄마다 체크(다 한 것 표시)는 넣지 않음 — 글만(작가 말 ‘따로따로 적을 수 있게’ 그대로 · 물음으로 보냄).
+- 시험: dev/test/**v85.py**(55) · v84.py 판 표시는 v8.4 이상으로 — 전부 통과. 그림 도구 dev/fig/rep85.py.
+
 ## v8.4 (12/18 — 레이어 창 고정 · 차례 탭 팝업 · 무드보드 칸 이름 · 키워드 심플 · 위젯 메뉴 묶음 · 체크리스트 쉽게 · 퀘스트 새로 · 화 보드 견본 지움. 작가 12/18 14:30 새 대화 건의 1~7 · ‘검수 1,2,3,4 완료’ · ‘화보드 견본 > 없앨 것’)
 - **레이어 창 고정**(layers.js — 작가 앱 wb.js applyLay · wireLay의 핀 그대로): v1부터 꺼 둔 핀(‘오른쪽 기둥으로 붙이기 — 다음 판’ · disabled)을 살림. 누르면 UI.lwpin(이 기기) → #wbl.dock = 오른쪽 기둥(292 · 판 위 끝부터 아래 끝 · 접으면 52)
   · #cstage.vb-ldock(+ .vb-ldockf)로 판(.canvas)이 그만큼 margin-right(가리지 않음 · 상자를 열면 상자 왼쪽 — 272 + 292) · 고정 중엔 머리 끌기 · 크기 손잡이 쉼 · 다시 누르면 떠 있는 창(UI.lw 자리 그대로)
@@ -927,7 +945,7 @@
 - 담기 단추(북마클릿) 코드에는 % · # 를 쓰지 않는다 — 즐겨찾기 주소는 %XX를 글자로 풀어 버려(s%3600 → s600) 문법이 깨진다(v1.2에서 작가가 붙여 준 코드로 확인). dev/test/bm.py가 검사하고, 진짜 javascript: 주소(앵커 클릭)로도 돌려 본다.
 - PC · 폰 앱 설치: PWA(beforeinstallprompt). 주소창의 설치 아이콘으로도 된다.
 
-## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py && python3 v27.py && python3 v28.py && python3 v29.py && python3 v210.py && python3 v3.py && python3 v31.py && python3 v32.py && python3 v33.py && python3 v34.py && python3 v4.py && python3 v41.py && python3 v42.py && python3 v43.py && python3 v44.py && python3 v45.py && python3 v46.py && python3 v47.py && python3 v48.py && python3 v49.py && python3 v410.py && python3 v411.py && python3 v412.py && python3 v50.py && python3 v51.py && python3 v52.py && python3 v521.py && python3 v60.py && python3 v601.py && python3 v602.py && python3 v603.py && python3 v61.py && python3 v62.py && python3 v63.py && python3 v64.py && python3 v641.py && python3 v70.py && python3 v71.py && python3 v72.py && python3 v73.py && python3 v80.py && python3 v81.py && python3 v82.py && python3 v83.py && python3 v84.py` — 두 줄로 나눠 돌리려면 dev/test/runlane.sh)
+## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py && python3 v27.py && python3 v28.py && python3 v29.py && python3 v210.py && python3 v3.py && python3 v31.py && python3 v32.py && python3 v33.py && python3 v34.py && python3 v4.py && python3 v41.py && python3 v42.py && python3 v43.py && python3 v44.py && python3 v45.py && python3 v46.py && python3 v47.py && python3 v48.py && python3 v49.py && python3 v410.py && python3 v411.py && python3 v412.py && python3 v50.py && python3 v51.py && python3 v52.py && python3 v521.py && python3 v60.py && python3 v601.py && python3 v602.py && python3 v603.py && python3 v61.py && python3 v62.py && python3 v63.py && python3 v64.py && python3 v641.py && python3 v70.py && python3 v71.py && python3 v72.py && python3 v73.py && python3 v80.py && python3 v81.py && python3 v82.py && python3 v83.py && python3 v84.py && python3 v85.py` — 두 줄로 나눠 돌리려면 dev/test/runlane.sh)
 - dev/test/harness.py — 저장소 폴더를 127.0.0.1:8765로 내고, js/fb.js를 mockfb.js(메모리 + localStorage '__mockfb')로, googleapis.com/youtube/v3를 가짜 응답(VIDEOS · PLAYLISTS)으로, i.ytimg.com을 작은 PNG로 바꾼다. 진짜 Firestore · 유튜브는 이 환경에서 닿지 않으므로 발행 뒤 작가 크롬에서 확인한다.
 - dev/test/v33.py — v3.3: 표(열면 쥠 · 닫으면 지움 · 사본 · 백업에 없음) · 비춤(점선 · 상태 · 읽기만 · 그쪽 저장 → 새 글로 · 판의 문서 위젯도) · 넘겨받기(넘겨줌을 받으면 바로 · 없으면 1.5초) · 넘겨주기(친 글 저장 · 비춤 · 표는 그대로) · 잠들었다 깸(다른 곳이 가져감 → 안 씀 · 비었는데 본문이 바뀜 → 그 글로 · 화면이 다시 보임 · 아무도 안 고침 → 저장 · 막 깬 뒤 늦게 온 저장) · 표를 쥔 쪽이 이김 · 고치던 쪽이 닫음 → 이어받음 · 판의 글 위젯(쥠 · 점선 · 누르면 넘겨받음 · 넘겨주기 · 그쪽 글로) · 새로고침(지난 표 치움).
 - dev/test/v412.py — v4.12 같은 영상 알림: Ctrl+V 같은 구역 · 다른 소분류 · 타래의 장(M.findVid) · 두 곳 이상(외 n곳) · 섞어 붙이기 · 다 이미 있던 것 · 처음 보는 것(전과 같음) · ‘영상 링크 붙여넣기’ 창 · 상자 담기(판에 있으면 담고 알림 · 상자에 있으면 안 담음 · 가서 보기 = 줄 반짝) · 상자에서 놓기(알림 · 되돌리기 한 번에 위젯 · 줄 둘 다) · 스크랩존(공간마다 따로) · 가서 보기(있던 것 고름 · 소분류 · 타래 창) · 안내 글.
