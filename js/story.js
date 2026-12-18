@@ -118,17 +118,27 @@ const Story = (() => {
     if (r === 'sdflt') { if (Side.isFloat(id)) Side.floatClose(id); else Side.floatOpen(id); return true; }   // v8.3 창으로 띄우기 · 닫기
     return false;
   }
-  const fltItem = w => (Side.isFloat(w.id) ? { id: 'sdflt', label: '창 닫기 — 곁(제자리)으로', icon: 'popup' } : { id: 'sdflt', label: '창으로 띄우기', icon: 'popup', hint: '크게 · 자유롭게' });
+  const fltItem = w => (Side.isFloat(w.id) ? { id: 'sdflt', label: '창 닫기 — 곁(제자리)으로', icon: 'popup' } : { id: 'sdflt', label: '창으로 띄우기', icon: 'popup' });
   // v8.2 위젯 메뉴(canvas.js widgetMenu)에 더하는 줄 — 곁에 오는 것은 ‘작품 내내’ · 조각글은 ‘원고에 넣기’ · 무드보드 · 메모 보드 · 원고 본문
+  // v8.4 무드보드 · 메모 보드 · 키워드 보관함 · 체크리스트 · 퀘스트(한 결의 위젯) — 그 위젯의 줄 묶음 · 첫 줄이 ‘…더하기’면 메뉴 맨 위 알약(topItem)으로
+  //   (작가 12/18 키워드 보관함 메뉴 ‘키워드 추가를 최상단에 눈에 띄는 버튼으로 · 잘라내기~이름 바꾸기 한 그룹 · 구분선 · 배열부터 새 그룹’ — 같은 결의 위젯도 같은 모양)
+  const FAM = ['mood', 'snip', 'kw', 'chk', 'quest'], ADDS = { mbadd: 1, snadd: 1, kwadd: 1, ckadd: 1, qsadd: 1 };
+  const isFam = w => !!w && FAM.includes(w.kind);
+  function famItems(w) {
+    if (!w) return [];
+    if (w.kind === 'mood') return Mood.menuItems(w);
+    if (w.kind === 'snip') return Snip.menuItems(w);
+    if (w.kind === 'kw' && typeof Kw !== 'undefined') return Kw.menuItems(w);
+    if (w.kind === 'chk' && typeof Chk !== 'undefined') return Chk.menuItems(w);
+    if (w.kind === 'quest' && typeof Quest !== 'undefined') return Quest.menuItems(w);
+    return [];
+  }
+  function topItem(w) { const f = isFam(w) ? famItems(w) : []; return f.length && ADDS[f[0].id] ? f[0] : null; }
   function menuItems(w) {
     const out = []; if (!w) return out;
     if (isMs(w)) out.push({ id: 'msopen', label: '원고에서 쓰기', svg: 'book', hint: '두 번 누르기' });
     if (isPiece(w)) out.push({ id: 'sdput', label: '원고에 넣기', icon: 'insert', hint: w.used ? '넣은 적 있음' : '' });
-    if (w.kind === 'mood') out.push(...Mood.menuItems(w));
-    if (w.kind === 'snip') out.push(...Snip.menuItems(w));
-    if (w.kind === 'kw' && typeof Kw !== 'undefined') out.push(...Kw.menuItems(w));
-    if (w.kind === 'chk' && typeof Chk !== 'undefined') out.push(...Chk.menuItems(w));
-    if (w.kind === 'quest' && typeof Quest !== 'undefined') out.push(...Quest.menuItems(w));
+    { const f = famItems(w); out.push(...(f.length && ADDS[f[0].id] ? f.slice(1) : f)); }
     if (typeof Side !== 'undefined' && Side.canFloat(w) && spOfW(w) === 'story') out.push(fltItem(w));
     if (typeof Side !== 'undefined' && Side.isSide(w) && spOfW(w) === 'story') out.push(Side.pinItem(w));
     return out;
@@ -670,6 +680,7 @@ const Story = (() => {
     if (inMs) { if (Side.mode === 'off') { if (kind === 'piece') Docs.open(id); else U.toast(`${KIND_N[kind]}를 붙였어요 — 곁을 숨겨 둬서 작업대에 있어요`, 3600, { label: '작업대에서 보기', fn: () => showOnDesk(id) }); } else Side.show(id, kind === 'piece'); }
     else if (v === 'hwa' && Canvas.view() !== 'all') { if (kind === 'piece') writeIn(id); else requestAnimationFrame(() => requestAnimationFrame(() => { Canvas.select(id, false); const c = elOf(id); if (c) Canvas.flash(c); })); }
     else requestAnimationFrame(() => { Canvas.select(id, false); if (kind === 'piece') Docs.startText(id); });
+    if (kind === 'chk' && typeof Chk !== 'undefined' && !o.quiet) setTimeout(() => Chk.focusNew(id), 80);   // v8.4 만들자마자 새 줄 칸에 커서(작가 12/18 ‘만들고 하는 게 헷갈림’)
     return id;
   }
   const addPiece = zid => attach('piece', zid);
@@ -1047,7 +1058,7 @@ const Story = (() => {
   }
   document.addEventListener('scroll', ev => { if (ev.target && ev.target.id === 'st-canvas' && !spy && $('#st-inner .hwms')) spy = requestAnimationFrame(onScroll); }, { capture: true, passive: true });
 
-  return { typedMs, zName, GOAL, ST, SVN, isSeed, isPiece, isMs, isHwa, countOf, countText, counter, stOf, textName, nameOf, dress, stMenu, setSt, stItem, onMenu, menuItems,
+  return { typedMs, zName, GOAL, ST, SVN, isSeed, isPiece, isMs, isHwa, countOf, countText, counter, stOf, textName, nameOf, dress, stMenu, setSt, stItem, onMenu, menuItems, topItem, isFam,
     seedDest, pickSeedDest, inspire, inspireMenu, addSeedText, goTo, edit, open,
     render, onPlace, setHwa, tabItem, onTabMenu, elOf, shown, addPiece, attach, attachMenu, addHwa, cardsOf, listOf, piecesOf, msOf, sumOf, goalOf, place, nudge, moveTo,
     pageView, viewOf, curView, viewName, pieceZone, setView, paintView, cstat, newTabExtra, numMap, hwaNo, hwaName, writeIn, inSide, editMs, setOne, goZone,

@@ -15,17 +15,20 @@ const Layers = (() => {
   let built = false;
   function build() {
     const h = host(); if (!h || built) return; built = true;
-    h.innerHTML = `<div class="wbl-h"><span class="wbl-grip" title="끌어서 옮기기">${ic('grip')}</span><span class="wbl-ic">${ic('layers')}</span><b>레이어</b><span class="wbl-zn"></span><span class="wbl-bdc" hidden title="보드를 보는 동안 — 눈 = 보드에 보이기 · 줄을 누르면 그 카드로">보드</span><span class="sp"></span><button type="button" class="wbl-b vb-lpk" data-pick aria-pressed="false" title="여러 개 고르기 — 골라서 한 번에 지우기" aria-label="여러 개 고르기">${ic('picks')}</button><button type="button" class="wbl-b pin" title="오른쪽 기둥으로 붙이기 — 다음 판" disabled>${Icons.svg('pin', 'ic')}</button><button type="button" class="wbl-b fold" title="접기 · 펴기">${ic('chevron')}</button><button type="button" class="wbl-b" data-close title="닫기">${ic('x')}</button></div><div class="wbl-list" role="list"></div><span class="wbl-rz" aria-hidden="true" title="끌어서 크기"></span>`;
+    h.innerHTML = `<div class="wbl-h"><span class="wbl-grip" title="끌어서 옮기기">${ic('grip')}</span><span class="wbl-ic">${ic('layers')}</span><b>레이어</b><span class="wbl-zn"></span><span class="wbl-bdc" hidden title="보드를 보는 동안 — 눈 = 보드에 보이기 · 줄을 누르면 그 카드로">보드</span><span class="sp"></span><button type="button" class="wbl-b vb-lpk" data-pick aria-pressed="false" title="여러 개 고르기 — 골라서 한 번에 지우기" aria-label="여러 개 고르기">${ic('picks')}</button><button type="button" class="wbl-b pin" title="오른쪽에 고정" aria-pressed="false">${Icons.svg('pin', 'ic')}</button><button type="button" class="wbl-b fold" title="접기 · 펴기">${ic('chevron')}</button><button type="button" class="wbl-b" data-close title="닫기">${ic('x')}</button></div><div class="wbl-list" role="list"></div><span class="wbl-rz" aria-hidden="true" title="끌어서 크기"></span>`;
     $('[data-close]', h).addEventListener('click', () => open(false));
     $('[data-pick]', h).addEventListener('click', () => { if (typeof Pick === 'undefined') return; if (Pick.modal) Pick.stop(); else Pick.start(); });   // v4.8 여러 개 고르기(pick.js)
-    $('.fold', h).addEventListener('click', () => { UI.lwfold = !UI.lwfold; saveUI(); h.classList.toggle('folded', !!UI.lwfold); });
+    $('.fold', h).addEventListener('click', () => { UI.lwfold = !UI.lwfold; saveUI(); h.classList.toggle('folded', !!UI.lwfold); if (docked()) { place(); relayout(); } });
+    // v8.4 고정(작가 12/18 ‘레이어 창의 고정 버튼 안먹힘 — 원래 무슨 기능?’) — 작가 앱 레이어 창의 핀 그대로: 오른쪽에 기둥으로 붙이기 ↔ 떠 있는 창.
+    //   붙이면 판이 그만큼 비켜 줌(가리지 않음) · 접으면 좁은 기둥(52px) · 상자를 열면 상자 왼쪽 · 머리 끌기 · 크기 손잡이는 쉼 · 이 기기만(UI.lwpin) · 폰(760 이하)은 늘 떠 있는 창
+    $('.pin', h).addEventListener('click', () => { UI.lwpin = !UI.lwpin; if (UI.lwpin) UI.lwfold = false; saveUI(); place(); relayout(); U.toast(UI.lwpin ? '레이어 창을 오른쪽에 고정했어요 — 핀을 다시 누르면 떠 있는 창으로' : '레이어 창을 떠 있는 창으로 돌렸어요', 2600); });
     const head = $('.wbl-h', h); let s0 = null;
-    U.drag(head, { skip: ev => !!ev.target.closest('button'),
+    U.drag(head, { skip: ev => !!ev.target.closest('button') || docked(),
       onStart: mv => { s0 = { x: h.offsetLeft, y: h.offsetTop, cx: mv.clientX, cy: mv.clientY }; h.classList.add('moving'); },
       onMove: mv => { if (!s0) return; const st = $('#cstage'); const x = Math.max(0, Math.min(st.clientWidth - 80, s0.x + mv.clientX - s0.cx)), y = Math.max(0, Math.min(st.clientHeight - 42, s0.y + mv.clientY - s0.cy)); h.style.left = x + 'px'; h.style.top = y + 'px'; h.style.right = 'auto'; h.classList.remove('vb-home'); },
       onEnd: () => { h.classList.remove('moving'); if (!s0) return; s0 = null; UI.lw = Object.assign({}, UI.lw || {}, { x: h.offsetLeft, y: h.offsetTop }); saveUI(); } });
     let r0 = null;
-    U.drag($('.wbl-rz', h), { onStart: mv => { r0 = { w: h.offsetWidth, hh: h.offsetHeight, cx: mv.clientX, cy: mv.clientY }; h.classList.remove('fit'); },
+    U.drag($('.wbl-rz', h), { skip: () => docked(), onStart: mv => { r0 = { w: h.offsetWidth, hh: h.offsetHeight, cx: mv.clientX, cy: mv.clientY }; h.classList.remove('fit'); },
       onMove: mv => { if (!r0) return; h.style.width = Math.max(220, r0.w + mv.clientX - r0.cx) + 'px'; h.style.height = Math.max(160, r0.hh + mv.clientY - r0.cy) + 'px'; },
       onEnd: () => { if (!r0) return; r0 = null; UI.lw = Object.assign({}, UI.lw || {}, { w: h.offsetWidth, h: h.offsetHeight }); saveUI(); } });
     const list = $('.wbl-list', h);
@@ -74,8 +77,21 @@ const Layers = (() => {
     laySort(list);
     place();
   }
+  const narrowW = () => matchMedia('(max-width:760px)').matches;
+  const docked = () => !!UI.lwpin && !narrowW();
+  // 판 폭이 바뀌었으니 다시 그림(보드 줄 수 · 구역 띠 · 원고 곁)
+  function relayout() { requestAnimationFrame(() => { if (typeof App !== 'undefined' && App.render) App.render(); }); }
+  function paintPin(h) {
+    const cs = $('#cstage'), on = docked() && !h.hidden, pb = $('.pin', h);
+    h.classList.toggle('dock', docked()); h.classList.toggle('float', !docked());
+    if (cs) { cs.classList.toggle('vb-ldock', on); cs.classList.toggle('vb-ldockf', on && !!UI.lwfold); }
+    if (pb) { pb.classList.toggle('on', docked()); pb.setAttribute('aria-pressed', String(docked())); pb.title = docked() ? '고정 풀기 — 떠 있는 창으로' : '오른쪽에 고정'; pb.hidden = narrowW(); }
+  }
   function place() {
     const h = host(); const lw = UI.lw || {};
+    paintPin(h);
+    if (docked()) { ['left', 'top', 'right', 'width', 'height'].forEach(k => { h.style[k] = ''; }); h.classList.remove('vb-home', 'fit'); h.classList.toggle('folded', !!UI.lwfold); return; }
+    h.classList.add('fit');
     if (lw.w) { h.style.width = lw.w + 'px'; h.classList.remove('fit'); } else h.style.width = '292px';
     if (lw.h) h.style.height = lw.h + 'px';
     if (lw.x != null) { h.classList.remove('vb-home'); h.style.left = lw.x + 'px'; h.style.top = (lw.y || 14) + 'px'; h.style.right = 'auto'; } else { h.classList.add('vb-home'); h.style.right = ''; h.style.left = 'auto'; h.style.top = homeTop() + 'px'; }
@@ -88,11 +104,12 @@ const Layers = (() => {
     if (!ch) return 14; const b = Math.round(ch.getBoundingClientRect().bottom - o.top + 10);
     return b > 14 && b < 160 ? b : 14;
   }
-  function home() { const h = host(); if (!h || h.hidden || !h.classList.contains('vb-home')) return; const t = homeTop() + 'px'; if (h.style.top !== t) h.style.top = t; }
+  function home() { const h = host(); if (h && !h.hidden && h.classList.contains('dock') !== docked()) place(); if (!h || h.hidden || !h.classList.contains('vb-home')) return; const t = homeTop() + 'px'; if (h.style.top !== t) h.style.top = t; }
   function open(on) {
     build(); if (on == null) on = !UI.layers; UI.layers = !!on; saveUI();
     host().hidden = !UI.layers; const b = $('#layersbtn'); if (b) b.setAttribute('aria-pressed', UI.layers ? 'true' : 'false');
-    if (UI.layers) { place(); render(); }
+    if (UI.layers) { place(); render(); } else paintPin(host());
+    if (UI.lwpin) relayout();   // v8.4 붙여 둔 창을 열고 닫으면 판 폭이 바뀜
   }
   const kdOf = w => {
     if (w.kind === 'video') { const src = M.thumbSrc(w); return src ? `<span class="kd vb-kth"><img src="${esc(src)}" alt=""></span>` : `<span class="kd vb-kth vb-kph">${Canvas.PLAY}</span>`; }
@@ -257,5 +274,5 @@ const Layers = (() => {
       if (to !== from) { const nm = Canvas.title(S.items[id] || {}); U.toast(to ? `‘${nm}’${eul(nm)} ‘${gNm}’에 넣었어요` : `‘${nm}’${eul(nm)} ‘${gNm}’에서 뺐어요`, 3600, { label: '되돌리기', fn: undo }); }
     }
   }
-  return { build, open, render, paintSel, hueSeen, kdOf };   // v4.5 kdOf — 찾기 창 줄 그림도 레이어 창 줄 그림 그대로
+  return { build, open, render, paintSel, hueSeen, kdOf, docked };   // v4.5 kdOf — 찾기 창 줄 그림도 레이어 창 줄 그림 그대로
 })();

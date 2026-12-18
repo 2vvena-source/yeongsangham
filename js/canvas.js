@@ -766,8 +766,10 @@ const Canvas = (() => {
     const w = wNow(id); if (!w) return;
     if (typeof Pick !== 'undefined' && Pick.on && !Pick.modal) { if (Pick.has(id) && Pick.count() > 1) { Pick.menu(id, x, y); return; } Pick.stop(); }   // v6.2 둘 이상 고른 채 그중 하나 = 고른 위젯 메뉴 · 고르지 않은 위젯이면 고른 것은 풀고 그 위젯 메뉴
     const K = w.kind, items = [{ header: title(w) }];
+    const fam = typeof Story !== 'undefined' && Story.isFam && Story.isFam(w), top = fam ? Story.topItem(w) : null;   // v8.4 무드보드 · 메모 보드 · 키워드 보관함 · 체크리스트 · 퀘스트 — ‘…더하기’ 알약을 맨 위로
     if (typeof Tarae !== 'undefined' && Tarae.canJoin(w)) items.push({ id: 'tjoin', label: '타래로 이어 붙이기', svg: 'tarae' });   // 알약(dressMenu) · v4.3 링크 · 그림 · 문서 · 파일 위젯도(스크랩존 타래)
     else if (K === 'tarae') items.push({ id: 'topen', label: '타래 창 열기', svg: 'tarae' });   // v4.2.1 타래 위젯도 맨 위 알약(작가 12/9 16:14 ‘타래로 이어 붙이기처럼 생긴 버튼 — 위로 올리고 눈에 띄게’)
+    else if (top) items.push(top);
     items.push({ id: 'ccut', label: '잘라내기', svg: 'scissors', hint: 'Ctrl+X' }, { id: 'ccopy', label: '복사', icon: 'copy', hint: 'Ctrl+C' });   // v3.2 잘라내기 · 복사(clip.js)
     const bare = isBare(w);   // v4.2 텍스트 — 이름 대신 ‘고치기’(두 번 누르기와 같음 · 폰은 길게 누른 메뉴에서) · 배율을 바꿨으면 ‘크기 처음대로’
     if (bare) { items.push({ id: 'tedit', label: '고치기', icon: 'edit', hint: '두 번 누르기' }); if (Math.abs(tsOf(w) - 1) > 0.005) items.push({ id: 'tsreset', label: '크기 처음대로', icon: 'full', hint: `${Math.round(tsOf(w) * 100)}%` }); }
@@ -783,13 +785,13 @@ const Canvas = (() => {
     else if (K === 'doc') items.push({ id: 'opendoc', label: '문서 창으로 열기', icon: 'full' });
     else if (K === 'file') { const ok = Scrap.fileState(w) === 'ok'; items.push({ id: 'open', label: '열기(새 탭)', icon: 'out', dim: !ok }, ...(rich ? [] : [{ id: 'memo', label: '메모 쓰기', svg: 'memo' }]), mwin, { id: 'copy', label: '받는 주소 복사', icon: 'copy', dim: !ok }); }
     else if (K === 'text') items.push({ id: 'big', label: '창으로 크게 쓰기', icon: 'full' });   // v8.2 조각글 상태는 화로(zone.pst)
-    if (typeof Story !== 'undefined' && Story.menuItems) items.push(...Story.menuItems(w));   // v8.2 원고에서 쓰기 · 원고에 넣기 · 무드보드 · 메모 보드 · 작품 내내   // v3 글 위젯 — 작가 건의(12/8) ‘창으로 크게 쓰기’ · v8.0 조각글 상태 ›
+    if (typeof Story !== 'undefined' && Story.menuItems) { const sm = Story.menuItems(w); if (fam && sm.length) items.push('sep'); items.push(...sm); }   // v8.4 그 위젯의 묶음은 구분선 아래(작가 12/18 ‘배열부터 새 그룹처럼’)   // v8.2 원고에서 쓰기 · 원고에 넣기 · 무드보드 · 메모 보드 · 작품 내내   // v3 글 위젯 — 작가 건의(12/8) ‘창으로 크게 쓰기’ · v8.0 조각글 상태 ›
     items.push('sep');
     if (M.liveGroup(w)) items.push({ id: 'out', label: '그룹에서 빼기', icon: 'ungroup' });   // v3 그룹 안의 위젯 — 상자 옆으로(작가 v7.2)
     const onB = (typeof Board !== 'undefined' && Board.on()), inRow = onB && !!(elOf(id) && elOf(id).classList.contains('wbk'));   // v6.1 보드 — 닫기 대신 ‘보드에서 내리기’ · ‘작업대에서 보기’(그룹 카드 안의 줄은 X가 없어 귀띔 없이)
     items.push(onB ? { id: 'boff', label: '보드에서 내리기', icon: 'eyeoff', hint: inRow ? '' : 'X' } : { id: 'close', label: '닫기 — 눈 끄기', icon: 'eyeoff', hint: 'X' }, ...(onB ? [{ id: 'bdesk', label: '작업대에서 보기', icon: 'tools' }] : []), { id: 'layers', label: '레이어 창에서 보기', icon: 'layers', dim: true }, { id: 'move', label: '다른 구역으로…', icon: 'fwd' });   // v3.1 옮기기 창(작가 12/8 23:49)
     if (typeof Pick !== 'undefined' && view() !== 'all' && !onB) items.push({ id: 'pick', label: '여러 개 고르기', icon: 'picks', hint: matchMedia('(hover: hover) and (pointer: fine)').matches ? 'Shift' : '' });   // v4.8 골라서 한 번에 지우기(pick.js) — 귀띔은 짧게(메뉴 폭 216px: ‘Shift+누르기’면 이름이 잘림)
-    const pr = U.menu(items, x, y); dressMenu(items.some(it => it && (it.id === 'tjoin' || it.id === 'topen')));
+    const pr = U.menu(items, x, y); dressMenu(items.some(it => it && (it.id === 'tjoin' || it.id === 'topen' || (top && it === top))));
     const r = await pr;
     if (When.onMenu(id, r, x, y)) return;   // v5.0
     if (typeof Story !== 'undefined' && Story.onMenu(id, r)) return;   // v8.0 조각글 상태

@@ -5,6 +5,36 @@
 - 그림 1 원고 가(오른쪽 곁 칸 — 이 화 · 작품 내내(핀) · 곁 단추) · 2 원고 나(양쪽 바깥 자유 — 문단 옆 점선) · 3 조각글(원고에 넣기 · 끌어 넣기 파란 줄 · 넣음 표시) · 4 무드보드(작업대 넓게 · 칸 넷 · ‘＋ 칸’ 메뉴 · 무늬 갈래) · 5 메모 보드(줄 = 복사 · 넣기 · 복사함 · 여럿 · 접기) · 6 작업대(원고 카드 + 위젯 · 영감 카드는 그대로) · 7 화 보드(화마다 원고 카드 + 곁).
 - 다음 판(작가가 고른 뒤): 원고 본문 = 화마다 글 하나(구역의 원고 글 위젯) · 곁 = 그 화 구역의 위젯 + 핀(작품 내내) · 새 위젯 둘(무드보드 · 메모 보드) · 조각글 상태 칩은 화로.
 
+## v8.4 (12/18 — 레이어 창 고정 · 차례 탭 팝업 · 무드보드 칸 이름 · 키워드 심플 · 위젯 메뉴 묶음 · 체크리스트 쉽게 · 퀘스트 새로 · 화 보드 견본 지움. 작가 12/18 14:30 새 대화 건의 1~7 · ‘검수 1,2,3,4 완료’ · ‘화보드 견본 > 없앨 것’)
+- **레이어 창 고정**(layers.js — 작가 앱 wb.js applyLay · wireLay의 핀 그대로): v1부터 꺼 둔 핀(‘오른쪽 기둥으로 붙이기 — 다음 판’ · disabled)을 살림. 누르면 UI.lwpin(이 기기) → #wbl.dock = 오른쪽 기둥(292 · 판 위 끝부터 아래 끝 · 접으면 52)
+  · #cstage.vb-ldock(+ .vb-ldockf)로 판(.canvas)이 그만큼 margin-right(가리지 않음 · 상자를 열면 상자 왼쪽 — 272 + 292) · 고정 중엔 머리 끌기 · 크기 손잡이 쉼 · 다시 누르면 떠 있는 창(UI.lw 자리 그대로)
+  · 폰(760 아래)은 늘 떠 있는 창 · 핀 숨김(home()이 폭이 바뀌면 다시 놓음) · 핀 · 접기 · 열고 닫기 뒤 App.render(보드 줄 수 · 구역 띠 · 원고 곁).
+- **차례 탭 팝업**(app.js tabPop · tabPopClose · vbox.css .vb-tocpop — 작가 ‘차례의 버튼 누르면 그 안에 속한 탭들이 간략하게 — 탭 미리보기 칸 말고 팝업’): 소분류 타일을 누르면 그 소분류로 가면서 타일 오른쪽에 작은 창 —
+  머리(소분류 이름 · 탭 n) + 탭 줄(Preview.thumb 그림을 반 크기로 · 이름 · 위젯 n · 원고 탭은 책 · 지금 탭 = 먹 테) → 누르면 Canvas.pickTab(이어보기는 그 자리로 굴러감).
+  같은 타일 다시 · 바깥 · Esc · 차례 굴리기 · 창 크기 = 닫힘 · ↑↓ = 줄 사이 · 자판(Enter)으로 연 때는 지금 탭에 초점 · 두 번 누르기(이름 바꾸기)는 팝업을 닫고. 폰(서랍 차례)은 그대로(누르면 그 소분류 · 서랍 닫힘 · 팝업 없음).
+- **무드보드 칸 이름**(vbox.css — 작가 ‘색깔 칩 팔레트 › 이름은 마우스 호버시에만’): .mb-grid .mb-t > em(이름 · #코드) · .kd(종류 표) · 그림 칸 아래 그늘(::after)을 평소 opacity 0 → 마우스를 올린 칸 · 고른 칸(.sel — 손가락 기기)만 1 · 끄는 동안은 고른 칸만. 칸 창 미리 보기 · 말풍선(잘린 이름)은 그대로.
+- **키워드 보관함 모양**(kw.js LOOKS · lookOf · setLook — 위젯 w.look = 'plain' · 없으면 종이 꼬리표 — 작가 ‘현재 스타일 그대로 두고 우리 사이트에 어울리는 심플한 스타일 하나 더 · 둘 중 선택’):
+  심플 = .kv-b.kv-plain — 둥근 알약(clip-path 없음 · inset 1px 테) · 종이 바탕에 그 색 26% · 앞에 색 점(--dot — 색마다 · 먹은 바탕색) · 기울기 · 구멍 · 실 · 그림자 없음 · 크게는 제목 글꼴 그대로 ·
+  씀 = 채택 초록 ✓ 네모 점 + 줄(빨간 도장 .kv-st 숨김 · 마우스 ✓ 단추는 둥근 네모 그대로 — 작가 ‘원 말고 끝이 둥근 사각형’) · 고치기 창 미리 보기(.kv-pv.kv-plain) · 화 보드 작은 그림(.kv-mini.plain)도. 위젯 메뉴 ‘모양 ›’(종이 꼬리표 · 심플).
+- **위젯 메뉴 묶음**(story.js FAM · famItems · topItem · isFam · canvas.js widgetMenu — 작가 ‘키워드 추가를 최상단에 눈에 띄는 버튼으로 · 잘라내기~이름 바꾸기 한 그룹 · 그 아래 구분선으로 배열부터 새 그룹(닫기 위 구분선처럼)’):
+  무드보드 · 메모 보드 · 키워드 보관함 · 체크리스트 · 퀘스트 = 그 위젯 줄 묶음의 첫 줄(…더하기 — mbadd · snadd · kwadd · ckadd · qsadd)이 맨 위 알약(.vb-mpill — 타래로 이어 붙이기와 같은) → 잘라내기 · 복사 · 이름 바꾸기 → 구분선 → 그 위젯의 묶음 → 구분선 → 닫기 ….
+  다른 위젯(영상 · 링크 · 글 · 조각글 …) 메뉴는 그대로. ‘창으로 띄우기’ 귀띔(크게 · 자유롭게)은 216px 메뉴에서 이름을 ‘창으로 …’로 잘라서 뺌.
+- **체크리스트 더 쉽게**(chk.js wireNew · addOne · focusNew — 모양 그대로 · 작가 ‘디자인은 마음에 드는데 여러모로 만들고 하는 게 헷갈림’): ‘＋ 할 일’ 단추 · 귀띔 줄 대신 맨 아래 늘 있는 새 줄 칸(.ck-new — 점선 네모 + ‘할 일 추가’ · 줄과 같은 자리 · 같은 글자)
+  — 쓰고 Enter = 맨 끝 한 줄(칸 그대로 — 이어 쓰기) · Tab / Shift+Tab = 들여쓴 줄 · 여러 줄 붙여넣기 = 줄마다 · Esc = 그만 · 바깥 = 쓰던 글도 한 줄 · 빈 칸에서 ↑ = 마지막 줄 고치기 ·
+  새로 만들면 바로 커서(Story.attach — o.quiet가 아니면) · 위젯 메뉴 알약 ‘할 일 더하기’도 여기로. 글 누르기 = 누른 글자 자리에 커서(caretRangeFromPoint — 전에는 전부 골라짐) · 고치는 칸은 테 없이 밑줄(app.css input:focus-visible 굵은 테를 걷음).
+  빈 체크리스트는 머리(‘할 일’) 없이 새 줄 칸만 · 페이지 띠는 페이지가 둘 이상일 때만(위젯 메뉴 ‘페이지 더하기’). 새 줄은 잠깐 옅게 반짝(.ck-born).
+- **퀘스트 새로**(quest.js 다시 씀 — 자료 · 바깥 이름(Quest.*)은 그대로 · 작가 ‘싹 다 다시 · 우리 사이트에 어울리게 · 클로드 기본 디자인 말고’):
+  위 = 보기 탭 줄(.qs-flt — 작가 앱 장 이름표 줄 .tk-tabs 결 · 수 · 고른 탭 = 먹 밑줄 2px) · 줄 = 체크리스트 결(가는 선 · 아이콘 먹 / 옅은 먹 · 메인 제목 굵게 · Lv = .chip 결 둥근 칩 · 기한 글 — 3일 안 먹 · 오늘 포인트 색 · 지남 --danger ·
+  ★ = 손을 올리면 · 붙이면 포인트 색) · 줄을 누르면 그 자리에서 펼침(내용 · 보상 · 실패 시 = 이름 칸 + 글(가는 점선 위) · [완료] = .ibtn.primary · [고치기] = .ibtn) · 완료 = 아이콘 자리에 채택 초록 ✓ · 제목에 줄 · ‘12/18 완료’ · [완료 취소] ·
+  그룹 = 작가 앱 트래커 그룹 머리 띠(옅은 먹 3.5% · 단정해 14.5 · 손을 올리면 이름 포인트 색 · ＋ ⋯) · 아래 = 글 단추 ‘＋ 새 퀘스트’ · ‘＋ 그룹’ · 빈 퀘스트 = 아이콘 + 단정해 한 줄 + 귀띔 ·
+  끌기 = 이름표 알약(.qs-ghost — .tk-ghost 결) + 포인트 색 2.5 줄. 금빛 · 그라데이션 · 색 칠한 아이콘 판 · 난이도 색 · 도장 · 점선 단추 · 금빛 머리 다 걷음(위젯 머리 아이콘도 먹).
+  창 = 브라우저 날짜 · 숫자 · 내림 칸 없이 — 제목 · 종류 칩(메인 · 서브 아이콘) · 난이도 − n +(칸에 바로 · ↑↓ · 0 = 숨김) · 기한 단추(#f-due) → When.pickDate(‘언제 볼지’ 작은 달력 · ‘기한 없애기’) · 그룹 칩(그룹이 있을 때) · 내용 · 보상 · 실패 시.
+  두 번 누르기 = 고치기 — 첫 누르기가 펼치며 목록을 다시 그려 dblclick이 줄에 닿지 않던 것(v8.3부터)을 둘째 누르기(click detail 2)로 알아봄 · 첫 누르기의 펼침은 되돌림. 펼친 것이 칸 아래로 숨으면 칸(.qs-sc) 안에서만 굴려 보임.
+- **when.js**: 작은 달력을 open(o)로 일반화 — openPicker(영상 ‘언제 볼지’ — 그대로) · pickDate(o){ value, anchor, pt, label, clear, onPick } (퀘스트 기한). 지우기 단추 글은 o.clear(기본 ‘날짜 지우기’).
+- **화 보드 견본**(설렘 곡선 — dev/fig/pic83.py) 지움(작가 ‘화보드 견본 > 없앨 것’ · ‘그냥 없애세요’). 화 보드 보기(세로 칸)는 그대로.
+- 그림 dev/fig/rep84.py(보고 8 — 레이어 창 고정 · 차례 탭 팝업 · 무드보드 칸 이름 · 키워드 심플 · 키워드 메뉴 · 체크리스트 · 퀘스트 · 퀘스트 창).
+- 시험: **v84.py** · v83.py(체크리스트 새 줄 칸 · 퀘스트 창 기한(작은 달력) · 완료 표시(.qs-clr)로 맞춤 · 판 표시는 v8.3 이상) — 전부 통과.
+
 ## v8.3 (12/18 — 원고 파란 배경 없음 · 상태 ‘쓰는 중’ · 띄운 창 · 색 칸 창 · 사이트 말풍선 · 키워드 보관함 · 체크리스트 · 퀘스트. 작가 12/18 01:11 · 01:24 · 01:32)
 - **원고 쓸 때 파란 배경 · 왼쪽 줄 없음**(vbox.css .hwms-pc:hover · .editing · .sel → background none · box-shadow none). 지금 화 표시(.hwms-hwa.cur::before 파란 막대)는 그대로.
 - **상태 ‘쓰는 중’**(story.js ST · STK = draft · write · edit · done — 칩 .st-chip.write · 점 .st-dot.write 파랑). 초안인 화에 글을 쓰기 시작하면(docs.js put — ack 아닐 때 Story.typedMs) 한 번 저절로 write + zone.pstw = 1(그다음은 직접 — 초안으로 되돌려도 다시 안 바뀜) · 알림 + 되돌리기.
@@ -897,7 +927,7 @@
 - 담기 단추(북마클릿) 코드에는 % · # 를 쓰지 않는다 — 즐겨찾기 주소는 %XX를 글자로 풀어 버려(s%3600 → s600) 문법이 깨진다(v1.2에서 작가가 붙여 준 코드로 확인). dev/test/bm.py가 검사하고, 진짜 javascript: 주소(앵커 클릭)로도 돌려 본다.
 - PC · 폰 앱 설치: PWA(beforeinstallprompt). 주소창의 설치 아이콘으로도 된다.
 
-## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py && python3 v27.py && python3 v28.py && python3 v29.py && python3 v210.py && python3 v3.py && python3 v31.py && python3 v32.py && python3 v33.py && python3 v34.py && python3 v4.py && python3 v41.py && python3 v42.py && python3 v43.py && python3 v44.py && python3 v45.py && python3 v46.py && python3 v47.py && python3 v48.py && python3 v49.py && python3 v410.py && python3 v411.py && python3 v412.py && python3 v50.py && python3 v51.py && python3 v52.py && python3 v521.py && python3 v60.py && python3 v601.py && python3 v602.py && python3 v603.py && python3 v61.py && python3 v62.py && python3 v63.py && python3 v64.py && python3 v641.py && python3 v70.py && python3 v71.py && python3 v72.py && python3 v73.py && python3 v80.py && python3 v81.py && python3 v82.py && python3 v83.py` — 두 줄로 나눠 돌리려면 dev/test/runlane.sh)
+## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py && python3 v27.py && python3 v28.py && python3 v29.py && python3 v210.py && python3 v3.py && python3 v31.py && python3 v32.py && python3 v33.py && python3 v34.py && python3 v4.py && python3 v41.py && python3 v42.py && python3 v43.py && python3 v44.py && python3 v45.py && python3 v46.py && python3 v47.py && python3 v48.py && python3 v49.py && python3 v410.py && python3 v411.py && python3 v412.py && python3 v50.py && python3 v51.py && python3 v52.py && python3 v521.py && python3 v60.py && python3 v601.py && python3 v602.py && python3 v603.py && python3 v61.py && python3 v62.py && python3 v63.py && python3 v64.py && python3 v641.py && python3 v70.py && python3 v71.py && python3 v72.py && python3 v73.py && python3 v80.py && python3 v81.py && python3 v82.py && python3 v83.py && python3 v84.py` — 두 줄로 나눠 돌리려면 dev/test/runlane.sh)
 - dev/test/harness.py — 저장소 폴더를 127.0.0.1:8765로 내고, js/fb.js를 mockfb.js(메모리 + localStorage '__mockfb')로, googleapis.com/youtube/v3를 가짜 응답(VIDEOS · PLAYLISTS)으로, i.ytimg.com을 작은 PNG로 바꾼다. 진짜 Firestore · 유튜브는 이 환경에서 닿지 않으므로 발행 뒤 작가 크롬에서 확인한다.
 - dev/test/v33.py — v3.3: 표(열면 쥠 · 닫으면 지움 · 사본 · 백업에 없음) · 비춤(점선 · 상태 · 읽기만 · 그쪽 저장 → 새 글로 · 판의 문서 위젯도) · 넘겨받기(넘겨줌을 받으면 바로 · 없으면 1.5초) · 넘겨주기(친 글 저장 · 비춤 · 표는 그대로) · 잠들었다 깸(다른 곳이 가져감 → 안 씀 · 비었는데 본문이 바뀜 → 그 글로 · 화면이 다시 보임 · 아무도 안 고침 → 저장 · 막 깬 뒤 늦게 온 저장) · 표를 쥔 쪽이 이김 · 고치던 쪽이 닫음 → 이어받음 · 판의 글 위젯(쥠 · 점선 · 누르면 넘겨받음 · 넘겨주기 · 그쪽 글로) · 새로고침(지난 표 치움).
 - dev/test/v412.py — v4.12 같은 영상 알림: Ctrl+V 같은 구역 · 다른 소분류 · 타래의 장(M.findVid) · 두 곳 이상(외 n곳) · 섞어 붙이기 · 다 이미 있던 것 · 처음 보는 것(전과 같음) · ‘영상 링크 붙여넣기’ 창 · 상자 담기(판에 있으면 담고 알림 · 상자에 있으면 안 담음 · 가서 보기 = 줄 반짝) · 상자에서 놓기(알림 · 되돌리기 한 번에 위젯 · 줄 둘 다) · 스크랩존(공간마다 따로) · 가서 보기(있던 것 고름 · 소분류 · 타래 창) · 안내 글.

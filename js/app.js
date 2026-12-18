@@ -1,7 +1,7 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일 · 공용: 안내 · 휴지통) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v8.3';
+const VERSION = 'v8.4';
 // v2.8 색 고르기 창(Picker)은 작가 앱 picker.js 그대로(js/ed/picker.js — index.html에서 먼저) — util.js 대화상자 · 편집기가 함께 씀
 // v2.9 ↗(새 탭으로 열기) — 작가 12/8 ‘X 옆 박스 아이콘을 써 주신 화살표로(영상함도 전부)’. icons.js는 그대로 두고 영상함이 그림 하나를 더 얹는다
 Icons.UI.out = '<path d="M7 17 17 7"/><path d="M9.5 7H17v7.5"/>';
@@ -190,13 +190,42 @@ const App = (() => {
     html += `<button type="button" class="tb ${UI.tl && !UI.guide ? 'on' : ''}" data-tl title="타임라인 — 날마다 담은 것"><span class="tile">${Icons.svg('clock', 'ic')}</span><span class="nm">타임라인</span></button>`;   // v6.0 공용 타임라인(timeline.js)
     { const tn = typeof Trash !== 'undefined' ? Trash.count() : 0; html += `<button type="button" class="tb" data-trash title="휴지통 — 판에서 지운 위젯이 30일 머물러요${tn ? ` · 지금 ${tn}개` : ''}"><span class="tile">${ic('trash')}</span><span class="nm">휴지통</span></button>`; }   // v4.9 휴지통(작가 12/10 19:46 ‘여는 곳: 가’ — 공용의 타일 + 톱니 메뉴)
     toc.innerHTML = html;
-    $$('[data-page]', toc).forEach(b => { b.addEventListener('click', () => goPage(b.dataset.page)); b.addEventListener('dblclick', () => renamePage(b.dataset.page)); b.addEventListener('contextmenu', ev => { ev.preventDefault(); pageMenu(b.dataset.page, ev.clientX, ev.clientY); }); U.longPress(b, ev => pageMenu(b.dataset.page, ev.clientX, ev.clientY)); tileDrag(b, toc); });
+    $$('[data-page]', toc).forEach(b => { b.addEventListener('click', ev => { const id = b.dataset.page, again = !!TP && TP.page === id; goPage(id); if (again) tabPopClose(); else if (!narrow()) requestAnimationFrame(() => tabPop(id, ev.detail === 0)); }); b.addEventListener('dblclick', () => { tabPopClose(); renamePage(b.dataset.page); }); b.addEventListener('contextmenu', ev => { ev.preventDefault(); pageMenu(b.dataset.page, ev.clientX, ev.clientY); }); U.longPress(b, ev => pageMenu(b.dataset.page, ev.clientX, ev.clientY)); tileDrag(b, toc); });
     $$('[data-cat]', toc).forEach(s => { s.addEventListener('dblclick', () => renameCat(s.dataset.cat)); s.addEventListener('contextmenu', ev => { ev.preventDefault(); catMenu(s.dataset.cat, ev.clientX, ev.clientY); }); U.longPress(s, ev => catMenu(s.dataset.cat, ev.clientX, ev.clientY)); catDrag(s, toc); });
     $('[data-add]', toc).addEventListener('click', () => addPage());
     $('[data-guide]', toc).addEventListener('click', () => Guide.open(true));
     { const tl = $('[data-tl]', toc); if (tl) tl.addEventListener('click', () => { toc.classList.remove('open'); Timeline.open(true); }); }
     { const tb = $('[data-trash]', toc); if (tb) tb.addEventListener('click', () => { toc.classList.remove('open'); if (typeof Trash !== 'undefined') Trash.open(); }); }
     paintToc();
+  }
+  // v8.4 차례 탭 팝업(작가 12/18 ‘차례의 버튼 누르면 그 안에 속한 탭들이 간략하게 보였으면 — 탭 미리보기 칸이 열리는 게 아니라 팝업 같은 것’):
+  //   소분류 타일을 누르면(그 소분류로 가면서) 타일 오른쪽에 작은 창 — 머리(소분류 이름 · 탭 n) + 탭마다 줄(작은 그림 = 미리보기 칸 그림 그대로 · 이름 · 위젯 수 · 원고 탭은 책 표).
+  //   줄을 누르면 그 탭(이어보기는 그 자리로 굴러감 — Canvas.pickTab) · 같은 타일을 다시 · 바깥 · Esc · 차례 굴리기 · 창 크기 바꾸기 = 닫힘. 폰(서랍 차례)은 그대로(누르면 그 소분류로 · 서랍 닫힘).
+  let TP = null;   // { el, page, off }
+  function tabPopClose() { if (!TP) return; const t = TP; TP = null; t.off(); t.el.remove(); }
+  function tabPop(pid, kb) {
+    tabPopClose();
+    const p = S.pages[pid], tile = $(`#toc [data-page="${CSS.escape(pid)}"]`); if (!p || !tile || UI.page !== pid) return;
+    const tabs = M.tabsOf(pid), cur = UI.tab;
+    const rows = tabs.map(t => `<button type="button" class="tp-r${t.id === cur ? ' on' : ''}" role="menuitem" data-pt="${esc(t.id)}"><span class="pv">${typeof Preview !== 'undefined' ? Preview.thumb(t) : ''}</span><span class="t"><b>${t.hwa ? Icons.svg('book', 'ic') : ''}${esc(t.name)}</b><i>위젯 ${M.countTab(t.id)}</i></span></button>`).join('');
+    const el = U.el(`<div class="vb-tocpop" role="menu" aria-label="‘${esc(p.name)}’의 탭"><div class="tp-h"><b>${esc(p.name)}</b><span>탭 ${tabs.length}</span></div><div class="tp-l">${rows || '<p class="tp-0">탭이 없어요</p>'}</div></div>`);
+    document.body.appendChild(el);
+    const r = tile.getBoundingClientRect(), W = el.offsetWidth, H = el.offsetHeight;
+    el.style.left = Math.round(Math.min(innerWidth - W - 8, r.right + 10)) + 'px'; el.style.top = Math.round(Math.max(8, Math.min(innerHeight - H - 8, r.top - 6))) + 'px';
+    el.addEventListener('click', ev => { const b = ev.target.closest('[data-pt]'); if (!b) return; ev.stopPropagation(); tabPopClose(); Canvas.pickTab(b.dataset.pt); });
+    el.addEventListener('pointerdown', ev => ev.stopPropagation());
+    const onDown = ev => { if (!TP || TP.el.contains(ev.target)) return; const t = ev.target.closest && ev.target.closest('#toc [data-page]'); if (t && t.dataset.page === pid) return; tabPopClose(); };   // 같은 타일 = 그 타일의 누르기가 닫음
+    const onKey = ev => { if (!TP) return; if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); tabPopClose(); const t = $(`#toc [data-page="${CSS.escape(pid)}"]`); if (t) t.focus({ preventScroll: true }); return; }
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { const bs = $$('.tp-r', TP.el); if (!bs.length) return; ev.preventDefault(); const i = bs.indexOf(document.activeElement); bs[(i < 0 ? (ev.key === 'ArrowDown' ? 0 : bs.length - 1) : (i + (ev.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length)].focus(); } };
+    const onScroll = ev => { if (TP && !TP.el.contains(ev.target)) tabPopClose(); };
+    // 마우스가 타일 · 팝업을 떠나 잠깐(0.7초) 지나면 저절로 닫힘 — 판을 가린 채 남지 않게(작가 ‘간략하게 · 팝업 같은 것’)
+    let tmr = 0; const inR = (r, x, y, l, rt) => x >= r.left - l && x <= r.right + rt && y >= r.top - 6 && y <= r.bottom + 6;
+    const onMove = ev => { if (!TP || ev.pointerType !== 'mouse') return; const t = $(`#toc [data-page="${CSS.escape(pid)}"]`), x = ev.clientX, y = ev.clientY;
+      const inside = inR(TP.el.getBoundingClientRect(), x, y, 14, 6) || (t && inR(t.getBoundingClientRect(), x, y, 6, 16));
+      if (inside) { clearTimeout(tmr); tmr = 0; } else if (!tmr) tmr = setTimeout(tabPopClose, 700); };
+    document.addEventListener('pointerdown', onDown, true); document.addEventListener('keydown', onKey, true); document.addEventListener('pointermove', onMove, true); window.addEventListener('resize', tabPopClose); $('#toc').addEventListener('scroll', onScroll, true);
+    TP = { el, page: pid, off: () => { clearTimeout(tmr); document.removeEventListener('pointerdown', onDown, true); document.removeEventListener('keydown', onKey, true); document.removeEventListener('pointermove', onMove, true); window.removeEventListener('resize', tabPopClose); const tc = $('#toc'); if (tc) tc.removeEventListener('scroll', onScroll, true); } };
+    if (kb) { const f = $('.tp-r.on', el) || $('.tp-r', el); if (f) f.focus(); }
   }
   // v2.1 대분류 끌어 차례 — 구분선을 잡아 위아래로 끌면 그 묶음(구분선 + 타일)이 통째로 따라가고, 놓으면 차례가 저장된다(마우스 · 펜)
   // v2.2 소분류 타일도 끌어 차례(작가 건의 ‘차례끼리 순서도 드래그&드랍으로’) — 같은 대분류 안에서 위아래로, 다른 대분류의 구분선 아래로 가져가면 그 대분류로 옮겨진다.

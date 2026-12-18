@@ -51,6 +51,7 @@ with sync_playwright() as pw:
     page.click('#st-inner .carhead .carnav[aria-label="다음 소분류"]'); page.wait_for_timeout(250)   # v4.5 머리 줄 끝에 ‘찾기’가 붙어 다음 소분류는 맨 끝 아이가 아님
     check('다음 소분류 → 가', page.evaluate("S.pages[UI.page].name") == '가')
     page.click('#toc .tb[data-page] >> nth=0'); page.wait_for_timeout(300)
+    page.keyboard.press('Escape'); page.wait_for_timeout(150)   # v8.4 소분류를 누르면 뜨는 탭 팝업을 닫고(탭 줄을 덮음)
     # 탭 끌어 차례: '셋'을 맨 앞으로
     tabs = page.locator('#st-inner .wbn-a [data-tab]'); t3 = tabs.nth(2).bounding_box(); t1 = tabs.nth(0).bounding_box()
     page.mouse.move(t3['x'] + t3['width'] / 2, t3['y'] + t3['height'] / 2); page.mouse.down(); page.mouse.move(t3['x'] + 10, t3['y'] + 12, steps=4); page.mouse.move(t1['x'] + 4, t1['y'] + t1['height'] / 2, steps=12); page.wait_for_timeout(80); page.mouse.up(); page.wait_for_timeout(500)

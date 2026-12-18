@@ -158,8 +158,8 @@ const When = (() => {
     ];
   }
   function draw() {
-    if (!pk) return; const w = S.items[pk.id]; if (!isVid(w)) { closePicker(); return; }
-    const sel = whenOf(w), tk = today(), first = new Date(pk.y, pk.m, 1), start = addDays(first, -first.getDay());
+    if (!pk) return; if (!pk.alive()) { closePicker(); return; }
+    const sel = pk.get(), tk = today(), first = new Date(pk.y, pk.m, 1), start = addDays(first, -first.getDay());
     const q = quick().map(o => { const k = keyOf(o.d); return `<button type="button" class="q${k === sel ? ' s' : ''}" data-d="${k}"><b>${o.n}</b><small>${o.d.getMonth() + 1}/${o.d.getDate()} ${WD[o.d.getDay()]}</small></button>`; }).join('');
     let g = WD.map((d, i) => `<span class="wd${i === 0 ? ' sun' : ''}">${d}</span>`).join('');
     for (let i = 0; i < 42; i++) {
@@ -167,7 +167,7 @@ const When = (() => {
       const c = [d.getMonth() !== pk.m ? 'o' : '', k < tk ? 'p' : '', k === tk ? 't' : '', k === sel ? 's' : ''].filter(Boolean).join(' ');
       g += `<button type="button" class="d${c ? ' ' + c : ''}" data-d="${k}" aria-label="${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일${k === tk ? ' — 오늘' : ''}${k === sel ? ' — 고른 날' : ''}">${d.getDate()}</button>`;
     }
-    pk.el.innerHTML = `<div class="vb-whq">${q}</div><div class="vb-whm"><button type="button" data-nav="-1" aria-label="앞 달">${Icons.ui('left', 'ic')}</button><b>${pk.y}년 ${pk.m + 1}월</b><button type="button" data-nav="1" aria-label="다음 달">${Icons.ui('right', 'ic')}</button></div><div class="vb-whg">${g}</div><div class="vb-whf"><button type="button" data-clear${sel ? '' : ' disabled'}>날짜 지우기</button><span class="vb-whk">Esc 닫기</span></div>`;
+    pk.el.innerHTML = `<div class="vb-whq">${q}</div><div class="vb-whm"><button type="button" data-nav="-1" aria-label="앞 달">${Icons.ui('left', 'ic')}</button><b>${pk.y}년 ${pk.m + 1}월</b><button type="button" data-nav="1" aria-label="다음 달">${Icons.ui('right', 'ic')}</button></div><div class="vb-whg">${g}</div><div class="vb-whf"><button type="button" data-clear${sel ? '' : ' disabled'}>${esc(pk.clear || '날짜 지우기')}</button><span class="vb-whk">Esc 닫기</span></div>`;
   }
   function place() {
     if (!pk) return; const el = pk.el, a = pk.anchor && pk.anchor.isConnected ? pk.anchor.getBoundingClientRect() : null;
@@ -177,20 +177,30 @@ const When = (() => {
     el.style.left = Math.round(Math.max(8, Math.min(vw - 8 - W, x))) + 'px'; el.style.top = Math.round(Math.max(8, y)) + 'px';
   }
   function openPicker(id, anchor, pt) {
+    const w = S.items[id]; if (!isVid(w)) { closePicker(); return; }
+    open({ id, label: `언제 볼지 — ${w.title || '영상'}`, anchor, pt, alive: () => isVid(S.items[id]), get: () => whenOf(S.items[id]), set: k => setWhen(id, k) });
+  }
+  // v8.4 같은 작은 창을 다른 날짜 고르기에도(퀘스트 기한 — quest.js) — o { value, anchor, pt, label, clear(지우기 단추 글), onPick(k | '') }
+  function pickDate(o = {}) {
+    let v = parse(o.value) ? o.value : '';
+    open({ label: o.label || '날짜', anchor: o.anchor, pt: o.pt, clear: o.clear, z: o.z, alive: () => true, get: () => v, set: k => { v = k; if (o.onPick) o.onPick(k); } });
+  }
+  function open(o) {
     closePicker();
-    const w = S.items[id]; if (!isVid(w)) return;
-    const d0 = parse(whenOf(w)) || new Date();
-    const el = document.createElement('div'); el.className = 'vb-whp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', `언제 볼지 — ${w.title || '영상'}`);
+    const d0 = parse(o.get()) || new Date();
+    const el = document.createElement('div'); el.className = 'vb-whp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', o.label || '날짜');
+    if (o.z) el.style.zIndex = o.z;
     document.body.appendChild(el);
-    pk = { el, id, y: d0.getFullYear(), m: d0.getMonth(), anchor: anchor || null, pt: pt || null, off: null };
+    pk = { el, id: o.id || null, y: d0.getFullYear(), m: d0.getMonth(), anchor: o.anchor || null, pt: o.pt || null, off: null, alive: o.alive, get: o.get, set: o.set, clear: o.clear };
+    const anchor = pk.anchor;
     if (anchor) anchor.classList.add('on');
     draw(); place();
     el.addEventListener('pointerdown', ev => ev.stopPropagation());
     el.addEventListener('click', ev => {
       const b = ev.target.closest('button'); if (!b || b.disabled || !pk) return; ev.stopPropagation();
       if (b.dataset.nav) { pk.m += +b.dataset.nav; if (pk.m < 0) { pk.m = 11; pk.y--; } else if (pk.m > 11) { pk.m = 0; pk.y++; } draw(); place(); return; }
-      if (b.hasAttribute('data-clear')) { setWhen(pk.id, ''); closePicker(); return; }
-      if (b.dataset.d) { setWhen(pk.id, b.dataset.d); closePicker(); }
+      if (b.hasAttribute('data-clear')) { const set = pk.set; closePicker(); set(''); return; }
+      if (b.dataset.d) { const set = pk.set, d = b.dataset.d; closePicker(); set(d); }
     });
     const onDown = ev => { if (!pk || pk.el.contains(ev.target) || (pk.anchor && pk.anchor.contains(ev.target))) return; closePicker(); };
     const onKey = ev => { if (ev.key === 'Escape' && pk) { ev.preventDefault(); ev.stopPropagation(); const a = pk.anchor; closePicker(); if (a && a.isConnected && a.focus) a.focus({ preventScroll: true }); } };
@@ -225,6 +235,6 @@ const When = (() => {
     if (b.title !== tt) { b.title = tt; b.setAttribute('aria-label', tt); }
   }
 
-  return { ST, ORDER, isVid, stOf, nameOf, whenOf, label, today, keyOf, parse, chip, badge, dot, tags, setWhen, setSt, stMenu, menuItems, onMenu, openPicker, closePicker, watchBtn, paintWatch,
+  return { ST, ORDER, isVid, stOf, nameOf, whenOf, label, today, keyOf, parse, chip, badge, dot, tags, setWhen, setSt, stMenu, menuItems, onMenu, openPicker, pickDate, closePicker, watchBtn, paintWatch,
     get day() { return day; }, get open() { return pk ? pk.id : null }, quick };
 })();

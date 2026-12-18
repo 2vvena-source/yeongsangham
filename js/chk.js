@@ -8,6 +8,10 @@
        끌어서 차례(다른 줄이 비켜 줌 — 마우스 · 펜은 줄 어디서나, 손가락은 왼쪽 손잡이) · 우클릭(손가락은 길게) = 줄 메뉴 ·
        판을 고른 채 Ctrl+V = 줄마다 할 일(‘- ’ · ‘1.’ · ‘[ ]’ · ‘[x]’ · ‘☐ ☑’ 표시는 알아서 — [x] · ☑는 다 한 것으로).
      머리: 다 한 수 / 전체 · 가는 진행 막대(다 하면 초록 · ‘다 했어요’) · 눈 단추 = 다 한 것 접기.
+   v8.4 더 쉽게(작가 12/18 ‘디자인은 마음에 드는데 여러모로 만들고 하는 게 헷갈림 — 좀 더 직관적으로’ — 모양은 그대로):
+     ① 맨 아래 늘 있는 새 줄 칸(점선 네모 + ‘할 일 추가’) — 누르고 쓰고 Enter = 맨 끝에 한 줄 · 칸은 그대로라 이어서 씀 · Tab = 들여쓴 줄로 · 여러 줄 붙여넣기 = 줄마다 ·
+        바깥을 누르면 쓰던 글도 한 줄로(‘＋ 할 일’ 단추 · 귀띔 글 줄은 뺌) ② 글을 누르면 글 그대로 그 자리에서 고침(테 없는 칸 — 밑줄 하나) ③ 새로 만든 체크리스트는 바로 새 줄 칸에 커서 ·
+     ④ 페이지 띠는 페이지가 둘 이상일 때만(위젯 메뉴 ‘페이지 더하기’) ⑤ 위젯 메뉴 맨 위 알약 ‘할 일 더하기’ = 새 줄 칸으로.
    ============================================================ */
 Icons.UI.checks = '<rect x="3.6" y="4.2" width="6.6" height="6.6" rx="2"/><path d="M5.2 7.6l1.3 1.3 2.2-2.5"/><rect x="3.6" y="13.2" width="6.6" height="6.6" rx="2"/><path d="M13.4 7.5h7M13.4 16.5h7"/>';
 Icons.UI.indent = '<path d="M4 6h16M11 12h9M11 18h9M4 10.5l3.5 2.5L4 15.5"/>';
@@ -40,7 +44,7 @@ const Chk = (() => {
     b.classList.add('ck-b'); b._sig = '';
     b.innerHTML = `<div class="ck-hd sd-keep"><span class="ck-num"><b>0</b><i>/ 0</i></span><span class="ck-bar" aria-hidden="true"><i></i></span><span class="ck-lab"></span><button type="button" class="ck-hide"></button></div>`
       + `<ul class="ck-list sd-keep" role="list" aria-label="할 일"></ul><p class="ck-empty"></p><p class="ck-hid sd-keep" hidden></p>`
-      + `<div class="ck-f sd-keep"><button type="button" class="ck-add">${ic('plus')}<span>할 일</span></button><span class="hint">Enter = 다음 줄 · Tab = 들여쓰기 · 끌어서 차례</span></div><div class="mb-pgs" role="tablist" aria-label="페이지"></div>`;
+      + `<label class="ck-new sd-keep" data-tip="쓰고 Enter — 맨 끝에 한 줄" data-tip2="Tab = 들여쓴 줄 · 여러 줄을 붙여넣으면 줄마다"><span class="ck-nbox" aria-hidden="true">${ic('plus')}</span><input class="ck-nin" type="text" maxlength="400" placeholder="할 일 추가" enterkeyhint="next" autocomplete="off" aria-label="할 일 추가"></label><div class="mb-pgs" role="tablist" aria-label="페이지"></div>`;
     wire(e, b);
     if (e.dataset) e.dataset.sig = '';
   }
@@ -83,8 +87,8 @@ const Chk = (() => {
     hb.dataset.tip = hd ? '다 한 것 보이기' : '다 한 것 접기'; hb.setAttribute('aria-label', hb.dataset.tip); hb.innerHTML = ic(hd ? 'eyeoff' : 'eye');
     drawList(ul, xs, hd);
     const hid = $('.ck-hid', b), hn = hd ? d : 0; hid.hidden = !hn; hid.innerHTML = hn ? `<button type="button" class="ck-show">${ic('eyeoff')}<span>다 한 것 ${hn}개 접어 둠 · 보이기</span></button>` : '';
-    const em = $('.ck-empty', b); em.hidden = n > 0; em.textContent = '비어 있어요 — ‘＋ 할 일’을 누르거나, 고른 채 Ctrl+V로 여러 줄을 한꺼번에';
-    $('.mb-pgs', b).innerHTML = Side.pagesHtml(w);
+    const em = $('.ck-empty', b); em.hidden = true; em.textContent = '';   // v8.4 빈 체크리스트 = 머리 ‘할 일’ + 새 줄 칸만(칸이 곧 안내)
+    const pg = $('.mb-pgs', b); pg.innerHTML = Side.pagesHtml(w); pg.hidden = ps.length < 2;   // v8.4 페이지 띠는 둘 이상일 때만
   }
   // 화 보드 카드 · 작은 그림
   function mini(w, n = 4) {
@@ -101,12 +105,12 @@ const Chk = (() => {
       const li = ev.target.closest('.ck-i'); if (!li || li.classList.contains('editing') || !li.dataset.i) return;
       if (ev.target.closest('.ck-box')) { ev.stopPropagation(); toggle(wid(), li.dataset.i, li); return; }
       if (ev.target.closest('.ck-x')) { ev.stopPropagation(); delItem(wid(), li.dataset.i); return; }
-      if (ev.target.closest('.ck-t')) { ev.stopPropagation(); editItem(e, wid(), li.dataset.i); }
+      if (ev.target.closest('.ck-t')) { ev.stopPropagation(); editItem(e, wid(), li.dataset.i, { at: { x: ev.clientX, y: ev.clientY } }); }   // v8.4 누른 그 글자 자리에 커서
     });
     ul.addEventListener('contextmenu', ev => { const li = ev.target.closest('.ck-i'); if (!li || li.classList.contains('editing') || !li.dataset.i) return; ev.preventDefault(); ev.stopPropagation(); itemMenu(e, wid(), li.dataset.i, ev.clientX, ev.clientY); });
     U.longPress(ul, ev => { const li = ev.target.closest && ev.target.closest('.ck-i'); if (li && li.dataset.i && !li.classList.contains('editing') && !ev.target.closest('.ck-grip')) itemMenu(e, wid(), li.dataset.i, ev.clientX, ev.clientY); });
+    wireNew(e, b, wid);
     b.addEventListener('click', ev => {
-      if (ev.target.closest('.ck-add')) { ev.stopPropagation(); editItem(e, wid(), null); return; }
       if (ev.target.closest('.ck-show')) { ev.stopPropagation(); setHide(wid(), false); return; }
       if (ev.target.closest('.ck-hide')) { ev.stopPropagation(); const w = S.items[wid()]; setHide(wid(), !(w && w.hideDone)); }
     });
@@ -120,6 +124,35 @@ const Chk = (() => {
       onMove: m => { if (s) sortMove(s, m); },
       onEnd: () => { const d = s; s = null; if (d) sortEnd(wid(), d); }
     });
+  }
+  // v8.4 새 줄 칸 — 쓰고 Enter = 맨 끝에 한 줄(칸은 비우고 그대로 · 이어 쓰기) · Tab = 들여쓴 줄로 · Esc = 그만 · 붙여넣기 여러 줄 = 줄마다 · 바깥 = 쓰던 글도 한 줄
+  function wireNew(e, b, wid) {
+    const box = $('.ck-new', b), inp = $('.ck-nin', box);
+    const commit = () => { const t = inp.value.trim(); if (!t) return false; const l1 = box.classList.contains('l1'); inp.value = ''; addOne(wid(), t, l1); return true; };
+    inp.addEventListener('keydown', ev => {
+      ev.stopPropagation(); if (ev.isComposing || ev.keyCode === 229) return;
+      if (ev.key === 'Enter') { ev.preventDefault(); commit(); }
+      else if (ev.key === 'Tab') { ev.preventDefault(); box.classList.toggle('l1', !ev.shiftKey); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); inp.value = ''; box.classList.remove('l1'); inp.blur(); }
+      else if (ev.key === 'ArrowUp' && !inp.value) { const w = S.items[wid()], xs = w ? itemsOf(w).filter(x => !(w.hideDone && x.d)) : []; if (xs.length) { ev.preventDefault(); editItem(e, wid(), xs[xs.length - 1].id, { end: true }); } }
+    });
+    inp.addEventListener('paste', ev => { ev.stopPropagation(); const t = ev.clipboardData ? ev.clipboardData.getData('text/plain') : ''; const ls = parse(t); if (ls.length < 2) return; ev.preventDefault(); const head = inp.value.trim(); inp.value = ''; addItems(wid(), head ? [{ t: head, d: 0, l: box.classList.contains('l1') ? 1 : 0 }, ...ls] : ls); });
+    inp.addEventListener('blur', () => { commit(); if (!inp.value) box.classList.remove('l1'); });
+    inp.addEventListener('pointerdown', ev => ev.stopPropagation());
+    box.addEventListener('pointerdown', ev => { if (ev.target !== inp) { ev.preventDefault(); ev.stopPropagation(); inp.focus(); } });
+  }
+  function addOne(wid, t, l1) {
+    const id = U.uid('c');
+    change(wid, null, (nw, pg) => { const it = { id, t: String(t).slice(0, 400) }; if (l1) it.l = 1; pg.items.push(it); });
+    requestAnimationFrame(() => $$(`.ck-i[data-i="${CSS.escape(id)}"]`).forEach(li => { li.classList.remove('ck-born'); void li.offsetWidth; li.classList.add('ck-born'); }));
+    return id;
+  }
+  // 새 줄 칸에 커서(새로 만든 체크리스트 · 메뉴 ‘할 일 더하기’) — 그 위젯이 아직 안 그려졌으면 몇 번 기다림
+  function focusNew(wid, tries = 8) {
+    const e = Canvas.elOf(wid), inp = e && $('.ck-nin', e);
+    if (!inp) { if (tries > 0) setTimeout(() => focusNew(wid, tries - 1), 120); return; }
+    if (e.classList.contains('fold')) Side.toggleFold(wid);
+    inp.focus({ preventScroll: true }); const r = inp.getBoundingClientRect(); if (r.bottom > innerHeight || r.top < 0) inp.scrollIntoView({ block: 'nearest' });
   }
   function sortStart(ul, down) {
     const li = down && down.li; if (!li || !ul.contains(li)) return null;
@@ -169,8 +202,10 @@ const Chk = (() => {
     const x = iid ? itemOf(wid, iid) : { t: '', l: o.l || 0 }; if (!x) return;
     let li = iid ? $(`.ck-i[data-i="${CSS.escape(iid)}"]`, ul) : null; const temp = !li;
     if (temp) { li = itemEl(); updItem(li, { t: '', l: o.l || 0 }, false); const af = o.after ? $(`.ck-i[data-i="${CSS.escape(o.after)}"]`, ul) : null; if (af) af.after(li); else ul.appendChild(li); $('.ck-empty', b).hidden = true; }
+    let at = null;   // v8.4 누른 자리의 글자 차례(글 그대로 고치기 — 전에는 전부 골라짐)
+    if (o.at && !temp) { const tx0 = $('.ck-tx', li), cr = document.caretRangeFromPoint ? document.caretRangeFromPoint(o.at.x, o.at.y) : null; if (cr && tx0 && tx0.contains(cr.startContainer)) at = cr.startOffset; else if (tx0) { const r = tx0.getBoundingClientRect(); at = o.at.x < r.left ? 0 : (x.t || '').length; } }
     li.hidden = false; li.classList.add('editing'); const tw = $('.ck-t', li); tw.hidden = true;
-    const inp = el('<input class="ck-in" type="text" maxlength="400" placeholder="할 일 — Enter = 다음 줄" enterkeyhint="next" autocomplete="off">'); inp.value = x.t || ''; tw.after(inp);
+    const inp = el('<input class="ck-in" type="text" maxlength="400" placeholder="할 일" enterkeyhint="next" autocomplete="off">'); inp.value = x.t || ''; tw.after(inp);
     let done = false;
     const finish = (save, nav = {}) => {
       if (done) return null; done = true;
@@ -206,7 +241,7 @@ const Chk = (() => {
     });
     li.addEventListener('focusout', ev => { if (!li.contains(ev.relatedTarget)) setTimeout(() => { if (!li.contains(document.activeElement)) finish(true); }, 0); });
     inp.addEventListener('pointerdown', ev => ev.stopPropagation());
-    inp.focus(); const n = inp.value.length; if (o.end) inp.setSelectionRange(n, n); else if (n) inp.select();
+    inp.focus(); const n = inp.value.length; if (at != null) { const k = Math.max(0, Math.min(n, at)); inp.setSelectionRange(k, k); } else if (o.end) inp.setSelectionRange(n, n); else if (n) inp.select();
   }
   async function itemMenu(e, wid, iid, x, y) {
     const w = S.items[wid], xs = w ? itemsOf(w) : [], i = xs.findIndex(q => q.id === iid), it = xs[i]; if (!it) return;
@@ -244,7 +279,7 @@ const Chk = (() => {
   const menuItems = w => { const s = stat(w); return [{ id: 'ckadd', label: '할 일 더하기', icon: 'plus' }, { id: 'ckhide', label: w.hideDone ? '다 한 것 보이기' : '다 한 것 접기', icon: w.hideDone ? 'eye' : 'eyeoff', dim: !s.d && !w.hideDone }, { id: 'ckundo', label: '모두 안 한 것으로', icon: 'redo', dim: !s.d }, { id: 'ckclr', label: '다 한 것 지우기', icon: 'trash', dim: !s.d, hint: s.d ? `${s.d}개` : '' }, { id: 'pgadd', label: '페이지 더하기', icon: 'plus' }]; };
   function onMenu(id, r) {
     const w = S.items[id]; if (!isChk(w)) return false;
-    if (r === 'ckadd') { const e = Canvas.elOf(id); if (e) { if (e.classList.contains('fold')) Side.toggleFold(id); requestAnimationFrame(() => editItem(Canvas.elOf(id) || e, id, null)); } return true; }
+    if (r === 'ckadd') { focusNew(id); return true; }
     if (r === 'ckhide') { setHide(id, !w.hideDone); return true; }
     if (r === 'ckundo') { change(id, '모두 안 한 것으로 돌렸어요', (nw, pg) => { pg.items.forEach(x => { delete x.d; }); }, { loud: true }); return true; }
     if (r === 'ckclr') { const n = stat(w).d; if (n) change(id, `다 한 것 ${n}개를 지웠어요`, (nw, pg) => { pg.items = pg.items.filter(x => !x.d); }, { loud: true }); return true; }
@@ -260,5 +295,5 @@ const Chk = (() => {
     ev.preventDefault(); ev.stopImmediatePropagation(); addItems(id, ls);
   }, true);
 
-  return { isChk, blankPage, pagesOf, itemsOf, count, countText, stat, fill, paint, mini, editItem, toggle, addItems, parse, menuItems, onMenu };
+  return { isChk, blankPage, pagesOf, itemsOf, count, countText, stat, fill, paint, mini, editItem, toggle, addItems, addOne, focusNew, parse, menuItems, onMenu };
 })();

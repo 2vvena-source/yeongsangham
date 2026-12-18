@@ -29,6 +29,10 @@ const Kw = (() => {
   const TIDY = sv('<path d="M2 4h5M2 8h8M2 12h6"/><path d="M11.5 10.5l1.6 1.6 2.4-3"/>');
   const CKSVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.7 8.5l2.8 2.8 5.8-6.4"/></svg>';
   const isKw = w => !!w && w.kind === 'kw' && !w.trashed;
+  // v8.4 모양(위젯마다 — 작가 12/18 ‘디자인을 현재의 스타일 그대로 두고, 우리 사이트에 어울리는 심플한 스타일 하나 더 추가해서 둘 중 선택’):
+  //   'paper' 종이 꼬리표(처음 · v8.3 그대로 — 구멍 · 실 · 기울기 · 빨간 도장) · 'plain' 심플(작가 앱 칩 결 — 둥근 알약 · 가는 테 · 종이 바탕에 옅은 색 + 색 점 · 씀 = 초록 ✓ + 줄)
+  const LOOKS = { paper: '종이 꼬리표', plain: '심플' };
+  const lookOf = w => (w && w.look === 'plain' ? 'plain' : 'paper');
   const blankPage = () => ({ id: 'p1', name: '', lay: 'free', tags: [] });
   const pagesOf = w => (w && Array.isArray(w.pages) && w.pages.length ? w.pages : [blankPage()]);
   const pageOf = (w, pid) => { const ps = pagesOf(w), id = pid || Side.pidOf(w); return ps.find(p => p.id === id) || ps[0]; };
@@ -69,8 +73,9 @@ const Kw = (() => {
   }
   function paint(e, w) {
     const b = $(':scope > .wbw-b', e); if (!b) return; if (!b.classList.contains('kv-b')) fill(e, w);
-    const pid = Side.pidOf(w), ts = tagsOf(w, pid), lay = layOf(w, pid), ps = pagesOf(w);
-    const sig = JSON.stringify([pid, lay, ts, ps.map(p => [p.id, p.name || ''])]);
+    const pid = Side.pidOf(w), ts = tagsOf(w, pid), lay = layOf(w, pid), ps = pagesOf(w), look = lookOf(w);
+    b.classList.toggle('kv-plain', look === 'plain');
+    const sig = JSON.stringify([pid, lay, ts, ps.map(p => [p.id, p.name || '']), look]);
     if (b._sig !== sig) { b._sig = sig; draw(b, w, ts, lay); }
     paintSel(b);
   }
@@ -117,7 +122,7 @@ const Kw = (() => {
   // 화 보드 카드 — 작은 꼬리표들
   function mini(w, n = 10) {
     const ts = tagsOf(w); if (!ts.length) return '<p class="mb-mini0">빈 보관함</p>';
-    return `<div class="kv-mini">${ts.slice(0, n).map(t => `<i class="c-${cOf(t)}${t.d ? ' done' : ''}">${esc(short(t.t, 9))}</i>`).join('')}${ts.length > n ? `<em>+${ts.length - n}</em>` : ''}</div>`;
+    return `<div class="kv-mini${lookOf(w) === 'plain' ? ' plain' : ''}">${ts.slice(0, n).map(t => `<i class="c-${cOf(t)}${t.d ? ' done' : ''}">${esc(short(t.t, 9))}</i>`).join('')}${ts.length > n ? `<em>+${ts.length - n}</em>` : ''}</div>`;
   }
 
   /* ---------- 손길 ---------- */
@@ -197,6 +202,11 @@ const Kw = (() => {
     change(wid, null, (nw, pg) => { const i = pg.tags.findIndex(q => q.id === tid); if (i < 0) return false; const [t] = pg.tags.splice(i, 1); const j = Math.max(0, Math.min(at, pg.tags.length)); if (j === i) { pg.tags.splice(i, 0, t); return false; } pg.tags.splice(j, 0, t); });
   }
   function nudge(wid, tid, d) { const w = S.items[wid], ts = w ? tagsOf(w) : [], i = ts.findIndex(t => t.id === tid); if (i < 0 || i + d < 0 || i + d >= ts.length) return; moveTo(wid, tid, i + d); }
+  function setLook(wid, look) {
+    const w = S.items[wid]; if (!isKw(w) || !LOOKS[look] || lookOf(w) === look) return;
+    const nw = Object.assign({}, w); if (look === 'plain') nw.look = 'plain'; else delete nw.look;
+    tx(`모양 — ${LOOKS[look]}`, put => put('items', wid, nw), { quiet: true });
+  }
   function setLay(wid, lay) {
     const w = S.items[wid]; if (!isKw(w) || !LAYS.includes(lay) || layOf(w) === lay) return;
     change(wid, `배열 — ${LN[lay]}`, (nw, pg) => { pg.lay = lay; });
@@ -226,15 +236,15 @@ const Kw = (() => {
     if (list.length > 1 || dup.length) U.toast(`키워드 ${list.length}개를 더했어요${dup.length ? ` · 이미 있는 ${dup.length}개는 건너뜀` : ''}`, 2600, { label: '되돌리기', fn: undo });
     return list.length;
   }
-  const pv = v => `<div class="kv-pv">${tagHtml({ id: 'pv', t: (v.t || '').trim() || '키워드', c: v.c, s: +v.s, d: v.d }, 'pv')}</div>`;
+  const pv = (v, plain) => `<div class="kv-pv${plain ? ' kv-plain' : ''}">${tagHtml({ id: 'pv', t: (v.t || '').trim() || '키워드', c: v.c, s: +v.s, d: v.d }, 'pv')}</div>`;
   async function editTag(wid, tid) {
     const t = tagOf(wid, tid); if (!t) return;
-    const c0 = cOf(t), s0 = String(sOf(t));
-    const r = await U.dialog({ title: '키워드 고치기', cls: 'kv-dlg', ok: '저장', body: pv({ t: t.t, c: c0, s: s0, d: t.d }),
+    const c0 = cOf(t), s0 = String(sOf(t)), plain = lookOf(S.items[wid]) === 'plain';
+    const r = await U.dialog({ title: '키워드 고치기', cls: 'kv-dlg', ok: '저장', body: pv({ t: t.t, c: c0, s: s0, d: t.d }, plain),
       fields: [{ id: 't', label: '키워드', value: t.t }, { id: 'n', type: 'textarea', rows: 2, label: '메모 — 마우스를 올리면 말풍선으로(안 써도 돼요)', value: t.n || '' },
         { id: 'c', type: 'chips', label: '색', value: c0, options: CKK.map(k => ({ value: k, title: CK[k].n, ihtml: `<i class="kv-cd c-${k}"></i>`, label: CK[k].n })) },
         { id: 's', type: 'chips', label: '크기', value: s0, options: [1, 2, 3].map(v => ({ value: String(v), label: SN[v] })) }],
-      onChange: (v, d) => { const p = d.querySelector('.kv-pv'); if (p) p.outerHTML = pv(Object.assign({ d: t.d }, v)); },
+      onChange: (v, d) => { const p = d.querySelector('.kv-pv'); if (p) p.outerHTML = pv(Object.assign({ d: t.d }, v), plain); },
       extra: [{ id: 'del', label: '지우기', icon: 'trash', danger: true }] });
     if (!r) return;
     if (r.__extra === 'del') { delTag(wid, tid); return; }
@@ -270,11 +280,13 @@ const Kw = (() => {
     $$('.kv-b').forEach(b => { const e = b.closest('[data-wb]'), ww = e && S.items[e.dataset.wb]; if (ww && isKw(ww)) $('.kv-dot', b).className = `kv-dot c-${nextColor(tagsOf(ww))}`; });
     if (w) { const e = Canvas.elOf(wid), i0 = e && $('.kv-inp', e); if (i0) i0.focus(); }
   }
-  const menuItems = w => { const lay = layOf(w), ts = tagsOf(w); return [{ id: 'kwadd', label: '키워드 더하기', icon: 'plus', hint: '아래 칸에 쓰고 Enter' }, { id: 'kwlay', label: '배열', icon: 'cols', hint: LN[lay], kids: LAYS.map(l => ({ id: 'kwlay:' + l, label: LN[l], hint: LT[l].split(' — ')[0], on: l === lay })) }, ...(lay === 'free' ? [{ id: 'kwtidy', label: '가지런히 다시 놓기', icon: 'grip', dim: !ts.some(t => t.x != null) }] : []), { id: 'kwundone', label: '씀 표시 모두 지우기', icon: 'check', dim: !ts.some(t => t.d) }, { id: 'pgadd', label: '페이지 더하기', icon: 'plus' }]; };
+  // v8.4 첫 줄 ‘키워드 더하기’는 위젯 메뉴 맨 위 알약으로 올라감(story.js topItem — 작가 12/18 ‘키워드 추가를 최상단에 눈에 띄는 버튼으로’) · 둘째 줄부터 = 구분선 아래 묶음(배열 · 모양 …)
+  const menuItems = w => { const lay = layOf(w), ts = tagsOf(w), look = lookOf(w); return [{ id: 'kwadd', label: '키워드 더하기', icon: 'plus' }, { id: 'kwlay', label: '배열', icon: 'cols', hint: LN[lay], kids: LAYS.map(l => ({ id: 'kwlay:' + l, label: LN[l], hint: LT[l].split(' — ')[0], on: l === lay })) }, { id: 'kwlook', label: '모양', icon: 'tag', hint: LOOKS[look], kids: [{ id: 'kwlook:paper', label: '종이 꼬리표', hint: '실 · 기울기 · 도장', on: look === 'paper' }, { id: 'kwlook:plain', label: '심플', hint: '둥근 칩 · 색 점', on: look === 'plain' }] }, ...(lay === 'free' ? [{ id: 'kwtidy', label: '가지런히 다시 놓기', icon: 'grip', dim: !ts.some(t => t.x != null) }] : []), { id: 'kwundone', label: '씀 표시 모두 지우기', icon: 'check', dim: !ts.some(t => t.d) }, { id: 'pgadd', label: '페이지 더하기', icon: 'plus' }]; };
   function onMenu(id, r) {
     const w = S.items[id]; if (!isKw(w)) return false;
     if (r === 'kwadd') { const e = Canvas.elOf(id); if (e) { if (e.classList.contains('fold')) Side.toggleFold(id); requestAnimationFrame(() => { const i0 = $('.kv-inp', Canvas.elOf(id) || e); if (i0) i0.focus(); }); } return true; }
     if (r.startsWith('kwlay:')) { setLay(id, r.slice(6)); return true; }
+    if (r.startsWith('kwlook:')) { setLook(id, r.slice(7)); return true; }
     if (r === 'kwtidy') { tidy(id); return true; }
     if (r === 'kwundone') { change(id, '씀 표시를 모두 지웠어요', (nw, pg) => { pg.tags.forEach(t => { delete t.d; }); }, { loud: true }); return true; }
     return false;
@@ -296,5 +308,5 @@ const Kw = (() => {
     ev.preventDefault(); ev.stopImmediatePropagation(); addTags(id, t);
   }, true);
 
-  return { CK, isKw, blankPage, pagesOf, tagsOf, layOf, count, countText, fill, paint, mini, addTags, setLay, editTag, tagMenu, pick, menuItems, onMenu };
+  return { CK, LOOKS, lookOf, setLook, isKw, blankPage, pagesOf, tagsOf, layOf, count, countText, fill, paint, mini, addTags, setLay, editTag, tagMenu, pick, menuItems, onMenu };
 })();

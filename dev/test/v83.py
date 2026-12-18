@@ -25,7 +25,7 @@ with sync_playwright() as pw:
     W = page.evaluate; page.set_default_timeout(8000)
     page.goto(URL); page.wait_for_timeout(1800)
     PS = W(SEED); page.wait_for_timeout(700); W(HIDE)
-    check('판 표시 v8.3', W("document.getElementById('ver').textContent") == 'v8.3')
+    check('판 표시 = 지금 판(v8.3 이상)', W("document.getElementById('ver').textContent") == W("VERSION") and W("VERSION") >= 'v8.3')
 
     # ① 원고 — 파란 배경 없음
     page.click('#stview [data-sv="ms"]'); page.wait_for_timeout(900)
@@ -157,7 +157,7 @@ with sync_playwright() as pw:
     W(HIDE)
     CK = W("() => Story.attach('chk', 'Z1')"); page.wait_for_timeout(600)
     C = f'#st-inner .sd-w[data-wb="{CK}"]'
-    scroll_into(W, C); page.click(C + ' .ck-add'); page.wait_for_timeout(300)
+    scroll_into(W, C); page.click(C + ' .ck-nin'); page.wait_for_timeout(300)   # v8.4 ‘＋ 할 일’ 단추 → 맨 아래 새 줄 칸
     page.keyboard.type('고백 장면', delay=10); page.keyboard.press('Enter'); page.wait_for_timeout(400)
     page.keyboard.type('1화 퇴고', delay=10); page.keyboard.press('Enter'); page.wait_for_timeout(400)
     page.keyboard.type('대사 다듬기', delay=10); page.keyboard.press('Tab'); page.keyboard.press('Enter'); page.wait_for_timeout(400)
@@ -186,9 +186,12 @@ with sync_playwright() as pw:
     QS = W("() => Story.attach('quest', 'Z1')"); page.wait_for_timeout(600)
     Q = f'#st-inner .sd-w[data-wb="{QS}"]'
     scroll_into(W, Q); page.click(Q + ' .qs-add'); page.wait_for_timeout(400)
-    check('⑦ 새 퀘스트 창 — 제목 · 종류 · Lv · 기한 · 그룹 · 내용 · 보상 · 실패 시', W("['f-t','f-m','f-lv','f-due','f-g','f-b','f-r','f-p'].every(id => !!document.getElementById(id))"))
+    check('⑦ 새 퀘스트 창 — 제목 · 종류 · Lv · 기한 · 내용 · 보상 · 실패 시(그룹 칩은 그룹이 있을 때)', W("['f-t','f-m','f-lv','f-due','f-b','f-r','f-p'].every(id => !!document.getElementById(id))"))
     d3 = W(f"({DAY})(3)")
-    page.fill('#f-t', '3화까지 고백 장면 쓰기'); page.fill('#f-lv', '7'); page.fill('#f-due', d3); page.fill('#f-b', '테라스에서 처음 이름을 부르는 장면'); page.fill('#f-r', '좋아하는 케이크'); page.fill('#f-p', '주말 하루 반납')
+    page.fill('#f-t', '3화까지 고백 장면 쓰기'); page.fill('#f-lv', '7'); page.fill('#f-b', '테라스에서 처음 이름을 부르는 장면'); page.fill('#f-r', '좋아하는 케이크'); page.fill('#f-p', '주말 하루 반납')
+    page.click('#f-due'); page.wait_for_timeout(300)   # v8.4 기한 = 작은 달력(When.pickDate)
+    if not W(f"!!document.querySelector('.vb-whp [data-d=\"{d3}\"]')"): page.click('.vb-whp [data-nav="1"]'); page.wait_for_timeout(200)
+    page.click(f'.vb-whp [data-d="{d3}"]'); page.wait_for_timeout(250)
     page.click('.dlg .ibtn.primary'); page.wait_for_timeout(500)
     q = W(f"S.items[{QS!r}].pages[0].qs[0]")
     check('⑦ 첫 퀘스트는 메인 · 저장', q['t'] == '3화까지 고백 장면 쓰기' and q.get('m') == 1 and q.get('lv') == 7 and q.get('due') == d3 and q.get('r') == '좋아하는 케이크', q)
@@ -204,7 +207,7 @@ with sync_playwright() as pw:
     page.click(f'{Q} .qs-q[data-q="{qid}"] .qs-row .qs-t'); page.wait_for_timeout(400)
     check('⑦ 누르면 펼침 — 내용 · 보상 · 실패 시 · [완료]', W(f"(() => {{ const e = document.querySelector({Q!r} + ' .qs-q[data-q=\"{qid}\"]'); return [!!e.querySelector('.qs-body'), !!e.querySelector('.qs-rw'), !!e.querySelector('.qs-pn'), !!e.querySelector('.qs-done')]; }})()") == [True, True, True, True])
     page.click(f'{Q} .qs-q[data-q="{qid}"] .qs-done'); page.wait_for_timeout(500)
-    check('⑦ 완료 — 도장 · 알림에 보상', W(f"S.items[{QS!r}].pages[0].qs.find(x => x.id === {qid!r}).d") == 1 and W(f"!!document.querySelector({Q!r} + ' .qs-q[data-q=\"{qid}\"].done .qs-stamp')") and '케이크' in (W(TOAST) or ''), W(TOAST))
+    check('⑦ 완료 — 초록 ✓ · 완료한 날 · 알림에 보상', W(f"S.items[{QS!r}].pages[0].qs.find(x => x.id === {qid!r}).d") == 1 and W(f"!!document.querySelector({Q!r} + ' .qs-q[data-q=\"{qid}\"].done .qs-clr')") and '케이크' in (W(TOAST) or ''), W(TOAST))
     page.click(f'{Q} .qs-q[data-q="{qid}"] .qs-undo'); page.wait_for_timeout(500)
     check('⑦ 완료 취소 — 다시 진행 중(지워지지 않음)', not W(f"S.items[{QS!r}].pages[0].qs.find(x => x.id === {qid!r}).d") and W(f"S.items[{QS!r}].pages[0].qs.length") == 3)
     W(HIDE)
@@ -229,7 +232,7 @@ with sync_playwright() as pw:
         W(f"() => App.setSpace({sp!r})"); page.wait_for_timeout(900)
         page.click('#wbadd'); page.wait_for_timeout(300); menu_pick(page, '체크리스트'); page.wait_for_timeout(500)
         page.click('#wbadd'); page.wait_for_timeout(300); menu_pick(page, '퀘스트'); page.wait_for_timeout(500)
-        check(f'⑥⑦ {sp} — ＋ 위젯에 체크리스트 · 퀘스트', W("!!document.querySelector('.wbw.k-chk .ck-add') && !!document.querySelector('.wbw.k-quest .qs-add')"))
+        check(f'⑥⑦ {sp} — ＋ 위젯에 체크리스트 · 퀘스트', W("!!document.querySelector('.wbw.k-chk .ck-nin') && !!document.querySelector('.wbw.k-quest .qs-add')"))
         cid = W("document.querySelector('.wbw.k-chk').dataset.wb")
         W(f"() => Chk.addItems({cid!r}, Chk.parse('a\\nb'))"); page.wait_for_timeout(400)
         page.click('.wbw.k-chk .ck-i:nth-child(1) .ck-box'); page.wait_for_timeout(300)
