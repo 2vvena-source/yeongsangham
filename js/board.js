@@ -179,12 +179,14 @@ const Board = (() => {
     if (w.kind === 'file') return `${Scrap.fileKind(w).label} · ${Scrap.sizeText(w.size)}`;
     if (w.kind === 'doc') return `문서 · ${(w.chars || 0).toLocaleString('ko-KR')}자`;
     if (w.kind === 'tarae' && typeof Tarae !== 'undefined') return `타래 · ${Tarae.countOf(w.id) || '0장'}`;
+    if (w.kind === 'shots' && typeof Shots !== 'undefined') return `장면 묶음 · ${Shots.subText(w)}`;   // v9.0.1
     return w.prev || '';
   }
   function thOf(w) {
     if (w.kind === 'video') return M.thumbSrc(w) || '';
     if (w.kind === 'image') return Scrap.cached(w.blob) || '';
     if (w.kind === 'link') return w.image || '';
+    if (w.kind === 'shots' && typeof Shots !== 'undefined') return Shots.coverUrl(w);   // v9.0.1 첫 장
     return '';
   }
   function paintRow(r, w) {

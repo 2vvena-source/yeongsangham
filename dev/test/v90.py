@@ -103,12 +103,10 @@ with sync_playwright() as pw:
     check('③ 휠 위 → 3번째 장', W("document.querySelector('.sx-th.on span').textContent") == '3')
     page.keyboard.press('End'); page.wait_for_timeout(200); check('③ End → 마지막 장 · 다음 단추 흐림', W("document.querySelector('.sx-th.on span').textContent") == '12' and W("document.querySelector('.sx-nv.next').disabled"))
     page.keyboard.press('Home'); page.wait_for_timeout(200)
-    page.click('.sx-im'); page.wait_for_timeout(250)
-    zw = W("(() => { const pg = document.querySelector('.sx-pg'), im = document.querySelector('.sx-im'); return [pg.classList.contains('fitw'), im.getBoundingClientRect().width, pg.scrollHeight > pg.clientHeight + 2, getComputedStyle(pg).scrollbarWidth]; })()")
-    check('③ 그림을 누르면 폭에 맞춰 크게(아래로 굴려 봄 · 막대 없음)', zw[0] and zw[1] > 600 and zw[2] and zw[3] == 'none', zw)
-    page.mouse.move(r[0], r[1]); page.mouse.wheel(0, 200); page.wait_for_timeout(300)
-    check('③ 크게 본 동안의 휠 = 그림을 굴림(장은 그대로)', W("document.querySelector('.sx-pg').scrollTop") > 50 and W("document.querySelector('.sx-th.on span').textContent") == '1')
-    page.click('.sx-im'); page.wait_for_timeout(250); check('③ 다시 누르면 한 장이 다 보이게', W("!document.querySelector('.sx-pg').classList.contains('fitw')"))
+    page.click('.sx-im'); page.wait_for_timeout(300)
+    bg = W("(() => { const s = document.querySelector('.sx'), r = s.getBoundingClientRect(); return [s.classList.contains('big'), Math.round(r.width) === innerWidth && Math.round(r.height) === innerHeight, getComputedStyle(document.querySelector('.sx-zbar')).display !== 'none']; })()")
+    check('③ 그림을 누르면 크게 보기(화면 가득 · 크기 막대) — v9.0.1', bg == [True, True, True], bg)
+    page.click('.sx-zx'); page.wait_for_timeout(250); check('③ 닫기 단추 → 묶음 창으로', W("!document.querySelector('.sx').classList.contains('big')") and W("!!document.querySelector('.sx-bd')"))
     page.click('.sx-th:nth-child(5)'); page.wait_for_timeout(250); check('③ 띠의 5번을 누르면 5번째 장', W("document.querySelector('.sx-mi').textContent") == '5번째 장' and W("document.querySelector('.sx-no').textContent.replace(/\\s+/g, ' ').trim()") == '5 / 12')
 
     # ④ 메모
@@ -239,7 +237,7 @@ with sync_playwright() as pw:
     if W("!!document.querySelector('#stview [data-sv=\"ms\"]')"):
         page.click('#stview [data-sv="ms"]'); page.wait_for_timeout(700); page.click('#wbadd'); page.wait_for_timeout(300); menu_pick(page, '장면 묶음'); page.wait_for_timeout(700)
         page.keyboard.press('Escape'); page.wait_for_timeout(400)
-        check('⑨ 원고에서 만들고 닫으면 — ‘작업대에 놓였어요’ + 작업대에서 보기', '작업대에 놓였어요' in W(TOAST) and W("!!document.querySelector('#toast button')"), W(TOAST)); W(HIDE)
+        check('⑨ 원고에서 만들고 닫으면 — 곁에 장면 묶음 카드(알림 없음) — v9.0.1', W("!!document.querySelector('#st-inner .sd-w.k-shots')") and '작업대에 놓였어요' not in W(TOAST), W(TOAST)); W(HIDE)
     for v in ['hwa', 'ms', 'desk']:
         if W(f"!!document.querySelector('#stview [data-sv=\"{v}\"]')"): page.click(f'#stview [data-sv="{v}"]'); page.wait_for_timeout(600)
     check('⑨ 화 보드 · 원고 · 작업대를 오가도 위젯 그대로', W(f"!!document.querySelector('.wbw[data-wb=\"{sid}\"] .sx-cov img')"))

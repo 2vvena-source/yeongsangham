@@ -12,7 +12,7 @@ const Timeline = (() => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = U.esc;
   const WD = ['일', '월', '화', '수', '목', '금', '토'];
-  const KIND = { link: '링크', image: '그림', file: '파일', doc: '문서', video: '유튜브', text: '조각글', seed: '영감', ms: '원고' }, KORDER = ['link', 'image', 'file', 'doc', 'video'], KORDER_S = ['ms', 'text', 'seed', 'video', 'link', 'image', 'file', 'doc'];   // v8.2 원고 본문   // v8.0 이야기존 = 조각글 · 영감 카드가 앞
+  const KIND = { link: '링크', image: '그림', file: '파일', doc: '문서', video: '유튜브', text: '조각글', seed: '영감', ms: '원고', shots: '장면 묶음' }, KORDER = ['link', 'image', 'shots', 'file', 'doc', 'video'], KORDER_S = ['ms', 'text', 'seed', 'video', 'link', 'image', 'shots', 'file', 'doc'];   // v9.0.1 장면 묶음   // v8.2 원고 본문   // v8.0 이야기존 = 조각글 · 영감 카드가 앞
   const korder = () => (M.space() === 'story' ? KORDER_S : KORDER);
   const CHUNK = 60;
   let host = null;
@@ -37,7 +37,7 @@ const Timeline = (() => {
 
   /* ---------- 모음 — 찾기(find.js pool)와 같은 모음에서 지금 공간의 것 ---------- */
   function entries() {
-    const sp = M.space(), kinds = sp === 'story' ? ['text', 'video', 'link', 'image', 'file', 'doc'] : sp === 'scrap' ? KORDER : ['video'], out = [];
+    const sp = M.space(), kinds = sp === 'story' ? ['text', 'video', 'link', 'image', 'file', 'doc', 'shots'] : sp === 'scrap' ? KORDER : ['video'], out = [];
     for (const r of Find.pool()) {
       if (r.g) continue;
       if (r.box) { if (sp === 'video' ? !!r.b.vid : sp === 'story' ? r.b.kind === 'seed' : (!r.b.vid && r.b.kind !== 'seed' && kinds.includes(r.b.kind))) out.push(r); continue; }   // v7.2 스크랩존은 상자의 링크 · 그림 줄 · v8.0 이야기존은 상자의 영감 줄

@@ -5,6 +5,20 @@
 - 그림 1 원고 가(오른쪽 곁 칸 — 이 화 · 작품 내내(핀) · 곁 단추) · 2 원고 나(양쪽 바깥 자유 — 문단 옆 점선) · 3 조각글(원고에 넣기 · 끌어 넣기 파란 줄 · 넣음 표시) · 4 무드보드(작업대 넓게 · 칸 넷 · ‘＋ 칸’ 메뉴 · 무늬 갈래) · 5 메모 보드(줄 = 복사 · 넣기 · 복사함 · 여럿 · 접기) · 6 작업대(원고 카드 + 위젯 · 영감 카드는 그대로) · 7 화 보드(화마다 원고 카드 + 곁).
 - 다음 판(작가가 고른 뒤): 원고 본문 = 화마다 글 하나(구역의 원고 글 위젯) · 곁 = 그 화 구역의 위젯 + 핀(작품 내내) · 새 위젯 둘(무드보드 · 메모 보드) · 조각글 상태 칩은 화로.
 
+## v9.0.1 (12/19 새벽 — 장면 묶음 크게 보기 · 띠 접기 · 다른 보기에서도. 작가 12/19 00:43)
+- 작가 00:43: v9.0 검수 1 · 2 · 3 · 4 통과(5는 답 없음 → 그대로) · 500GB 원본 그대로(월 10달러쯤) 좋음 · 다음 판 = 라벨 · PDF 먼저.
+  건의: ① 그림을 누르면 창 안에서 커지지 말고 팝업처럼 더 크게 · 키운 상태에서 더 확대(크기 조절바) · 그때 메모 칸을 눌러 써도 안 꺼지게 — 닫기 단추로만
+  ② ‘← → · 스페이스 · 휠로 넘겨요’ 안내 지우기 ③ 아래 띠(메모한 장 · 미리보기)를 접었다 펼쳤다 — 접으면 안내 글 자리에 간략한 미리보기가 흐리게 · 마우스를 올리면 진하게(본앱 열차처럼)
+  물음: 장면 묶음은 작업대에서만 보이나(다른 보기에서는 왜 안 되나) → 그 보기들은 보여 줄 위젯 종류를 하나씩 정해 두는데 장면 묶음을 넣지 않았음(작업대 · 보드만 됨 — 화 보드는 ‘글’ 카드로 · 두 번 눌러도 안 열림 · 원고 곁 · 전체 · 타임라인은 안 나옴) → 이번에 다 넣음.
+- 크게 보기(shots.js setBig · setS · sizes · CSS .sx.big): 묶음 창이 화면 가득(테 · 위 줄 · 띠 숨김) · 왼쪽 어두운 판(#1F1D19 — 작가 앱 그림 크게 보기 .vb-lb 결) · 위 52px 줄 = 이름 · n / m · [× 닫기] · 오른쪽 메모 칸은 그대로(쓰는 동안에도) ·
+  처음은 ‘폭’(판 폭에 맞춤 · 원본의 2배까지 — 가로 그림은 한 장 = 폭) · 크기 막대(사진 맞추기 막대와 같은 종이 알약: − 막대 + · 원본 대비 % · [한 장 | 폭]) · 막대 = 한 장 ~ max(폭×4, 한 장×8) 로그 눈금 ·
+  Ctrl+휠 · 노트북 두 손가락 = 그 점 그대로 키움 · 키운 그림은 끌어서 옮김(손 모양) · 휠 = 굴림(넘치지 않으면 넘김) · ← → 넘겨도 크기 그대로(맞추기를 골랐으면 새 장에 다시 맞춤) · + − 0 키 ·
+  Esc = 칸에서 나오기만(크게 보기는 닫기 단추로만 — 작가 말씀) · 넘김 단추는 밝은 그림 위에서도 보이게 어둡게. 그림 클릭으로 ‘폭에 맞춤’ 바꾸던 것은 없앰(긴 그림은 처음부터 폭에 맞춤 그대로).
+- 띠 접기: 띠 오른쪽 끝 ⌄ = 접기 · 이 기기 UI.sxFold. 접으면 무대 아래 가운데 작은 그림 줄(.sx-rail — 23×32 · 지금 장 테 · 메모한 장 점 · 지금 장이 가운데 · 휠은 줄만 굴림 · 오른쪽 ⌃ = 펼치기) · 쉴 때 투명도 = 작가 앱 열차 --train-o(.55) · 마우스를 올리면 1 · 크게 보기에서는 숨음.
+- 다른 보기: 이야기존 화 보드 카드(앞의 넉 장 작게 · 장 수 · 두 번 = 묶음 창 · 화 보드 ‘붙이기’ 메뉴) · 원고 곁 카드(표지 · 누르면 창 · 핀 = 작품 내내 · 접기 · 곁 ‘붙이기’ 메뉴 · 원고에서 만들면 곁에서 반짝 — ‘작업대에 놓였어요’ 알림은 곁을 숨겼을 때만) ·
+  ＋ 위젯(이야기존) = 화 보드 · 원고면 지금 화에 · 전체 보기 카드(앞의 석 장 · ‘n장 · 메모 m’ · 그림을 누르면 창) · 타임라인 ‘장면 묶음’ 칸 · 보드 그룹 카드 줄(장 수 · 첫 장 작은 그림).
+- 시험: dev/test/v901.py(새) · v90.py(그림 클릭 = 크게 보기 · 원고에서 만들면 곁 카드로 고침). 그림: dev/fig/rep901.py(v9.0.1 그림 1 크게 보기 · 2 띠 접기 · 3 화 보드 · 원고 곁).
+
 ## v9.0 (12/19 새벽 — 장면 묶음: 그림 여러 장 · 폴더째 · zip → 넘겨 보기 + 장마다 메모. 스크랩존 · 이야기존. 작가 12/18 21:22 · 22:29 · 23:34 · 23:50)
 - 작가 말: 21:22 ‘만화 · 드라마의 여러 장면을 이미지 슬라이드처럼 배치하고, 각각의 이미지마다 메모 · 같은 만화나 이야기를 여러 위젯으로 다루고 싶지 않음 · 큰 만화를 그대로 올리기 · 보관 겸 보는 뷰어 + 메모’ ·
   22:29 ‘하나의 주제가 한 묶음 · 스크랩존에도 그림 여러 장 / 폴더째 / zip · 원본 보관’ · 23:34 ‘500GB · 사이트에서 볼 땐 원본 이미지’ · 23:50 ‘인풋존의 새 기능은 스크랩존 · 이야기존에도’.
@@ -1005,7 +1019,7 @@
 - 담기 단추(북마클릿) 코드에는 % · # 를 쓰지 않는다 — 즐겨찾기 주소는 %XX를 글자로 풀어 버려(s%3600 → s600) 문법이 깨진다(v1.2에서 작가가 붙여 준 코드로 확인). dev/test/bm.py가 검사하고, 진짜 javascript: 주소(앵커 클릭)로도 돌려 본다.
 - PC · 폰 앱 설치: PWA(beforeinstallprompt). 주소창의 설치 아이콘으로도 된다.
 
-## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py && python3 v27.py && python3 v28.py && python3 v29.py && python3 v210.py && python3 v3.py && python3 v31.py && python3 v32.py && python3 v33.py && python3 v34.py && python3 v4.py && python3 v41.py && python3 v42.py && python3 v43.py && python3 v44.py && python3 v45.py && python3 v46.py && python3 v47.py && python3 v48.py && python3 v49.py && python3 v410.py && python3 v411.py && python3 v412.py && python3 v50.py && python3 v51.py && python3 v52.py && python3 v521.py && python3 v60.py && python3 v601.py && python3 v602.py && python3 v603.py && python3 v61.py && python3 v62.py && python3 v63.py && python3 v64.py && python3 v641.py && python3 v70.py && python3 v71.py && python3 v72.py && python3 v73.py && python3 v80.py && python3 v81.py && python3 v82.py && python3 v83.py && python3 v84.py && python3 v85.py && python3 v86.py && python3 v87.py && python3 v90.py` — 두 줄로 나눠 돌리려면 dev/test/runlane.sh)
+## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py && python3 v27.py && python3 v28.py && python3 v29.py && python3 v210.py && python3 v3.py && python3 v31.py && python3 v32.py && python3 v33.py && python3 v34.py && python3 v4.py && python3 v41.py && python3 v42.py && python3 v43.py && python3 v44.py && python3 v45.py && python3 v46.py && python3 v47.py && python3 v48.py && python3 v49.py && python3 v410.py && python3 v411.py && python3 v412.py && python3 v50.py && python3 v51.py && python3 v52.py && python3 v521.py && python3 v60.py && python3 v601.py && python3 v602.py && python3 v603.py && python3 v61.py && python3 v62.py && python3 v63.py && python3 v64.py && python3 v641.py && python3 v70.py && python3 v71.py && python3 v72.py && python3 v73.py && python3 v80.py && python3 v81.py && python3 v82.py && python3 v83.py && python3 v84.py && python3 v85.py && python3 v86.py && python3 v87.py && python3 v90.py && python3 v901.py` — 두 줄로 나눠 돌리려면 dev/test/runlane.sh)
 - dev/test/harness.py — 저장소 폴더를 127.0.0.1:8765로 내고, js/fb.js를 mockfb.js(메모리 + localStorage '__mockfb')로, googleapis.com/youtube/v3를 가짜 응답(VIDEOS · PLAYLISTS)으로, i.ytimg.com을 작은 PNG로 바꾼다. 진짜 Firestore · 유튜브는 이 환경에서 닿지 않으므로 발행 뒤 작가 크롬에서 확인한다.
 - dev/test/v33.py — v3.3: 표(열면 쥠 · 닫으면 지움 · 사본 · 백업에 없음) · 비춤(점선 · 상태 · 읽기만 · 그쪽 저장 → 새 글로 · 판의 문서 위젯도) · 넘겨받기(넘겨줌을 받으면 바로 · 없으면 1.5초) · 넘겨주기(친 글 저장 · 비춤 · 표는 그대로) · 잠들었다 깸(다른 곳이 가져감 → 안 씀 · 비었는데 본문이 바뀜 → 그 글로 · 화면이 다시 보임 · 아무도 안 고침 → 저장 · 막 깬 뒤 늦게 온 저장) · 표를 쥔 쪽이 이김 · 고치던 쪽이 닫음 → 이어받음 · 판의 글 위젯(쥠 · 점선 · 누르면 넘겨받음 · 넘겨주기 · 그쪽 글로) · 새로고침(지난 표 치움).
 - dev/test/v412.py — v4.12 같은 영상 알림: Ctrl+V 같은 구역 · 다른 소분류 · 타래의 장(M.findVid) · 두 곳 이상(외 n곳) · 섞어 붙이기 · 다 이미 있던 것 · 처음 보는 것(전과 같음) · ‘영상 링크 붙여넣기’ 창 · 상자 담기(판에 있으면 담고 알림 · 상자에 있으면 안 담음 · 가서 보기 = 줄 반짝) · 상자에서 놓기(알림 · 되돌리기 한 번에 위젯 · 줄 둘 다) · 스크랩존(공간마다 따로) · 가서 보기(있던 것 고름 · 소분류 · 타래 창) · 안내 글.

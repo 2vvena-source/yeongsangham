@@ -373,7 +373,7 @@ const Story = (() => {
 
   /* ---------- 화 보드 ---------- */
   const cardSig = w => [w.id, w.kind, w.name, w.title, w.body ? w.body.length : 0, w.body ? w.body.slice(0, 90) : '', w.pst || '', w.seed || 0, w.t, w.memo ? w.memo.slice(0, 60) : '', w.vid, w.url, w.bare || 0, w.used ? w.used.z || 1 : 0, w.pin || 0,
-    w.kind === 'mood' ? JSON.stringify([w.cols, (w.pages && w.pages[0] && w.pages[0].tiles) || []]) : w.kind === 'snip' ? JSON.stringify(((w.pages && w.pages[0] && w.pages[0].rows) || []).slice(0, 4)) : w.kind === 'kw' ? JSON.stringify(((w.pages && w.pages[0] && w.pages[0].tags) || []).slice(0, 14)) : w.kind === 'quest' ? JSON.stringify(((w.pages && w.pages[0] && w.pages[0].qs) || []).slice(0, 5).concat([w.due || ''])) : w.kind === 'chk' ? JSON.stringify(((w.pages && w.pages[0] && w.pages[0].items) || []).slice(0, 6).concat([((w.pages && w.pages[0] && w.pages[0].items) || []).filter(x => x && x.d).length])) : ''];   // v8.2 넣음 · 핀 · 무드보드 칸 · 메모 보드 줄
+    w.kind === 'mood' ? JSON.stringify([w.cols, (w.pages && w.pages[0] && w.pages[0].tiles) || []]) : w.kind === 'snip' ? JSON.stringify(((w.pages && w.pages[0] && w.pages[0].rows) || []).slice(0, 4)) : w.kind === 'kw' ? JSON.stringify(((w.pages && w.pages[0] && w.pages[0].tags) || []).slice(0, 14)) : w.kind === 'quest' ? JSON.stringify(((w.pages && w.pages[0] && w.pages[0].qs) || []).slice(0, 5).concat([w.due || ''])) : w.kind === 'chk' ? JSON.stringify(((w.pages && w.pages[0] && w.pages[0].items) || []).slice(0, 6).concat([((w.pages && w.pages[0] && w.pages[0].items) || []).filter(x => x && x.d).length])) : w.kind === 'shots' ? JSON.stringify([w.n || 0, w.m || 0, w.cv || []]) : ''];   // v8.2 넣음 · 핀 · 무드보드 칸 · 메모 보드 줄
   const msSig = z => [z.pst || '', msOf(z.id).map(w => [w.id, w.at || 0, w.chars || 0, (w.body || '').slice(0, 160)])];
   function renderBoard(cb, page, tabs, nav, mode) {
     if (drag) return;   // 끄는 동안은 그대로
@@ -440,6 +440,7 @@ const Story = (() => {
       return `<div class="hw-card k-piece${w.used ? ' used' : ''}${cut}" data-wb="${id}" tabindex="0" role="button" title="조각글(메모) — 끌어서 차례 · 다른 화로 · 두 번 누르면 원고 곁에서 쓰기 · 우클릭 메뉴"><div class="h">${sv('pen')}<b>${esc(nameOf(w))}</b><span class="c">${fmt(countOf(w))}자</span></div><p>${pv ? esc(pv) : '<i>비어 있어요 — 두 번 눌러 쓰기</i>'}</p>${u}</div>`;
     }
     if (w.kind === 'mood' && typeof Mood !== 'undefined') return `<div class="hw-card k-mood" data-wb="${id}" tabindex="0" role="button" title="무드보드 — 끌어서 다른 화로 · 두 번 누르면 원고 곁에서 · 우클릭 메뉴"><div class="h">${ic('palette')}<b>${esc(Canvas.title(w))}</b><span class="c">${Mood.count(w)}칸</span></div>${Mood.mini(w)}</div>`;
+    if (w.kind === 'shots' && typeof Shots !== 'undefined') return `<div class="hw-card k-shots" data-wb="${id}" tabindex="0" role="button" title="장면 묶음 — 끌어서 다른 화로 · 두 번 누르면 펼쳐서 넘겨 보기 · 우클릭 메뉴"><div class="h">${ic('shots')}<b>${esc(Canvas.title(w))}</b><span class="c">${esc(Shots.subText(w))}</span></div>${Shots.mini(w)}</div>`;   // v9.0.1 장면 묶음 — 앞의 넉 장
     if (w.kind === 'quest' && typeof Quest !== 'undefined') return `<div class="hw-card k-quest" data-wb="${id}" tabindex="0" role="button" title="퀘스트 — 끌어서 다른 화로 · 두 번 누르면 원고 곁에서 · 우클릭 메뉴"><div class="h">${ic('quest')}<b>${esc(Canvas.title(w))}</b><span class="c">${esc(Quest.countText(w) || '0')}</span></div>${Quest.mini(w)}</div>`;
     if (w.kind === 'chk' && typeof Chk !== 'undefined') return `<div class="hw-card k-chk" data-wb="${id}" tabindex="0" role="button" title="체크리스트 — 끌어서 다른 화로 · 두 번 누르면 원고 곁에서 · 우클릭 메뉴"><div class="h">${ic('checks')}<b>${esc(Canvas.title(w))}</b><span class="c">${esc(Chk.countText(w) || '0')}</span></div>${Chk.mini(w)}</div>`;
     if (w.kind === 'kw' && typeof Kw !== 'undefined') return `<div class="hw-card k-kw" data-wb="${id}" tabindex="0" role="button" title="키워드 보관함 — 끌어서 다른 화로 · 두 번 누르면 원고 곁에서 · 우클릭 메뉴"><div class="h">${ic('tag')}<b>${esc(Canvas.title(w))}</b><span class="c">${Kw.count(w)}개</span></div>${Kw.mini(w)}</div>`;
@@ -613,6 +614,7 @@ const Story = (() => {
     const w = S.items[id]; if (!w) return;
     if (isPiece(w)) { writeIn(id); return; }
     if (w.kind === 'mood' || w.kind === 'snip' || w.kind === 'kw' || w.kind === 'chk' || w.kind === 'quest') { inSide(id); return; }
+    if (w.kind === 'shots' && typeof Shots !== 'undefined') { Shots.open(id); return; }   // v9.0.1 장면 묶음 = 묶음 창
     if (isMs(w)) { openBody(id); return; }
     if (w.kind === 'text') { Docs.open(id); return; }
     if (w.kind === 'video') { const c = elOf(id), r = c ? c.getBoundingClientRect() : { left: innerWidth / 2, bottom: innerHeight / 2 }; if (typeof Watch !== 'undefined') Watch.ask(id, r.left + 20, r.bottom - 10, isSeed(w) && w.t != null ? w.t : null); return; }
@@ -686,8 +688,9 @@ const Story = (() => {
   const addPiece = zid => attach('piece', zid);
   async function attachMenu(zid, x, y) {
     const z = S.zones[zid]; if (!z) return;
-    const r = await U.menu([{ header: `${hwaName(zid)}에 붙이기` }, { id: 'piece', label: '조각글', svg: 'pen', hint: '메모 — 원고에 넣기' }, { id: 'mood', label: '무드보드', icon: 'palette', hint: '그림 · 색 · 무늬' }, { id: 'kw', label: '키워드 보관함', icon: 'tag', hint: '분위기 · 써야 할 것' }, { id: 'chk', label: '체크리스트', icon: 'checks', hint: '할 일 · 순서 바꾸기' }, { id: 'quest', label: '퀘스트', icon: 'quest', hint: '기한 · 보상 · Lv' }, { id: 'snip', label: '메모 보드', icon: 'board', hint: '복붙 줄' }, 'sep', { id: 'seed', label: '영감 카드', svg: 'three', hint: '떠오른 것 한 줄' }], x, y);
-    if (r === 'seed') addSeedText(zid);   // 화 보드 · 원고에서는 창으로 크게(edit)
+    const r = await U.menu([{ header: `${hwaName(zid)}에 붙이기` }, { id: 'piece', label: '조각글', svg: 'pen', hint: '메모 — 원고에 넣기' }, { id: 'mood', label: '무드보드', icon: 'palette', hint: '그림 · 색 · 무늬' }, { id: 'kw', label: '키워드 보관함', icon: 'tag', hint: '분위기 · 써야 할 것' }, { id: 'chk', label: '체크리스트', icon: 'checks', hint: '할 일 · 순서 바꾸기' }, { id: 'quest', label: '퀘스트', icon: 'quest', hint: '기한 · 보상 · Lv' }, { id: 'snip', label: '메모 보드', icon: 'board', hint: '복붙 줄' }, { id: 'shots', label: '장면 묶음', icon: 'shots', hint: '여러 장 · 폴더 · zip' }, 'sep', { id: 'seed', label: '영감 카드', svg: 'three', hint: '떠오른 것 한 줄' }], x, y);
+    if (r === 'shots' && typeof Shots !== 'undefined') Shots.create(zid);   // v9.0.1
+    else if (r === 'seed') addSeedText(zid);   // 화 보드 · 원고에서는 창으로 크게(edit)
     else if (r) attach(r, zid);
   }
 
