@@ -32,7 +32,7 @@ CSS = r"""
 /* 그림 1 — 포인트 카드 */
 #pc{position:absolute;left:120px;top:60px;width:404px;background:var(--sheet);border:1px solid var(--line-2);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
 #pc .h{display:flex;align-items:center;gap:8px;height:40px;padding:0 10px 0 13px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--ink) 3%,var(--sheet))}
-#pc .h b{font:400 15px/1 var(--font-title)}
+#pc .h b{font:400 15px/1 var(--font-title)}#pc .h > .ic{color:var(--ink-2)}
 #pc .h .src{min-width:0;font:500 11.5px/1 var(--font-body);color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pc .h .st{color:var(--accent)}#pc .h .st .ic{fill:currentColor}
 #pc .h .mo{color:var(--ink-3)}
@@ -47,7 +47,7 @@ CSS = r"""
 #pc .use{margin-top:14px}#pc .use p{font:500 13px/1.65 var(--font-body);color:var(--ink)}
 #pc .tgs{display:flex;flex-wrap:wrap;gap:5px;margin-top:14px}
 #pc .f{display:flex;align-items:center;gap:8px;margin-top:13px;padding-top:10px;border-top:1px dashed var(--line-2);font:500 11px/1 var(--font-body);color:var(--ink-3)}
-#pc .f .ibtn{height:28px;font-size:12px}
+#pc .f .ibtn,#mg .ft .ibtn{height:30px;padding:0 12px 0 9px;border:1px solid var(--line-2);border-radius:9px;background:var(--paper);font-size:12.5px;color:var(--ink)}
 /* 그림 2 — 훑어보기 */
 #mg{position:absolute;left:60px;top:60px;width:1120px;background:var(--sheet);border:1px solid var(--line-2);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
 #mg .top{display:flex;align-items:center;gap:7px;height:52px;padding:0 16px 0 20px;border-bottom:1px solid var(--line)}
@@ -101,6 +101,7 @@ BUILD = r"""(css) => {
     else { grad('#2A2238', '#5A4A70', '#B48CA0'); for (let i = 0; i < 120; i++) { g.fillStyle = `rgba(255,246,230,${.3 + rnd() * .5})`; g.beginPath(); g.arc(rnd() * W, rnd() * H * .7, 1 + rnd() * 1.6, 0, 7); g.fill(); } g.fillStyle = '#1B1626'; g.beginPath(); g.moveTo(0, H); g.lineTo(0, H * .7); g.lineTo(W * .2, H * .56); g.lineTo(W * .28, H * .7); g.lineTo(W * .4, H * .5); g.lineTo(W * .46, H * .4); g.lineTo(W * .52, H * .5); g.lineTo(W * .7, H * .72); g.lineTo(W, H * .6); g.lineTo(W, H); g.fill(); }
     return c.toDataURL('image/jpeg', .9); };
   const P = { rain: paint('rain'), green: paint('green', 480, 280), letter: paint('letter', 480, 280), sea: paint('sea', 480, 280), night: paint('night', 480, 280) };
+  const SPK = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4l1.8 4.9 4.9 1.8-4.9 1.8L11 17.4l-1.8-4.9L4.3 10.7l4.9-1.8z"/><path d="M18.3 15.2l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>';
   const kd = (n, o) => `<span class="kd${o ? ' o' : ''}">${n}</span>`;
   const why = '말로 고백하지 않고 <b>행동으로만</b> 보여 준다. 여주는 모르고 <mark>독자만 아는 호의</mark>라서, 들키는 순간을 기다리게 된다. 우산이 기울어진 각도 한 컷이면 충분했다.';
   const use = '카일이 장갑을 벗어 주고 말없이 돌아서는 장면 — 세린은 다음 화에야 안다.';
@@ -108,7 +109,7 @@ BUILD = r"""(css) => {
   const m = document.createElement('div'); m.id = 'mock';
   m.innerHTML = `
   <div id="pc">
-    <div class="h">${ic('quote') || ic('star')}<b>포인트</b><span class="src" id="pc-src">드라마 「겨울 온실」 · 2화</span><span class="sp"></span><span class="st">${ic('star')}</span><span class="mo">${ic('more')}</span></div>
+    <div class="h">${SPK}<b>포인트</b><span class="src" id="pc-src">드라마 「겨울 온실」 · 2화</span><span class="sp"></span><span class="st">${ic('star')}</span><span class="mo">${ic('more')}</span></div>
     <div class="pic"><img src="${P.rain}" alt=""><span class="at" id="pc-at">${ic('play')}41:20</span></div>
     <div class="b">
       <div class="row1" id="pc-kd">${kd('장면')}<span class="wh">전개 · 소재 · 메시지 · 캐릭터 중에서 고름</span></div>
@@ -144,7 +145,7 @@ BUILD = r"""(css) => {
     </div>
   </div>`;
   document.body.appendChild(m);
-  const pg = m.querySelectorAll('#mg-pg button .ic'); if (pg[0]) pg[0].style.transform = 'rotate(90deg)'; if (pg[1]) pg[1].style.transform = 'rotate(-90deg)';
+  const pg = m.querySelectorAll('#mg-pg button .ic'); if (pg[0]) pg[0].style.transform = 'rotate(180deg)';   // chevron은 오른쪽을 봄
 }"""
 
 with sync_playwright() as pw:
