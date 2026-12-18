@@ -102,7 +102,7 @@ with sync_playwright() as pw:
     page.click(C + ' .ck-nin'); page.keyboard.type('표지 문구', delay=4); page.wait_for_timeout(300); W(NOTIP)
     c = R(W, C); nw_ = R(W, C + ' .ck-new'); l1 = R(W, C + ' .ck-i:nth-child(2) .ck-box'); t2 = R(W, C + ' .ck-i:nth-child(1) .ck-t')
     shot(page, W, '6 - 체크리스트', [c[0] - 56, c[1] - 16, c[2] + 56, c[3] + 12], [(1, nw_[0] - 22, (nw_[1] + nw_[3]) / 2), (2, l1[0] - 30, (l1[1] + l1[3]) / 2), (3, t2[2] - 70, t2[1] - 2)],
-         ['맨 아래 새 줄 칸 — 쓰고 Enter = 한 줄 · 칸이 남아 이어서 쭉(붙이자마자 여기에 커서)', '쓰는 중 Tab = 들여쓴 줄 · Shift+Tab = 다시 바깥', '글을 누르면 누른 그 자리에서 고쳐요 · 끌기 · 체크 · 눈은 그대로'])
+         ['마지막 줄 바로 아래 새 줄 칸 — 쓰고 Enter = 한 줄 · 이어서 쭉(붙이자마자 커서)', '쓰는 중 Tab = 들여쓴 줄 · Shift+Tab = 다시 바깥', '글을 누르면 누른 그 자리에서 고쳐요 · 끌기 · 체크 · 눈은 그대로'])
     page.keyboard.press('Escape'); page.wait_for_timeout(200)
     W(f"() => {{ const w = S.items[{CK!r}], nw = jcopy(w); nw.x = 1500; tx(null, put => put('items', {CK!r}, nw), {{ quiet: true }}); }}"); page.wait_for_timeout(300)
 

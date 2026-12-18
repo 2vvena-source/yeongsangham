@@ -2113,7 +2113,7 @@ body.vb-msv .sn-r:hover .ins{display:inline-flex}
 .ck-hide svg{width:15px;height:15px}
 .ck-hide:hover,.ck-hide.on{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
 .ck-list{position:relative;list-style:none;margin:0;padding:3px 0 4px}
-.wbw .ck-list,.sd-flt .ck-list{flex:1 1 auto;min-height:0;overflow:auto}
+.wbw .ck-list,.sd-flt .ck-list{flex:0 1 auto;min-height:0;overflow:auto}   /* v8.4 늘지 않음 — 새 줄 칸이 마지막 줄 바로 아래(첫 줄을 써도 칸이 뛰지 않음) · 넘치면 목록만 굴러 칸은 늘 보임 */
 .ck-list:empty{flex:0 0 auto!important;padding:0}
 .ck-i{position:relative;display:flex;align-items:flex-start;gap:10px;min-height:35px;padding:7px 30px 7px 25px;box-sizing:border-box;background:var(--sheet);user-select:none;-webkit-user-select:none}
 .ck-i + .ck-i{box-shadow:0 -1px 0 color-mix(in srgb,var(--line) 60%,transparent)}
@@ -2260,6 +2260,7 @@ body.vb-dragging .mb-grid .mb-t:not(.sel) > em,body.vb-dragging .mb-grid .mb-t:n
 .ck-i.ck-born{animation:ck-born .32s ease}
 @keyframes ck-born{from{background:color-mix(in srgb,var(--acc-a) 10%,var(--sheet))}to{background:var(--sheet)}}
 .ck-b > .mb-pgs[hidden]{display:none}
+.ck-b > .mb-pgs{margin-top:auto}
 .ck-hd.none{display:none}
 .ck-hd.none ~ .ck-new{border-top:0}
 .ck-nin:focus-visible,.ck-in:focus-visible{outline:none}
