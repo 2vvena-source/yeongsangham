@@ -75,10 +75,10 @@ with sync_playwright() as pw:
     check('② 곁 칸(가) — 머리 ‘1화 · 파혼과 제안’ · 이 화(조각글 둘) · 작품 내내(무드보드 · 메모 보드 — 작업대 탭에 있어도) · 곁 단추(켜짐 · 넷)', sd and sd['where'] == '1화 · 파혼과 제안' and sd['here'] == ['A1', 'A2'] and sd['pins'] == ['MB', 'CB'] and sd['on'] and sd['btn'] == '곁4', sd)
     lay = W("(() => { const p = document.querySelector('.hwms-paper').getBoundingClientRect(), a = document.querySelector('.sd-col').getBoundingClientRect(); return [Math.round(a.left - p.right), Math.round(a.width), getComputedStyle(document.querySelector('.sd-col')).position]; })()")
     check('② 곁 칸은 종이 오른쪽(26px 사이 · 300폭 · 따라 내려옴 sticky)', lay == [26, 300, 'sticky'], lay)
-    W("document.querySelector('.hwms-hwa[data-hz=\"Z2\"]').scrollIntoView()"); page.wait_for_timeout(700)
+    page.click('.hwms-chip[data-hz="Z2"]'); page.wait_for_timeout(700)   # v8.7 짧은 원고는 굴러가지 않음(화면은 원고 끝에서 멈춤) — 칩 · 화 머리로 고르면 곁이 그 화로(긴 원고에서 굴리기는 v87.py)
     sd2 = W(SIDE)
-    check('② 굴려서 2화로 가면 곁도 2화(서재 불빛) · 작품 내내는 그대로', sd2['where'] == '2화 · 대공저의 밤' and sd2['here'] == ['B1'] and sd2['pins'] == ['MB', 'CB'], sd2)
-    W("document.querySelector('#st-canvas').scrollTop = 0"); page.wait_for_timeout(600)
+    check('② 칩으로 2화를 고르면 곁도 2화(서재 불빛) · 작품 내내는 그대로', sd2['where'] == '2화 · 대공저의 밤' and sd2['here'] == ['B1'] and sd2['pins'] == ['MB', 'CB'], sd2)
+    page.click('.hwms-chip[data-hz="Z1"]'); page.wait_for_timeout(600)
 
     # ③ 조각글 ‘원고에 넣기’ — 커서 없음 → 그 화 끝
     W(HIDE); n0 = W("Undo.stack.length")
@@ -124,9 +124,9 @@ with sync_playwright() as pw:
     click(page, W, '.sd-col .sd-w[data-wb="A2"] .sd-pn'); page.wait_for_timeout(700)
     sd = W(SIDE)
     check('⑥ 핀을 누르면 ‘작품 내내’로(알림 · 되돌리기)', sd['here'] == ['A1'] and sd['pins'] == ['MB', 'CB', 'A2'] or sd['pins'] == ['A2', 'MB', 'CB'] or set(sd['pins']) == {'MB', 'CB', 'A2'}, [sd, W(TOAST)])
-    W("document.querySelector('.hwms-hwa[data-hz=\"Z2\"]').scrollIntoView()"); page.wait_for_timeout(700)
+    page.click('.hwms-hwa[data-hz="Z2"] .hwms-h'); page.wait_for_timeout(700)   # v8.7 화 머리를 누르면 그 화가 지금 화
     check('⑥ 2화의 곁에도 작품 내내로 뜸', 'A2' in W(SIDE)['pins'] and W(SIDE)['here'] == ['B1'], W(SIDE))
-    W("document.querySelector('#st-canvas').scrollTop = 0"); page.wait_for_timeout(500)
+    page.click('.hwms-hwa[data-hz="Z1"] .hwms-h'); page.wait_for_timeout(500)
     click(page, W, '.sd-col .sd-w[data-wb="A2"] .sd-pn'); page.wait_for_timeout(700)
     check('⑥ 다시 누르면 이 화 곁에만', W(SIDE)['here'] == ['A1', 'A2'] and 'A2' not in W(SIDE)['pins'], W(SIDE))
 

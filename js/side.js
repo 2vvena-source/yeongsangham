@@ -179,10 +179,26 @@ const Side = (() => {
     if (eff === 'col' || eff === 'drawer') { if (layer) { dropAll(layer); layer.remove(); } if (!aside) { aside = asideEl(); body.appendChild(aside); } paintAside(aside, info); }
     else if (eff === 'free') { if (aside) { dropAll(aside); aside.remove(); } if (!layer) { layer = layerEl(); body.appendChild(layer); } paintFree(box, layer, info); }
     else { if (aside) { dropAll(aside); aside.remove(); } if (layer) { dropAll(layer); layer.remove(); } }
-    paintBtn(box, info, eff);
+    paintBtn(box, info, eff); fadeWatch(box);
   }
   // 굴려서 지금 화가 바뀌었을 때(story.js onScroll) — 곁 칸만 다시
-  function follow(box, cur) { if (!last) return; last = Object.assign({}, last, { cur }); const a = $('.hwms-body > .sd-col', box); if (a) paintAside(a, last); paintBtn(box, last, effOf(box)); }
+  function follow(box, cur) { if (!last) return; last = Object.assign({}, last, { cur }); const a = $('.hwms-body > .sd-col', box); if (a) paintAside(a, last); paintBtn(box, last, effOf(box)); fadeAll(); }
+  // v8.7 곁 칸 · ‘작품 내내’ 묶음이 창 높이보다 길면 — 더 있는 쪽 끝만 흐리게(작가 앱 .sf-s 위 · .sf-e 아래 · 스크롤 막대는 없음 — 잘린 것이 아니라 ‘더 있음’) ·
+  //   굴림은 끝에 닿으면 멈춤(vbox.css overscroll-behavior — 작가 12/18 21:22 ‘위젯 끝까지 내렸을 때 화면도 더 내려가 버림’). 서랍은 제 바탕이 있어 흐리지 않음.
+  function fade(e) {
+    if (!e || !e.isConnected) return; const cl = e.classList, off = !!e.closest('.sdm-drawer');
+    const max = e.scrollHeight - e.clientHeight, a = e.scrollTop, s = !off && max > 2 && a > 2, en = !off && max > 2 && a < max - 2;
+    if (cl.contains('sf-s') !== s) cl.toggle('sf-s', s); if (cl.contains('sf-e') !== en) cl.toggle('sf-e', en);
+  }
+  const fadeAll = () => $$('#st-inner .sd-col, #st-inner .sd-pinsin').forEach(fade);
+  let fro = null, froRaf = 0; const froSet = new Set();
+  function fadeWatch(box) {
+    fadeAll(); if (typeof ResizeObserver === 'undefined') return;
+    if (!fro) fro = new ResizeObserver(() => { if (!froRaf) froRaf = requestAnimationFrame(() => { froRaf = 0; fadeAll(); }); });
+    froSet.forEach(e => { if (!e.isConnected) { fro.unobserve(e); froSet.delete(e); } });
+    $$('.sd-col, .sd-col > .sd-list, .sd-pinsin, .sd-pinsin > .sd-list', box).forEach(e => { if (!froSet.has(e)) { froSet.add(e); fro.observe(e); } });
+  }
+  document.addEventListener('scroll', ev => { const t = ev.target; if (t && t.classList && (t.classList.contains('sd-col') || t.classList.contains('sd-pinsin'))) fade(t); }, { capture: true, passive: true });
   function asideEl() {
     const a = el(`<aside class="sd-col" aria-label="곁"><div class="sd-sh"><b>곁</b><span class="sd-where"></span><button type="button" class="sd-add" title="이 화에 붙이기 — 조각글 · 무드보드 · 메모 보드">${ic('plus')}<span>붙이기</span></button><button type="button" class="sd-mode" title="곁 모양 — 오른쪽 곁 칸 · 바깥에 자유롭게 · 숨기기" aria-label="곁 모양">${ic('side')}</button></div>`
       + `<div class="sd-sec" data-sec="z">이 화 <i>0</i></div><div class="sd-list" data-list="z"></div><p class="sd-none">이 화에 붙인 것이 없어요 — ‘＋ 붙이기’로 조각글 · 무드보드 · 메모 보드를 붙여요</p>`

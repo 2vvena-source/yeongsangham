@@ -1568,7 +1568,8 @@ body:has(#vb-pickbar) #vb-clipbar{display:none}
 .hw-addcol{flex:none;align-self:stretch;min-height:120px;width:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:14px;border:1.5px dashed var(--line-2);background:transparent;color:var(--ink-3);font:500 12px/1.3 var(--font-body);cursor:pointer}
 .hw-addcol:hover{color:var(--acc-a);border-color:var(--acc-a)}
 /* 원고 이어보기 */
-.hwms{padding:0 0 40px}
+.hwms{padding:0}   /* v8.7 바닥 여백은 종이 줄(.hwms-sheets)에 — 곁 칸이 화면 끝까지 제자리에 붙어 있게 */
+body.vb-msv #st-inner{padding-bottom:0}   /* v8.7 원고 화면은 원고 끝에서 멈춤 — 판 아래 여백(작가 앱 .inner)을 두지 않음 */
 .hwms-bar{position:sticky;top:calc(var(--vb-headh, 0px) + var(--hwnav, 40px));z-index:3;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 20px 10px 22px;background:color-mix(in srgb,var(--desk,#F3F1EC) 94%,transparent);border-bottom:1px solid var(--line);backdrop-filter:blur(4px)}
 .hwms-back{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px 0 7px;border-radius:8px;border:1px solid var(--line-2);background:var(--paper);color:var(--ink-2);font:600 12px/1 var(--font-body);cursor:pointer}
 .hwms-back svg{width:14px;height:14px}
@@ -1638,7 +1639,7 @@ body.vb-story .carpage.wbdesk .secband.drop > .lab{border:0;color:var(--accent)}
 .hwms-copy{margin-left:0;flex:none}
 .hwms-cpm{flex:none}
 /* 원고 — 종이(챕터마다 한 장) */
-.hwms-sheets{padding:0 12px}
+.hwms-sheets{padding:0 12px 40px}
 .hwms-sheets > .hwms-paper + .hwms-paper{margin-top:30px}
 .hwms-sheets > .hwms-off{max-width:620px;margin:22px auto 0;box-sizing:border-box}
 .hwms-ch{display:flex;align-items:baseline;gap:10px;margin:0 0 22px;padding:0 0 11px;border-bottom:1px solid var(--line);font-family:var(--font-body);user-select:none;cursor:default}
@@ -1689,7 +1690,7 @@ body.vb-story .carpage.wbdesk .secband.drop > .lab{border:0;color:var(--accent)}
 .hwms-nav > button:not(.hwms-addh){display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line-2);background:var(--paper);color:var(--ink);font:600 12.5px/1 var(--font-body);cursor:pointer}
 .hwms-nav button svg{width:14px;height:14px}
 .hwms-nav > button:not(.hwms-addh):hover{border-color:var(--acc-a);color:var(--acc-a)}
-@media (max-width:760px){.hwms-sheets{padding:0}.hwms-hwa.cur::before{left:-12px}.hwms-div{margin:14px -6px 8px}.hwms-tt{display:none}.hw-th,.hw-off{margin-right:12px}.hwms-bar{flex-wrap:wrap;row-gap:8px}.hwms-one{margin-right:auto}.hwms-chips{order:3;flex:1 1 100%}}
+@media (max-width:760px){.hwms-sheets{padding:0 0 40px}.hwms-hwa.cur::before{left:-12px}.hwms-div{margin:14px -6px 8px}.hwms-tt{display:none}.hw-th,.hw-off{margin-right:12px}.hwms-bar{flex-wrap:wrap;row-gap:8px}.hwms-one{margin-right:auto}.hwms-chips{order:3;flex:1 1 100%}}
 
 /* ============ v8.2 이야기존 — 원고 본문 · 곁(side.js) · 무드보드(mood.js) · 메모 보드(snip.js) · 원고 카드(작업대 · 화 보드) — 견본(pic82.py) 모습 그대로 ============ */
 /* 곁 카드 — 머리(그림 · 이름 · 글자 수 · 핀 · 접기 · ⋯) */
@@ -1870,11 +1871,11 @@ body.vb-msv .sn-r:hover .ins{display:inline-flex}
 @keyframes sd-blk{0%,40%{background:color-mix(in srgb,var(--acc-a) 15%,transparent)}100%{background:transparent}}
 @media (prefers-reduced-motion:reduce){.blk.sd-flash,.sd-w.vb-flash{animation:none}}
 /* 원고 — 몸(종이 + 곁) · 가 = 오른쪽 곁 칸(따라 내려옴) */
-.hwms-body{position:relative;padding-bottom:28vh}   /* 마지막 화도 막대 아래까지 올려 쓸 수 있게(곁이 그 화를 따라옴) */
-.hwms.sdm-col .hwms-body{display:flex;justify-content:center;align-items:flex-start;gap:26px;padding:0 12px 28vh}
-.hwms.sdm-col .hwms-sheets{flex:0 1 620px;min-width:0;padding:0}
+.hwms-body{position:relative}   /* v8.7 화면은 원고 끝에서 멈춤(작가 12/18 21:22 — 예전의 바닥 여백 28vh를 없앰 · 끝자락의 짧은 화는 칩 · 화 머리로 고르면 곁이 따라옴 — story.js hold) */
+.hwms.sdm-col .hwms-body{display:flex;justify-content:center;align-items:flex-start;gap:26px;padding:0 12px}
+.hwms.sdm-col .hwms-sheets{flex:0 1 620px;min-width:0;padding:0 0 40px}
 .hwms.sdm-col .hwms-paper{margin-left:0;margin-right:0}
-.sd-col{flex:none;width:300px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;position:sticky;top:calc(var(--vb-headh,0px) + var(--hwnav,40px) + var(--sdbar,48px) + 12px);align-self:flex-start;margin-top:18px;max-height:calc(var(--cvh,100vh) - var(--vb-headh,0px) - var(--hwnav,40px) - var(--sdbar,48px) - 24px);overflow-y:auto;scrollbar-width:none;padding:2px 2px 24px}
+.sd-col{flex:none;width:300px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;position:sticky;top:calc(var(--vb-headh,0px) + var(--hwnav,40px) + var(--sdbar,48px) + 12px);align-self:flex-start;margin-top:18px;max-height:calc(var(--cvh,100vh) - var(--vb-headh,0px) - var(--hwnav,40px) - var(--sdbar,48px) - 24px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:2px 2px 24px}   /* v8.7 끝에 닿으면 멈춤 — 원고 화면이 따라 내려가지 않음 · 더 있는 쪽 끝은 흐리게(.sf-s · .sf-e — side.js fade) */
 .sd-col::-webkit-scrollbar{display:none}
 .sd-sh{display:flex;align-items:center;gap:7px;min-height:32px}
 .sd-sh b{flex:none;font:700 14.5px/1 var(--font-gm);color:var(--ink)}
@@ -1917,10 +1918,10 @@ body.vb-msv .sn-r:hover .ins{display:inline-flex}
 .sd-tie.r::after{left:-4px}
 .sd-pins{position:absolute;top:0;bottom:0;right:14px;width:262px;pointer-events:none}
 .sd-pins[hidden]{display:none}
-.sd-pinsin{position:sticky;top:calc(var(--vb-headh,0px) + var(--hwnav,40px) + var(--sdbar,48px) + 12px);display:flex;flex-direction:column;gap:8px;margin-top:18px;pointer-events:auto;max-height:calc(var(--cvh,100vh) - var(--vb-headh,0px) - var(--hwnav,40px) - var(--sdbar,48px) - 24px);overflow-y:auto;scrollbar-width:none}
+.sd-pinsin{position:sticky;top:calc(var(--vb-headh,0px) + var(--hwnav,40px) + var(--sdbar,48px) + 12px);display:flex;flex-direction:column;gap:8px;margin-top:18px;pointer-events:auto;max-height:calc(var(--cvh,100vh) - var(--vb-headh,0px) - var(--hwnav,40px) - var(--sdbar,48px) - 24px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 .sd-pinsin::-webkit-scrollbar{display:none}
-/* 좁은 창 = 서랍(오른쪽에서 나옴) */
-.hwms.sdm-drawer .sd-col{position:fixed;top:var(--sdtopfix,110px);right:0;bottom:0;width:min(330px,92vw);max-height:none;margin:0;padding:12px 12px 30px;z-index:40;background:var(--desk,#ECE9E1);border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.16);transform:translateX(105%);visibility:hidden;transition:transform .2s ease,visibility 0s linear .2s}
+/* 좁은 창 = 서랍(오른쪽에서 나옴) · v8.7 align-self:auto — 곁 칸의 flex-start가 남으면 서랍이 위 ~ 아래로 늘어나지 않고 내용 키만큼 커져(화면 위로 붙고 아래가 잘림 · 굴릴 수 없음) */
+.hwms.sdm-drawer .sd-col{position:fixed;top:var(--sdtopfix,110px);right:0;bottom:0;align-self:auto;width:min(330px,92vw);max-height:none;margin:0;padding:12px 12px 30px;z-index:40;background:var(--desk,#ECE9E1);border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.16);transform:translateX(105%);visibility:hidden;transition:transform .2s ease,visibility 0s linear .2s}
 .hwms.sdm-drawer.sd-open .sd-col{transform:none;visibility:visible;transition:transform .2s ease}
 /* 끌어 넣기 — 파란 줄 · 들린 카드 */
 .sd-ins{position:absolute;left:-6px;right:-6px;height:0;border-top:3px solid var(--acc-a);border-radius:2px;pointer-events:none;z-index:4}

@@ -801,7 +801,7 @@ const Story = (() => {
     paintMs(box, page);
     document.body.classList.add('vb-msv');
     if (typeof Side !== 'undefined') Side.render(box, { page, cur: curMs(box), zones: one ? all.filter(z => z.id === fz) : all });   // v8.2 곁
-    if (jumpZ) { const zid = jumpZ; jumpZ = null; requestAnimationFrame(() => jumpTo(box, zid)); }
+    if (jumpZ) { const zid = jumpZ; jumpZ = null; requestAnimationFrame(() => { jumpTo(box, zid); holdZ(zid); }); }
   }
   function buildMs(box, page, tabs, on, all, stream, one, fz, every) {
     const N = numMap(page), old = new Map(); $$('.hwms-pc[data-wb]', box).forEach(e => old.set(e.dataset.wb, e));
@@ -868,6 +868,22 @@ const Story = (() => {
     if (top || r.top < lim || r.top > bot - 80) cv.scrollTop += r.top - lim;
   }
   function revealTop(e) { const cv = $('#st-canvas'); if (!e || !cv) return; const r = e.getBoundingClientRect(), q = cv.getBoundingClientRect(); const head = $('#st-inner .wbnav.wbn-a:not([hidden])') || $('#st-inner .carhead'); const lim = (head ? head.getBoundingClientRect().bottom : q.top) + 8; if (r.top < lim || r.top > q.bottom - 120) cv.scrollTop += r.top - lim; }
+  // v8.7 지금 화(작가 12/18 21:22 ‘화면은 원고 끝에서 멈추게’ — 바닥 여백을 없애, 끝자락의 짧은 화는 막대까지 못 올라오고 · 짧은 원고는 아예 굴러가지 않음):
+  //   ① 쓰고 있는 화(원고 본문을 고치는 중 · 그 화가 화면에 보이면) ② 고른 화(칩 · 화 머리 · 빈 종이 · 그 화의 글을 누름 — 사람이 120px 넘게 굴리기 전까지)
+  //   ③ 전처럼 굴린 자리(막대에 닿은 화 · 끝까지 굴렸으면 마지막 화). 곁 · ＋ 위젯 · 칩이 그 화를 따라감(onScroll)
+  let hold = null;
+  const limOf = (box, cv) => { const bar = $('.hwms-bar', box); return (bar ? bar.getBoundingClientRect().bottom : cv.getBoundingClientRect().top) + 40; };
+  function posCur(box, lim) {   // 굴린 자리의 화 — 챕터의 첫 화는 종이 맨 위부터(탭 줄 따라가기 · canvas.js topTab과 같은 셈)
+    let cur = null;
+    for (const s of $$('.hwms-hwa', box)) { const sh = s.parentElement, first = $('.hwms-hwa', sh) === s; if ((first ? sh : s).getBoundingClientRect().top <= lim) cur = s.dataset.hz; else break; }
+    if (!cur) { const f = $('.hwms-hwa', box); cur = f ? f.dataset.hz : null; }
+    return cur;
+  }
+  function holdZ(zid) { const cv = $('#st-canvas'); hold = zid && cv && !UI.msOne ? { z: zid, top: cv.scrollTop } : null; }
+  const secOf = (box, zid) => (zid ? $(`.hwms-hwa[data-hz="${CSS.escape(zid)}"]`, box) : null);
+  const seenSec = (s, cv, lim) => { if (!s) return false; const r = s.getBoundingClientRect(); return r.bottom > lim - 32 && r.top < cv.getBoundingClientRect().bottom - 8; };
+  const liveZ = () => { const id = typeof Docs !== 'undefined' ? Docs.textLive : null, w = id && S.items[id]; return w && w.ms ? w.zone : null; };   // 쓰고 있는 화
+  function pickHwa(box, hz) { holdZ(hz); const cz = Canvas.curZone(); if (cz && cz.id === hz) return; Canvas.setZone(hz); paintMsChips(box); if (typeof Side !== 'undefined') Side.follow(box, hz); }
   function jumpTo(box, zid) {
     const s = $(`.hwms-hwa[data-hz="${CSS.escape(zid)}"]`, box), cv = $('#st-canvas'); if (!s || !cv) return;
     const sh = s.closest('.hwms-paper'), first = $('.hwms-hwa', sh) === s;
@@ -885,7 +901,7 @@ const Story = (() => {
   function goZone(zid) {
     const z = S.zones[zid]; if (!z) return; const box = $('#st-inner .hwms');
     if (UI.msOne) { UI.zone[z.tab] = zid; UI.tab = z.tab; if (Canvas.view() === 'stream') Canvas.V.streamTab = z.tab; saveUI(); App.render(); const cv = $('#st-canvas'); if (cv) cv.scrollTop = 0; return; }
-    Canvas.setZone(zid); if (box) { jumpTo(box, zid); if (typeof Side !== 'undefined') Side.follow(box, zid); }
+    Canvas.setZone(zid); if (box) { jumpTo(box, zid); holdZ(zid); if (typeof Side !== 'undefined') Side.follow(box, zid); }
   }
   function wireMs(box) {
     box.addEventListener('click', ev => {
@@ -901,8 +917,10 @@ const Story = (() => {
       const hn = t.closest('[data-hwon]'); if (hn) { setHwa(hn.dataset.hwon, true); return; }
       const ah = t.closest('.hwms-addh'); if (ah) { addHwa(ah.dataset.tab); return; }
       const zs = t.closest('[data-zst]'); if (zs) { const r = zs.getBoundingClientRect(); zstMenu(zs.dataset.zst, r.left, r.bottom + 4); return; }
-      const bl = t.closest('.hwms-blank'); if (bl) { Canvas.setZone(bl.dataset.hz); startBody(bl.dataset.hz); return; }
-      const h = t.closest('.hwms-h'); if (h) { Canvas.setZone(h.closest('.hwms-hwa').dataset.hz); paintMsChips(box); if (typeof Side !== 'undefined') Side.follow(box, h.closest('.hwms-hwa').dataset.hz); return; }
+      const bl = t.closest('.hwms-blank'); if (bl) { Canvas.setZone(bl.dataset.hz); holdZ(bl.dataset.hz); startBody(bl.dataset.hz); return; }
+      const h = t.closest('.hwms-h'); if (h) { const hz = h.closest('.hwms-hwa').dataset.hz; Canvas.setZone(hz); holdZ(hz); paintMsChips(box); if (typeof Side !== 'undefined') Side.follow(box, hz); return; }
+      const sec = t.closest('.hwms-hwa') || (ev.composedPath ? ev.composedPath().find(n => n.classList && n.classList.contains('hwms-hwa')) : null);   // 글을 누르면 편집기가 그 줄을 새로 그려 t가 떨어져 나감 — 눌린 길(composedPath)에서 화를 찾음
+      if (sec && sec.isConnected && !UI.msOne) { pickHwa(box, sec.dataset.hz); return; }   // v8.7 그 화의 글(종이)을 누르면 그 화가 지금 화
       const hd = t.closest('.hwms-ch'); if (hd && Canvas.view() === 'stream') Canvas.adoptTab(hd.dataset.tab);
     });
     box.addEventListener('dblclick', ev => {
@@ -929,6 +947,7 @@ const Story = (() => {
       const down = ev.key === 'ArrowDown'; if (!atEdge(pc, down)) return;
       const list = $$('.hwms-pc[data-wb], .hwms-blank', box), nx = list[list.indexOf(pc) + (down ? 1 : -1)]; if (!nx) return;
       ev.preventDefault(); hop(nx, down);
+      { const sec = nx.closest('.hwms-hwa'); if (sec && !UI.msOne) pickHwa(box, sec.dataset.hz); }   // v8.7 화살표로 넘어간 화가 지금 화
     });
   }
   // 커서가 그 본문의 마지막 줄(↓) · 첫 줄(↑)에 있나
@@ -963,11 +982,13 @@ const Story = (() => {
   let spy = 0;
   function onScroll() {
     spy = 0; const box = $('#st-inner .hwms'), cv = $('#st-canvas'); if (!box || !cv || UI.msOne) return;
-    const bar = $('.hwms-bar', box), lim = (bar ? bar.getBoundingClientRect().bottom : cv.getBoundingClientRect().top) + 40;
-    let cur = null;
-    for (const s of $$('.hwms-hwa', box)) { const sh = s.parentElement, first = $('.hwms-hwa', sh) === s; if ((first ? sh : s).getBoundingClientRect().top <= lim) cur = s.dataset.hz; else break; }   // 챕터의 첫 화는 종이 맨 위부터(탭 줄 따라가기 · canvas.js topTab과 같은 셈)
-    if (!cur) { const f = $('.hwms-hwa', box); cur = f ? f.dataset.hz : null; }
-    if (cv.scrollTop > 0 && cv.scrollTop + cv.clientHeight >= cv.scrollHeight - 2) { const all = $$('.hwms-hwa', box); if (all.length) cur = all[all.length - 1].dataset.hz; }   // v8.2 끝까지 굴렸으면 마지막 화(짧은 원고 — 맨 아래 화가 막대까지 못 올라옴 · 작업대 탭 따라가기와 같게)
+    const lim = limOf(box, cv); let cur = null;
+    { const lz = liveZ(); if (lz && seenSec(secOf(box, lz), cv, lim)) { cur = lz; holdZ(lz); } }   // v8.7 쓰는 화가 보이는 동안은 그 화(글이 늘어 화면이 따라 내려가도)
+    if (!cur && hold) { if (Math.abs(cv.scrollTop - hold.top) <= 120 && secOf(box, hold.z)) cur = hold.z; else hold = null; }   // v8.7 고른 화 — 사람이 굴려 옮기기 전까지
+    if (!cur) {
+      cur = posCur(box, lim);
+      if (cv.scrollTop > 0 && cv.scrollTop + cv.clientHeight >= cv.scrollHeight - 2) { const all = $$('.hwms-hwa', box); if (all.length) cur = all[all.length - 1].dataset.hz; }   // v8.2 끝까지 굴렸으면 마지막 화(짧은 화 — 맨 아래 화가 막대까지 못 올라옴 · 작업대 탭 따라가기와 같게)
+    }
     const cz = Canvas.curZone(); if (cur && (!cz || cz.id !== cur)) { Canvas.setZone(cur); if (typeof Side !== 'undefined') Side.follow(box, cur); }
     const on = $('.hwms-chip.on', box); if (!on || on.dataset.hz !== cur) paintMsChips(box);
   }
