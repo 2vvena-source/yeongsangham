@@ -2,7 +2,7 @@
 #   ① 펼친 퀘스트 — ‘보상’ 글자 = 옅은 초록 · ‘실패 시’ 글자 = 옅은 빨강 · 적은 글은 기본색
 #   ② 퀘스트 창 = ‘퀘스트 한 장’ — ‘라벨 + 같은 네모’가 아니라 칸마다 제 생김새(제목 = 단정해 큰 글 + 밑줄 · 속성 줄 알약 셋 · 개요 = 왼쪽 줄 선 · 할 일 = 번호 줄 · 메모 = 크림빛 · 보상 초록 칸 · 실패 시 빨강 칸)
 #   ③ 종류 알약 → 제목 앞 아이콘 · 제목 없이는 닫히지 않음 · 고칠 때 제목은 끝에 커서
-#   ④ 개요(전의 내용 — 같은 칸) · 할 일(번호 줄 — Enter · 나누기 · ← 지우기 · × · 여러 줄 붙여넣기) · 메모 따로 — 저장 · 펼친 퀘스트에 보임 · 복사 · 찾기
+#   ④ 개요(전의 내용 — 같은 칸) · 할 일(번호 줄 — Enter · 나누기 · ← 지우기 · × · 여러 줄 붙여넣기) · 메모 따로 — 저장 · 펼친 퀘스트에 개요 · 메모(v8.6부터 할 일 · 배너는 상세 내용 창에서만) · 복사 · 찾기
 #   ⑤ 배너 그림 — 눌러서 고르기 · 붙여넣기 · 끌어 놓기 · 취소하면 저장소에 남는 것 없음 · [저장]에서 저장 · 펼친 퀘스트에 보임 · 끌어서 보이는 자리 · 바꾸기 · 빼기 · 정리 표(refsOf · gone)
 #   ⑥ 폰 폭 — 한 줄로 쌓임 · 가로로 넘치지 않음 · 콘솔 오류 없음
 import os, sys, zlib, struct, tempfile
@@ -33,7 +33,7 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda e: errs.append('pc: ' + str(e))); page.on('console', lambda m: m.type == 'error' and errs.append('pc: ' + m.text))
     W = page.evaluate; page.set_default_timeout(8000)
     page.goto(URL); page.wait_for_timeout(1800)
-    check('판 표시 v8.5', W("document.getElementById('ver').textContent") == 'v8.5')
+    check('판 표시 = 지금 판(v8.5 이상)', W("document.getElementById('ver').textContent") == W("VERSION") and W("VERSION") >= 'v8.5')
     PS = W(SEED); page.wait_for_timeout(800); W(HIDE)
     page.click('#stview [data-sv="desk"]'); page.wait_for_timeout(700)
     QS = W("() => Story.attach('quest', Canvas.curZone().id)"); page.wait_for_timeout(600)
@@ -107,8 +107,8 @@ with sync_playwright() as pw:
     QID = q['id']; QE = f'{Q} .qs-q[data-q="{QID}"]'
     page.click(QE + ' .qs-t'); page.wait_for_timeout(400); page.mouse.move(700, 880)
     det = W(f"""(() => {{ const e = document.querySelector({QE!r}); const t = s => {{ const x = e.querySelector(s); return x ? x.textContent : null; }};
-      return [t('.qs-body'), [...e.querySelectorAll('.qs-td li')].map(l => l.textContent), getComputedStyle(e.querySelector('.qs-td li'), '::before').content, t('.qs-memo'), getComputedStyle(e.querySelector('.qs-memo')).backgroundColor, !!e.querySelector('.qs-bn')]; }})()""")
-    check('④ 펼친 퀘스트 — 개요 · 할 일(번호 줄 넷) · 메모(크림빛 쪽지) · 그림이 없으면 배너 없음', det[0].startswith('테라스에서') and det[1] == ['테라스 장면 초고', '대사 다듬기', '3화 엔딩 훅과 잇기', '소리 내어 읽기'] and 'counter' in det[2] and det[3].startswith('장갑') and det[4] == 'rgb(251, 246, 232)' and det[5] is False, det)
+      return [t('.qs-body'), !!e.querySelector('.qs-td'), t('.qs-memo'), getComputedStyle(e.querySelector('.qs-memo')).backgroundColor, !!e.querySelector('.qs-bn'), [...e.querySelectorAll('.qs-act button')].map(x => x.textContent.trim())]; }})()""")
+    check('④ 펼친 퀘스트 — 개요 · 메모(크림빛 쪽지) · [완료] [상세 내용] · 할 일 · 배너는 여기 없음(v8.6 — 상세 내용 창에서만)', det[0].startswith('테라스에서') and det[1] is False and det[2].startswith('장갑') and det[3] == 'rgb(251, 246, 232)' and det[4] is False and det[5] == ['완료', '상세 내용'], det)
 
     # ① 보상 · 실패 시 글자 색
     col = W(f"""(() => {{ const e = document.querySelector({QE!r}), c = s => getComputedStyle(e.querySelector(s)).color; return [c('.qs-rw i'), c('.qs-pn i'), c('.qs-rw span'), c('.qs-pn span'), getComputedStyle(document.documentElement).getPropertyValue('--ink').trim(), c('.qs-rw i .ic')]; }})()""")
@@ -125,8 +125,8 @@ with sync_playwright() as pw:
     # ④ 전에 ‘내용’으로 적은 것 = 개요 칸에 그대로 · 고칠 때 제목은 끝에 커서
     W(f"(id) => {{ const w = S.items[id], nw = jcopy(w); nw.pages[0].qs.push({{ id: 'old1', t: '1화 퇴고', lv: 2, b: '전에 내용으로 적은 글', due: ({DAY})(-1) }}); tx(null, put => put('items', id, nw), {{ quiet: true }}); }}", QS); page.wait_for_timeout(400); W(HIDE)
     W(f"() => {{ Quest.editQuest({QS!r}, 'old1'); }}"); page.wait_for_timeout(450)
-    ed = W("(() => { const t = document.getElementById('f-t'); return [document.querySelector('.dlg h3').textContent, document.getElementById('f-b').value, document.querySelector('.qs-kind button.on').textContent.trim(), document.activeElement === t, t.selectionStart, t.selectionEnd, t.value.length, document.querySelectorAll('#f-td .qs-tdr').length]; })()")
-    check('④ 전의 ‘내용’ = 개요 칸에 그대로 · 서브 · 제목 끝에 커서(통째로 고르지 않음)', ed[:4] == ['퀘스트 고치기', '전에 내용으로 적은 글', '서브', True] and ed[4] == ed[5] == ed[6] and ed[7] == 1, ed)
+    ed = W("(() => { const t = document.getElementById('f-t'), d = document.querySelector('.dlg.qs-dlg'); return [document.querySelector('.dlg h3').textContent, document.getElementById('f-b').value, document.querySelector('.qs-kind button.on').textContent.trim(), document.activeElement === d, document.querySelectorAll('#f-td .qs-tdr').length]; })()")
+    check('④ 전의 ‘내용’ = 개요 칸에 그대로 · 서브 · 창 이름 ‘상세 내용’ · 칸에 커서를 두지 않음(v8.6 — 보는 것이 먼저)', ed == ['상세 내용', '전에 내용으로 적은 글', '서브', True, 1], ed)
 
     # ⑤ 배너 그림 — 눌러서 고르기 → 취소 = 남는 것 없음
     with page.expect_file_chooser() as fc: page.click('.qs-bnadd')
@@ -146,11 +146,11 @@ with sync_playwright() as pw:
     q = qs()[0]; B1 = q.get('img')
     check('⑤ [저장]에서 저장소에 · 퀘스트에 그림(img) · 다른 칸은 그대로', bool(B1) and W(NBLOB) == n0 + 1 and W(f"!!window.__fbStore.blobs[{B1!r}]") and q.get('td', '').count('\n') == 3 and q.get('n', '').startswith('장갑') and 'iy' not in q, q)
     check('⑤ 정리 표가 셈(refsOf — 지우지 않게)', W(f"Scrap.refsOf(S.items[{QS!r}]).includes('b:{B1}')"))
-    wb = W(f"(() => {{ const e = document.querySelector({QE!r} + ' .qs-bn'); if (!e) return null; const im = e.querySelector('img'); return [(im.getAttribute('src') || '').slice(0, 10), im.naturalWidth > 0, Math.round(e.getBoundingClientRect().height), e === e.parentNode.firstElementChild, getComputedStyle(im).objectFit]; }})()")
-    check('⑤ 펼친 퀘스트 맨 위에 배너 그림(84 높이)', wb == ['data:image', True, 84, True, 'cover'], wb)
+    wb = W(f"[!!document.querySelector({QE!r} + '.open'), !!document.querySelector({QE!r} + ' .qs-bn'), !!document.querySelector({Q!r} + ' .qs-bn')]")
+    check('⑤ 그림이 있어도 위젯의 펼친 줄에는 배너 없음(v8.6 — 상세 내용 창에서만)', wb == [True, False, False], wb)
     # 세로 그림으로 바꾸기 → 끌어서 보이는 자리
     W(f"() => {{ Quest.editQuest({QS!r}, {QID!r}); }}"); page.wait_for_timeout(500)
-    check('⑤ 고치기 창 — 있던 그림이 배너에', W("(() => { const f = document.querySelector('.qs-bnf'); return f.dataset.s === 'pic' && f.querySelector('img').naturalWidth > 0; })()"))
+    check('⑤ 상세 내용 창 — 있던 그림이 배너에', W("(() => { const f = document.querySelector('.qs-bnf'); return f.dataset.s === 'pic' && f.querySelector('img').naturalWidth > 0; })()"))
     page.hover('.qs-bnp'); page.wait_for_timeout(250)
     hov = W("[getComputedStyle(document.querySelector('.qs-bnb')).opacity, [...document.querySelectorAll('.qs-bnb button')].map(b => b.textContent.trim())]")
     check('⑤ 그림에 손을 올리면 [바꾸기] [빼기]', hov == ['1', ['바꾸기', '빼기']], hov)
@@ -169,8 +169,9 @@ with sync_playwright() as pw:
     page.click('.dlg .ibtn.primary'); page.wait_for_timeout(900)
     q = qs()[0]; B2 = q.get('img')
     check('⑤ 저장 — 새 그림 · 보이는 자리(iy) · 전 그림은 정리 표에(하루 뒤 지움 — 되돌리기 여유)', B2 and B2 != B1 and abs(q.get('iy', 50) - op2) <= 1 and W(NBLOB) == n0 + 2 and W(f"Object.values(S.gone || {{}}).some(g => g.ref === 'b:{B1}')") and not W(f"Object.values(S.gone || {{}}).some(g => g.ref === 'b:{B2}')"), [q.get('img'), q.get('iy'), W("Object.values(S.gone || {}).map(g => g.ref)")])
-    wp = W(f"document.querySelector({QE!r} + ' .qs-bn img').style.objectPosition")
-    check('⑤ 펼친 퀘스트의 배너도 같은 자리', wp == f"50% {q.get('iy')}%", wp)
+    W(f"() => {{ Quest.editQuest({QS!r}, {QID!r}); }}"); page.wait_for_timeout(500)
+    wp = W("document.querySelector('.qs-bnp img').style.objectPosition"); page.keyboard.press('Escape'); page.wait_for_timeout(300)
+    check('⑤ 상세 내용 창을 다시 열면 배너가 맞춘 자리 그대로', wp == f"50% {q.get('iy')}%", wp)
     # 끌어 놓기 · 빼기
     W(f"() => {{ Quest.editQuest({QS!r}, 'old1'); }}"); page.wait_for_timeout(450)
     dv = W(FILEJS, {'w': 500, 'h': 500, 'c': '#3C6E57', 'n': '놓은 그림.png', 'how': 'drop', 'sel': '.dlg.qs-dlg #f-n'}); page.wait_for_timeout(900)

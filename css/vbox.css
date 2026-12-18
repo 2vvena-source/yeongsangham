@@ -2385,15 +2385,11 @@ body.vb-dragging .mb-grid .mb-t:not(.sel) > em,body.vb-dragging .mb-grid .mb-t:n
 .qs-kv .qs-rw i{color:var(--qs-g);font-weight:700}
 .qs-kv .qs-pn i{color:var(--qs-r);font-weight:700}
 .qs-kv.top{padding-top:0;border-top:0}
-.qs-bn{height:84px;margin:1px 0 10px;border-radius:8px;overflow:hidden;background:var(--paper-3);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 7%,transparent)}
-.qs-bn img{display:block;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
-.qs-bn.ld img,.qs-bn.bad img{visibility:hidden}
 .qs-td{list-style:none;margin:0 0 9px;padding:0;counter-reset:qtd}
 .qs-td li{position:relative;padding:2px 0 2px 21px;font:500 12.5px/1.55 var(--font-body);color:var(--ink);counter-increment:qtd;word-break:keep-all;overflow-wrap:anywhere}
 .qs-td li::before{content:counter(qtd);position:absolute;left:0;top:2px;width:14px;text-align:right;font:600 10.5px/19.4px var(--font-body);color:var(--ink-3);font-variant-numeric:tabular-nums}
 .qs-td li + li{box-shadow:0 -1px 0 color-mix(in srgb,var(--line) 70%,transparent)}
 .qs-memo{margin:0 0 10px;padding:7px 10px;border:1px solid color-mix(in srgb,#C9A24A 30%,var(--line));border-radius:8px;background:#FBF6E8;font:500 12px/1.6 var(--font-body);color:#3A342B;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
-.qs-q.done .qs-bn img{filter:saturate(.55);opacity:.8}
 .qs-q.done .qs-td li,.qs-q.done .qs-memo{color:var(--ink-2)}
 /* ---------- v8.5 퀘스트 창 — ‘퀘스트 한 장’(작가 12/18 17:11 ‘인터넷 아무 창 같다 · 칸마다 구분되고 특색 있게 · 조잡하지 않게’ + 17:13 ‘상단 배너 그림 · 개요 · 할 일 · 메모 따로’) ----------
    틀(머리 · 아래 단추)은 작가 앱 창 그대로 · 안은 ‘라벨 + 같은 네모’ 대신 칸마다 제 생김새: 배너 = 점선 자리 → 그림 · 제목 = 단정해 큰 글 + 먹 밑줄 · 속성 줄 = 알약 셋(종류 · Lv · 기한)
@@ -2513,3 +2509,19 @@ body.vb-dragging .mb-grid .mb-t:not(.sel) > em,body.vb-dragging .mb-grid .mb-t:n
 .qs-oc.pn .qs-cap,.qs-oc.pn .qs-cap .ic{color:var(--qs-r)}
 .qs-oc input{width:100%;min-width:0;height:24px;margin:0;padding:0;border:0;border-radius:0;background:transparent;font:500 13.5px/24px var(--font-body);color:var(--ink)}
 @media (max-width:520px){.qs-dlg .dlg-b{padding-left:16px;padding-right:16px}.qs-out{grid-template-columns:1fr}.qs-bnadd span{display:none}.qs-bnp{height:104px}}
+/* ---------- v8.6 퀘스트 — 아이콘을 누르면 ‘상세 내용’ · 창은 퀘스트 위젯 오른쪽에 붙어 열림(작가 12/18 19:43 ‘아이콘(왕관 등) 클릭 시엔 세부 내용 · 팝업 창은 창 가운데가 아니라 퀘스트창 우측에 붙어서 · 게임의 퀘스트창처럼’) ----------
+   줄의 아이콘 = 누르는 것(손 모양 · 올리면 옅은 먹 동그라미 · 누르는 자리는 아이콘보다 넉넉히) · 상세 내용이 열린 줄 = 포인트 색 왼쪽 줄 + 옅은 바탕.
+   창: 작가 앱 그룹 색 창(.wbhue)과 같은 길 — 바탕을 칠하지 않고(.see) 창을 quest.js dock이 고른 자리에. 위젯에서 나오듯 옆에서 살짝(오른쪽이면 왼쪽에서 · 왼쪽이면 오른쪽에서). */
+.qs-ic{position:relative;border-radius:50%;cursor:pointer;transition:box-shadow .12s,background-color .12s}
+.qs-ic::after{content:'';position:absolute;inset:-7px}
+@media (hover:hover){.qs-ic:hover{background:color-mix(in srgb,var(--ink) 9%,transparent);box-shadow:0 0 0 5px color-mix(in srgb,var(--ink) 9%,transparent)}}
+.qs-ic:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.qs-q.sel > .qs-row,.qs-q.sel:not(.open) > .qs-row:hover{background:color-mix(in srgb,var(--accent) 7%,var(--sheet));box-shadow:inset 2.5px 0 0 var(--accent)}
+.qs-q.sel:not(.done) .qs-ic{color:var(--accent)}
+.backdrop.see.qs-bd{display:block;padding:0;background:transparent}
+.backdrop.qs-bd > .dlg.qs-dlg{position:absolute;margin:0;box-shadow:var(--shadow);animation:qs-dock-r .2s ease-out}
+.backdrop.qs-bd > .dlg.qs-dlg[data-side="l"]{animation-name:qs-dock-l}
+@keyframes qs-dock-r{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+@keyframes qs-dock-l{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+.qs-dlg .dlg-ft.nudge .ibtn.primary{animation:qs-need .32s ease}
+@media (prefers-reduced-motion:reduce){.backdrop.qs-bd > .dlg.qs-dlg,.qs-dlg .dlg-ft.nudge .ibtn.primary{animation:none}}

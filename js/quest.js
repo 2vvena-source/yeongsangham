@@ -19,6 +19,8 @@
    v8.5(작가 12/18 17:11 · 17:13): 퀘스트에 칸 넷 더 — td(할 일 — 한 줄에 하나 · 줄바꿈으로 이은 글) · n(메모) · img(배너 그림 — scrap.js 저장소 그림 id · 정리는 Scrap.questRefs) · iy(그림의 보이는 자리 0 위 ~ 100 아래 · 50은 안 적음).
      b는 이름만 ‘내용’ → ‘개요’(같은 칸 — 이사 없음). 펼친 퀘스트 = 배너 그림 → 개요 → 할 일(번호 줄) → 메모(크림빛 쪽지) → 보상(옅은 초록 글자) · 실패 시(옅은 빨강 글자 — 적은 글은 기본색).
      퀘스트 창 = ‘퀘스트 한 장’(아래 dialog — 칸마다 제 생김새 · 제목 없이는 닫히지 않음).
+   v8.6(작가 12/18 19:43): 창 이름 ‘퀘스트 고치기’ → ‘상세 내용’ · 줄의 아이콘(왕관 등)을 누르면 상세 내용 · 창은 화면 가운데가 아니라 퀘스트 위젯 오른쪽에 붙어 열림(‘게임의 퀘스트창처럼’ — 아래 dock)
+     · 배너 그림 · 할 일은 상세 내용 창에서만(위젯의 펼친 줄 = 개요 · 메모 · 보상 · 실패 시 · [완료] [상세 내용]) · 상세 내용이 열린 줄에는 포인트 색 표시(.sel).
    ============================================================ */
 Icons.UI.quest = '<path d="M7.5 4h10a2 2 0 0 1 2 2v1.6h-3.8"/><path d="M15.7 5.8v12.4a2 2 0 0 1-2 2H6.3a2 2 0 0 1-2-2v-1.4h9.4v1.4a2 2 0 0 0 2 2"/><path d="M7.5 4a2 2 0 0 0-2 2v10.8"/><path d="M9 9.2h3.6M9 12.6h3.6"/>';
 Icons.UI.gift = '<rect x="4" y="9.5" width="16" height="10.5" rx="1.6"/><path d="M3.2 9.5h17.6M12 9.5V20"/><path d="M12 9.3c-1.4-3.4-5.6-3.9-5.6-1.5 0 1.2 1.6 1.5 5.6 1.5zM12 9.3c1.4-3.4 5.6-3.9 5.6-1.5 0 1.2-1.6 1.5-5.6 1.5z"/>';
@@ -65,6 +67,8 @@ const Quest = (() => {
   const FN = { all: '전부', on: '진행 중', done: '완료' };
   const filtOf = wid => { const f = (UI.qf || {})[wid]; return FN[f] ? f : 'all'; };
   const open = new Set();   // 펼친 퀘스트(이 화면 동안)
+  let showing = null;       // v8.6 상세 내용 창이 열려 있는 퀘스트 { wid, qid } — 그 줄에 표시(.sel)
+  const TD_ROW = false;     // v8.6 할 일은 상세 내용 창에서만(작가 12/18 19:43 ‘퀘스트 위젯엔 일단은 안 보이게’) — 펼친 줄에도 보이게 하려면 true
   function change(wid, label, fn, o = {}) {
     const w = S.items[wid]; if (!isQuest(w)) return null;
     const nw = jcopy(w); nw.pages = jcopy(pagesOf(w));
@@ -101,25 +105,25 @@ const Quest = (() => {
   function qHtml(w, q) {
     const du = dueOf(w, q), lv = lvOf(q), op = open.has(q.id), k = icOf(w, q), kind = q.m ? '메인 퀘스트' : '서브 퀘스트';
     const right = q.d ? `<span class="qs-da">${q.da ? esc(daTxt(q.da)) + ' ' : ''}완료</span>` : du ? `<span class="qs-due ${du.cls}" data-tip="${esc(du.alt)}">${esc(du.txt)}</span>` : '';
-    const row = `<div class="qs-row"><span class="qs-ic" data-tip="${q.d ? `완료한 ${kind}` : kind}">${q.d ? DONE : qsvg(k)}</span><span class="qs-t" data-tip="${esc(q.t)}" data-tipif=".qs-tt"><span class="qs-tt">${esc(q.t || '이름 없는 퀘스트')}</span></span>${lv ? `<span class="qs-lv" data-tip="난이도 Lv ${lv}"><i>Lv</i>${lv}</span>` : ''}${right}<button type="button" class="qs-star${q.star ? ' on' : ''}" aria-pressed="${q.star ? 'true' : 'false'}" aria-label="${q.star ? '★ 떼기' : '★ 붙이기 — 그룹 맨 위로'}" data-tip="${q.star ? '★ 떼기' : '★ — 그룹 맨 위로'}">${ic('star')}</button></div>`;
-    if (!op) return `<div class="qs-q ${q.m ? 'm' : 's'}${q.d ? ' done' : ''}${q.star ? ' star' : ''}" role="listitem" data-q="${esc(q.id)}">${row}</div>`;
+    const sel = showing && showing.wid === w.id && showing.qid === q.id ? ' sel' : '';
+    const row = `<div class="qs-row"><span class="qs-ic" role="button" tabindex="0" aria-label="${esc(q.t || '퀘스트')} — 상세 내용" data-tip="상세 내용" data-tip2="${q.d ? `완료한 ${kind}` : kind}">${q.d ? DONE : qsvg(k)}</span><span class="qs-t" data-tip="${esc(q.t)}" data-tipif=".qs-tt"><span class="qs-tt">${esc(q.t || '이름 없는 퀘스트')}</span></span>${lv ? `<span class="qs-lv" data-tip="난이도 Lv ${lv}"><i>Lv</i>${lv}</span>` : ''}${right}<button type="button" class="qs-star${q.star ? ' on' : ''}" aria-pressed="${q.star ? 'true' : 'false'}" aria-label="${q.star ? '★ 떼기' : '★ 붙이기 — 그룹 맨 위로'}" data-tip="${q.star ? '★ 떼기' : '★ — 그룹 맨 위로'}">${ic('star')}</button></div>`;
+    if (!op) return `<div class="qs-q ${q.m ? 'm' : 's'}${q.d ? ' done' : ''}${q.star ? ' star' : ''}${sel}" role="listitem" data-q="${esc(q.id)}">${row}</div>`;
     const kv = (q.r ? `<div class="qs-rw"><i>${ic('gift')}보상</i><span>${esc(q.r)}</span></div>` : '') + (q.p ? `<div class="qs-pn"><i>${Icons.svg('alert', 'ic')}실패 시</i><span>${esc(q.p)}</span></div>` : '');
     const act = q.d
-      ? `<span class="qs-clr">${DONE}${q.da ? `${esc(daTxt(q.da))}에 ` : ''}완료</span><span class="sp"></span><button type="button" class="ibtn qs-undo">${ic('redo')}<span>완료 취소</span></button><button type="button" class="ibtn qs-ed">${ic('edit')}<span>고치기</span></button>`
-      : `<button type="button" class="ibtn primary qs-done">${DONE}<span>완료</span></button><button type="button" class="ibtn qs-ed">${ic('edit')}<span>고치기</span></button>`;
-    // v8.5 배너 그림 · 개요(전의 ‘내용’ — 같은 칸 b) · 할 일(번호 줄) · 메모(크림빛 쪽지)
-    const src = q.img ? Scrap.cached(q.img) : null, td = tdOf(q);
-    const bn = q.img ? `<div class="qs-bn${src ? '' : ' ld'}" data-blob="${esc(q.img)}"><img alt="" draggable="false" style="object-position:50% ${iyOf(q)}%"${src ? ` src="${src}"` : ''}></div>` : '';
+      ? `<span class="qs-clr">${DONE}${q.da ? `${esc(daTxt(q.da))}에 ` : ''}완료</span><span class="sp"></span><button type="button" class="ibtn qs-undo">${ic('redo')}<span>완료 취소</span></button><button type="button" class="ibtn qs-ed">${ic('side')}<span>상세 내용</span></button>`
+      : `<button type="button" class="ibtn primary qs-done">${DONE}<span>완료</span></button><button type="button" class="ibtn qs-ed">${ic('side')}<span>상세 내용</span></button>`;
+    // 펼친 줄 = 개요(전의 ‘내용’ — 같은 칸 b) · 메모(크림빛 쪽지) · 보상 · 실패 시. v8.6 배너 그림 · 할 일은 여기 두지 않음(상세 내용 창에서만 — 작가 12/18 19:43)
+    const td = TD_ROW ? tdOf(q) : [];
     const more = (q.b ? `<p class="qs-body">${esc(q.b)}</p>` : '') + (td.length ? `<ol class="qs-td" aria-label="할 일">${td.map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : '') + (q.n ? `<p class="qs-memo">${esc(q.n)}</p>` : '');
-    const det = `<div class="qs-det">${bn}${more}${kv ? `<div class="qs-kv${more ? '' : ' top'}">${kv}</div>` : ''}${!bn && !more && !kv ? '<p class="qs-none">개요 · 할 일 · 메모 · 보상은 [고치기]에서 적어요</p>' : ''}<div class="qs-act">${act}</div></div>`;
-    return `<div class="qs-q ${q.m ? 'm' : 's'}${q.d ? ' done' : ''}${q.star ? ' star' : ''} open" role="listitem" data-q="${esc(q.id)}">${row}${det}</div>`;
+    const det = `<div class="qs-det">${more}${kv ? `<div class="qs-kv${more ? '' : ' top'}">${kv}</div>` : ''}${!more && !kv ? '<p class="qs-none">아이콘을 누르면 상세 내용 — 개요 · 할 일 · 메모 · 보상을 적어요</p>' : ''}<div class="qs-act">${act}</div></div>`;
+    return `<div class="qs-q ${q.m ? 'm' : 's'}${q.d ? ' done' : ''}${q.star ? ' star' : ''}${sel} open" role="listitem" data-q="${esc(q.id)}">${row}${det}</div>`;
   }
   const bucket = q => (q.d ? 2 : q.star ? 0 : 1);
   const sorted = qs => qs.map((q, i) => [q, i]).sort((a, b) => bucket(a[0]) - bucket(b[0]) || a[1] - b[1]).map(x => x[0]);
   function paint(e, w) {
     const b = $(':scope > .wbw-b', e); if (!b) return; if (!b.classList.contains('qs-b')) fill(e, w);
     const pid = Side.pidOf(w), qs = qsOf(w, pid), gs = groupsOf(w, pid), f = filtOf(w.id), ps = pagesOf(w);
-    const sig = JSON.stringify([pid, qs, gs, f, w.due || '', w.icm || '', w.ics || '', [...open].filter(id => qs.some(q => q.id === id)), today(), ps.map(p => [p.id, p.name || ''])]);
+    const sig = JSON.stringify([pid, qs, gs, f, w.due || '', w.icm || '', w.ics || '', [...open].filter(id => qs.some(q => q.id === id)), today(), ps.map(p => [p.id, p.name || '']), showing && showing.wid === w.id ? showing.qid : '']);
     if (b._sig === sig) return; b._sig = sig;
     const vis = q => f === 'all' || (f === 'done' ? !!q.d : !q.d), gids = new Set(gs.map(g => g.id));
     const loose = sorted(qs.filter(q => !gids.has(q.g) && vis(q)));
@@ -130,7 +134,6 @@ const Quest = (() => {
       if (!g.fold) h += sh.length ? sh.map(q => qHtml(w, q)).join('') : `<p class="qs-g0" data-g="${esc(g.id)}">${in0.length ? `${FN[f]} 퀘스트가 없어요` : '비어 있어요 — 퀘스트를 끌어다 놓거나 ＋'}</p>`;
     });
     $('.qs-list', b).innerHTML = h;
-    $$('.qs-bn[data-blob]', b).forEach(bn => { const im = $('img', bn); if (im.getAttribute('src')) return; Scrap.blob(bn.dataset.blob).then(d => { if (!bn.isConnected) return; bn.classList.remove('ld'); if (d) im.src = d; else bn.classList.add('bad'); }); });   // v8.5 배너 그림 — 아직 안 받은 것은 받아서
     const s = stat(w, pid), cnt = { all: s.n, on: s.n - s.d, done: s.d };
     $$('.qs-flt button', b).forEach(x => { const on = x.dataset.f === f; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); $('.n', x).textContent = cnt[x.dataset.f] ? String(cnt[x.dataset.f]) : ''; });
     const em = $('.qs-empty', b), none = !qs.length && !gs.length; em.hidden = !none && !!h; b.classList.toggle('qs-none0', none);
@@ -151,26 +154,30 @@ const Quest = (() => {
     const wid = () => e.dataset.wb, list = $('.qs-list', b);
     list.addEventListener('click', ev => {
       const gh = ev.target.closest('.qs-gh');
-      if (gh) { ev.stopPropagation(); const g = gh.dataset.g; if (ev.target.closest('.qs-gp')) addQuest(wid(), { g }); else if (ev.target.closest('.qs-gm')) { const r = ev.target.closest('.qs-gm').getBoundingClientRect(); groupMenu(wid(), g, r.left, r.bottom + 4); } else foldGroup(wid(), g); return; }
+      if (gh) { ev.stopPropagation(); const g = gh.dataset.g; if (ev.target.closest('.qs-gp')) addQuest(wid(), { g }, e); else if (ev.target.closest('.qs-gm')) { const r = ev.target.closest('.qs-gm').getBoundingClientRect(); groupMenu(wid(), g, r.left, r.bottom + 4, e); } else foldGroup(wid(), g); return; }
       const qe = ev.target.closest('.qs-q'); if (!qe) return; ev.stopPropagation(); const qid = qe.dataset.q;
       if (ev.target.closest('.qs-star')) { star(wid(), qid); return; }
       if (ev.target.closest('.qs-done')) { complete(wid(), qid, true); return; }
       if (ev.target.closest('.qs-undo')) { complete(wid(), qid, false); return; }
-      if (ev.target.closest('.qs-ed')) { editQuest(wid(), qid); return; }
-      if (ev.target.closest('.qs-row')) {   // 두 번 누르기 = 고치기 — 첫 누르기가 펼치며 줄을 새로 그려 dblclick이 줄에 닿지 않으므로 둘째 누르기(detail 2)로 알아봄 · 첫 누르기의 펼침은 되돌림
-        if (ev.detail === 2) { toggleOpen(wid(), qid); editQuest(wid(), qid); return; }
+      if (ev.target.closest('.qs-ed') || ev.target.closest('.qs-ic')) { editQuest(wid(), qid, e); return; }   // v8.6 아이콘(왕관 등) = 상세 내용(작가 12/18 19:43) — 줄은 펼치지 않음
+      if (ev.target.closest('.qs-row')) {   // 두 번 누르기 = 상세 내용 — 첫 누르기가 펼치며 줄을 새로 그려 dblclick이 줄에 닿지 않으므로 둘째 누르기(detail 2)로 알아봄 · 첫 누르기의 펼침은 되돌림
+        if (ev.detail === 2) { toggleOpen(wid(), qid); editQuest(wid(), qid, e); return; }
         if (ev.detail > 2) return;
         toggleOpen(wid(), qid);
       }
     });
-    list.addEventListener('contextmenu', ev => {
-      const gh = ev.target.closest('.qs-gh'); if (gh) { ev.preventDefault(); ev.stopPropagation(); groupMenu(wid(), gh.dataset.g, ev.clientX, ev.clientY); return; }
-      const qe = ev.target.closest('.qs-q'); if (!qe) return; ev.preventDefault(); ev.stopPropagation(); qMenu(wid(), qe.dataset.q, ev.clientX, ev.clientY);
+    list.addEventListener('keydown', ev => {   // 아이콘에 초점을 두고 Enter · 스페이스 = 상세 내용
+      const i = ev.target.closest && ev.target.closest('.qs-ic'); if (!i || (ev.key !== 'Enter' && ev.key !== ' ')) return;
+      ev.preventDefault(); ev.stopPropagation(); const qe = i.closest('.qs-q'); if (qe) editQuest(wid(), qe.dataset.q, e);
     });
-    U.longPress(list, ev => { const t = ev.target; const gh = t.closest && t.closest('.qs-gh'); if (gh) { groupMenu(wid(), gh.dataset.g, ev.clientX, ev.clientY); return; } const qe = t.closest && t.closest('.qs-q'); if (qe) qMenu(wid(), qe.dataset.q, ev.clientX, ev.clientY); });
+    list.addEventListener('contextmenu', ev => {
+      const gh = ev.target.closest('.qs-gh'); if (gh) { ev.preventDefault(); ev.stopPropagation(); groupMenu(wid(), gh.dataset.g, ev.clientX, ev.clientY, e); return; }
+      const qe = ev.target.closest('.qs-q'); if (!qe) return; ev.preventDefault(); ev.stopPropagation(); qMenu(wid(), qe.dataset.q, ev.clientX, ev.clientY, e);
+    });
+    U.longPress(list, ev => { const t = ev.target; const gh = t.closest && t.closest('.qs-gh'); if (gh) { groupMenu(wid(), gh.dataset.g, ev.clientX, ev.clientY, e); return; } const qe = t.closest && t.closest('.qs-q'); if (qe) qMenu(wid(), qe.dataset.q, ev.clientX, ev.clientY, e); });
     b.addEventListener('click', ev => {
       const fb = ev.target.closest('.qs-flt button'); if (fb) { ev.stopPropagation(); setFilt(wid(), fb.dataset.f); return; }
-      if (ev.target.closest('.qs-add')) { ev.stopPropagation(); addQuest(wid()); return; }
+      if (ev.target.closest('.qs-add')) { ev.stopPropagation(); addQuest(wid(), {}, e); return; }
       if (ev.target.closest('.qs-gadd')) { ev.stopPropagation(); addGroup(wid()); }
     });
     Side.wirePages($('.mb-pgs', b), wid);
@@ -243,11 +250,11 @@ const Quest = (() => {
     const v = await U.prompt('새 그룹', '그룹 이름', `그룹 ${groupsOf(w).length + 1}`, '만들기'); if (v == null) return null;
     const id = U.uid('g'); change(wid, null, (nw, pg) => { pg.groups.push({ id, name: String(v).trim().slice(0, 40) || '그룹' }); }); return id;
   }
-  async function groupMenu(wid, gid, x, y) {
+  async function groupMenu(wid, gid, x, y, anchor) {
     const w = S.items[wid], gs = w ? groupsOf(w) : [], i = gs.findIndex(g => g.id === gid), g = gs[i]; if (!g) return;
     const n = qsOf(w).filter(q => q.g === gid).length;
     const r = await U.menu([{ header: g.name || '그룹' }, { id: 'add', label: '이 그룹에 퀘스트', icon: 'plus' }, { id: 'ren', label: '이름 바꾸기', icon: 'edit' }, { id: 'fold', label: g.fold ? '펼치기' : '접기', icon: 'down' }, 'sep', { id: 'up', label: '위로', icon: 'up', dim: i <= 0 }, { id: 'down', label: '아래로', icon: 'down', dim: i >= gs.length - 1 }, 'sep', { id: 'del', label: '그룹 풀기', icon: 'trash', danger: true, hint: n ? `퀘스트 ${n}개는 그룹 밖으로` : '' }], x, y);
-    if (r === 'add') addQuest(wid, { g: gid });
+    if (r === 'add') addQuest(wid, { g: gid }, anchor);
     else if (r === 'ren') { const v = await U.prompt('그룹 이름', '이름', g.name || ''); if (v != null) change(wid, null, (nw, pg) => { const q = pg.groups.find(z => z.id === gid); if (!q) return false; q.name = String(v).trim().slice(0, 40) || '그룹'; }); }
     else if (r === 'fold') foldGroup(wid, gid);
     else if (r === 'up' || r === 'down') change(wid, null, (nw, pg) => { const j = pg.groups.findIndex(z => z.id === gid), k = j + (r === 'up' ? -1 : 1); if (j < 0 || k < 0 || k >= pg.groups.length) return false; const [z] = pg.groups.splice(j, 1); pg.groups.splice(k, 0, z); });
@@ -262,10 +269,38 @@ const Quest = (() => {
      배너 그림은 고를 때 줄여서 보여만 주고 [저장]에서 저장소에(Scrap.keepData) — 취소하면 남는 것이 없음. */
   const dueBtn = k => { const d = pd(k); if (!d) return `${Icons.svg('calendar', 'ic')}<span class="v none">기한 없음</span>`; const diff = Math.round((d - pd(today())) / 86400000); return `${Icons.svg('calendar', 'ic')}<span class="v">${esc(dateTxt(d))}</span><span class="h ${diff < 0 ? 'late' : diff === 0 ? 'today' : diff <= 3 ? 'soon' : ''}">${esc(ddTxt(diff))}</span>`; };
   const TD_MAX = 30;
-  function dialog(wid, q, isNew) {
+  /* v8.6 창의 자리 — 퀘스트 위젯 오른쪽에 붙여 엶(작가 12/18 19:43 ‘팝업 창은 창 가운데가 아니라 퀘스트창 우측에 붙어서 · 게임의 퀘스트창처럼’).
+     작가 앱 그룹 색 창(.wbhue — groups.js color)과 같은 길: 바탕을 칠하지 않고(.backdrop.see) 창을 고른 자리에 둠 — 창 밖 누르기 · Esc는 그대로.
+     오른쪽에 자리(400 이상)가 없으면 왼쪽 · 양쪽 다 없거나 좁은 화면(760 이하 — 폰)이면 전처럼 가운데(바탕도 전처럼). 위는 위젯 위 끝에 맞추되 화면 안으로.
+     창 폭 480(속성 줄 알약 셋이 한 줄에 드는 폭) · 자리가 모자라면 400까지 줄임 · 창 키가 바뀌거나(할 일 줄 · 배너) 창 크기가 바뀌면 다시 놓음. */
+  const DOCK = { w: 480, min: 400, gap: 8, pad: 12 };
+  const hostOf = (wid, pref) => (pref && pref.isConnected && pref.getClientRects().length ? pref : $$(`[data-wb="${CSS.escape(wid)}"]`).find(x => x.getClientRects().length && $('.qs-list', x)) || null);
+  function dock(d, host) {
+    const bd = d.parentElement; if (!bd) return () => {};
+    const go = () => {
+      if (!d.isConnected) return;
+      const r = host && host.isConnected && host.getClientRects().length ? host.getBoundingClientRect() : null, vw = innerWidth, vh = innerHeight;
+      let side = '', w = 0, x = 0;
+      if (r && vw > 760) {
+        const rt = vw - DOCK.pad - r.right - DOCK.gap, lt = r.left - DOCK.gap - DOCK.pad;
+        if (rt >= DOCK.min) { side = 'r'; w = Math.min(DOCK.w, rt); x = r.right + DOCK.gap; }
+        else if (lt >= DOCK.min) { side = 'l'; w = Math.min(DOCK.w, lt); x = r.left - DOCK.gap - w; }
+      }
+      bd.classList.toggle('see', !!side); bd.classList.toggle('qs-bd', !!side);
+      if (!side) { delete d.dataset.side; d.style.left = d.style.top = d.style.width = ''; return; }
+      d.dataset.side = side; d.style.width = Math.round(w) + 'px'; d.style.left = Math.round(x) + 'px';
+      d.style.top = Math.round(Math.max(DOCK.pad, Math.min(r.top, vh - d.offsetHeight - DOCK.pad))) + 'px';
+    };
+    let t = 0; const later = () => { clearTimeout(t); t = setTimeout(go, 120); };
+    go(); addEventListener('resize', later);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(go) : null; if (ro) ro.observe(d);
+    return () => { clearTimeout(t); removeEventListener('resize', later); if (ro) ro.disconnect(); };
+  }
+  function dialog(wid, q, isNew, anchor) {
     const w = S.items[wid]; if (!isQuest(w)) return Promise.resolve(null);
     const gs = groupsOf(w), mk = (QI[w.icm] ? w.icm : DEF.m), sk = (QI[w.ics] ? w.ics : DEF.s);
-    let lv = lvOf(q), due = pd(q.due) ? q.due : '', img = q.img || '', iy = iyOf(q), pend = null, off = () => {}, read = () => ({});
+    let lv = lvOf(q), due = pd(q.due) ? q.due : '', img = q.img || '', iy = iyOf(q), pend = null, read = () => ({});
+    const offs = [], off = () => offs.splice(0).forEach(f => f());
     const g0 = gs.some(g => g.id === q.g) ? q.g : '';
     const tdRow = nw => `<li class="qs-tdr${nw ? ' new' : ''}"><i class="n" aria-hidden="true"></i><textarea rows="1" maxlength="200" spellcheck="false" aria-label="${nw ? '할 일 추가' : '할 일'}"${nw ? ' placeholder="할 일 추가 — 쓰고 Enter"' : ''}></textarea><button type="button" class="qs-tdx" tabindex="-1" aria-label="이 줄 지우기" data-tip="이 줄 지우기">${ic('x')}</button></li>`;
     const body = `<div class="qs-sheet">`
@@ -282,11 +317,11 @@ const Quest = (() => {
       + `<div class="qs-out"><label class="qs-oc rw"><span class="qs-cap">${ic('gift')}<span>보상</span></span><input id="f-r" type="text" maxlength="200" autocomplete="off" placeholder="예: 좋아하는 케이크" value="${esc(q.r || '')}"></label>`
       + `<label class="qs-oc pn"><span class="qs-cap">${Icons.svg('alert', 'ic')}<span>실패 시</span></span><input id="f-p" type="text" maxlength="200" autocomplete="off" placeholder="예: 주말 자유 시간 반납" value="${esc(q.p || '')}"></label></div>`
       + `</div>`;
-    const touch = !!(window.matchMedia && matchMedia('(hover: none)').matches);
-    return U.dialog({ title: isNew ? '새 퀘스트' : '퀘스트 고치기', cls: 'qs-dlg', ok: isNew ? '더하기' : '저장', body, focus: isNew || !touch,   // 손가락 화면에서 고칠 때는 자판이 바로 튀어나오지 않게(창이 반쯤 가려짐)
+    return U.dialog({ title: isNew ? '새 퀘스트' : '상세 내용', cls: 'qs-dlg', ok: isNew ? '더하기' : '저장', body, focus: isNew,   // v8.6 상세 내용(있던 퀘스트)은 보는 것이 먼저 — 칸에 커서를 두지 않음(새 퀘스트만 제목 칸에) · 손가락 화면에서도 자판이 바로 튀어나오지 않음
       extra: isNew ? [] : [{ id: 'del', label: '지우기', icon: 'trash', danger: true }],
-      onMount: d => {
+      onMount: (d, done) => {
         const $d = s => $(s, d), grow = ta => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
+        offs.push(dock(d, hostOf(wid, anchor)));   // v8.6 퀘스트 위젯 오른쪽에 붙여 엶
         // 종류 — 알약 둘 · 제목 앞 아이콘이 따라 바뀜
         const mIn = $d('#f-m'), kic = $d('.qs-kic');
         const drawM = () => { const on = mIn.value === '1'; $$('.qs-kind button', d).forEach(b => { const s = b.dataset.v === mIn.value; b.classList.toggle('on', s); b.setAttribute('aria-checked', String(s)); }); kic.innerHTML = qsvg(on ? mk : sk); kic.classList.toggle('m', on); };
@@ -359,7 +394,7 @@ const Quest = (() => {
         d.addEventListener('dragleave', ev => { if (!d.contains(ev.relatedTarget)) bnf.classList.remove('drop'); });
         d.addEventListener('drop', ev => { if (!hasFiles(ev)) return; ev.preventDefault(); ev.stopPropagation(); bnf.classList.remove('drop'); take([...ev.dataTransfer.files].find(x => /^image\//.test(x.type || '')) || ev.dataTransfer.files[0]); });
         const onPaste = ev => { if (!d.isConnected) return; const fs = [...((ev.clipboardData && ev.clipboardData.files) || [])].filter(f => /^image\//.test(f.type || '')); if (!fs.length) return; ev.preventDefault(); ev.stopImmediatePropagation(); take(fs[0]); };
-        document.addEventListener('paste', onPaste, true); off = () => document.removeEventListener('paste', onPaste, true);
+        document.addEventListener('paste', onPaste, true); offs.push(() => document.removeEventListener('paste', onPaste, true));
         let mv = null;   // 끌어서 보이는 자리(위아래) — 그림이 배너보다 길 때만
         const mvEnd = () => { if (!mv) return; mv = null; iy = Math.round(iy); bnp.classList.remove('moving'); };
         bnp.addEventListener('pointerdown', ev => { if (ev.button || ev.target.closest('button')) return; const o = over(); if (o <= 2) return; ev.preventDefault(); mv = { y: ev.clientY, iy, o }; try { bnp.setPointerCapture(ev.pointerId); } catch (e) { /* 그대로 */ } bnp.classList.add('moving'); });
@@ -373,9 +408,23 @@ const Quest = (() => {
         $('.dlg-ft', d).addEventListener('click', ev => { if (ev.target.closest('.ibtn.primary') && need()) { ev.stopPropagation(); ev.preventDefault(); } }, true);
         d.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229 && ev.target.tagName === 'INPUT' && need()) ev.stopPropagation(); });
         tIn.addEventListener('input', () => hd.classList.remove('need'));
-        if (!isNew) setTimeout(() => { if (document.activeElement === tIn) { const n = tIn.value.length; tIn.setSelectionRange(n, n); } }, 0);   // 고칠 때는 제목을 통째로 고르지 않고 끝에 커서(실수로 한 글자 치면 제목이 지워지던 것)
         read = () => ({ t: tIn.value, m: mIn.value, g: gIn ? gIn.value : undefined, lv, due, b: bIn.value, n: nIn.value, r: rIn.value, p: pIn.value, iy,
           td: rowsOf().map(r => taOf(r).value.trim()).filter(Boolean).slice(0, TD_MAX).join('\n') });
+        /* v8.6 창 밖 누르기 — 붙어 열리는 창은 바탕(판)이 그대로 보여 바깥을 누르기 쉬움:
+             고친 것이 있으면 닫지 않고 알림(적은 것이 말없이 사라지지 않게 · Esc · [취소]는 그대로 버림) · 다른 퀘스트의 아이콘이면 그 퀘스트로 바꿔 엶(같은 아이콘이면 닫힘)
+             · 연 바로 뒤의 누르기(두 번 누르기의 둘째)는 흘려보냄 · 그 밖의 바깥 = 작가 앱 창 그대로 닫힘. */
+        const bd = d.parentElement, t0 = Date.now(), ft = $('.dlg-ft', d), snap = () => JSON.stringify([read(), !!pend, img]), snap0 = snap();
+        const nudge = () => { ft.classList.remove('nudge'); void ft.offsetWidth; ft.classList.add('nudge'); U.toast(isNew ? '적은 내용이 있어요 — [더하기]하거나 [취소]해 주세요' : '고친 내용이 있어요 — [저장]하거나 [취소]해 주세요', 2800); };
+        const outside = ev => {
+          if (ev.target !== bd) return;
+          if (Date.now() - t0 < 350) { ev.stopPropagation(); return; }
+          if (snap() !== snap0) { ev.stopPropagation(); nudge(); return; }
+          bd.style.pointerEvents = 'none'; const u = document.elementFromPoint(ev.clientX, ev.clientY); bd.style.pointerEvents = '';
+          const qe = u && u.closest && u.closest('.qs-ic') && u.closest('.qs-q'), we = qe && qe.closest('[data-wb]'); if (!we) return;
+          ev.stopPropagation(); const w2 = we.dataset.wb, q2 = qe.dataset.q; done(null);
+          if (!(w2 === wid && q2 === q.id)) setTimeout(() => editQuest(w2, q2, we), 0);
+        };
+        document.addEventListener('pointerdown', outside, true); offs.push(() => document.removeEventListener('pointerdown', outside, true));
       }
     }).then(async r => {
       off(); if (!r) return null; if (r.__extra) return r;
@@ -393,30 +442,32 @@ const Quest = (() => {
     ['b', 'td', 'n', 'r', 'p', 'due'].forEach(k => { if (!o[k]) delete o[k]; });
     return o;
   };
-  async function addQuest(wid, o = {}) {
-    const w = S.items[wid]; if (!isQuest(w)) return null;
-    const r = await dialog(wid, { g: o.g || '', m: o.m != null ? o.m : (qsOf(w).length ? 0 : 1) }, true); if (!r) return null;
+  async function addQuest(wid, o = {}, anchor) {
+    const w = S.items[wid]; if (!isQuest(w) || $('.dlg.qs-dlg')) return null;
+    const r = await dialog(wid, { g: o.g || '', m: o.m != null ? o.m : (qsOf(w).length ? 0 : 1) }, true, anchor); if (!r) return null;
     const q = pack(r, o.g ? { g: o.g } : {}); if (!q.t) { U.toast('제목을 적어 주세요', 2000); return null; }
     q.id = U.uid('q'); change(wid, null, (nw, pg) => { pg.qs.push(q); if (q.g) { const g = pg.groups.find(x => x.id === q.g); if (g) delete g.fold; } });
     if (filtOf(wid) === 'done') setFilt(wid, 'all');   // 완료만 보던 중이면 새 퀘스트가 보이게
     U.toast(`새 퀘스트 — ‘${short(q.t, 18)}’`, 2400, { label: '되돌리기', fn: undo });
     return q.id;
   }
-  async function editQuest(wid, qid) {
-    const q = qOf(wid, qid); if (!q) return;
-    const r = await dialog(wid, q, false); if (!r) return;
+  async function editQuest(wid, qid, anchor) {
+    const q = qOf(wid, qid); if (!q || $('.dlg.qs-dlg')) return;
+    showing = { wid, qid }; repaint(wid);   // 상세 내용이 열린 줄 표시
+    let r; try { r = await dialog(wid, q, false, anchor); } finally { showing = null; repaint(wid); }
+    if (!r) return;
     if (r.__extra === 'del') { delQuest(wid, qid); return; }
     const nq = pack(r, q); if (!nq.t) return;
     change(wid, null, (nw, pg) => { const i = pg.qs.findIndex(x => x.id === qid); if (i < 0) return false; pg.qs[i] = nq; });
   }
   const textOf = q => [q.t, q.due ? `기한 ${q.due}` : '', q.lv ? `Lv ${q.lv}` : '', q.b, ...tdOf(q).map((t, i) => `${i + 1}. ${t}`), q.n ? `메모: ${q.n}` : '', q.r ? `보상: ${q.r}` : '', q.p ? `실패 시: ${q.p}` : ''].filter(Boolean).join('\n');
-  async function qMenu(wid, qid, x, y) {
+  async function qMenu(wid, qid, x, y, anchor) {
     const w = S.items[wid], q = qOf(wid, qid); if (!q) return;
     const gs = groupsOf(w), story = M.space() === 'story', can = story && Side.canInsert();
     const r = await U.menu([{ header: short(q.t, 24) || '퀘스트' },
       q.d ? { id: 'undo', label: '완료 취소 — 다시 진행 중', icon: 'redo' } : { id: 'done', label: '완료', icon: 'check' },
       { id: 'star', label: q.star ? '★ 떼기' : '★ 붙이기 — 그룹 맨 위로', icon: 'star' },
-      { id: 'edit', label: '고치기', icon: 'edit', hint: '두 번 누르기' }, { id: 'open', label: open.has(qid) ? '접기' : '펼치기', icon: 'down', hint: '누르기' },
+      { id: 'edit', label: '상세 내용', icon: 'side', hint: '아이콘 누르기' }, { id: 'open', label: open.has(qid) ? '접기' : '펼치기', icon: 'down', hint: '누르기' },
       'sep', { id: 'mt', label: q.m ? '서브 퀘스트로' : '메인 퀘스트로', ihtml: qsvg(icOf(w, { m: q.m ? 0 : 1 })) },
       { id: 'grp', label: '그룹', icon: 'frame', hint: (gs.find(g => g.id === q.g) || {}).name || '없음', kids: [{ id: 'g:', label: '그룹 없음', on: !gs.some(g => g.id === q.g) }, ...gs.map(g => ({ id: 'g:' + g.id, label: g.name || '그룹', on: g.id === q.g })), 'sep', { id: 'g:+', label: '새 그룹…', icon: 'plus' }] },
       { id: 'up', label: '위로', icon: 'up' }, { id: 'down', label: '아래로', icon: 'down' },
@@ -425,7 +476,7 @@ const Quest = (() => {
     if (!r) return;
     if (r === 'done' || r === 'undo') complete(wid, qid, r === 'done');
     else if (r === 'star') star(wid, qid);
-    else if (r === 'edit') editQuest(wid, qid);
+    else if (r === 'edit') editQuest(wid, qid, anchor);
     else if (r === 'open') toggleOpen(wid, qid);
     else if (r === 'mt') change(wid, null, (nw, pg) => { const z = pg.qs.find(v => v.id === qid); if (!z) return false; if (z.m) delete z.m; else z.m = 1; });
     else if (r === 'g:+') { const gid = await addGroup(wid); if (gid) place(wid, qid, { g: gid }); }

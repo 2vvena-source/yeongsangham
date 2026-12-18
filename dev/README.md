@@ -5,6 +5,21 @@
 - 그림 1 원고 가(오른쪽 곁 칸 — 이 화 · 작품 내내(핀) · 곁 단추) · 2 원고 나(양쪽 바깥 자유 — 문단 옆 점선) · 3 조각글(원고에 넣기 · 끌어 넣기 파란 줄 · 넣음 표시) · 4 무드보드(작업대 넓게 · 칸 넷 · ‘＋ 칸’ 메뉴 · 무늬 갈래) · 5 메모 보드(줄 = 복사 · 넣기 · 복사함 · 여럿 · 접기) · 6 작업대(원고 카드 + 위젯 · 영감 카드는 그대로) · 7 화 보드(화마다 원고 카드 + 곁).
 - 다음 판(작가가 고른 뒤): 원고 본문 = 화마다 글 하나(구역의 원고 글 위젯) · 곁 = 그 화 구역의 위젯 + 핀(작품 내내) · 새 위젯 둘(무드보드 · 메모 보드) · 조각글 상태 칩은 화로.
 
+## v8.6 (12/18 — 퀘스트: 아이콘 = 상세 내용 · 창은 위젯 오른쪽에 붙어 · 배너 그림 · 할 일은 상세 내용 창에서만. 작가 12/18 19:43)
+- 작가 19:43: ‘아이콘(왕관 등) 클릭 시엔 세부 내용이 열렸으면 · 팝업 창은 창 가운데가 아니라 퀘스트창 우측에 붙어서 열리게(게임의 퀘스트창처럼) · 배너는 퀘스트 위젯 목록에선 안 보였으면(상세창에서만) ·
+  창 이름은 [퀘스트 고치기]가 아니라 [상세 내용] · 퀘스트 위젯엔 할 일이 안 보임 — 일단은 안 보이게 둘 것 · 나머지는 검수 완료 · 이어서 진행’.
+- **아이콘 = 상세 내용**(quest.js qHtml · wire): 줄의 .qs-ic = role button · tabindex 0 · 말풍선 ‘상세 내용’(작은 줄 = 메인 · 서브) · 누르면 editQuest(줄은 펼치지 않음) · Enter · 스페이스도 · 끌어서 차례는 그대로(span이라 U.drag skip에 안 걸림).
+  [고치기] 단추 · 우클릭 메뉴 ‘고치기’도 이름을 ‘상세 내용’으로(아이콘 side) · 줄 두 번 누르기 = 상세 내용 그대로. 상세 내용이 열린 줄 = .sel(포인트 색 왼쪽 줄 + 옅은 바탕 — 모듈 변수 showing { wid, qid } · paint sig에 넣음).
+- **창 자리**(quest.js dock · hostOf — 작가 앱 그룹 색 창 .wbhue와 같은 길): U.dialog 그대로 열고 바탕에 see · qs-bd를 붙여 칠을 걷고(.backdrop.see.qs-bd — display block · transparent) 창을 position absolute로 —
+  왼쪽 끝 = 위젯 오른쪽 + 8 · 폭 480(속성 줄 알약 셋이 한 줄에 드는 폭 · 자리가 모자라면 400까지) · 위 = 위젯 위 끝(화면 안으로 올림 — 가장자리 12) · 오른쪽에 400이 없으면 왼쪽(data-side l) ·
+  양쪽 다 없거나 화면 폭 760 이하(폰)면 전처럼 가운데 · 바탕도 전처럼. 창 키가 바뀌거나(ResizeObserver — 할 일 줄 · 배너) 창 크기가 바뀌면 다시 놓음. 새 퀘스트 창도 같은 자리.
+  기준 위젯 = 누른 그 위젯 엘리먼트(wire의 e — 작업대 .wbw · 원고 곁 .sd-w · 띄운 창) · 메뉴에서 열면 hostOf가 보이는 [data-wb]를 찾음. 위젯에서 나오듯 옆에서 살짝(qs-dock-r · l).
+- **창 밖 누르기**(dialog onMount의 outside — document 캡처): 연 뒤 350ms 안의 누르기(두 번 누르기의 둘째)는 흘림 · 고친 것이 있으면(snap — read() + 고른 그림) 닫지 않고 알림 ‘고친 내용이 있어요 — [저장]하거나 [취소]’ + 아래 단추 흔들림(더한 것 — 바탕이 그대로 보여 바깥을 누르기 쉬워서) ·
+  다른 퀘스트의 아이콘이면 닫고 그 퀘스트로(더한 것 — 게임 퀘스트 창처럼 · 같은 아이콘이면 닫힘) · 그 밖의 바깥 = 작가 앱 창 그대로 닫힘. Esc · [취소] · × 는 그대로 버림.
+- **위젯의 펼친 줄**: 배너 그림(.qs-bn — css도 걷음) · 할 일을 뺌 — 개요 · 메모 · 보상 · 실패 시 · [완료] [상세 내용]. 할 일은 TD_ROW(false)로만 꺼 둠(작가 ‘일단은’ — 다시 보이게 하려면 true · css .qs-td는 남김).
+  아무것도 없을 때 글: ‘아이콘을 누르면 상세 내용 — 개요 · 할 일 · 메모 · 보상을 적어요’. 상세 내용(있던 퀘스트)은 칸에 커서를 두지 않음(focus: isNew — 보는 것이 먼저).
+- 시험 v86.py(35) · v85.py · v84.py 고침(창 이름 · 펼친 줄) · 그림 dev/fig/rep86.py(v8.6 그림 1 · 2) · 인풋존 견본 dev/fig/pic90.py(견본 1 포인트 카드 · 2 훑어보기 — 앱 코드는 그대로).
+
 ## v8.5 (12/18 — 퀘스트 창 ‘퀘스트 한 장’ · 배너 그림 · 개요 · 할 일 · 메모 · 보상 · 실패 시 글자 색. 작가 12/18 17:11 · 17:13)
 - 작가 17:11: ‘보상 글자는 옅은 초록 · 실패 시는 옅은 빨강 · 내가 적는 글은 기본색’ · ‘퀘스트 고치는 창 — 여전히 인터넷 아무 창 같다 · 기능만 구현하고 마는 정도로 끝내지 말라 · 제목이 안 적혀 있으면 어디에 뭘 적는지 모를 정도 ·
   칸마다 구분되고 특색 있게 · 너무 조잡하지 않게 · 기한 달력 빼고 다 마음에 안 든다(위젯은 나쁘지 않음)’. 17:13: ‘상단에 이미지 첨부(이미지 배너 느낌) · 개요 · 할 일 · 메모 따로따로’.
@@ -945,7 +960,7 @@
 - 담기 단추(북마클릿) 코드에는 % · # 를 쓰지 않는다 — 즐겨찾기 주소는 %XX를 글자로 풀어 버려(s%3600 → s600) 문법이 깨진다(v1.2에서 작가가 붙여 준 코드로 확인). dev/test/bm.py가 검사하고, 진짜 javascript: 주소(앵커 클릭)로도 돌려 본다.
 - PC · 폰 앱 설치: PWA(beforeinstallprompt). 주소창의 설치 아이콘으로도 된다.
 
-## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py && python3 v27.py && python3 v28.py && python3 v29.py && python3 v210.py && python3 v3.py && python3 v31.py && python3 v32.py && python3 v33.py && python3 v34.py && python3 v4.py && python3 v41.py && python3 v42.py && python3 v43.py && python3 v44.py && python3 v45.py && python3 v46.py && python3 v47.py && python3 v48.py && python3 v49.py && python3 v410.py && python3 v411.py && python3 v412.py && python3 v50.py && python3 v51.py && python3 v52.py && python3 v521.py && python3 v60.py && python3 v601.py && python3 v602.py && python3 v603.py && python3 v61.py && python3 v62.py && python3 v63.py && python3 v64.py && python3 v641.py && python3 v70.py && python3 v71.py && python3 v72.py && python3 v73.py && python3 v80.py && python3 v81.py && python3 v82.py && python3 v83.py && python3 v84.py && python3 v85.py` — 두 줄로 나눠 돌리려면 dev/test/runlane.sh)
+## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py && python3 v27.py && python3 v28.py && python3 v29.py && python3 v210.py && python3 v3.py && python3 v31.py && python3 v32.py && python3 v33.py && python3 v34.py && python3 v4.py && python3 v41.py && python3 v42.py && python3 v43.py && python3 v44.py && python3 v45.py && python3 v46.py && python3 v47.py && python3 v48.py && python3 v49.py && python3 v410.py && python3 v411.py && python3 v412.py && python3 v50.py && python3 v51.py && python3 v52.py && python3 v521.py && python3 v60.py && python3 v601.py && python3 v602.py && python3 v603.py && python3 v61.py && python3 v62.py && python3 v63.py && python3 v64.py && python3 v641.py && python3 v70.py && python3 v71.py && python3 v72.py && python3 v73.py && python3 v80.py && python3 v81.py && python3 v82.py && python3 v83.py && python3 v84.py && python3 v85.py && python3 v86.py` — 두 줄로 나눠 돌리려면 dev/test/runlane.sh)
 - dev/test/harness.py — 저장소 폴더를 127.0.0.1:8765로 내고, js/fb.js를 mockfb.js(메모리 + localStorage '__mockfb')로, googleapis.com/youtube/v3를 가짜 응답(VIDEOS · PLAYLISTS)으로, i.ytimg.com을 작은 PNG로 바꾼다. 진짜 Firestore · 유튜브는 이 환경에서 닿지 않으므로 발행 뒤 작가 크롬에서 확인한다.
 - dev/test/v33.py — v3.3: 표(열면 쥠 · 닫으면 지움 · 사본 · 백업에 없음) · 비춤(점선 · 상태 · 읽기만 · 그쪽 저장 → 새 글로 · 판의 문서 위젯도) · 넘겨받기(넘겨줌을 받으면 바로 · 없으면 1.5초) · 넘겨주기(친 글 저장 · 비춤 · 표는 그대로) · 잠들었다 깸(다른 곳이 가져감 → 안 씀 · 비었는데 본문이 바뀜 → 그 글로 · 화면이 다시 보임 · 아무도 안 고침 → 저장 · 막 깬 뒤 늦게 온 저장) · 표를 쥔 쪽이 이김 · 고치던 쪽이 닫음 → 이어받음 · 판의 글 위젯(쥠 · 점선 · 누르면 넘겨받음 · 넘겨주기 · 그쪽 글로) · 새로고침(지난 표 치움).
 - dev/test/v412.py — v4.12 같은 영상 알림: Ctrl+V 같은 구역 · 다른 소분류 · 타래의 장(M.findVid) · 두 곳 이상(외 n곳) · 섞어 붙이기 · 다 이미 있던 것 · 처음 보는 것(전과 같음) · ‘영상 링크 붙여넣기’ 창 · 상자 담기(판에 있으면 담고 알림 · 상자에 있으면 안 담음 · 가서 보기 = 줄 반짝) · 상자에서 놓기(알림 · 되돌리기 한 번에 위젯 · 줄 둘 다) · 스크랩존(공간마다 따로) · 가서 보기(있던 것 고름 · 소분류 · 타래 창) · 안내 글.
