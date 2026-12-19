@@ -37,7 +37,7 @@ with sync_playwright() as pw:
     wid = W("Shots.create(Canvas.curZone().id, null, { name: 'PDF 시험' })"); page.wait_for_timeout(600)
     check('③ 빈 묶음 안내에 PDF', '그림 · PDF · 폴더 · zip' in W("document.querySelector('.sx-drop b').textContent"))
     page.click('.sx-top .sx-add'); page.wait_for_timeout(300); am = W(MENU); page.keyboard.press('Escape'); page.wait_for_timeout(200)
-    check('③ 장면 넣기 메뉴에 ‘PDF…’(쪽마다 한 장)', len(am) == 4 and am[1].startswith('PDF'), am)
+    check('③ 장면 넣기 메뉴에 ‘PDF…’(쪽마다 한 장)', len(am) == 5 and am[1].startswith('PDF'), am)
     add_pdf(page, W, wid, FOUR, 'four.pdf'); W(HIDE)
     pg = W("(w => window.__body(w).pages)", wid); fs = W("(w => window.__sf(w))", wid)
     check('③ 4쪽 → 4장 · 장마다 e:pdf · 같은 파일 id · 쪽 1~4 · PDF 토큰', len(pg) == 4 and all(p['e'] == 'pdf' and p['f'] == pg[0]['f'] and p['k'] for p in pg) and [p['pn'] for p in pg] == [1, 2, 3, 4], pg)
@@ -157,7 +157,7 @@ with sync_playwright() as pw:
     page.wait_for_timeout(300)
     check('⑥ 같은 PDF의 다른 장에서도 같은 안내(다시 받지 않음)', W("document.querySelector('.sx-pst').dataset.st") == 'cors')
     page.click('.sx-pguide'); page.wait_for_timeout(400)
-    gd = W("""(() => { const d = document.querySelector('.dlg.sx-guide'); if (!d) return null; return [d.querySelectorAll('.sx-gd > li').length, d.querySelector('.sx-gline').textContent, d.querySelector('.sx-gopen').href, !!d.querySelector('.sx-gd2'), d.querySelector('h3').textContent]; })()""")
+    gd = W("""(() => { const d = document.querySelector('.dlg.sx-guide'); if (!d) return null; return [d.querySelectorAll('.sx-gp[data-g="1"] .sx-gd > li').length, d.querySelector('.sx-gline').textContent, d.querySelector('.sx-gopen').href, !!d.querySelector('.sx-gp[data-g="2"]') && d.querySelector('.sx-gp[data-g="2"]').hidden, d.querySelector('h3').textContent]; })()""")
     check('⑥ 설정 순서 창 — 네 걸음 · 붙여 넣을 한 줄(이 사이트만 · 이 저장소) · 콘솔 여는 단추 · 큰 PDF 칸', gd and gd[0] == 4 and 'https://2vvena-source.github.io' in gd[1] and 'gcloud storage buckets update gs://vbox-yeongsangham.firebasestorage.app --cors-file=cors.json' in gd[1] and 'cloudshell=true' in gd[2] and 'project=vbox-yeongsangham' in gd[2] and gd[3], gd)
     page.click('.sx-gcopy'); page.wait_for_timeout(300)
     check('⑥ ‘한 줄 복사’ = 그 줄이 클립보드에', W("navigator.clipboard.readText()") == gd[1])
@@ -166,7 +166,7 @@ with sync_playwright() as pw:
     harness.PDF_TEST['cors'] = True; page.click('.sx-pretry')
     check('⑥ 설정 뒤 ‘다시 해 보기’ → 원본이 펼쳐짐 · 안내 판 사라짐', drawn(page, W, 12000) and W("document.querySelector('.sx-pst').hidden"))
     W("Shots.guide(2)"); page.wait_for_timeout(300)
-    check('⑥ 100MB 넘는 PDF 알림에서 열면 ‘큰 PDF’ 칸이 먼저 보임', W("!!document.querySelector('.sx-guide .sx-gd2.on')")); page.keyboard.press('Escape'); page.wait_for_timeout(200)
+    check('⑥ 100MB 넘는 PDF 알림에서 열면 ‘큰 PDF’ 칸이 먼저 보임(v9.2 두 갈래 ②)', W("!!document.querySelector('.sx-guide .sx-gtabs [data-g=\"2\"].on') && !document.querySelector('.sx-guide .sx-gp[data-g=\"2\"]').hidden")); page.keyboard.press('Escape'); page.wait_for_timeout(200)
     page.keyboard.press('Escape'); page.wait_for_timeout(300)
 
     # ⑦ 치우기 — 같은 PDF 파일은 한 번만

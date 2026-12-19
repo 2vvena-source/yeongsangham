@@ -5,6 +5,26 @@
 - 그림 1 원고 가(오른쪽 곁 칸 — 이 화 · 작품 내내(핀) · 곁 단추) · 2 원고 나(양쪽 바깥 자유 — 문단 옆 점선) · 3 조각글(원고에 넣기 · 끌어 넣기 파란 줄 · 넣음 표시) · 4 무드보드(작업대 넓게 · 칸 넷 · ‘＋ 칸’ 메뉴 · 무늬 갈래) · 5 메모 보드(줄 = 복사 · 넣기 · 복사함 · 여럿 · 접기) · 6 작업대(원고 카드 + 위젯 · 영감 카드는 그대로) · 7 화 보드(화마다 원고 카드 + 곁).
 - 다음 판(작가가 고른 뒤): 원고 본문 = 화마다 글 하나(구역의 원고 글 위젯) · 곁 = 그 화 구역의 위젯 + 핀(작품 내내) · 새 위젯 둘(무드보드 · 메모 보드) · 조각글 상태 칩은 화로.
 
+## v9.2 (12/19 낮 — 묶음 창 크기 · 폭 맞춰 굴려 읽기 · 라벨 · 장 차례 · PDF 설정 안내 두 갈래. 작가 12/19 11:43 · 11:44)
+- 작가 11:43: v9.1 검수 1~4 통과 · 더한 것 그대로 · 다음 판 = 권유대로(라벨 + 장 차례) · 100MB 넘는 PDF 올릴 때 할 일을 쉽게. 건의: PDF 읽기에 화면이 작음 — 장면 묶음 창 크기 조절 · 더 크게.
+  물음: 그림 5 · 6의 창이 안 떴다 → 그 창은 사이트가 PDF를 못 읽을 때만 뜸(검수 4가 됐으니 설정은 이미 끝) · 언제든 여는 메뉴를 더함. 11:44: 화질이 좋지 않음 — 원본급으로 크게 보고 싶음.
+- 창 크기(shots.js winApply · winSet · wire의 .sx-rs): 창 가장자리 · 모서리 여덟 손잡이(창 안쪽 끝 6px · 모서리 14px) — 창은 가운데라 끈 만큼 양쪽으로(두 배) · 가장 작게 720×480 · 화면 −24까지 ·
+  이 기기에 기억 UI.sxWin {w, h, max} · 머리 줄 [화면 가득] 단추(.sx-max) · 머리 줄 빈 곳 두 번 = 같은 일 · 화면 가득 = 가장자리 10px(손잡이 숨음) · 860px 아래 화면은 손잡이 · 가득 단추 · [전체|폭] 숨김.
+  메모 칸 폭: 그림과 메모 사이 선(.sx-mdv)을 끌어 280 ~ 가운데 판의 절반 · UI.sxMw · CSS --sxw · --sxh · --sxmw.
+- 창에서 맞추기 [전체 | 폭](.sx-wfit · 묶음마다 w.fit 'width' · 전체면 지움): 폭 = 판 폭에 맞춤(원본의 2배까지) · 넘치면 아래로 굴려 읽기(긴 그림은 예전대로 폭).
+  굴려 읽기: 스페이스 · PageDown = 한 화면(88%)씩 · 끝이면 다음 장 맨 위 · Shift+스페이스 · PageUp = 거꾸로(맨 위면 앞 장의 끝) · 휠 = 끝에 닿은 뒤 멈췄다가 다시 굴리면(200 넘게) 다음 장 ·
+  굴러 와 닿은 힘(260ms 안의 잇단 휠 · 관성)으로는 안 넘김 · 넘긴 손짓의 남은 힘은 새 장을 굴리지 않음(V.arm · V.hold · V.edge).
+- 라벨(js/labels.js 새 · 견본 6): 함 전체 하나 — conf/labels { list:[{ id, n(이름), d(뜻), u(붙인 수), at }] }(백업에 들어감) · 장 p.lb = [라벨 id] · 위젯 lbs = { 라벨 id: 장 수 }(없으면 지움).
+  메모 칸 제목 아래 칩(#이름 · 마우스를 올리면 뜻 · ×로 떼기) + ‘+ 라벨’ → 고르는 창(.lbp — 찾기 · 새로 만들기 칸 · 자주 쓰는 것(넷) · 그 밖(가나다) · 누르면 붙고 떨어짐 · 열린 채 ·
+  ‘q’ 새로 만들기 = Enter · ↑↓ · Esc = 고르는 창만 · 처음엔 ‘아직 라벨이 없어요’ + 작가님 일곱 개(#장면 #전개 #소재 #캐릭터성 #관계성 #차별적인 능력 #사회현상) ‘일곱 개로 시작’ · 끝 줄 ‘라벨 정리…’).
+  머리 줄 [라벨] = 골라 보기(U.menu: 전부 · 이 묶음에 붙은 라벨과 장 수 · 라벨 정리…) — 띠 · 번호 · 넘김 · 한눈에 모두 그 라벨의 장만(V.lf) · 단추에 이름.
+  라벨 정리 창(Labels.manage · U.dialog .lbdlg): 줄마다 #이름(고침) · 뜻 한 줄(작가 23:34 ‘라벨마다 뜻 적는 칸 — 포함’) · 붙인 수 · 지우기 두 번(‘지울까요?’ — 장에서도 떨어짐) · 새 라벨.
+- 장 차례(한눈에 보기): 카드를 끌어 옮김(따라오는 작은 그림 .sx-ghost · 놓일 자리 줄 .sx-ins · 위아래 끝에서 저절로 굴림 · 손 모양) · 놓으면 ‘n번째 장을 m번째로 옮겼어요 [되돌리기]’ · Alt+← → = 한 칸씩 ·
+  골라 보는 중 · 터치에서는 끌기 쉼. 카드에 라벨 칩(둘 + ‘+n’).
+- PDF 설정 안내(Shots.guide): 장면 넣기 메뉴 끝 ‘PDF 설정 안내…’(언제든) · 두 갈래 탭 ① 새로 고침 · 다른 기기에서 PDF 펼치기(한 번만 — CORS 한 줄) ② 100MB 넘는 PDF 올리기(필요할 때만 —
+  Firebase 규칙 화면 바로 가기 · 전부 지우기 · 새 규칙 통째로 붙여 넣기(규칙 복사 — 100 → 2000만 다름 · 20자 열쇠 · 목록 막음 그대로) · 게시). 올릴 때 저장소가 거절하면 ②로 열림.
+- 시험: dev/test/v92.py(새) · v90.py · v91.py(넣기 메뉴 다섯 · 안내 두 갈래). 그림: dev/fig/rep92.py.
+
 ## v9.1 (12/19 오전 — PDF 원본 그대로 · 크게 보기 Esc · 접은 줄을 그림 위 팝업으로. 작가 12/19 10:22)
 - 작가 10:22: v9.0.1 검수 1 · 2 · 4 통과 · 더한 것 셋(한 장/폭 단추 · Ctrl+휠 · + − 0) 마음에 듦 · PDF = ★원본 그대로 보기(설정 한 번).
   건의: ① 크게 보기 닫기를 Esc로도(바깥 클릭으로 닫히는 건 안 됨) ② ‘한 장’ → ‘전체’ ③ 접은 줄이 하단을 차지하는 느낌 말고 사진 위에 팝업으로 · 많으면 마우스로 슬라이드 ④ 펼친 띠의 ⌄ 단추를 크게 · 눈에 띄게.
@@ -1041,7 +1061,7 @@
 - 담기 단추(북마클릿) 코드에는 % · # 를 쓰지 않는다 — 즐겨찾기 주소는 %XX를 글자로 풀어 버려(s%3600 → s600) 문법이 깨진다(v1.2에서 작가가 붙여 준 코드로 확인). dev/test/bm.py가 검사하고, 진짜 javascript: 주소(앵커 클릭)로도 돌려 본다.
 - PC · 폰 앱 설치: PWA(beforeinstallprompt). 주소창의 설치 아이콘으로도 된다.
 
-## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py && python3 v27.py && python3 v28.py && python3 v29.py && python3 v210.py && python3 v3.py && python3 v31.py && python3 v32.py && python3 v33.py && python3 v34.py && python3 v4.py && python3 v41.py && python3 v42.py && python3 v43.py && python3 v44.py && python3 v45.py && python3 v46.py && python3 v47.py && python3 v48.py && python3 v49.py && python3 v410.py && python3 v411.py && python3 v412.py && python3 v50.py && python3 v51.py && python3 v52.py && python3 v521.py && python3 v60.py && python3 v601.py && python3 v602.py && python3 v603.py && python3 v61.py && python3 v62.py && python3 v63.py && python3 v64.py && python3 v641.py && python3 v70.py && python3 v71.py && python3 v72.py && python3 v73.py && python3 v80.py && python3 v81.py && python3 v82.py && python3 v83.py && python3 v84.py && python3 v85.py && python3 v86.py && python3 v87.py && python3 v90.py && python3 v901.py && python3 v91.py` — 두 줄로 나눠 돌리려면 dev/test/runlane.sh)
+## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py && python3 v27.py && python3 v28.py && python3 v29.py && python3 v210.py && python3 v3.py && python3 v31.py && python3 v32.py && python3 v33.py && python3 v34.py && python3 v4.py && python3 v41.py && python3 v42.py && python3 v43.py && python3 v44.py && python3 v45.py && python3 v46.py && python3 v47.py && python3 v48.py && python3 v49.py && python3 v410.py && python3 v411.py && python3 v412.py && python3 v50.py && python3 v51.py && python3 v52.py && python3 v521.py && python3 v60.py && python3 v601.py && python3 v602.py && python3 v603.py && python3 v61.py && python3 v62.py && python3 v63.py && python3 v64.py && python3 v641.py && python3 v70.py && python3 v71.py && python3 v72.py && python3 v73.py && python3 v80.py && python3 v81.py && python3 v82.py && python3 v83.py && python3 v84.py && python3 v85.py && python3 v86.py && python3 v87.py && python3 v90.py && python3 v901.py && python3 v91.py && python3 v92.py` — 두 줄로 나눠 돌리려면 dev/test/runlane.sh)
 - dev/test/harness.py — 저장소 폴더를 127.0.0.1:8765로 내고, js/fb.js를 mockfb.js(메모리 + localStorage '__mockfb')로, googleapis.com/youtube/v3를 가짜 응답(VIDEOS · PLAYLISTS)으로, i.ytimg.com을 작은 PNG로 바꾼다. 진짜 Firestore · 유튜브는 이 환경에서 닿지 않으므로 발행 뒤 작가 크롬에서 확인한다.
 - dev/test/v33.py — v3.3: 표(열면 쥠 · 닫으면 지움 · 사본 · 백업에 없음) · 비춤(점선 · 상태 · 읽기만 · 그쪽 저장 → 새 글로 · 판의 문서 위젯도) · 넘겨받기(넘겨줌을 받으면 바로 · 없으면 1.5초) · 넘겨주기(친 글 저장 · 비춤 · 표는 그대로) · 잠들었다 깸(다른 곳이 가져감 → 안 씀 · 비었는데 본문이 바뀜 → 그 글로 · 화면이 다시 보임 · 아무도 안 고침 → 저장 · 막 깬 뒤 늦게 온 저장) · 표를 쥔 쪽이 이김 · 고치던 쪽이 닫음 → 이어받음 · 판의 글 위젯(쥠 · 점선 · 누르면 넘겨받음 · 넘겨주기 · 그쪽 글로) · 새로고침(지난 표 치움).
 - dev/test/v412.py — v4.12 같은 영상 알림: Ctrl+V 같은 구역 · 다른 소분류 · 타래의 장(M.findVid) · 두 곳 이상(외 n곳) · 섞어 붙이기 · 다 이미 있던 것 · 처음 보는 것(전과 같음) · ‘영상 링크 붙여넣기’ 창 · 상자 담기(판에 있으면 담고 알림 · 상자에 있으면 안 담음 · 가서 보기 = 줄 반짝) · 상자에서 놓기(알림 · 되돌리기 한 번에 위젯 · 줄 둘 다) · 스크랩존(공간마다 따로) · 가서 보기(있던 것 고름 · 소분류 · 타래 창) · 안내 글.
