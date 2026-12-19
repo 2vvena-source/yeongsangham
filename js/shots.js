@@ -330,7 +330,7 @@ const Shots = (() => {
     const root = el(`<div class="backdrop sx-bd"><div class="sx" role="dialog" aria-label="장면 묶음" tabindex="-1">
       <header class="sx-top"><span class="sx-ic">${ic('shots')}</span><b class="sx-name" title="두 번 누르면 이름 바꾸기"></b><span class="sx-sub"></span><span class="sx-sp"></span>
         <span class="seg sx-view" role="group" aria-label="보기"><button type="button" data-v="flip" title="한 장씩 크게 넘겨 보기">넘겨 보기</button><button type="button" data-v="grid" title="전부를 작게 한눈에">한눈에</button><button type="button" data-v="memo" title="메모한 장만 넘겨 보기">메모만</button></span>
-        <span class="sx-sp"></span><span class="seg sx-wfit" role="group" aria-label="창에서 맞추기"><button type="button" data-f="page" title="전체가 다 보이게">전체</button><button type="button" data-f="width" title="폭에 맞춰 — 아래로 굴려 읽기(끝에서 더 굴리면 다음 장)">폭</button></span><button type="button" class="ibtn sx-lbf" title="라벨로 골라 보기">${ic('tag')}<span>라벨</span><em></em></button><span class="sx-no"></span><button type="button" class="ibtn sx-add" title="그림 여러 장 · 폴더째 · zip — 끌어다 놓아도 돼요">${ic('plus')}<span>장면 넣기</span></button><button type="button" class="ibtn sx-max" aria-label="창 크게" title="창을 화면 가득 — 다시 누르면 원래 크기(머리 줄을 두 번 눌러도)">${ic('full')}</button><button type="button" class="ibtn sx-x" aria-label="닫기" title="닫기 (Esc)">${ic('x')}</button></header>
+        <span class="sx-sp"></span><span class="seg sx-wfit" role="group" aria-label="창에서 맞추기"><button type="button" data-f="page" title="전체가 다 보이게">전체</button><button type="button" data-f="width" title="폭에 맞춰 — 아래로 굴려 읽기(끝에서 더 굴리면 다음 장)">폭</button></span><button type="button" class="ibtn sx-ord" title="장 차례 — 이름 · 쪽 순으로 다시 놓기 · 끌어서 옮긴 것은 Ctrl+Z로 되돌려요">${ic('swap')}<span>차례</span></button><button type="button" class="ibtn sx-lbf" title="라벨로 골라 보기">${ic('tag')}<span>라벨</span><em></em></button><span class="sx-no"></span><button type="button" class="ibtn sx-add" title="그림 여러 장 · 폴더째 · zip — 끌어다 놓아도 돼요">${ic('plus')}<span>장면 넣기</span></button><button type="button" class="ibtn sx-max" aria-label="창 크게" title="창을 화면 가득 — 다시 누르면 원래 크기(머리 줄을 두 번 눌러도)">${ic('full')}</button><button type="button" class="ibtn sx-x" aria-label="닫기" title="닫기 (Esc)">${ic('x')}</button></header>
       <div class="sx-up" hidden><span></span><i></i><button type="button" class="ibtn sx-stop">멈춤</button></div>
       <div class="sx-mid"><div class="sx-stage"><button type="button" class="sx-nv prev" aria-label="앞 장" title="앞 장 (←)">${ic('back')}</button><div class="sx-pg"></div><button type="button" class="sx-nv next" aria-label="다음 장" title="다음 장 (→ · 스페이스)">${ic('fwd')}</button>
           <div class="sx-rail" hidden><div class="sx-rt" role="list" aria-label="장 미리보기"></div><button type="button" class="sx-unfold" aria-label="띠 펼치기" title="띠 펼치기">${ic('chevron')}</button></div>
@@ -375,7 +375,7 @@ const Shots = (() => {
     $('.sx-no', V.root).innerHTML = n && V.view !== 'grid' && k >= 0 ? `${fmt(k + 1)} <em>/ ${fmt(L.length)}</em>` : '';
     $$('.sx-view button', V.root).forEach(b => { const on = b.dataset.v === V.view; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     const fit = wfit(); $$('.sx-wfit button', V.root).forEach(b => { const on = b.dataset.f === fit; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-    $('.sx-wfit', V.root).hidden = !n || V.view === 'grid';
+    $('.sx-wfit', V.root).hidden = !n || V.view === 'grid'; $('.sx-ord', V.root).hidden = !n || V.view !== 'grid' || n < 2;   // v9.2.1 [차례]는 한눈에 보기에서만
     const lf = V.lf && typeof Labels !== 'undefined' ? Labels.byId(V.lf) : null, lb = $('.sx-lbf', V.root); if (V.lf && !lf) V.lf = null;
     $('em', lb).textContent = lf ? '#' + lf.n : ''; lb.classList.toggle('on', !!lf); lb.hidden = !n; lb.title = lf ? `#${lf.n}의 장만 보는 중 — 눌러서 바꾸기 · 전부 보기` : '라벨로 골라 보기';
     const zt = $('.sx-zt', V.root); $('b', zt).textContent = w.name || '장면 묶음'; $('span', zt).textContent = n && k >= 0 ? `${fmt(k + 1)} / ${fmt(L.length)}` : '';
@@ -676,13 +676,39 @@ service firebase.storage {
     paintAll();
   }
   // 장 차례 바꾸기(한눈에서 끌기 · Alt+← →) — 되돌리기는 알림에서
+  // v9.2.1 장 차례 — 바꿀 때마다 앱의 되돌리기 칸(Ctrl+Z · Ctrl+Shift+Z)에 장 id 차례로 남김(작가 12/19 14:32 ‘되돌릴 것이 없다고 뜸 — 순서가 망가졌다’: 전에는 알림 단추만 되돌렸음)
+  async function setOrder(wid, ids) {
+    const b = await load(wid); if (!b) return; const at = new Map(ids.map((id, i) => [id, i])), open = V && V.wid === wid, cur = open ? curPage() : null;
+    b.pages.sort((x, y) => (at.has(x.id) ? at.get(x.id) : 1e9) - (at.has(y.id) ? at.get(y.id) : 1e9));   // 그 사이 새로 넣은 장은 끝에 그대로
+    saveSoon(wid); if (open && V.body === b) { V.i = Math.max(0, b.pages.indexOf(cur)); V.sig = ''; V.rsig = ''; paintAll(); } else setTimeout(() => repaint(wid), 800);
+  }
+  function ordered(wid, label, before, after, say) {
+    const ent = { label, fn: () => setOrder(wid, before), redo: () => setOrder(wid, after) };
+    if (typeof Undo !== 'undefined') { Undo.stack.push(ent); if (Undo.stack.length > Undo.max) Undo.stack.shift(); Undo.redo.length = 0; }
+    U.toast(say, 5000, { label: '되돌리기', fn: () => {   // 맨 위가 이 일이면 앱의 되돌리기(다시 하기도 이어짐) · 아니면 이 일만
+      const st = typeof Undo !== 'undefined' ? Undo.stack : [], i = st.lastIndexOf(ent);
+      if (i >= 0 && i === st.length - 1 && typeof undo === 'function') { undo(); return; }
+      if (i >= 0) st.splice(i, 1); setOrder(wid, before).then(() => U.toast(`되돌렸어요 — ${label}`, 3200));
+    } });
+  }
   function moveTo(pid, tid, after) {
     const b = V.body, pages = b.pages, from = pages.findIndex(x => x.id === pid); if (from < 0 || pid === tid) return false;
-    const prev = pages.slice(), cur = curPage(), [p] = pages.splice(from, 1); let to = pages.findIndex(x => x.id === tid); if (to < 0) { pages.splice(from, 0, p); return false; } if (after) to++;
-    pages.splice(to, 0, p); if (pages.every((x, i) => x === prev[i])) return false;
+    const before = pages.map(x => x.id), cur = curPage(), [p] = pages.splice(from, 1); let to = pages.findIndex(x => x.id === tid); if (to < 0) { pages.splice(from, 0, p); return false; } if (after) to++;
+    pages.splice(to, 0, p); const now = pages.map(x => x.id); if (now.every((id, i) => id === before[i])) return false;
     V.i = Math.max(0, pages.indexOf(cur)); V.sig = ''; V.rsig = ''; saveSoon(V.wid); paintAll();
-    const wid = V.wid; U.toast(`${prev.indexOf(p) + 1}번째 장을 ${pages.indexOf(p) + 1}번째로 옮겼어요`, 5000, { label: '되돌리기', fn: () => { const bb = cache.get(wid); if (!bb) return; bb.pages = prev; saveSoon(wid); if (V && V.wid === wid) { V.i = Math.max(0, prev.indexOf(cur)); V.sig = ''; V.rsig = ''; paintAll(); } else repaint(wid); } });
+    ordered(V.wid, '장 차례 바꾸기', before, now, `${before.indexOf(p.id) + 1}번째 장을 ${now.indexOf(p.id) + 1}번째로 옮겼어요`);
     return true;
+  }
+  // 이름 · 쪽 순으로 다시 놓기 — 넣을 때의 차례(그림은 폴더 · 파일 이름, PDF는 그 안의 쪽 순)
+  function byName() {
+    if (!V || !V.body) return; const wid = V.wid, pages = V.body.pages, key = p => `${p.d ? p.d + '/' : ''}${p.nm || ''}`;
+    const before = pages.map(x => x.id), after = pages.slice().sort((x, y) => natural(key(x), key(y)) || (x.pn || 0) - (y.pn || 0)).map(x => x.id);
+    if (after.every((id, i) => id === before[i])) { U.toast('이미 이름 · 쪽 순이에요'); return; }
+    setOrder(wid, after); ordered(wid, '이름 · 쪽 순으로', before, after, '이름 · 쪽 순으로 다시 놓았어요');
+  }
+  async function ordMenu(b) {
+    const r = b.getBoundingClientRect(), pick = await U.menu([{ header: '장 차례 — 한눈에서 끌어 옮기기 · Alt + ← →' }, { id: 'name', label: '이름 · 쪽 순으로 다시 놓기', icon: 'swap', hint: '그림은 파일 이름 · PDF는 쪽' }], Math.max(8, r.right - 300), r.bottom + 4);
+    if (pick === 'name' && V) byName();
   }
   // 굴려 읽기 — 지금 장이 넘치면 한 화면씩(끝이면 false → 넘김)
   function scrollPage(dir) {
@@ -720,8 +746,9 @@ service firebase.storage {
     if (!V || document.querySelector('body > .menu') || $$('.backdrop').some(b => b !== V.root) || (typeof Labels !== 'undefined' && Labels.open)) return;
     const t = ev.target, typing = t && t.matches && t.matches('input:not([type=range]), textarea');
     if (V.view === 'grid' && ev.altKey && !V.lf && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) {
-      const c = document.activeElement && document.activeElement.closest && document.activeElement.closest('.sx-gc'); if (!c) return;
-      ev.preventDefault(); const P = V.body.pages, k = P.findIndex(x => x.id === c.dataset.p), d = ev.key === 'ArrowRight' ? 1 : -1, nb = P[k + d];
+      ev.preventDefault();   // v9.2.1 브라우저의 Alt+← (뒤로 가기)로 새지 않게
+      const c = (document.activeElement && document.activeElement.closest && document.activeElement.closest('.sx-gc')) || $(`.sx-gc[data-p="${CSS.escape((curPage() || {}).id || '')}"]`, V.root); if (!c) return;
+      const P = V.body.pages, k = P.findIndex(x => x.id === c.dataset.p), d = ev.key === 'ArrowRight' ? 1 : -1, nb = P[k + d];
       if (nb && moveTo(c.dataset.p, nb.id, d > 0)) { const f = $(`.sx-gc[data-p="${CSS.escape(c.dataset.p)}"]`, V.root); if (f) f.focus({ preventScroll: false }); }
       return;
     }
@@ -747,6 +774,7 @@ service firebase.storage {
       if (t.closest('.sx-max')) { winSet({ max: !winUI().max }); return; }
       { const fb = t.closest('.sx-wfit button'); if (fb) { const w = S.items[V.wid]; if (w && (fb.dataset.f === 'width') !== (w.fit === 'width')) { const nw = Object.assign({}, w); if (fb.dataset.f === 'width') nw.fit = 'width'; else delete nw.fit; Store.write('items', w.id, nw); } paintTop(); paintStage(); $('.sx-pg', V.root).scrollTop = 0; return; } }
       if (t.closest('.sx-lbf')) { if (typeof Labels !== 'undefined') lfMenu(t.closest('.sx-lbf')); return; }
+      if (t.closest('.sx-ord')) { ordMenu(t.closest('.sx-ord')); return; }
       { const x = t.closest('.sx-lbs .lbx'); if (x) { lbToggle(x.closest('.lbc').dataset.l, false); return; } }
       { const a = t.closest('.sx-lbadd') || t.closest('.sx-lbs .lbc'); if (a && typeof Labels !== 'undefined') { Labels.pick(a, () => (curPage() || {}).lb || [], lbToggle); return; } }
       if (t.closest('.sx-zx')) { setBig(false); return; }
@@ -842,7 +870,8 @@ service firebase.storage {
           gd.ghost = el(`<div class="sx-ghost">${$('.im', gd.c).outerHTML}</div>`); document.body.appendChild(gd.ghost); gd.ins = el('<i class="sx-ins" aria-hidden="true"></i>'); g.appendChild(gd.ins);
         }
         gd.ghost.style.transform = `translate(${ev.clientX - 34}px, ${ev.clientY - 48}px)`;
-        let best = null, bd = 1e9; $$('.sx-gc', g).forEach(x => { if (x === gd.c) return; const r = x.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, dd = Math.hypot(ev.clientX - cx, (ev.clientY - cy) * 1.6); if (dd < bd) { bd = dd; best = { x, r, after: ev.clientX > cx }; } });
+        const cs = $$('.sx-gc', g).filter(x => x !== gd.c).map(x => ({ x, r: x.getBoundingClientRect() })), row = cs.filter(o => ev.clientY >= o.r.top - 10 && ev.clientY <= o.r.bottom + 10);
+        let best = null, bd = 1e9; (row.length ? row : cs).forEach(({ x, r }) => { const cx = r.left + r.width / 2, cy = r.top + r.height / 2, dd = row.length ? Math.abs(ev.clientX - cx) : Math.hypot(ev.clientX - cx, (ev.clientY - cy) * 1.6); if (dd < bd) { bd = dd; best = { x, r, after: ev.clientX > cx }; } });   // v9.2.1 손이 있는 줄 먼저
         gd.to = best; const gr = g.getBoundingClientRect();
         if (best) { gd.ins.style.left = ((best.after ? best.r.right + 7 : best.r.left - 9) - gr.left + g.scrollLeft) + 'px'; gd.ins.style.top = (best.r.top - gr.top + g.scrollTop) + 'px'; gd.ins.style.height = Math.round(best.r.height * 0.78) + 'px'; }
         if (ev.clientY < gr.top + 44) g.scrollTop -= 16; else if (ev.clientY > gr.bottom - 44) g.scrollTop += 16;
