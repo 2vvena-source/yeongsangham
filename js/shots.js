@@ -366,7 +366,7 @@ const Shots = (() => {
     // 막 만든 묶음 — 이야기존 원고에서 만들었으면 곁에서 보이게(곁을 숨겨 뒀으면 작업대에 있다고 알림). 화 보드는 그 화 칸에 카드로 보임
     if (fresh.delete(wid)) {
       const w = S.items[wid], z = w && S.zones[w.zone], t = z && S.tabs[z.tab];
-      if (t && M.space() === 'story' && typeof Story !== 'undefined' && typeof Side !== 'undefined' && Canvas.view() !== 'all' && Story.viewOf(t) === 'ms') {
+      if (t && M.storyLike() && typeof Story !== 'undefined' && typeof Side !== 'undefined' && Canvas.view() !== 'all' && Story.viewOf(t) === 'ms') {
         if (Side.mode === 'off') U.toast('장면 묶음을 붙였어요 — 곁을 숨겨 둬서 작업대에 있어요', 4200, { label: '작업대에서 보기', fn: () => Story.showOnDesk(wid) }); else Side.show(wid, false);
       }
     }

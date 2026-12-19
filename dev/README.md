@@ -5,6 +5,20 @@
 - 그림 1 원고 가(오른쪽 곁 칸 — 이 화 · 작품 내내(핀) · 곁 단추) · 2 원고 나(양쪽 바깥 자유 — 문단 옆 점선) · 3 조각글(원고에 넣기 · 끌어 넣기 파란 줄 · 넣음 표시) · 4 무드보드(작업대 넓게 · 칸 넷 · ‘＋ 칸’ 메뉴 · 무늬 갈래) · 5 메모 보드(줄 = 복사 · 넣기 · 복사함 · 여럿 · 접기) · 6 작업대(원고 카드 + 위젯 · 영감 카드는 그대로) · 7 화 보드(화마다 원고 카드 + 곁).
 - 다음 판(작가가 고른 뒤): 원고 본문 = 화마다 글 하나(구역의 원고 글 위젯) · 곁 = 그 화 구역의 위젯 + 핀(작품 내내) · 새 위젯 둘(무드보드 · 메모 보드) · 조각글 상태 칩은 화로.
 
+## v9.5 (12/19 밤 — 인풋존 탭 · 라벨을 위젯에도. 작가 12/19 19:31 ‘다음 작업도 함께 진행해 주세요’ · 설계서 1절 다음 · v9.2 물음 ★붙임)
+- 인풋존(공간 'input' · 위 띠 넷째 탭 — 씨앗 그림): M.SPN.input = '인풋존' · spOk · pageSpace가 'input'을 앎 · 처음 열면 ‘인풋 › 첫 인풋’(ensureDefaults).
+  이야기존 틀을 그대로 씀 — M.storyLike(sp) = 'story' · 'input'(이야기존만 보던 곳 전부: board.js form · box.js 영감 줄 · canvas.js 전체 보기 · chk · kw · quest 넣기 ·
+  shots 곁 · side.js · timeline.js · story.js isPiece · isStoryPage · curView · goMs는 그 작품의 공간으로). body에 vb-story(같은 모양) + vb-input.
+  원고 자리 이름만 ‘문서’ — M.ms(sp) = 'input'이면 ‘문서’ 아니면 ‘원고’: 화면 글귀의 ‘원고’ 86곳을 `${M.ms()}`로(story · side · canvas · snip · kw · app · chk · quest · timeline —
+  주석 · guide.js · 이야기존 탭 제목은 그대로) · 한 번만 읽던 이름표 SVN.ms · timeline KIND.ms는 getter(인풋존 타임라인은 ‘화 문서’ — 문서 위젯과 구분) ·
+  보기 셋 셋째 단추 글은 paintView에서 공간 따라. 영감 카드가 가는 곳(UI.seedTo)은 이야기존 그대로. ＋ 위젯 맨 위 = 장면 묶음(인풋존만).
+  위 띠 탭 다섯 — vbox.css .top .tabsx .ttab{flex:0 1 180px; min-width:112px}(좁으면 줄어듦).
+- 위젯 라벨(js/labels.js canW · ofW · dressW · setW · pickW · hintW · namesW): w.lb = 라벨 id 배열(장면 묶음 장의 p.lb와 같은 꼴 · 같은 conf/labels · 붙인 수 u) —
+  영상 · 링크 · 그림 · 파일 · 문서 · 글(조각글) · 장면 묶음 · 타래(원고 · 문서 본문 · 텍스트 · 도구 위젯은 뺌). 우클릭 ‘라벨…’(꼬리표 그림 · 귀띔 = 첫 라벨 외 n) →
+  고르는 창(누른 자리 — 점 기준) · Canvas.paint 끝에 Labels.dressW → 위젯 왼쪽 아래 꼬리표(.wlb — 둘 + 나머지 수 · 높이 76px 아래는 오른쪽에 수만) · 누르면 그 위젯의 고르는 창 ·
+  붙이기 · 떼기는 tx(되돌리기 한 번씩) · 찾기(find.js namesOf)가 라벨을 다른 칸으로(#이름 — 장면 묶음은 lbs의 장 라벨까지). 묶음 창의 붙인 수 = 장 · 위젯 합.
+- 시험: dev/test/v95.py(새) · v26.py · v80.py는 탭 다섯으로. 그림: dev/fig/rep95.py.
+
 ## v9.4 (12/19 저녁 — 묶음 창에서 바로 고치기 · 즐겨찾기 · 한눈에로 돌아가기 · 보관 용량 다시. 작가 12/19 17:39)
 - 라벨(js/labels.js): conf/labels = { list, packs: [{ id, n, d }](작가 묶음 — 이름 · 설명 · 차례), favs: [id](즐겨찾기 차례 · 없으면 많이 붙인 넷) } — put()이 셋을 늘 함께 저장.
   묶음 창(packs() · U.dialog .lwdlg) = 고치는 곳 하나(옛 정리 창 manage()는 packs로): 카드마다 묶음 이름(.lwk-n) · 설명(.lwk-d) · 줄(.lwr — ☆ · #이름 .lwr-ni · 뜻 .lwr-d · 붙인 장 수 · ⋯ 옮기기/즐겨찾기/지우기) ·
@@ -1095,7 +1109,7 @@
 - 담기 단추(북마클릿) 코드에는 % · # 를 쓰지 않는다 — 즐겨찾기 주소는 %XX를 글자로 풀어 버려(s%3600 → s600) 문법이 깨진다(v1.2에서 작가가 붙여 준 코드로 확인). dev/test/bm.py가 검사하고, 진짜 javascript: 주소(앵커 클릭)로도 돌려 본다.
 - PC · 폰 앱 설치: PWA(beforeinstallprompt). 주소창의 설치 아이콘으로도 된다.
 
-## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py && python3 v27.py && python3 v28.py && python3 v29.py && python3 v210.py && python3 v3.py && python3 v31.py && python3 v32.py && python3 v33.py && python3 v34.py && python3 v4.py && python3 v41.py && python3 v42.py && python3 v43.py && python3 v44.py && python3 v45.py && python3 v46.py && python3 v47.py && python3 v48.py && python3 v49.py && python3 v410.py && python3 v411.py && python3 v412.py && python3 v50.py && python3 v51.py && python3 v52.py && python3 v521.py && python3 v60.py && python3 v601.py && python3 v602.py && python3 v603.py && python3 v61.py && python3 v62.py && python3 v63.py && python3 v64.py && python3 v641.py && python3 v70.py && python3 v71.py && python3 v72.py && python3 v73.py && python3 v80.py && python3 v81.py && python3 v82.py && python3 v83.py && python3 v84.py && python3 v85.py && python3 v86.py && python3 v87.py && python3 v90.py && python3 v901.py && python3 v91.py && python3 v92.py && python3 v921.py && python3 v93.py && python3 v94.py` — 두 줄로 나눠 돌리려면 dev/test/runlane.sh)
+## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py && python3 v27.py && python3 v28.py && python3 v29.py && python3 v210.py && python3 v3.py && python3 v31.py && python3 v32.py && python3 v33.py && python3 v34.py && python3 v4.py && python3 v41.py && python3 v42.py && python3 v43.py && python3 v44.py && python3 v45.py && python3 v46.py && python3 v47.py && python3 v48.py && python3 v49.py && python3 v410.py && python3 v411.py && python3 v412.py && python3 v50.py && python3 v51.py && python3 v52.py && python3 v521.py && python3 v60.py && python3 v601.py && python3 v602.py && python3 v603.py && python3 v61.py && python3 v62.py && python3 v63.py && python3 v64.py && python3 v641.py && python3 v70.py && python3 v71.py && python3 v72.py && python3 v73.py && python3 v80.py && python3 v81.py && python3 v82.py && python3 v83.py && python3 v84.py && python3 v85.py && python3 v86.py && python3 v87.py && python3 v90.py && python3 v901.py && python3 v91.py && python3 v92.py && python3 v921.py && python3 v93.py && python3 v94.py && python3 v95.py` — 두 줄로 나눠 돌리려면 dev/test/runlane.sh)
 - dev/test/harness.py — 저장소 폴더를 127.0.0.1:8765로 내고, js/fb.js를 mockfb.js(메모리 + localStorage '__mockfb')로, googleapis.com/youtube/v3를 가짜 응답(VIDEOS · PLAYLISTS)으로, i.ytimg.com을 작은 PNG로 바꾼다. 진짜 Firestore · 유튜브는 이 환경에서 닿지 않으므로 발행 뒤 작가 크롬에서 확인한다.
 - dev/test/v33.py — v3.3: 표(열면 쥠 · 닫으면 지움 · 사본 · 백업에 없음) · 비춤(점선 · 상태 · 읽기만 · 그쪽 저장 → 새 글로 · 판의 문서 위젯도) · 넘겨받기(넘겨줌을 받으면 바로 · 없으면 1.5초) · 넘겨주기(친 글 저장 · 비춤 · 표는 그대로) · 잠들었다 깸(다른 곳이 가져감 → 안 씀 · 비었는데 본문이 바뀜 → 그 글로 · 화면이 다시 보임 · 아무도 안 고침 → 저장 · 막 깬 뒤 늦게 온 저장) · 표를 쥔 쪽이 이김 · 고치던 쪽이 닫음 → 이어받음 · 판의 글 위젯(쥠 · 점선 · 누르면 넘겨받음 · 넘겨주기 · 그쪽 글로) · 새로고침(지난 표 치움).
 - dev/test/v412.py — v4.12 같은 영상 알림: Ctrl+V 같은 구역 · 다른 소분류 · 타래의 장(M.findVid) · 두 곳 이상(외 n곳) · 섞어 붙이기 · 다 이미 있던 것 · 처음 보는 것(전과 같음) · ‘영상 링크 붙여넣기’ 창 · 상자 담기(판에 있으면 담고 알림 · 상자에 있으면 안 담음 · 가서 보기 = 줄 반짝) · 상자에서 놓기(알림 · 되돌리기 한 번에 위젯 · 줄 둘 다) · 스크랩존(공간마다 따로) · 가서 보기(있던 것 고름 · 소분류 · 타래 창) · 안내 글.

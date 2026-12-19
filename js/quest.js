@@ -463,7 +463,7 @@ const Quest = (() => {
   const textOf = q => [q.t, q.due ? `기한 ${q.due}` : '', q.lv ? `Lv ${q.lv}` : '', q.b, ...tdOf(q).map((t, i) => `${i + 1}. ${t}`), q.n ? `메모: ${q.n}` : '', q.r ? `보상: ${q.r}` : '', q.p ? `실패 시: ${q.p}` : ''].filter(Boolean).join('\n');
   async function qMenu(wid, qid, x, y, anchor) {
     const w = S.items[wid], q = qOf(wid, qid); if (!q) return;
-    const gs = groupsOf(w), story = M.space() === 'story', can = story && Side.canInsert();
+    const gs = groupsOf(w), story = M.storyLike(), can = story && Side.canInsert();
     const r = await U.menu([{ header: short(q.t, 24) || '퀘스트' },
       q.d ? { id: 'undo', label: '완료 취소 — 다시 진행 중', icon: 'redo' } : { id: 'done', label: '완료', icon: 'check' },
       { id: 'star', label: q.star ? '★ 떼기' : '★ 붙이기 — 그룹 맨 위로', icon: 'star' },
@@ -471,7 +471,7 @@ const Quest = (() => {
       'sep', { id: 'mt', label: q.m ? '서브 퀘스트로' : '메인 퀘스트로', ihtml: qsvg(icOf(w, { m: q.m ? 0 : 1 })) },
       { id: 'grp', label: '그룹', icon: 'frame', hint: (gs.find(g => g.id === q.g) || {}).name || '없음', kids: [{ id: 'g:', label: '그룹 없음', on: !gs.some(g => g.id === q.g) }, ...gs.map(g => ({ id: 'g:' + g.id, label: g.name || '그룹', on: g.id === q.g })), 'sep', { id: 'g:+', label: '새 그룹…', icon: 'plus' }] },
       { id: 'up', label: '위로', icon: 'up' }, { id: 'down', label: '아래로', icon: 'down' },
-      'sep', { id: 'copy', label: '복사', icon: 'copy' }, ...(story ? [{ id: 'ins', label: '원고에 넣기', icon: 'insert', dim: !can, hint: can ? '제목 · 개요' : '원고 화면에서' }] : []),
+      'sep', { id: 'copy', label: '복사', icon: 'copy' }, ...(story ? [{ id: 'ins', label: `${M.ms()}에 넣기`, icon: 'insert', dim: !can, hint: can ? '제목 · 개요' : `${M.ms()} 화면에서` }] : []),
       'sep', { id: 'del', label: '퀘스트 지우기', icon: 'trash', danger: true }], x, y);
     if (!r) return;
     if (r === 'done' || r === 'undo') complete(wid, qid, r === 'done');

@@ -124,10 +124,10 @@ const Side = (() => {
     if (k === 'piece') { e.classList.toggle('used', !!w.used); paintFoot(e, w); Docs.paintText(e, w); }
     else if (!fold) { PAINT[k](e, w); }
   }
-  const usedText = w => (!w || !w.used ? '' : w.used.z && S.zones[w.used.z] ? `${Story.hwaNo(w.used.z)}화` : '원고');
+  const usedText = w => (!w || !w.used ? '' : w.used.z && S.zones[w.used.z] ? `${Story.hwaNo(w.used.z)}화` : `${M.ms()}`);
   function paintFoot(e, w) {
     const f = $('.sd-f', e); if (!f) return;
-    const h = w.used ? `<span class="sd-used">${ic('check')}원고에 넣음 · ${esc(usedText(w))}</span>` : `<button type="button" class="sd-put sd-keep" title="원고에 넣기 — 쓰던 자리(커서), 없으면 그 화 원고 끝">${ic('insert')}<span>원고에 넣기</span></button><span class="hint">끌어서 종이에 놓아도</span>`;
+    const h = w.used ? `<span class="sd-used">${ic('check')}${M.ms()}에 넣음 · ${esc(usedText(w))}</span>` : `<button type="button" class="sd-put sd-keep" title="${M.ms()}에 넣기 — 쓰던 자리(커서), 없으면 그 화 ${M.ms()} 끝">${ic('insert')}<span>${M.ms()}에 넣기</span></button><span class="hint">끌어서 종이에 놓아도</span>`;
     if (f._h !== h) { f._h = h; f.innerHTML = h; }
   }
   function wireCard(e) {
@@ -269,7 +269,7 @@ const Side = (() => {
   }
   async function modeMenu(x, y) {
     const m = modeOf(), box = $('#st-inner .hwms'), eff = box ? effOf(box) : m;
-    const r = await U.menu([{ header: '곁 — 원고 옆의 위젯' }, { id: 'col', label: '오른쪽 곁 칸', icon: 'panel', hint: '가', on: m === 'col' }, { id: 'free', label: '바깥에 자유롭게', icon: 'move', hint: m === 'free' && eff !== 'free' ? '창이 좁아 곁 칸으로' : '나', on: m === 'free' }, { id: 'off', label: '숨기기', icon: 'eyeoff', on: m === 'off' }], x, y);
+    const r = await U.menu([{ header: `곁 — ${M.ms()} 옆의 위젯` }, { id: 'col', label: '오른쪽 곁 칸', icon: 'panel', hint: '가', on: m === 'col' }, { id: 'free', label: '바깥에 자유롭게', icon: 'move', hint: m === 'free' && eff !== 'free' ? '창이 좁아 곁 칸으로' : '나', on: m === 'free' }, { id: 'off', label: '숨기기', icon: 'eyeoff', on: m === 'off' }], x, y);
     if (!r || (r === m && eff !== 'drawer')) return;
     UI.side = r; if (r !== 'off') UI.sideOn = r; saveUI(); drawer = r !== 'off' && !!box && effOf(box) === 'drawer'; App.render();   // 좁은 창에서 고르면 서랍을 열어 보여 줌
   }
@@ -282,7 +282,7 @@ const Side = (() => {
   // ＋ 붙이기 — 지금 화에
   async function addMenu(x, y) {
     const z = last && last.cur && S.zones[last.cur]; if (!z) { U.toast('붙일 화가 없어요 — 화를 먼저 만들어 주세요', 2600); return; }
-    const r = await U.menu([{ header: `${Story.hwaName(z.id)} 곁에 붙이기` }, { id: 'piece', label: '조각글', svg: 'pen', hint: '메모 — 원고에 넣기' }, { id: 'mood', label: '무드보드', icon: 'palette', hint: '그림 · 색 · 무늬' }, { id: 'kw', label: '키워드 보관함', icon: 'tag', hint: '분위기 · 써야 할 것' }, { id: 'chk', label: '체크리스트', icon: 'checks', hint: '할 일 · 순서 바꾸기' }, { id: 'quest', label: '퀘스트', icon: 'quest', hint: '기한 · 보상 · Lv' }, { id: 'snip', label: '메모 보드', icon: 'board', hint: '복붙 줄' }, { id: 'shots', label: '장면 묶음', icon: 'shots', hint: '여러 장 · PDF · 폴더 · zip' }], x, y);
+    const r = await U.menu([{ header: `${Story.hwaName(z.id)} 곁에 붙이기` }, { id: 'piece', label: '조각글', svg: 'pen', hint: `메모 — ${M.ms()}에 넣기` }, { id: 'mood', label: '무드보드', icon: 'palette', hint: '그림 · 색 · 무늬' }, { id: 'kw', label: '키워드 보관함', icon: 'tag', hint: '분위기 · 써야 할 것' }, { id: 'chk', label: '체크리스트', icon: 'checks', hint: '할 일 · 순서 바꾸기' }, { id: 'quest', label: '퀘스트', icon: 'quest', hint: '기한 · 보상 · Lv' }, { id: 'snip', label: '메모 보드', icon: 'board', hint: '복붙 줄' }, { id: 'shots', label: '장면 묶음', icon: 'shots', hint: '여러 장 · PDF · 폴더 · zip' }], x, y);
     if (r === 'shots' && typeof Shots !== 'undefined') Shots.create(z.id); else if (r) Story.attach(r, z.id);   // v9.0.1
   }
   // 곁의 그 카드를 보이게(서랍이면 열고) · edit = 조각글이면 바로 씀
@@ -409,7 +409,7 @@ const Side = (() => {
     return { w, h, x: Math.max(8, Math.min(innerWidth - w - 8, g.x)), y: Math.max(8, Math.min(innerHeight - 56, g.y)) };
   }
   function magnet(v, lo, hi) { if (Math.abs(v - lo) < FG) return lo; if (Math.abs(v - hi) < FG) return hi; return v; }
-  const fltView = () => { const v = M.space() === 'story' && typeof Story !== 'undefined' ? Story.curView() : null; return v === 'ms' || v === 'hwa' ? v : null; };
+  const fltView = () => { const v = M.storyLike() && typeof Story !== 'undefined' ? Story.curView() : null; return v === 'ms' || v === 'hwa' ? v : null; };
   function floatOpen(id) {
     const w = S.items[id]; if (!canFloat(w)) return;
     const here = fltView() && (Canvas.curPage() || {}).id === pageOfW(w);
@@ -422,7 +422,7 @@ const Side = (() => {
     if (here) App.render();
     else if (!(typeof Story !== 'undefined' && Story.msFor(id))) {   // 작업대 등에서 — 그 작품의 원고로(원고 화가 없으면 못 띄움)
       if (fresh) { const f = Object.assign({}, UI.flt || {}); delete f[id]; UI.flt = f; saveUI(); }
-      U.toast('창으로 띄우려면 원고(화)가 있어야 해요 — 탭을 [원고]로 먼저 켜 주세요', 3400); return;
+      U.toast(`창으로 띄우려면 ${M.ms()}(화)가 있어야 해요 — 탭을 [${M.ms()}]로 먼저 켜 주세요`, 3400); return;
     }
     requestAnimationFrame(() => { floatFront(id); const c = $(`#sd-flts .sd-w[data-wb="${CSS.escape(id)}"]`); if (c) Canvas.flash(c); });
     if (fresh) U.toast(`‘${short(Canvas.title(w), 16)}’ — 창으로 띄웠어요 · 머리를 끌면 옮기기 · 모서리를 끌면 크기`, 3200);
@@ -482,12 +482,12 @@ const Side = (() => {
     else if (!want && n) { n.remove(); n = null; }
     if (n) { const s = countText(w); if (n.textContent !== s) n.textContent = s; }
     let u = $('.sd-u', h); const us = k === 'piece' && w.used ? `✓ ${usedText(w)}` : '';
-    if (us && !u) { u = el(`<span class="sd-u" title="원고에 넣은 조각글"></span>`); n.before(u); } else if (!us && u) { u.remove(); u = null; }
+    if (us && !u) { u = el(`<span class="sd-u" title="${M.ms()}에 넣은 조각글"></span>`); n.before(u); } else if (!us && u) { u.remove(); u = null; }
     if (u && u.textContent !== us) u.textContent = us;
-    let p = $('.sd-pn', h); const pw = M.space() === 'story' && (k === 'mood' || k === 'snip' || k === 'kw' || k === 'chk' || k === 'quest' || k === 'shots' || (k === 'piece' && !!w.pin));   // v8.3 핀(원고의 곁)은 이야기존에서만 — 영상함 · 스크랩존의 체크리스트 · 퀘스트에는 없음
+    let p = $('.sd-pn', h); const pw = M.storyLike() && (k === 'mood' || k === 'snip' || k === 'kw' || k === 'chk' || k === 'quest' || k === 'shots' || (k === 'piece' && !!w.pin));   // v8.3 핀(원고의 곁)은 이야기존에서만 — 영상함 · 스크랩존의 체크리스트 · 퀘스트에는 없음
     if (pw && !p) { p = el(`<button type="button" class="sd-pn fbtn">${ic('pin')}</button>`); p.addEventListener('pointerdown', ev => ev.stopPropagation()); p.addEventListener('click', ev => { ev.stopPropagation(); togglePin(e.dataset.wb); }); const x = $('.wbw-x', h); if (x) x.before(p); else h.appendChild(p); }
     else if (!pw && p) { p.remove(); p = null; }
-    if (p) { const on = !!w.pin; p.classList.toggle('on', on); p.setAttribute('aria-pressed', String(on)); p.title = on ? '작품 내내 곁에 — 누르면 이 화 곁에만' : '원고의 곁 — 이 화에만 · 누르면 작품 내내(모든 화)'; p.setAttribute('aria-label', p.title); }
+    if (p) { const on = !!w.pin; p.classList.toggle('on', on); p.setAttribute('aria-pressed', String(on)); p.title = on ? '작품 내내 곁에 — 누르면 이 화 곁에만' : `${M.ms()}의 곁 — 이 화에만 · 누르면 작품 내내(모든 화)`; p.setAttribute('aria-label', p.title); }
   }
 
   return { kindOf, isSide, KN, icOf, countText, hereOf, pinsOf, togglePin, pinItem, toggleFold, copy, pidOf, setPid, pagesHtml, addPage, wirePages, card, paintCard,

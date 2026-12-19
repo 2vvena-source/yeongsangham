@@ -52,7 +52,7 @@ const Box = (() => {
   const tally = rows => { const n = {}; rows.forEach(b => { const k = typeOf(b); n[k] = (n[k] || 0) + 1; }); return ['video', 'link', 'text', 'image', 'seed'].filter(k => n[k]).map(k => `${KLAB[k]} ${n[k]}개`).join(' · '); };
   // 그 구역에 놓을 수 있나 — 영상함 판은 영상 · 글만 · 스크랩존 판(· 나중 이야기존)은 다
   const zoneSpace = zid => { const z = S.zones[zid], t = z && S.tabs[z.tab], p = t && S.pages[t.page]; return p ? M.pageSpace(p) : M.space(); };
-  const canIn = (b, zid) => { const k = typeOf(b), sp = zoneSpace(zid); return k === 'seed' ? sp === 'story' : k === 'video' || k === 'text' || M.wide(sp); };   // v8.0 영감 카드는 이야기존 판에만 · 링크 · 그림은 넓은 판(스크랩존 · 이야기존)
+  const canIn = (b, zid) => { const k = typeOf(b), sp = zoneSpace(zid); return k === 'seed' ? M.storyLike(sp) : k === 'video' || k === 'text' || M.wide(sp); };   // v8.0 영감 카드는 이야기존 판에만 · 링크 · 그림은 넓은 판(스크랩존 · 이야기존)
   const onlyIn = rows => { const s = rows.filter(b => typeOf(b) === 'seed'), o = rows.filter(b => typeOf(b) !== 'seed'); return [o.length ? `${tally(o)}는 스크랩존 · 이야기존 판에만 놓여요` : '', s.length ? `${tally(s)}는 이야기존 판에만 놓여요` : ''].filter(Boolean).join(' · ') + ' — 상자에 그대로 둠'; };
   const siteLinks = t => (typeof Scrap !== 'undefined' ? Scrap.readText(t, '', '').links : []);
 

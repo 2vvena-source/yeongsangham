@@ -12,8 +12,8 @@ const Timeline = (() => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = U.esc;
   const WD = ['일', '월', '화', '수', '목', '금', '토'];
-  const KIND = { link: '링크', image: '그림', file: '파일', doc: '문서', video: '유튜브', text: '조각글', seed: '영감', ms: '원고', shots: '장면 묶음' }, KORDER = ['link', 'image', 'shots', 'file', 'doc', 'video'], KORDER_S = ['ms', 'text', 'seed', 'video', 'link', 'image', 'shots', 'file', 'doc'];   // v9.0.1 장면 묶음   // v8.2 원고 본문   // v8.0 이야기존 = 조각글 · 영감 카드가 앞
-  const korder = () => (M.space() === 'story' ? KORDER_S : KORDER);
+  const KIND = { link: '링크', image: '그림', file: '파일', doc: '문서', video: '유튜브', text: '조각글', seed: '영감', get ms() { return M.space() === 'input' ? '화 문서' : '원고'; }, shots: '장면 묶음' }, KORDER = ['link', 'image', 'shots', 'file', 'doc', 'video'], KORDER_S = ['ms', 'text', 'seed', 'video', 'link', 'image', 'shots', 'file', 'doc'];   // v9.0.1 장면 묶음   // v8.2 원고 본문   // v8.0 이야기존 = 조각글 · 영감 카드가 앞
+  const korder = () => (M.storyLike() ? KORDER_S : KORDER);
   const CHUNK = 60;
   let host = null;
   const st = { base: null, sel: null, days: [], byId: new Map(), sched: new Map(), shown: 0, sig: '', sp: '', hold: false, idleT: 0, capT: 0, raf: 0, io: null, fresh: false,
@@ -37,10 +37,10 @@ const Timeline = (() => {
 
   /* ---------- 모음 — 찾기(find.js pool)와 같은 모음에서 지금 공간의 것 ---------- */
   function entries() {
-    const sp = M.space(), kinds = sp === 'story' ? ['text', 'video', 'link', 'image', 'file', 'doc', 'shots'] : sp === 'scrap' ? KORDER : ['video'], out = [];
+    const sp = M.space(), kinds = M.storyLike(sp) ? ['text', 'video', 'link', 'image', 'file', 'doc', 'shots'] : sp === 'scrap' ? KORDER : ['video'], out = [];
     for (const r of Find.pool()) {
       if (r.g) continue;
-      if (r.box) { if (sp === 'video' ? !!r.b.vid : sp === 'story' ? r.b.kind === 'seed' : (!r.b.vid && r.b.kind !== 'seed' && kinds.includes(r.b.kind))) out.push(r); continue; }   // v7.2 스크랩존은 상자의 링크 · 그림 줄 · v8.0 이야기존은 상자의 영감 줄
+      if (r.box) { if (sp === 'video' ? !!r.b.vid : M.storyLike(sp) ? r.b.kind === 'seed' : (!r.b.vid && r.b.kind !== 'seed' && kinds.includes(r.b.kind))) out.push(r); continue; }   // v7.2 스크랩존은 상자의 링크 · 그림 줄 · v8.0 이야기존은 상자의 영감 줄
       if (r.sp !== sp || !r.i || !kinds.includes(r.i.kind) || (r.i.kind === 'text' && r.i.bare)) continue;
       out.push(r);
     }
@@ -133,7 +133,7 @@ const Timeline = (() => {
     if (st.fresh) { st.fresh = false; st.sel = todayKey(); st.base = sunday(Date.now()); st.shown = 0; st.sig = ''; host.scrollTop = 0; }   // 새로 열면 오늘부터(숨어 있던 동안의 굴림은 버림)
     const sp = M.space();
     $$('.tl-chips button', host).forEach(b => { const o = b.dataset.sp === sp; b.classList.toggle('on', o); b.setAttribute('aria-pressed', String(o)); });
-    $('.tl-sub', host).textContent = `${M.SPN[sp]}에 날마다 ${sp === 'story' ? '쓰고 담은' : '담은'} 것`;
+    $('.tl-sub', host).textContent = `${M.SPN[sp]}에 날마다 ${M.storyLike(sp) ? '쓰고 담은' : '담은'} 것`;
     paintFold();
     const spChanged = st.sp !== sp;
     if (spChanged) { $('.tl-days', host).textContent = ''; }   // 공간이 바뀌면 옛 공간의 카드부터 걷음
@@ -225,7 +225,7 @@ const Timeline = (() => {
     $('.tl-more', host).hidden = n >= st.days.length;
     const em = $('.tl-empty', host);
     em.hidden = !!st.days.length;
-    if (!st.days.length) em.innerHTML = M.space() === 'story' ? '아직 쓴 것이 없어요.<br>조각글을 쓰거나 영감 카드를 담으면 그날 여기에 쌓여요.' : M.space() === 'scrap' ? '아직 담은 것이 없어요.<br>링크 · 그림 · 파일을 붙여넣거나(Ctrl+V) 끌어 놓으면 그날 여기에 쌓여요.' : '아직 담은 영상이 없어요.<br>유튜브 링크를 Ctrl+V로 담으면 그날 여기에 쌓여요.';
+    if (!st.days.length) em.innerHTML = M.storyLike() ? '아직 쓴 것이 없어요.<br>조각글을 쓰거나 영감 카드를 담으면 그날 여기에 쌓여요.' : M.space() === 'scrap' ? '아직 담은 것이 없어요.<br>링크 · 그림 · 파일을 붙여넣거나(Ctrl+V) 끌어 놓으면 그날 여기에 쌓여요.' : '아직 담은 영상이 없어요.<br>유튜브 링크를 Ctrl+V로 담으면 그날 여기에 쌓여요.';
     fitEnd();
   }
   // 끝 여백 — 다 그렸으면 맨 끝 날도 달력 바로 밑까지 올라올 만큼만(내용이 한 화면에 들면 없음)

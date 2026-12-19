@@ -51,7 +51,7 @@ with sync_playwright() as pw:
 
     # ① 위 띠 셋째 탭 · 처음 열면 기본 소분류
     tabs = W("[...document.querySelectorAll('#tabsx .ttab')].map(b => b.dataset.t)")
-    check('① 위 띠 탭 — 영상함 · 스크랩존 · 이야기존 · 안내', tabs == ['main', 'scrap', 'story', 'guide'], tabs)
+    check('① 위 띠 탭 — 영상함 · 스크랩존 · 이야기존 · (v9.5 인풋존) · 안내', tabs == ['main', 'scrap', 'story', 'input', 'guide'], tabs)
     page.click('#tabsx [data-t="story"]'); page.wait_for_timeout(900)
     st = W("[M.space(), document.querySelector('#psegs [data-home]').textContent, M.pages().map(p => [S.cats[p.cat].name, p.name, p.icon]), document.querySelector('#tabsx [data-t=\"story\"]').classList.contains('on'), document.body.classList.contains('vb-story')]")
     check('① 처음 열면 ‘작품 › 첫 작품’(책) · 주소 줄 ‘이야기존’ · 탭 켜짐', st == ['story', '이야기존', [['작품', '첫 작품', 'book']], True, True], st)

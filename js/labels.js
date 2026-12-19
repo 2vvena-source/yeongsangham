@@ -22,6 +22,7 @@ const Labels = (() => {
     { id: 'craft', n: '연출 · 대사', d: '같은 장면을 더 세게 만드는 기술', ls: [['명대사', '그대로 남겨 두고 싶은 한 줄'], ['클로즈업', '얼굴 · 손 · 물건으로 감정을 보여 주는 컷'], ['침묵', '말 없이 넘어가는 칸 · 여백'], ['시점 전환', '상대 쪽 속마음이 열리는 순간'], ['절단', '다음 화를 누르게 만드는 끝'], ['복선', '나중에 돌아오는 작은 단서'], ['분위기', '날씨 · 빛 · 소리로 감정을 까는 장면']] },
     { id: 'trope', n: '소재 · 클리셰', d: '장르의 약속 — 비틀기 전에 먼저 모으기', ls: [['회귀', '처음으로 돌아가 다시 사는 이야기'], ['빙의', '다른 사람 · 작품 속 인물이 되는 이야기'], ['환생', '다시 태어나 새 판에서 시작'], ['계약 결혼', '조건으로 시작한 결혼'], ['정략혼', '집안 · 나라가 정한 결혼'], ['신분 차이', '닿을 수 없는 자리의 두 사람'], ['복수', '받은 만큼 돌려주는 동력'], ['육아', '아이가 둘을 잇는 구조']] }
   ];
+  const fmtN = n => Number(n || 0).toLocaleString('ko-KR');
   const PACK_OF = new Map(); PACKS.forEach(p => p.ls.forEach(([n]) => { if (!PACK_OF.has(n)) PACK_OF.set(n, p.id); }));
   const C = () => (typeof S !== 'undefined' && S.conf && S.conf.labels) || {};
   const clean = s => String(s || '').replace(/^[#\s]+/, '').replace(/\s+/g, ' ').trim().slice(0, 24);
@@ -179,7 +180,7 @@ const Labels = (() => {
       onMount: d => {
         D = d; d.tabIndex = -1;
         const mine = $('.lw-mine', d), rec = $('.lw-rec', d), qi = $('.lw-q input', d);
-        const rowHtml = l => `<div class="lwr" data-l="${esc(l.id)}"><button type="button" class="lwr-st${isFav(l.id) ? ' on' : ''}" aria-pressed="${isFav(l.id)}" aria-label="#${esc(l.n)} 즐겨찾기" title="${isFav(l.id) ? '즐겨찾기에서 빼기' : '즐겨찾기에 넣기'}">${star(isFav(l.id))}</button><label class="lwr-n"><span>#</span><input type="text" class="lwr-ni" maxlength="24" value="${esc(l.n)}" aria-label="라벨 이름"></label><input type="text" class="lwr-d" maxlength="80" value="${esc(l.d || '')}" placeholder="뜻 한 줄" aria-label="#${esc(l.n)} 뜻"><span class="lwr-c" title="붙인 장 수">${l.u ? `${l.u}장` : ''}</span><button type="button" class="ibtn lwr-m" aria-label="#${esc(l.n)} — 옮기기 · 지우기" title="옮기기 · 지우기">${ic('dots')}</button></div>`;
+        const rowHtml = l => `<div class="lwr" data-l="${esc(l.id)}"><button type="button" class="lwr-st${isFav(l.id) ? ' on' : ''}" aria-pressed="${isFav(l.id)}" aria-label="#${esc(l.n)} 즐겨찾기" title="${isFav(l.id) ? '즐겨찾기에서 빼기' : '즐겨찾기에 넣기'}">${star(isFav(l.id))}</button><label class="lwr-n"><span>#</span><input type="text" class="lwr-ni" maxlength="24" value="${esc(l.n)}" aria-label="라벨 이름"></label><input type="text" class="lwr-d" maxlength="80" value="${esc(l.d || '')}" placeholder="뜻 한 줄" aria-label="#${esc(l.n)} 뜻"><span class="lwr-c" title="붙인 수 — 장면 묶음의 장 · 판의 위젯">${l.u ? fmtN(l.u) : ''}</span><button type="button" class="ibtn lwr-m" aria-label="#${esc(l.n)} — 옮기기 · 지우기" title="옮기기 · 지우기">${ic('dots')}</button></div>`;
         const card = (p, ls) => {
           const me = p.id === 'mine';
           return `<section class="lwk${me ? ' mine' : ''}" data-k="${esc(p.id)}"><header>${me ? '<h4>내 라벨</h4>' : `<input type="text" class="lwk-n" maxlength="24" value="${esc(p.n)}" aria-label="묶음 이름">`}<span class="lwk-c">${ls.length}</span>${me ? '' : `<button type="button" class="ibtn lwk-m" aria-label="${esc(p.n)} — 차례 · 지우기" title="차례 · 지우기">${ic('dots')}</button>`}</header>`
@@ -289,5 +290,42 @@ const Labels = (() => {
         draw();
       } }).then(() => { if (onDone) onDone(); changed(); });
   }
-  return { all, byId, make, seed, bump, chips, pick, close, manage, packs, favorites, addPack, groupOf, packList, favs, isFav, toggleFav, setFavs, setLabel, clean, SEED, PACKS, get open() { return !!P; } };
+  /* ---------- v9.5 위젯에도 라벨(v9.2 물음 ‘장면 묶음 밖에도’ ★붙임 · 작가 12/19 19:31 ‘다음 작업도 함께’) ----------
+     w.lb = 라벨 id 배열(장면 묶음의 장 p.lb와 같은 꼴 · 같은 conf/labels) — 영상 · 링크 · 그림 · 파일 · 문서 · 글(조각글) · 장면 묶음 · 타래.
+     판 위젯 왼쪽 아래에 작은 꼬리표(둘까지 + 나머지 수 · 누르면 고르는 창) · 우클릭 › ‘라벨…’ · 찾기에서 #라벨로 모아 보기(find.js). */
+  const KINDS = ['video', 'link', 'image', 'file', 'doc', 'text', 'shots', 'tarae'];
+  const canW = w => !!w && KINDS.includes(w.kind) && !w.trashed && !(w.kind === 'text' && (w.ms || w.bare));
+  const ofW = w => (canW(w) ? (w.lb || []).filter(id => byId(id)) : []);
+  function dressW(e, w) {
+    if (!e) return; let t = e.querySelector(':scope > .wlb'); const L = ofW(w).map(byId);
+    if (!L.length) { if (t) t.remove(); return; }
+    const tiny = (w.h || 180) < 76, sig = (tiny ? 't' : '') + L.map(l => l.id + ':' + l.n + ':' + (l.d || '')).join('|');
+    if (!t) {
+      t = el('<div class="wlb" role="button" tabindex="-1"></div>'); e.appendChild(t);
+      t.addEventListener('pointerdown', ev => ev.stopPropagation());   // 끌기 · 고르기로 새지 않게
+      t.addEventListener('click', ev => { ev.stopPropagation(); ev.preventDefault(); const id = e.dataset.wb; if (P && P.el && P.wid === id) { close(); return; } pickW(id, t); if (P) P.wid = id; });
+    }
+    if (t.dataset.sig === sig) return; t.dataset.sig = sig; t.classList.toggle('tiny', tiny);
+    t.title = L.map(l => `#${l.n}${l.d ? ' — ' + l.d : ''}`).join('\n') + '\n누르면 라벨 고르기';
+    t.setAttribute('aria-label', `라벨 ${L.length}개 — ${L.map(l => '#' + l.n).join(' ')} · 누르면 고르기`);
+    const show = tiny ? [] : L.slice(0, 2), more = L.length - show.length;
+    t.innerHTML = `<i class="wlb-ic">${Icons.svg('tag', 'ic')}</i>` + show.map(l => `<span>#${esc(l.n)}</span>`).join('') + (more > 0 ? `<em>${tiny ? '' : '+'}${more}</em>` : '');
+  }
+  function setW(id, lid, on) {
+    const w = S.items[id]; if (!canW(w)) return; const has = w.lb || [];
+    let lb;
+    if (on && !has.includes(lid)) lb = has.concat(lid); else if (!on && has.includes(lid)) lb = has.filter(x => x !== lid); else return;
+    const nw = Object.assign({}, w); if (lb.length) nw.lb = lb; else delete nw.lb;
+    tx(on ? '라벨 붙이기' : '라벨 떼기', put => put('items', id, nw), { quiet: true }); bump(lid, on ? 1 : -1);
+  }
+  // 고르는 창 — 위젯 꼬리표를 누르면 그 꼬리표 옆 · 메뉴에서면 누른 자리
+  function pickW(id, at) {
+    if (!canW(S.items[id])) return;
+    const elOf = () => document.querySelector(`.wbw[data-wb="${CSS.escape(id)}"] > .wlb`);
+    const pt = at && !at.nodeType ? { getBoundingClientRect: () => ({ left: at.x, right: at.x + 1, top: at.y, bottom: at.y + 1, width: 1, height: 1 }), contains: () => false, isConnected: true, focus() {} } : null;
+    return pick(pt || at || elOf(), () => ofW(S.items[id]), (lid, on) => setW(id, lid, on), null, () => elOf() || pt);
+  }
+  const hintW = w => { const L = ofW(w).map(byId); return L.length ? `#${L[0].n}${L.length > 1 ? ` 외 ${L.length - 1}` : ''}` : ''; };
+  const namesW = w => { const ids = new Set(ofW(w)); if (w && w.kind === 'shots' && w.lbs) Object.keys(w.lbs).forEach(k => { if (byId(k)) ids.add(k); }); return [...ids].map(byId).map(l => '#' + l.n); };   // 찾기 — 장면 묶음은 장에 붙은 라벨도
+  return { all, byId, make, seed, bump, chips, pick, close, manage, packs, favorites, addPack, groupOf, packList, favs, isFav, toggleFav, setFavs, setLabel, clean, SEED, PACKS, canW, ofW, dressW, setW, pickW, hintW, namesW, get open() { return !!P; } };
 })();

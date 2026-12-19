@@ -69,7 +69,7 @@ const Kw = (() => {
     const c = cOf(t), s = sOf(t), one = lay === '1', free = lay === 'free';
     const tip = ` data-tip="${esc(t.t)}"${t.n ? ` data-tip2="${esc(t.n)}"` : ''}${!t.n || one ? ' data-tipif=".kv-x"' : ''}`;
     const pos = free && t.x != null ? ` data-x="${+t.x}" data-y="${+t.y || 0}"` : '';
-    return `<div class="kv-t c-${c} s${s}${t.d ? ' done' : ''}${t.n ? ' has-n' : ''}" role="listitem" data-k="${esc(t.id)}"${pos}${tip} style="--r:${free ? rot(t.id) : 0}deg${free && t.z ? `;z-index:${Math.min(900, +t.z || 0)}` : ''}"><span class="kv-in"><span class="kv-x">${esc(t.t)}</span>${t.n && !one ? '<i class="kv-nd" aria-hidden="true"></i>' : ''}</span>${one ? `<span class="kv-note">${esc(t.n || '')}</span>` : ''}${lay === 'pv' ? '' : `<button type="button" class="kv-ck" aria-pressed="${t.d ? 'true' : 'false'}" aria-label="${t.d ? '씀 표시 지우기' : '씀 — 원고에 썼어요'}" data-tip="${t.d ? '씀 표시 지우기' : '씀 — 원고에 썼어요'}">${CKSVG}</button>`}${t.d ? '<i class="kv-st" aria-hidden="true">씀</i>' : ''}</div>`;
+    return `<div class="kv-t c-${c} s${s}${t.d ? ' done' : ''}${t.n ? ' has-n' : ''}" role="listitem" data-k="${esc(t.id)}"${pos}${tip} style="--r:${free ? rot(t.id) : 0}deg${free && t.z ? `;z-index:${Math.min(900, +t.z || 0)}` : ''}"><span class="kv-in"><span class="kv-x">${esc(t.t)}</span>${t.n && !one ? '<i class="kv-nd" aria-hidden="true"></i>' : ''}</span>${one ? `<span class="kv-note">${esc(t.n || '')}</span>` : ''}${lay === 'pv' ? '' : `<button type="button" class="kv-ck" aria-pressed="${t.d ? 'true' : 'false'}" aria-label="${t.d ? '씀 표시 지우기' : `씀 — ${M.ms()}에 썼어요`}" data-tip="${t.d ? '씀 표시 지우기' : `씀 — ${M.ms()}에 썼어요`}">${CKSVG}</button>`}${t.d ? '<i class="kv-st" aria-hidden="true">씀</i>' : ''}</div>`;
   }
   function paint(e, w) {
     const b = $(':scope > .wbw-b', e); if (!b) return; if (!b.classList.contains('kv-b')) fill(e, w);
@@ -254,13 +254,13 @@ const Kw = (() => {
   const swi = k => `<i class="kv-cd c-${k}"></i>`;
   async function tagMenu(wid, tid, x, y) {
     const w = S.items[wid], ts = w ? tagsOf(w) : [], i = ts.findIndex(q => q.id === tid), t = ts[i]; if (!t) return;
-    const lay = layOf(w), c = cOf(t), s = sOf(t), story = M.space() === 'story', can = story && Side.canInsert();
+    const lay = layOf(w), c = cOf(t), s = sOf(t), story = M.storyLike(), can = story && Side.canInsert();
     const r = await U.menu([{ header: short(t.t, 24) },
       { id: 'edit', label: '고치기', icon: 'edit', hint: '두 번 누르기' },
       { id: 'col', label: '색', ihtml: swi(c), hint: CK[c].n, kids: CKK.map(k => ({ id: 'c:' + k, label: CK[k].n, ihtml: swi(k), on: k === c })) },
       { id: 'size', label: '크기', icon: 'cols', hint: SN[s], kids: [1, 2, 3].map(v => ({ id: 's:' + v, label: SN[v], on: v === s })) },
-      { id: 'done', label: t.d ? '씀 표시 지우기' : '씀 — 원고에 썼어요', icon: 'check' },
-      'sep', { id: 'copy', label: '복사', icon: 'copy' }, ...(story ? [{ id: 'ins', label: '원고에 넣기', icon: 'insert', dim: !can, hint: can ? '쓰던 자리' : '원고 화면에서' }] : []),
+      { id: 'done', label: t.d ? '씀 표시 지우기' : `씀 — ${M.ms()}에 썼어요`, icon: 'check' },
+      'sep', { id: 'copy', label: '복사', icon: 'copy' }, ...(story ? [{ id: 'ins', label: `${M.ms()}에 넣기`, icon: 'insert', dim: !can, hint: can ? '쓰던 자리' : `${M.ms()} 화면에서` }] : []),
       ...(lay === 'free' ? [] : ['sep', { id: 'up', label: '앞으로', icon: 'up', dim: i <= 0 }, { id: 'down', label: '뒤로', icon: 'down', dim: i >= ts.length - 1 }]),
       'sep', { id: 'del', label: '지우기', icon: 'trash', danger: true, hint: 'Delete' }], x, y);
     if (!r) return;

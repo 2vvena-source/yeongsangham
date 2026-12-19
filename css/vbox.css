@@ -3065,3 +3065,16 @@ svg.ic.fill{fill:currentColor}
 @media (hover:hover) and (pointer:fine){.us-links a:hover{border-color:var(--ink-2)}}
 .us-ticks span:last-of-type{transform:translateX(-100%)}
 .us-note b{color:var(--ink)}
+
+/* v9.5 위 띠 탭 다섯(인풋존) — 창이 좁으면 탭이 줄어듦(이름이 짧아 112px까지 · 넘치면 예전처럼 옆으로) */
+.top .tabsx .ttab{flex:0 1 180px;width:auto;min-width:112px;max-width:180px}
+
+/* v9.5 위젯 라벨 꼬리표 — 위젯 왼쪽 아래(둘까지 + 나머지 수) · 한 줄짜리 위젯은 오른쪽에 꼬리표 그림 + 수만 */
+.wbw > .wlb{position:absolute;left:8px;bottom:8px;z-index:6;display:flex;align-items:center;gap:4px;max-width:calc(100% - 40px);height:20px;padding:0 7px 0 5px;border-radius:6px;background:color-mix(in srgb,var(--sheet) 94%,transparent);box-shadow:0 0 0 1px var(--line-2),0 1px 3px rgba(40,34,20,.14);cursor:pointer;font:600 10.5px/1 var(--font-body);color:var(--ink-2);white-space:nowrap;overflow:hidden}
+.wbw > .wlb .wlb-ic{display:grid;place-items:center;flex:none;color:var(--ink-3)}
+.wbw > .wlb .ic{width:12px;height:12px}
+.wbw > .wlb span{min-width:0;max-width:9em;overflow:hidden;text-overflow:ellipsis}
+.wbw > .wlb span + span{padding-left:4px;border-left:1px solid var(--line)}
+.wbw > .wlb em{flex:none;font-style:normal;color:var(--ink-3)}
+.wbw > .wlb.tiny{left:auto;right:34px;bottom:auto;top:50%;transform:translateY(-50%);padding:0 6px 0 4px}
+@media (hover:hover) and (pointer:fine){.wbw > .wlb:hover{box-shadow:0 0 0 1px var(--ink-3),0 1px 3px rgba(40,34,20,.16);color:var(--ink)}}

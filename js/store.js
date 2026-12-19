@@ -169,12 +169,15 @@ function redo() {
 const M = {
   byOrder: (a, b) => (a.order || 0) - (b.order || 0) || (a.createdAt || 0) - (b.createdAt || 0),
   // v2.6 분야(위 띠 탭): 'video' = 영상함 · 'scrap' = 스크랩존 · v8.0 'story' = 이야기존. 대분류 · 소분류에 space를 적고(없으면 영상함), 차례 · 고르기는 지금 분야의 것만
-  SPN: { video: '영상함', scrap: '스크랩존', story: '이야기존' },
-  spOk: s => (s === 'scrap' || s === 'story' ? s : 'video'),
+  SPN: { video: '영상함', scrap: '스크랩존', story: '이야기존', input: '인풋존' },
+  spOk: s => (s === 'scrap' || s === 'story' || s === 'input' ? s : 'video'),
+  // v9.5 인풋존(작가 12/18 23:34 ‘이야기존 기능 전부 — 원고 대신 문서’ · 12/19 19:31 ‘다음 작업도 함께’) — 이야기존 틀을 그대로 씀(storyLike) · 원고 자리 이름만 ‘문서’
+  storyLike: sp => { sp = sp || M.space(); return sp === 'story' || sp === 'input'; },
+  ms: sp => ((sp || M.space()) === 'input' ? '문서' : '원고'),
   space: () => M.spOk(UI.space),
   wide: sp => (sp || M.space()) !== 'video',   // v8.0 넓은 판(스크랩존 · 이야기존) — 링크 · 그림 · 파일 · 문서도 놓임(영상함 판은 영상 · 글)
   catSpace: c => M.spOk(c && c.space),
-  pageSpace: p => (!p ? 'video' : p.space === 'scrap' || p.space === 'video' || p.space === 'story' ? p.space : M.catSpace(S.cats[p.cat])),
+  pageSpace: p => (!p ? 'video' : p.space === 'scrap' || p.space === 'video' || p.space === 'story' || p.space === 'input' ? p.space : M.catSpace(S.cats[p.cat])),
   itemSpace: it => { const z = it && S.zones[it.zone]; const t = z && S.tabs[z.tab]; return M.pageSpace(t && S.pages[t.page]); },
   catsAll: () => Object.values(S.cats).sort(M.byOrder),
   pagesAll: () => Object.values(S.pages).sort(M.byOrder),

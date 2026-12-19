@@ -30,7 +30,7 @@ const Board = (() => {
 
   /* ---------- 켜짐(소분류마다 · 이 기기만) ---------- */
   const pageId = () => { const p = typeof Canvas !== 'undefined' ? Canvas.curPage() : null; return p ? p.id : null; };
-  function form(pid = pageId()) { if (!pid) return 'desk'; const p = S.pages[pid]; if (p && M.pageSpace(p) === 'story') return 'desk'; return (UI.forms || {})[pid] === 'board' ? 'board' : 'desk'; }   // v8.1 이야기존은 격자 보드 대신 [작업대 | 화 보드 | 원고](story.js)
+  function form(pid = pageId()) { if (!pid) return 'desk'; const p = S.pages[pid]; if (p && M.storyLike(M.pageSpace(p))) return 'desk'; return (UI.forms || {})[pid] === 'board' ? 'board' : 'desk'; }   // v8.1 이야기존은 격자 보드 대신 [작업대 | 화 보드 | 원고](story.js)
   // 보드를 그리는가 — 그 소분류가 보드이고, 탭 · 이어보기일 때(‘전체’는 지금 것 하나 · 타임라인 · 안내는 판이 숨음)
   function on() { return !UI.tl && !UI.guide && Canvas.view() !== 'all' && form() === 'board'; }
   async function setForm(board, o = {}) {

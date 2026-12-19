@@ -33,7 +33,7 @@ const Snip = (() => {
     wire(e, b);
     if (e.dataset) e.dataset.sig = '';
   }
-  const rowHtml = r => `<li class="sn-r" data-r="${esc(r.id)}" title="누르면 복사 · 두 번 누르면 고치기 · 우클릭 메뉴"><span class="tx">${esc(r.t || '')}</span>${r.n ? `<span class="nt">${esc(r.n)}</span>` : ''}<button type="button" class="ins" title="원고에 넣기 — 쓰던 자리(커서), 없으면 지금 화 원고 끝">${ic('insert')}<span>넣기</span></button><button type="button" class="cp" title="복사" aria-label="복사">${ic('copy')}</button></li>`;
+  const rowHtml = r => `<li class="sn-r" data-r="${esc(r.id)}" title="누르면 복사 · 두 번 누르면 고치기 · 우클릭 메뉴"><span class="tx">${esc(r.t || '')}</span>${r.n ? `<span class="nt">${esc(r.n)}</span>` : ''}<button type="button" class="ins" title="${M.ms()}에 넣기 — 쓰던 자리(커서), 없으면 지금 화 ${M.ms()} 끝">${ic('insert')}<span>넣기</span></button><button type="button" class="cp" title="복사" aria-label="복사">${ic('copy')}</button></li>`;
   function paint(e, w) {
     const b = $(':scope > .wbw-b', e); if (!b) return; if (!b.classList.contains('sn-b')) fill(e, w);
     if ($('.sn-r.editing', b)) return;   // 고치는 줄이 있으면 그대로(끝나면 다시)
@@ -119,7 +119,7 @@ const Snip = (() => {
   async function rowMenu(e, wid, rid, x, y) {
     const w = S.items[wid], rs = w ? rowsOf(w) : [], i = rs.findIndex(q => q.id === rid), r = rs[i]; if (!r) return;
     const can = Side.canInsert();
-    const it = await U.menu([{ header: short(r.t, 26) }, { id: 'copy', label: '복사', icon: 'copy', hint: '누르기' }, { id: 'ins', label: '원고에 넣기', icon: 'insert', dim: !can, hint: can ? '쓰던 자리' : '원고 화면에서' }, { id: 'edit', label: '고치기', icon: 'edit', hint: '두 번 누르기' }, 'sep', { id: 'up', label: '위로', icon: 'up', dim: i <= 0 }, { id: 'down', label: '아래로', icon: 'down', dim: i >= rs.length - 1 }, 'sep', { id: 'del', label: '이 줄 지우기', icon: 'trash', danger: true }], x, y);
+    const it = await U.menu([{ header: short(r.t, 26) }, { id: 'copy', label: '복사', icon: 'copy', hint: '누르기' }, { id: 'ins', label: `${M.ms()}에 넣기`, icon: 'insert', dim: !can, hint: can ? '쓰던 자리' : `${M.ms()} 화면에서` }, { id: 'edit', label: '고치기', icon: 'edit', hint: '두 번 누르기' }, 'sep', { id: 'up', label: '위로', icon: 'up', dim: i <= 0 }, { id: 'down', label: '아래로', icon: 'down', dim: i >= rs.length - 1 }, 'sep', { id: 'del', label: '이 줄 지우기', icon: 'trash', danger: true }], x, y);
     if (it === 'copy') copyRow(wid, rid, $(`.sn-r[data-r="${CSS.escape(rid)}"]`, e));
     else if (it === 'ins' && can) insert(wid, rid);
     else if (it === 'edit') editRow(e, wid, rid);

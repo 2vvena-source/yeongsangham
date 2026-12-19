@@ -38,8 +38,9 @@ const Find = (() => {
     const here = M.space(), rank = r => (r.box ? 2 : r.sp === here ? 0 : 1);
     return out.sort((a, b) => rank(a) - rank(b) || (b.at || 0) - (a.at || 0));
   }
-  // 이름(먼저 맞춤) · 다른 칸
-  function namesOf(r) {
+  // 이름(먼저 맞춤) · 다른 칸 — v9.5 라벨(#이름)도 다른 칸으로(위젯 · 장면 묶음은 장에 붙은 라벨까지)
+  function namesOf(r) { const g = namesOf0(r); if (!r.box && !r.g && r.i && typeof Labels !== 'undefined') { const L = Labels.namesW(r.i); if (L.length) return { names: g.names, aliases: g.aliases.concat(L) }; } return g; }
+  function namesOf0(r) {
     if (r.box) return Box.namesOf(r.b);   // v7.2 영상 · 링크 · 글 · 그림 줄
     if (r.g) return { names: [r.g.name || ''], aliases: [] };
     const i = r.i, K = i.kind, br = i.branch ? [i.branch] : [];
@@ -131,7 +132,7 @@ const Find = (() => {
     if (cur) { const i = $('#f-q', cur.d); if (i) { i.focus(); i.select(); } return; }
     const W = { d: null, done: null, rows: [], at: 0, lim: 0, keep: false, st: '' }; cur = W;
     if (typeof Docs !== 'undefined' && Docs.ready && typeof Hangul === 'undefined') Docs.ready().then(() => { if (cur === W) draw(); }, () => {});   // 작가 Hangul(초성 · 낱말 앞) — 오면 다시 그림
-    U.dialog({ title: '찾기', text: '영상함 · 스크랩존 · 상자 전부에서 — 누르면 그 자리로 가서 반짝여요', cls: 'vb-find', fields: [{ id: 'q', label: '찾기', placeholder: '제목 · 채널 · 메모 · 이름 — 초성(ㅎㄱ)도 돼요' }], body: `<div class="vb-fst" role="group" aria-label="상태로 보기">${SCHIP.map(([k, n]) => `<button type="button" data-s="${k}" aria-pressed="false">${k ? When.dot(k === 'none' ? '' : k) : ''}<span>${n}</span></button>`).join('')}</div><div class="vb-fhd"></div><div class="dlist vb-fl" role="listbox" aria-label="찾은 것"></div>`, ok: '가서 보기', focus: false, onMount: (d, done) => {
+    U.dialog({ title: '찾기', text: '모든 존 · 상자에서 — #라벨로도 · 누르면 그 자리로 가서 반짝여요', cls: 'vb-find', fields: [{ id: 'q', label: '찾기', placeholder: '제목 · 채널 · 메모 · 이름 — 초성(ㅎㄱ)도 돼요' }], body: `<div class="vb-fst" role="group" aria-label="상태로 보기">${SCHIP.map(([k, n]) => `<button type="button" data-s="${k}" aria-pressed="false">${k ? When.dot(k === 'none' ? '' : k) : ''}<span>${n}</span></button>`).join('')}</div><div class="vb-fhd"></div><div class="dlist vb-fl" role="listbox" aria-label="찾은 것"></div>`, ok: '가서 보기', focus: false, onMount: (d, done) => {
       W.d = d; W.done = done;
       { const bd = $('.dlg-body', d), f = $('.dlg-f', d); if (bd && f) f.after(bd); }   // 찾기 칸이 위 · 줄은 그 아래(작가 wb.js 문서 고르는 창 그대로)
       const inp = $('#f-q', d); inp.setAttribute('autocomplete', 'off'); inp.setAttribute('spellcheck', 'false');

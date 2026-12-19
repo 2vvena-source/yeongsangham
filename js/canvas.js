@@ -82,7 +82,7 @@ const Canvas = (() => {
     if (!nav) { nav = el('<div class="wbnav wbn-a" role="tablist" aria-label="탭"></div>'); head.after(nav); }
     nav.hidden = !UI.tabrow || mode === 'all';
     if (!nav.classList.contains('sorting')) {   // 탭 끌어 차례 중에는 다시 그리지 않는다
-    nav.innerHTML = tabs.map(t => `<button type="button" role="tab" class="${tab && t.id === tab.id ? 'on' : ''}" data-tab="${esc(t.id)}" data-id="${esc(t.id)}" title="${mode === 'stream' ? '누르면 그 탭으로 굴러가요 · ' : ''}두 번 누르면 이름 바꾸기 · 우클릭 메뉴 · 끌어서 차례">${typeof Story !== 'undefined' && Story.isHwa(t) ? `<span class="vb-hwt" title="원고 탭(챕터) — 구역 = 화">${ic('book')}</span>` : ''}${esc(t.name)}<span class="n">${M.countTab(t.id)}</span></button>`).join('') + `<button type="button" class="add" title="탭 더하기">${ic('plus')}</button>`;
+    nav.innerHTML = tabs.map(t => `<button type="button" role="tab" class="${tab && t.id === tab.id ? 'on' : ''}" data-tab="${esc(t.id)}" data-id="${esc(t.id)}" title="${mode === 'stream' ? '누르면 그 탭으로 굴러가요 · ' : ''}두 번 누르면 이름 바꾸기 · 우클릭 메뉴 · 끌어서 차례">${typeof Story !== 'undefined' && Story.isHwa(t) ? `<span class="vb-hwt" title="${M.ms()} 탭(챕터) — 구역 = 화">${ic('book')}</span>` : ''}${esc(t.name)}<span class="n">${M.countTab(t.id)}</span></button>`).join('') + `<button type="button" class="add" title="탭 더하기">${ic('plus')}</button>`;
     $$('[data-tab]', nav).forEach(b => {
       b.addEventListener('click', () => pickTab(b.dataset.tab));
       b.addEventListener('dblclick', () => renameTab(b.dataset.tab));
@@ -232,7 +232,7 @@ const Canvas = (() => {
   function allVideos(page) {
     const out = [];
     M.tabsOf(page.id).forEach(t => M.zonesOf(t.id).filter(z => !z.off).forEach(z => {
-      const kinds = M.space() === 'story' ? ['text', 'video', 'link', 'image', 'file', 'doc', 'shots'] : M.wide() ? ['video', 'link', 'image', 'file', 'doc', 'shots'] : ['video'];   // v9.0.1 장면 묶음도   // v8.0 이야기존은 조각글 · 영감 카드도
+      const kinds = M.storyLike() ? ['text', 'video', 'link', 'image', 'file', 'doc', 'shots'] : M.wide() ? ['video', 'link', 'image', 'file', 'doc', 'shots'] : ['video'];   // v9.0.1 장면 묶음도   // v8.0 이야기존은 조각글 · 영감 카드도
       // v3 그룹 안의 것은 판 위 자리(상자 자리 + 안쪽 자리)로 차례를 셈 · 닫아 둔 그룹 안의 것은 빠짐(접은 그룹은 그대로)
       const at = w => { const g = M.liveGroup(w); return g ? { x: (g.x || 0) + Groups.F.bd + (w.x || 0), y: (g.y || 0) + Groups.F.bd + Groups.F.head + (w.y || 0) } : { x: w.x || 0, y: w.y || 0 }; };
       const ws = M.itemsOf(z.id).filter(w => (kinds.includes(w.kind) || w.kind === 'tarae') && !(w.kind === 'text' && isBare(w)) && !w.hidden && !w.trashed && !(M.liveGroup(w) && M.liveGroup(w).hidden)).map(w => ({ w, p: at(w) })).sort((a, b) => a.p.y - b.p.y);
@@ -249,7 +249,7 @@ const Canvas = (() => {
     list.forEach(({ w, t, z, tr, i }) => { let c = keep.get(w.id); keep.delete(w.id); if (!c) c = cardEl(w.id); if (after ? after.nextElementSibling !== c : wrap.firstElementChild !== c) { if (after) after.after(c); else wrap.prepend(c); } after = c; paintCard(c, w, t, z, tr, i); });
     keep.forEach(c => c.remove());
     let em = $(':scope > .vb-allempty', cb);
-    if (!list.length) { if (!em) { em = el(`<div class="vb-allempty">${PLAY}<p></p></div>`); cb.appendChild(em); } $('p', em).innerHTML = M.space() === 'story' ? '이 작품에는 아직 조각글 · 영감 카드가 없어요.<br>＋ 위젯 › 조각글로 쓰거나, 글을 붙여넣으면(Ctrl+V) 지금 구역에 담겨요.' : M.space() === 'scrap' ? '이 소분류에는 아직 링크 · 그림 · 파일 · 문서 · 영상이 없어요.<br>주소 · 그림 · 파일을 붙여넣거나(Ctrl+V) 끌어 놓으면 지금 구역에 담겨요.' : '이 소분류에는 아직 영상이 없어요.<br>유튜브 링크를 복사해 붙여넣으면(Ctrl+V) 지금 구역에 담겨요.'; }
+    if (!list.length) { if (!em) { em = el(`<div class="vb-allempty">${PLAY}<p></p></div>`); cb.appendChild(em); } $('p', em).innerHTML = M.storyLike() ? '이 작품에는 아직 조각글 · 영감 카드가 없어요.<br>＋ 위젯 › 조각글로 쓰거나, 글을 붙여넣으면(Ctrl+V) 지금 구역에 담겨요.' : M.space() === 'scrap' ? '이 소분류에는 아직 링크 · 그림 · 파일 · 문서 · 영상이 없어요.<br>주소 · 그림 · 파일을 붙여넣거나(Ctrl+V) 끌어 놓으면 지금 구역에 담겨요.' : '이 소분류에는 아직 영상이 없어요.<br>유튜브 링크를 복사해 붙여넣으면(Ctrl+V) 지금 구역에 담겨요.'; }
     else if (em) em.remove();
   }
   function cardEl(id) {
@@ -273,7 +273,7 @@ const Canvas = (() => {
     else if (w.kind === 'image') { th.removeAttribute('href'); th.title = '크게 보기'; th.classList.remove('none'); const d = Scrap.cached(w.blob); th.innerHTML = d ? `<img src="${d}" alt="">` : ''; if (!d) Scrap.blob(w.blob).then(x => { if (x && th.isConnected) th.innerHTML = `<img src="${x}" alt="">`; }); }
     else { th.href = w.url || `https://www.youtube.com/watch?v=${w.vid}`; th.title = THT(w); th.innerHTML = thumbInner(w) + `<span class="vb-play" aria-hidden="true">${PLAY}</span>`; th.classList.toggle('none', !M.thumbSrc(w)); tint(th, w); When.badge(th, w, false); }   // v5.0 상태 알약(보기만)
     $('.vb-ct', c).textContent = title(w);
-    const sub2 = w.kind === 'shots' && typeof Shots !== 'undefined' ? Shots.subText(w) : w.kind === 'text' && typeof Story !== 'undefined' ? (Story.isSeed(w) ? '영감 카드' : `${Story.isMs(w) ? '원고 · ' : ''}${Story.countOf(w).toLocaleString('ko-KR')}자`) : w.kind === 'link' ? Scrap.hostOf(w.url || '') : w.kind === 'image' ? '그림' : w.kind === 'file' ? `${Scrap.fileKind(w).label} · ${Scrap.sizeText(w.size)}` : w.kind === 'doc' ? `문서 · ${(w.chars || 0).toLocaleString('ko-KR')}자` : w.channel || '';
+    const sub2 = w.kind === 'shots' && typeof Shots !== 'undefined' ? Shots.subText(w) : w.kind === 'text' && typeof Story !== 'undefined' ? (Story.isSeed(w) ? '영감 카드' : `${Story.isMs(w) ? `${M.ms()} · ` : ''}${Story.countOf(w).toLocaleString('ko-KR')}자`) : w.kind === 'link' ? Scrap.hostOf(w.url || '') : w.kind === 'image' ? '그림' : w.kind === 'file' ? `${Scrap.fileKind(w).label} · ${Scrap.sizeText(w.size)}` : w.kind === 'doc' ? `문서 · ${(w.chars || 0).toLocaleString('ko-KR')}자` : w.channel || '';
     const m = $('.vb-cm', c); const memo = (w.memo || '').split('\n').map(x => x.trim()).find(Boolean) || ''; m.textContent = memo || sub2; m.hidden = !(memo || sub2); m.classList.toggle('ch', !memo);
     When.chip($('.vb-cbody', c), w, false, m.nextSibling);   // v5.0 언제 볼지(정한 영상만 — 보기만)
     $('.vb-cw span', c).textContent = `${t.name} › ${z.name}`;
@@ -323,7 +323,7 @@ const Canvas = (() => {
   }
   function emptyPage() {
     const sp = M.space();   // v7.2 스크랩존이 비었을 때도 ‘영상함’이라 적히던 것 · v8.0 이야기존
-    const say = sp === 'story' ? '작품 하나 = 소분류 하나. 조각글을 쓰고, 주소 줄 [화 보드] · [원고]를 누르면 탭 = 챕터 · 구역 하나가 한 화예요.' : sp === 'scrap' ? '링크 · 그림 · 파일 · 글은 판에 Ctrl+V로 바로 — 상자에 모아 둔 것도 끌어다 놓아요.' : '유튜브 링크는 어디서나 Ctrl+V — 상자에 쌓이고, 끌어다 놓으면 영상 위젯이 돼요.';
+    const say = sp === 'input' ? `작품(또는 주제) 하나 = 소분류 하나. 장면 묶음 · 영상 · 링크 · 조각글을 모으고, 주소 줄 [화 보드] · [문서]를 누르면 탭 = 챕터 · 구역 하나가 한 화예요 — 왜 좋은지 문서로 적어요.` : sp === 'story' ? `작품 하나 = 소분류 하나. 조각글을 쓰고, 주소 줄 [화 보드] · [${M.ms()}]를 누르면 탭 = 챕터 · 구역 하나가 한 화예요.` : sp === 'scrap' ? '링크 · 그림 · 파일 · 글은 판에 Ctrl+V로 바로 — 상자에 모아 둔 것도 끌어다 놓아요.' : '유튜브 링크는 어디서나 Ctrl+V — 상자에 쌓이고, 끌어다 놓으면 영상 위젯이 돼요.';
     const e = el(`<div class="vb-nopage"><div class="vb-nopage-in"><h2>${M.SPN[sp]}</h2><p>왼쪽 차례에서 소분류를 하나 만들면 작업대가 열려요.<br>${say}</p><button type="button" class="ibtn primary">${ic('plus')}<span>첫 소분류 만들기</span></button></div></div>`);
     $('button', e).addEventListener('click', () => App.addPage());
     return e;
@@ -443,7 +443,7 @@ const Canvas = (() => {
     return e;
   }
   function place(e, w) { e.style.left = (w.x || 0) + 'px'; e.style.top = (w.y || 0) + 'px'; e.style.width = (w.w || 300) + 'px'; if (isBare(w)) { e.style.height = ''; e.style.setProperty('--ts', String(tsOf(w))); } else e.style.height = (w.h || 180) + 'px'; e.style.zIndex = String(w.z || 0); }   // v4.2 텍스트는 글 높이 그대로(h는 고친 뒤에 잰 값)
-  function paint(e, w) { paint0(e, w); if (typeof Story !== 'undefined') Story.dress(e, w); }   // v8.0 조각글 바닥 줄 · 영감 표(그 위젯 그리기 뒤에)
+  function paint(e, w) { paint0(e, w); if (typeof Story !== 'undefined') Story.dress(e, w); if (typeof Labels !== 'undefined') Labels.dressW(e, w); }   // v9.5 위젯 라벨 꼬리표   // v8.0 조각글 바닥 줄 · 영감 표(그 위젯 그리기 뒤에)
   function paint0(e, w) {
     const sig = JSON.stringify([w.title, w.name, w.vid, w.channel, w.dur, w.kind2, M.thumbSrc(w), w.memo, w.body, w.url, w.mat || 0, w.when || '', w.st || '', When.day]);   // v4.11 mat = 서식 있는 메모의 때 · v5.0 언제 볼지 · 상태(날이 바뀌면 day — ‘내일’ → ‘오늘’)
     e.classList.toggle('sel', V.sel === w.id);
@@ -789,6 +789,7 @@ const Canvas = (() => {
     else if (K === 'file') { const ok = Scrap.fileState(w) === 'ok'; items.push({ id: 'open', label: '열기(새 탭)', icon: 'out', dim: !ok }, ...(rich ? [] : [{ id: 'memo', label: '메모 쓰기', svg: 'memo' }]), mwin, { id: 'copy', label: '받는 주소 복사', icon: 'copy', dim: !ok }); }
     else if (K === 'shots') items.push({ id: 'sopen', label: '펼쳐서 넘겨 보기', icon: 'full' });   // v9.0 장면 묶음
     else if (K === 'text') items.push({ id: 'big', label: '창으로 크게 쓰기', icon: 'full' });   // v8.2 조각글 상태는 화로(zone.pst)
+    if (typeof Labels !== 'undefined' && Labels.canW(w)) items.push({ id: 'lbl', label: '라벨…', svg: 'tag', hint: Labels.hintW(w) });   // v9.5 위젯에도 라벨(같은 라벨 · 찾기에서 #라벨)
     if (typeof Story !== 'undefined' && Story.menuItems) { const sm = Story.menuItems(w); if (fam && sm.length) items.push('sep'); items.push(...sm); }   // v8.4 그 위젯의 묶음은 구분선 아래(작가 12/18 ‘배열부터 새 그룹처럼’)   // v8.2 원고에서 쓰기 · 원고에 넣기 · 무드보드 · 메모 보드 · 작품 내내   // v3 글 위젯 — 작가 건의(12/8) ‘창으로 크게 쓰기’ · v8.0 조각글 상태 ›
     items.push('sep');
     if (M.liveGroup(w)) items.push({ id: 'out', label: '그룹에서 빼기', icon: 'ungroup' });   // v3 그룹 안의 위젯 — 상자 옆으로(작가 v7.2)
@@ -798,6 +799,7 @@ const Canvas = (() => {
     const pr = U.menu(items, x, y); dressMenu(items.some(it => it && (it.id === 'tjoin' || it.id === 'topen' || (top && it === top))));
     const r = await pr;
     if (When.onMenu(id, r, x, y)) return;   // v5.0
+    if (r === 'lbl') { Labels.pickW(id, { x, y }); return; }   // v9.5
     if (r === 'sopen') { Shots.open(id); return; }   // v9.0
     if (typeof Story !== 'undefined' && Story.onMenu(id, r)) return;   // v8.0 조각글 상태
     if (r === 'mwin' || (r === 'memo' && typeof Memo !== 'undefined' && Memo.rich(wNow(id)))) { if (typeof Watch !== 'undefined') Watch.edit(id); }   // v5.1

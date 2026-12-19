@@ -245,13 +245,13 @@ const Chk = (() => {
   }
   async function itemMenu(e, wid, iid, x, y) {
     const w = S.items[wid], xs = w ? itemsOf(w) : [], i = xs.findIndex(q => q.id === iid), it = xs[i]; if (!it) return;
-    const story = typeof Story !== 'undefined' && M.space() === 'story', can = story && Side.canInsert();
+    const story = typeof Story !== 'undefined' && M.storyLike(), can = story && Side.canInsert();
     const r = await U.menu([{ header: short(it.t, 26) || '할 일' },
       { id: 'tg', label: it.d ? '안 한 것으로' : '다 했어요', icon: 'check', hint: '네모 누르기' },
       { id: 'edit', label: '고치기', icon: 'edit', hint: '글 누르기' },
       { id: 'ind', label: it.l ? '내어쓰기' : '들여쓰기', icon: 'indent', hint: it.l ? 'Shift+Tab' : 'Tab' },
       'sep', { id: 'up', label: '위로', icon: 'up', dim: i <= 0, hint: 'Alt+↑' }, { id: 'down', label: '아래로', icon: 'down', dim: i >= xs.length - 1, hint: 'Alt+↓' },
-      'sep', { id: 'copy', label: '복사', icon: 'copy' }, ...(story ? [{ id: 'ins', label: '원고에 넣기', icon: 'insert', dim: !can, hint: can ? '쓰던 자리' : '원고 화면에서' }] : []),
+      'sep', { id: 'copy', label: '복사', icon: 'copy' }, ...(story ? [{ id: 'ins', label: `${M.ms()}에 넣기`, icon: 'insert', dim: !can, hint: can ? '쓰던 자리' : `${M.ms()} 화면에서` }] : []),
       'sep', { id: 'del', label: '이 줄 지우기', icon: 'trash', danger: true }], x, y);
     if (r === 'tg') toggle(wid, iid, $(`.ck-i[data-i="${CSS.escape(iid)}"]`, e));
     else if (r === 'edit') editItem(e, wid, iid);

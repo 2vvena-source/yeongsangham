@@ -38,12 +38,12 @@ const Story = (() => {
   /* ---------- 조각글 · 영감 카드 — 판의 위젯 ---------- */
   const isSeed = w => !!w && !!w.seed && (w.kind === 'text' || w.kind === 'video');
   const isMs = w => !!w && w.kind === 'text' && !!w.ms && !w.trashed;   // v8.2 원고 본문(화마다)
-  const isPiece = w => !!w && w.kind === 'text' && !w.bare && !w.seed && !w.ms && !!w.zone && spOfW(w) === 'story';
+  const isPiece = w => !!w && w.kind === 'text' && !w.bare && !w.seed && !w.ms && !!w.zone && M.storyLike(spOfW(w));   // v9.5 인풋존도
   const countText = t => String(t || '').replace(/\r?\n/g, '').length;   // 공백 포함(줄바꿈은 뺌)
   const countOf = w => (!w ? 0 : isMs(w) && w.at && typeof w.chars === 'number' ? w.chars : countText(w.body));   // v8.2 원고 본문은 편집기가 센 수(body 글은 2만 자에서 잘림)
   const counter = blocks => { try { return countText(Editor.plain(blocks || [])); } catch (e) { return 0; } };   // 편집기 상태 줄 · 저장하는 글자 수(docs.js)
   const stOf = w => (STK.includes(w && w.pst) ? w.pst : 'draft');
-  const msName = w => { const z = w && S.zones[w.zone], t = z && S.tabs[z.tab]; return t && isHwa(t) ? `${hwaNo(z.id)}화 원고` : '원고'; };
+  const msName = w => { const z = w && S.zones[w.zone], t = z && S.tabs[z.tab]; return t && isHwa(t) ? `${hwaNo(z.id)}화 ${M.ms()}` : `${M.ms()}`; };
   const textName = w => (isSeed(w) ? '영감 카드' : isMs(w) ? msName(w) : isPiece(w) ? '조각글' : '글');
   const nameOf = w => (!w ? '' : w.kind === 'text' ? (w.name || textName(w)) : Canvas.title(w));
   const tFmt = t => (typeof VTime !== 'undefined' ? VTime.fmt(t || 0) : String(t || 0));
@@ -70,7 +70,7 @@ const Story = (() => {
   function fillMsCard(e, w) {
     const b = $(':scope > .wbw-b', e); if (!b) return;
     b.classList.add('msc-b');
-    b.innerHTML = `<div class="msc-st"><button type="button" class="st-chip" data-zst title="이 화의 상태 — 누르면 고르기(초안 · 쓰는 중 · 다듬는 중 · 완성)"></button><b class="n"></b><span class="g"></span></div><div class="hw-bar"><i></i><em></em></div><div class="msc-x"></div><div class="msc-f"><button type="button" class="msc-open">${sv('book')}<span>원고에서 쓰기</span></button><span class="hint">두 번 눌러도</span></div>`;
+    b.innerHTML = `<div class="msc-st"><button type="button" class="st-chip" data-zst title="이 화의 상태 — 누르면 고르기(초안 · 쓰는 중 · 다듬는 중 · 완성)"></button><b class="n"></b><span class="g"></span></div><div class="hw-bar"><i></i><em></em></div><div class="msc-x"></div><div class="msc-f"><button type="button" class="msc-open">${sv('book')}<span>${M.ms()}에서 쓰기</span></button><span class="hint">두 번 눌러도</span></div>`;
     if (!b._mw) {
       b._mw = 1;
       b.addEventListener('click', ev => {
@@ -90,7 +90,7 @@ const Story = (() => {
     const ch = $('[data-zst]', b); ch.hidden = !hw; ch.className = 'st-chip ' + st; ch.textContent = ST[st];
     $('.msc-st .n', b).textContent = fmt(sum); $('.msc-st .g', b).textContent = hw ? `/ ${fmt(goal)}자` : '자';
     const bar = $(':scope > .hw-bar', b); bar.hidden = !hw; if (hw) paintBar(bar, sum, goal);
-    const x = $('.msc-x', b); x.classList.toggle('empty', !tx0); x.textContent = tx0 || '빈 종이 — ‘원고에서 쓰기’로 시작해요';
+    const x = $('.msc-x', b); x.classList.toggle('empty', !tx0); x.textContent = tx0 || `빈 종이 — ‘${M.ms()}에서 쓰기’로 시작해요`;
   }
   // 상태 고르기 — 되돌리기 한 번(알림 없이)
   async function stMenu(id, x, y) {
@@ -136,11 +136,11 @@ const Story = (() => {
   function topItem(w) { const f = isFam(w) ? famItems(w) : []; return f.length && ADDS[f[0].id] ? f[0] : null; }
   function menuItems(w) {
     const out = []; if (!w) return out;
-    if (isMs(w)) out.push({ id: 'msopen', label: '원고에서 쓰기', svg: 'book', hint: '두 번 누르기' });
-    if (isPiece(w)) out.push({ id: 'sdput', label: '원고에 넣기', icon: 'insert', hint: w.used ? '넣은 적 있음' : '' });
+    if (isMs(w)) out.push({ id: 'msopen', label: `${M.ms()}에서 쓰기`, svg: 'book', hint: '두 번 누르기' });
+    if (isPiece(w)) out.push({ id: 'sdput', label: `${M.ms()}에 넣기`, icon: 'insert', hint: w.used ? '넣은 적 있음' : '' });
     { const f = famItems(w); out.push(...(f.length && ADDS[f[0].id] ? f.slice(1) : f)); }
-    if (typeof Side !== 'undefined' && Side.canFloat(w) && spOfW(w) === 'story') out.push(fltItem(w));
-    if (typeof Side !== 'undefined' && Side.isSide(w) && spOfW(w) === 'story') out.push(Side.pinItem(w));
+    if (typeof Side !== 'undefined' && Side.canFloat(w) && M.storyLike(spOfW(w))) out.push(fltItem(w));
+    if (typeof Side !== 'undefined' && Side.isSide(w) && M.storyLike(spOfW(w))) out.push(Side.pinItem(w));
     return out;
   }
 
@@ -227,8 +227,8 @@ const Story = (() => {
      주소 줄 [작업대 | 화 보드 | 원고](#stview — 이야기존에서는 [작업대] 단추 대신) = 소분류마다 · 이 기기만(UI.sv). 원고 탭(tab.hwa = 챕터)에만 듦 · 작업대 탭은 늘 작업대.
      원고 탭이 아닌 탭에서 화 보드 · 원고를 누르면 그 탭을 원고 탭으로(되돌리기 한 번) · 이어보기에서 원고 탭이 하나도 없으면 조각글이 있는 탭과 빈 탭을 함께.
      화 번호 = 이 소분류의 원고 탭을 차례대로 이어 셈(챕터 1이 1~3화면 챕터 2는 4화부터). */
-  const SV = ['desk', 'hwa', 'ms'], SVN = { desk: '작업대', hwa: '화 보드', ms: '원고' };
-  const isStoryPage = p => !!p && M.pageSpace(p) === 'story';
+  const SV = ['desk', 'hwa', 'ms'], SVN = { desk: '작업대', hwa: '화 보드', get ms() { return M.ms(); } };   // v9.5 인풋존은 ‘문서’
+  const isStoryPage = p => !!p && M.storyLike(M.pageSpace(p));   // v9.5 인풋존도 이야기존 틀
   const isHwa = t => !!t && !!t.hwa && isStoryPage(S.pages[t.page]);
   const hwaTabs = page => (page ? M.tabsOf(page.id).filter(isHwa) : []);
   function pageView(page) {
@@ -239,7 +239,7 @@ const Story = (() => {
   const viewOf = t => (isHwa(t) ? pageView(S.pages[t.page]) : 'desk');
   // 주소 줄 단추가 켤 보기 — 이야기존이 아니면 null · ‘전체’면 ''(아무것도 안 켬)
   function curView() {
-    const page = Canvas.curPage(); if (!isStoryPage(page)) return M.space() === 'story' && !page ? '' : null;   // 이야기존에 소분류가 없어도 [작업대] 대신 세 칸(누를 것은 없음)
+    const page = Canvas.curPage(); if (!isStoryPage(page)) return M.storyLike() && !page ? '' : null;   // 이야기존에 소분류가 없어도 [작업대] 대신 세 칸(누를 것은 없음)
     const mode = Canvas.view(); if (mode === 'all') return '';
     if (mode === 'stream') return hwaTabs(page).length ? pageView(page) : 'desk';
     const t = Canvas.curTab(page); return t ? viewOf(t) : 'desk';
@@ -250,6 +250,7 @@ const Story = (() => {
     if (box.hidden !== !on) box.hidden = !on;
     if (fb && fb.hidden !== on) fb.hidden = on;
     if (!on) return;
+    { const mb = $('button[data-sv="ms"]', box), mw = M.ms(); if (mb && mb.dataset.w !== mw) { mb.dataset.w = mw; $('span', mb).textContent = mw; mb.title = `${mw} — 종이에서 이어 읽고 바로 고치기`; box.setAttribute('aria-label', `${M.SPN[M.space()]} 보기`); } }   // v9.5 인풋존은 [문서]
     $$('button[data-sv]', box).forEach(b => { const k = b.dataset.sv === v; if (b.classList.contains('on') !== k) b.classList.toggle('on', k); b.setAttribute('aria-pressed', String(k)); b.disabled = !Canvas.curPage(); });
   }
   const viewName = () => { const v = curView(); return v ? SVN[v] : ''; };
@@ -271,8 +272,8 @@ const Story = (() => {
       else if (!tabs.some(isHwa)) { add = tabs.filter(t => piecesInTab(t.id) > 0 || !M.countTab(t.id)); if (!add.length && ct) add = [ct]; }
     }
     if (add.length) {
-      tx(add.length > 1 ? `탭 ${add.length}개를 원고에` : `‘${add[0].name}’ 탭을 원고에`, put => add.forEach(t => put('tabs', t.id, Object.assign({}, S.tabs[t.id], { hwa: 1 }))), { quiet: true });
-      U.toast(`${add.map(t => `‘${short(t.name, 10)}’`).join(' · ')} 탭을 원고에 넣었어요 — 구역 하나가 한 화예요(챕터를 넘어 번호를 이어 셈)`, 5000, { label: '되돌리기', fn: undo });
+      tx(add.length > 1 ? `탭 ${add.length}개를 ${M.ms()}에` : `‘${add[0].name}’ 탭을 ${M.ms()}에`, put => add.forEach(t => put('tabs', t.id, Object.assign({}, S.tabs[t.id], { hwa: 1 }))), { quiet: true });
+      U.toast(`${add.map(t => `‘${short(t.name, 10)}’`).join(' · ')} 탭을 ${M.ms()}에 넣었어요 — 구역 하나가 한 화예요(챕터를 넘어 번호를 이어 셈)`, 5000, { label: '되돌리기', fn: undo });
     }
     UI.sv = Object.assign({}, UI.sv || {}, { [page.id]: v }); saveUI();
     sigHw = ''; sigMs = ''; Canvas.select(null);
@@ -282,10 +283,10 @@ const Story = (() => {
   // 탭 메뉴 — 원고 탭으로 · 원고에서 빼기
   function setHwa(tabId, on) {
     const t = S.tabs[tabId]; if (!t) return;
-    tx(on ? `‘${t.name}’ 탭을 원고에` : `‘${t.name}’ 탭을 원고에서 뺌`, put => put('tabs', tabId, Object.assign({}, S.tabs[tabId], { hwa: on ? 1 : null })), { quiet: true });
-    U.toast(on ? `‘${short(t.name, 12)}’ 탭을 원고에 넣었어요 — 구역 하나가 한 화 · 보기는 주소 줄의 [화 보드] · [원고]` : `‘${short(t.name, 12)}’ 탭을 원고에서 뺐어요 — 작업대 탭(원고 · 화 번호에 안 들어가요)`, 4200, { label: '되돌리기', fn: undo });
+    tx(on ? `‘${t.name}’ 탭을 ${M.ms()}에` : `‘${t.name}’ 탭을 ${M.ms()}에서 뺌`, put => put('tabs', tabId, Object.assign({}, S.tabs[tabId], { hwa: on ? 1 : null })), { quiet: true });
+    U.toast(on ? `‘${short(t.name, 12)}’ 탭을 ${M.ms()}에 넣었어요 — 구역 하나가 한 화 · 보기는 주소 줄의 [화 보드] · [${M.ms()}]` : `‘${short(t.name, 12)}’ 탭을 ${M.ms()}에서 뺐어요 — 작업대 탭(${M.ms()} · 화 번호에 안 들어가요)`, 4200, { label: '되돌리기', fn: undo });
   }
-  const tabItem = t => (isStoryPage(S.pages[t.page]) ? (isHwa(t) ? { id: 'hwoff', label: '원고에서 빼기', icon: 'tools', hint: '작업대 탭' } : { id: 'hwon', label: '원고 탭으로', icon: 'book', hint: '구역 = 화' }) : null);
+  const tabItem = t => (isStoryPage(S.pages[t.page]) ? (isHwa(t) ? { id: 'hwoff', label: `${M.ms()}에서 빼기`, icon: 'tools', hint: '작업대 탭' } : { id: 'hwon', label: `${M.ms()} 탭으로`, icon: 'book', hint: '구역 = 화' }) : null);
   function onTabMenu(tabId, r) { if (r === 'hwon') { setHwa(tabId, true); return true; } if (r === 'hwoff') { setHwa(tabId, false); return true; } return false; }
   // 새 탭(canvas.js addTab) — 화 보드 · 원고로 보는 중이면 처음부터 원고 탭(새 챕터)
   const newTabExtra = page => (isStoryPage(page) && pageView(page) !== 'desk' && hwaTabs(page).length ? { hwa: 1 } : {});
@@ -295,7 +296,7 @@ const Story = (() => {
     const v = mode === 'stream' ? (hwaTabs(page).length ? pageView(page) : 'desk') : (tab ? viewOf(tab) : 'desk'); if (v === 'desk') return null;
     const on = mode === 'stream' ? hwaTabs(page) : [tab];
     const zs = on.reduce((a, t) => a.concat(M.zonesOf(t.id)), []), tot = zs.reduce((n, z) => n + sumOf(z.id), 0);
-    return `${SVN[v]} · ${mode === 'stream' ? `이어보기 · 챕터 ${on.length} · ` : ''}화 ${zs.length} · 원고 ${fmt(tot)}자`;   // v8.2 글자 수 = 원고 본문
+    return `${SVN[v]} · ${mode === 'stream' ? `이어보기 · 챕터 ${on.length} · ` : ''}화 ${zs.length} · ${M.ms()} ${fmt(tot)}자`;   // v8.2 글자 수 = 원고 본문
   }
 
   /* ---------- 화 · 카드 셈 ---------- */
@@ -391,10 +392,10 @@ const Story = (() => {
       const sec = t => {
         if (!isHwa(t)) return offRow(t, 'hw-off');
         const sm = M.zonesOf(t.id).reduce((n, z) => n + sumOf(z.id), 0);
-        return `<section class="hw-sec vb-tsec" data-tsec="${esc(t.id)}"><div class="hw-th" data-tab="${esc(t.id)}" title="챕터(탭) — 누르면 지금 챕터 · 두 번 누르면 이름 바꾸기 · 우클릭 메뉴"><b>${esc(t.name)}</b><span>${rangeOf(t, N)} · 원고 ${fmt(sm)}자</span></div>${row(t)}</section>`;
+        return `<section class="hw-sec vb-tsec" data-tsec="${esc(t.id)}"><div class="hw-th" data-tab="${esc(t.id)}" title="챕터(탭) — 누르면 지금 챕터 · 두 번 누르면 이름 바꾸기 · 우클릭 메뉴"><b>${esc(t.name)}</b><span>${rangeOf(t, N)} · ${M.ms()} ${fmt(sm)}자</span></div>${row(t)}</section>`;
       };
       const pinRow = pins.length ? `<span class="hw-pins" title="작품 내내 — 모든 화의 곁에 뜨는 것(위젯 머리의 핀)">${ic('pin')}<span class="l">작품 내내</span>${pins.map(w => `<button type="button" class="hw-pchip" data-wb="${esc(w.id)}" title="${esc(Canvas.title(w))} — 누르면 메뉴">${Side.icOf(Side.kindOf(w))}<span>${esc(short(Canvas.title(w), 12))}</span></button>`).join('')}</span>` : '';
-      box.innerHTML = `<div class="hw-h"><span class="hw-k">${sv('book')}화 보드</span><span class="hw-sum">${stream ? `챕터 ${on.length} · ` : ''}화 ${zs.length} · 원고 <b>${fmt(tot)}</b>자</span>${pinRow}<button type="button" class="hw-goal" title="목표 바꾸기 — 이 작품의 화마다(화 머리 메뉴에서 그 화만 따로)">목표 선 — 화마다 <b>${fmt(goal)}자</b> (공백 포함)${ic('edit')}</button></div>`
+      box.innerHTML = `<div class="hw-h"><span class="hw-k">${sv('book')}화 보드</span><span class="hw-sum">${stream ? `챕터 ${on.length} · ` : ''}화 ${zs.length} · ${M.ms()} <b>${fmt(tot)}</b>자</span>${pinRow}<button type="button" class="hw-goal" title="목표 바꾸기 — 이 작품의 화마다(화 머리 메뉴에서 그 화만 따로)">목표 선 — 화마다 <b>${fmt(goal)}자</b> (공백 포함)${ic('edit')}</button></div>`
         + (stream ? tabs.map(sec).join('') : row(tabs[0]));
       $$('.hw-cols', box).forEach(c => { const v = sl.get(c.dataset.tab); if (v) c.scrollLeft = v; });
       if (typeof Mood !== 'undefined') Mood.hydrate(box);
@@ -402,7 +403,7 @@ const Story = (() => {
     paintSel(box);
     if (jumpZ) { const zid = jumpZ; jumpZ = null; requestAnimationFrame(() => showCol(box, zid)); }
   }
-  const offRow = (t, cls) => `<section class="${cls} vb-tsec" data-tsec="${esc(t.id)}"><b>${esc(t.name)}</b><span>작업대 탭 — 원고 · 화 번호에 안 들어가요</span><button type="button" class="hw-hwon" data-hwon="${esc(t.id)}">${sv('book')}원고 탭으로</button></section>`;
+  const offRow = (t, cls) => `<section class="${cls} vb-tsec" data-tsec="${esc(t.id)}"><b>${esc(t.name)}</b><span>작업대 탭 — ${M.ms()} · 화 번호에 안 들어가요</span><button type="button" class="hw-hwon" data-hwon="${esc(t.id)}">${sv('book')}${M.ms()} 탭으로</button></section>`;
   // 그 화의 칸이 보이게(옆으로 · 이어보기면 위아래로도)
   function showCol(box, zid) {
     const c = $(`.hw-col[data-hz="${CSS.escape(zid)}"]`, box); if (!c) return; const row = c.closest('.hw-cols');
@@ -413,7 +414,7 @@ const Story = (() => {
   function colHtml(page, z, n) {
     const sub = subOf(z), list = listOf(z.id);
     return `<section class="hw-col" data-hz="${esc(z.id)}" role="listitem" aria-label="${n}화${sub ? ' · ' + esc(sub) : ''}">
-      <div class="hw-ch" title="화 머리 — 누르면 이 화 · 두 번 누르면 부제 · 우클릭 메뉴"><div class="t"><b>${n}화</b>${sub ? `<span>${esc(sub)}</span>` : ''}<button type="button" class="hw-ms" title="${n}화를 원고에서 — 이어 읽고 바로 고치기">${sv('book')}원고</button></div></div>
+      <div class="hw-ch" title="화 머리 — 누르면 이 화 · 두 번 누르면 부제 · 우클릭 메뉴"><div class="t"><b>${n}화</b>${sub ? `<span>${esc(sub)}</span>` : ''}<button type="button" class="hw-ms" title="${n}화를 ${M.ms()}에서 — 이어 읽고 바로 고치기">${sv('book')}${M.ms()}</button></div></div>
       ${msCardHtml(page, z)}
       <div class="hw-sec2">곁 <i>${list.length}</i></div>
       <div class="hw-list">${list.map(cardHtml).join('')}</div>
@@ -421,7 +422,7 @@ const Story = (() => {
   }
   function msCardHtml(page, z) {
     const ms = msOf(z.id), sum = sumOf(z.id), goal = goalOf(page, z), b = barHtml(sum, goal), tx0 = oneLine(ms.map(w => w.body || '').join(' ')).slice(0, 150);
-    return `<div class="hw-msc${ms.length && tx0 ? '' : ' empty'}" data-hz="${esc(z.id)}" tabindex="0" role="button" title="${tx0 ? '원고 — 누르면 원고 종이에서 이 화' : '빈 종이 — 누르면 원고에서 쓰기 시작'}"><div class="ms-st">${chipHtml(z)}<span class="n ${b.cls}"><b>${fmt(sum)}</b> / ${fmt(goal)}자${z.goal ? ' <small>이 화만</small>' : ''}</span></div>${b.html}<p>${tx0 ? esc(tx0) : '<i>빈 종이 — 눌러서 쓰기 시작</i>'}</p></div>`;
+    return `<div class="hw-msc${ms.length && tx0 ? '' : ' empty'}" data-hz="${esc(z.id)}" tabindex="0" role="button" title="${tx0 ? `${M.ms()} — 누르면 ${M.ms()} 종이에서 이 화` : `빈 종이 — 누르면 ${M.ms()}에서 쓰기 시작`}"><div class="ms-st">${chipHtml(z)}<span class="n ${b.cls}"><b>${fmt(sum)}</b> / ${fmt(goal)}자${z.goal ? ' <small>이 화만</small>' : ''}</span></div>${b.html}<p>${tx0 ? esc(tx0) : '<i>빈 종이 — 눌러서 쓰기 시작</i>'}</p></div>`;
   }
   function barHtml(sum, goal) {
     const k = sum / goal, w = Math.min(k, 1.25) / 1.25 * 100, cut = k > 1 ? (1 / k) * 100 : 100;
@@ -436,15 +437,15 @@ const Story = (() => {
   function cardHtml(w) {
     const id = esc(w.id), cut = '';
     if (isPiece(w)) {   // v8.2 조각글 = 메모(크림빛 · 글자 수 · 넣음 표) — 상태는 화에
-      const pv = oneLine(w.body).slice(0, 120), u = w.used ? `<span class="hw-used">${ic('check')}원고에 넣음 · ${w.used.z && S.zones[w.used.z] ? hwaNo(w.used.z) + '화' : '원고'}</span>` : '';
-      return `<div class="hw-card k-piece${w.used ? ' used' : ''}${cut}" data-wb="${id}" tabindex="0" role="button" title="조각글(메모) — 끌어서 차례 · 다른 화로 · 두 번 누르면 원고 곁에서 쓰기 · 우클릭 메뉴"><div class="h">${sv('pen')}<b>${esc(nameOf(w))}</b><span class="c">${fmt(countOf(w))}자</span></div><p>${pv ? esc(pv) : '<i>비어 있어요 — 두 번 눌러 쓰기</i>'}</p>${u}</div>`;
+      const pv = oneLine(w.body).slice(0, 120), u = w.used ? `<span class="hw-used">${ic('check')}${M.ms()}에 넣음 · ${w.used.z && S.zones[w.used.z] ? hwaNo(w.used.z) + '화' : `${M.ms()}`}</span>` : '';
+      return `<div class="hw-card k-piece${w.used ? ' used' : ''}${cut}" data-wb="${id}" tabindex="0" role="button" title="조각글(메모) — 끌어서 차례 · 다른 화로 · 두 번 누르면 ${M.ms()} 곁에서 쓰기 · 우클릭 메뉴"><div class="h">${sv('pen')}<b>${esc(nameOf(w))}</b><span class="c">${fmt(countOf(w))}자</span></div><p>${pv ? esc(pv) : '<i>비어 있어요 — 두 번 눌러 쓰기</i>'}</p>${u}</div>`;
     }
-    if (w.kind === 'mood' && typeof Mood !== 'undefined') return `<div class="hw-card k-mood" data-wb="${id}" tabindex="0" role="button" title="무드보드 — 끌어서 다른 화로 · 두 번 누르면 원고 곁에서 · 우클릭 메뉴"><div class="h">${ic('palette')}<b>${esc(Canvas.title(w))}</b><span class="c">${Mood.count(w)}칸</span></div>${Mood.mini(w)}</div>`;
+    if (w.kind === 'mood' && typeof Mood !== 'undefined') return `<div class="hw-card k-mood" data-wb="${id}" tabindex="0" role="button" title="무드보드 — 끌어서 다른 화로 · 두 번 누르면 ${M.ms()} 곁에서 · 우클릭 메뉴"><div class="h">${ic('palette')}<b>${esc(Canvas.title(w))}</b><span class="c">${Mood.count(w)}칸</span></div>${Mood.mini(w)}</div>`;
     if (w.kind === 'shots' && typeof Shots !== 'undefined') return `<div class="hw-card k-shots" data-wb="${id}" tabindex="0" role="button" title="장면 묶음 — 끌어서 다른 화로 · 두 번 누르면 펼쳐서 넘겨 보기 · 우클릭 메뉴"><div class="h">${ic('shots')}<b>${esc(Canvas.title(w))}</b><span class="c">${esc(w.n ? Shots.subText(w) : '')}</span></div>${Shots.mini(w)}</div>`;   // v9.0.1 장면 묶음 — 앞의 넉 장
-    if (w.kind === 'quest' && typeof Quest !== 'undefined') return `<div class="hw-card k-quest" data-wb="${id}" tabindex="0" role="button" title="퀘스트 — 끌어서 다른 화로 · 두 번 누르면 원고 곁에서 · 우클릭 메뉴"><div class="h">${ic('quest')}<b>${esc(Canvas.title(w))}</b><span class="c">${esc(Quest.countText(w) || '0')}</span></div>${Quest.mini(w)}</div>`;
-    if (w.kind === 'chk' && typeof Chk !== 'undefined') return `<div class="hw-card k-chk" data-wb="${id}" tabindex="0" role="button" title="체크리스트 — 끌어서 다른 화로 · 두 번 누르면 원고 곁에서 · 우클릭 메뉴"><div class="h">${ic('checks')}<b>${esc(Canvas.title(w))}</b><span class="c">${esc(Chk.countText(w) || '0')}</span></div>${Chk.mini(w)}</div>`;
-    if (w.kind === 'kw' && typeof Kw !== 'undefined') return `<div class="hw-card k-kw" data-wb="${id}" tabindex="0" role="button" title="키워드 보관함 — 끌어서 다른 화로 · 두 번 누르면 원고 곁에서 · 우클릭 메뉴"><div class="h">${ic('tag')}<b>${esc(Canvas.title(w))}</b><span class="c">${Kw.count(w)}개</span></div>${Kw.mini(w)}</div>`;
-    if (w.kind === 'snip' && typeof Snip !== 'undefined') return `<div class="hw-card k-snip" data-wb="${id}" tabindex="0" role="button" title="메모 보드 — 끌어서 다른 화로 · 두 번 누르면 원고 곁에서 · 우클릭 메뉴"><div class="h">${ic('board')}<b>${esc(Canvas.title(w))}</b><span class="c">${Snip.count(w)}줄</span></div>${Snip.mini(w)}</div>`;
+    if (w.kind === 'quest' && typeof Quest !== 'undefined') return `<div class="hw-card k-quest" data-wb="${id}" tabindex="0" role="button" title="퀘스트 — 끌어서 다른 화로 · 두 번 누르면 ${M.ms()} 곁에서 · 우클릭 메뉴"><div class="h">${ic('quest')}<b>${esc(Canvas.title(w))}</b><span class="c">${esc(Quest.countText(w) || '0')}</span></div>${Quest.mini(w)}</div>`;
+    if (w.kind === 'chk' && typeof Chk !== 'undefined') return `<div class="hw-card k-chk" data-wb="${id}" tabindex="0" role="button" title="체크리스트 — 끌어서 다른 화로 · 두 번 누르면 ${M.ms()} 곁에서 · 우클릭 메뉴"><div class="h">${ic('checks')}<b>${esc(Canvas.title(w))}</b><span class="c">${esc(Chk.countText(w) || '0')}</span></div>${Chk.mini(w)}</div>`;
+    if (w.kind === 'kw' && typeof Kw !== 'undefined') return `<div class="hw-card k-kw" data-wb="${id}" tabindex="0" role="button" title="키워드 보관함 — 끌어서 다른 화로 · 두 번 누르면 ${M.ms()} 곁에서 · 우클릭 메뉴"><div class="h">${ic('tag')}<b>${esc(Canvas.title(w))}</b><span class="c">${Kw.count(w)}개</span></div>${Kw.mini(w)}</div>`;
+    if (w.kind === 'snip' && typeof Snip !== 'undefined') return `<div class="hw-card k-snip" data-wb="${id}" tabindex="0" role="button" title="메모 보드 — 끌어서 다른 화로 · 두 번 누르면 ${M.ms()} 곁에서 · 우클릭 메뉴"><div class="h">${ic('board')}<b>${esc(Canvas.title(w))}</b><span class="c">${Snip.count(w)}줄</span></div>${Snip.mini(w)}</div>`;
     if (isSeed(w)) {
       const note = oneLine(w.kind === 'video' ? w.memo : w.body);
       if (w.kind === 'video') { const src = M.thumbSrc(w); return `<div class="hw-card k-seed${cut}" data-wb="${id}" tabindex="0" role="button" title="영감 카드 — 글자 수에 안 셈 · 두 번 누르면 그 장면부터"><div class="sd"><span class="th">${src ? `<img src="${esc(src)}" alt="" loading="lazy" draggable="false">` : Canvas.PLAY}<span>▶ ${tFmt(w.t)}</span></span><span class="tx"><b>영감 · 세지 않음</b>${note ? esc(note.slice(0, 60)) : esc(short(w.title || '', 40))}<em>${esc(short(w.title || '', 34))}</em></span></div></div>`; }
@@ -579,8 +580,8 @@ const Story = (() => {
     const w = S.items[id]; if (!w) return; const z = S.zones[w.zone]; if (!z) return;
     const list = listOf(w.zone), i = list.findIndex(c => c.id === id), kids = hwaKids(z), side = typeof Side !== 'undefined' && Side.isSide(w);
     const items = [{ header: short(Canvas.title(w), 26) }];
-    if (isPiece(w)) items.push({ id: 'open', label: '원고 곁에서 쓰기', icon: 'book', hint: '두 번 누르기' }, { id: 'sdput', label: '원고에 넣기', icon: 'insert', hint: `${hwaNo(z.id)}화 끝` });
-    else if (side) items.push({ id: 'open', label: '원고 곁에서 보기', icon: 'book', hint: '두 번 누르기' });
+    if (isPiece(w)) items.push({ id: 'open', label: `${M.ms()} 곁에서 쓰기`, icon: 'book', hint: '두 번 누르기' }, { id: 'sdput', label: `${M.ms()}에 넣기`, icon: 'insert', hint: `${hwaNo(z.id)}화 끝` });
+    else if (side) items.push({ id: 'open', label: `${M.ms()} 곁에서 보기`, icon: 'book', hint: '두 번 누르기' });
     else if (w.kind === 'text') items.push({ id: 'open', label: '고치기', icon: 'full', hint: '두 번 누르기' });
     else items.push({ id: 'open', label: w.kind === 'video' ? (isSeed(w) ? `${tFmt(w.t)}부터 보기` : '보기') : '열기', icon: 'full' });
     if (side) items.push({ id: 'desk', label: '작업대에서 보기', icon: 'tools' }, ...(Side.canFloat(w) ? [fltItem(w)] : []), Side.pinItem(w));
@@ -600,7 +601,7 @@ const Story = (() => {
   // 화 보드 맨 위 ‘작품 내내’ 칩 — 원고 곁에서 · 작업대에서 · 핀 빼기
   async function pinMenu(id, x, y) {
     const w = S.items[id]; if (!w) return; Canvas.select(id, false);
-    const r = await U.menu([{ header: short(Canvas.title(w), 26) }, { id: 'open', label: '원고 곁에서 보기', icon: 'book' }, { id: 'desk', label: '작업대에서 보기', icon: 'tools' }, 'sep', Side.pinItem(w)], x, y);
+    const r = await U.menu([{ header: short(Canvas.title(w), 26) }, { id: 'open', label: `${M.ms()} 곁에서 보기`, icon: 'book' }, { id: 'desk', label: '작업대에서 보기', icon: 'tools' }, 'sep', Side.pinItem(w)], x, y);
     if (r === 'open') open(id); else if (r === 'desk') showOnDesk(id); else if (r) onMenu(id, r);
   }
   // 작업대(그 위젯이 있는 탭)로 가서 그 위젯 — 화 보드 · 원고에서
@@ -629,7 +630,7 @@ const Story = (() => {
     const inMs = !!$(`#st-inner .hwms-hwa[data-hz="${CSS.escape(zid)}"]`);
     const cp = typeof Clip !== 'undefined' ? Clip.menuRow('이 화에 붙여넣기') : null;
     const empty = M.zoneEmpty(zid), zs = M.zonesOf(z.tab), i = zs.findIndex(q => q.id === zid);
-    const look = inMs ? [{ id: 'one', label: UI.msOne ? '화 전부 보기' : '이 화만 보기', icon: 'paper' }, { id: 'hw', label: '화 보드에서 보기', icon: 'book' }, { id: 'copy', label: '이 화 원고 복사', icon: 'copy' }] : [{ id: 'ms', label: '원고에서 보기', icon: 'book', hint: '이어 읽고 바로 고치기' }];
+    const look = inMs ? [{ id: 'one', label: UI.msOne ? '화 전부 보기' : '이 화만 보기', icon: 'paper' }, { id: 'hw', label: '화 보드에서 보기', icon: 'book' }, { id: 'copy', label: `이 화 ${M.ms()} 복사`, icon: 'copy' }] : [{ id: 'ms', label: `${M.ms()}에서 보기`, icon: 'book', hint: '이어 읽고 바로 고치기' }];
     const r = await U.menu([{ header: hwaName(zid) }, ...(cp ? [cp, 'sep'] : []), ...look, { id: 'zst', label: '상태', svg: 'pen', hint: ST[zstOf(z)], kids: STK.map(k => ({ id: 'zst:' + k, label: ST[k], ihtml: `<span class="st-dot ${k}"></span>`, on: k === zstOf(z) })) }, { id: 'add', label: '붙이기…', icon: 'plus', hint: '조각글 · 무드보드 · 메모 보드' }, { id: 'rename', label: '부제 바꾸기', icon: 'edit', hint: '두 번 누르기' }, { id: 'goal', label: '이 화 목표', icon: 'edit', hint: z.goal ? `${fmt(z.goal)}자` : `작품 ${fmt(goalOf(page))}자` }, { id: 'left', label: '앞으로', icon: 'back', dim: i <= 0 }, { id: 'right', label: '뒤로', icon: 'chevron', dim: i >= zs.length - 1 }, 'sep', { id: 'del', label: empty ? '이 화 지우기' : '이 화 지우기 — 비어 있을 때만', icon: 'trash', danger: empty, dim: !empty }], x, y);
     if (!r) return;
     if (r === 'cpaste') Clip.pasteHere({ zone: zid });
@@ -688,7 +689,7 @@ const Story = (() => {
   const addPiece = zid => attach('piece', zid);
   async function attachMenu(zid, x, y) {
     const z = S.zones[zid]; if (!z) return;
-    const r = await U.menu([{ header: `${hwaName(zid)}에 붙이기` }, { id: 'piece', label: '조각글', svg: 'pen', hint: '메모 — 원고에 넣기' }, { id: 'mood', label: '무드보드', icon: 'palette', hint: '그림 · 색 · 무늬' }, { id: 'kw', label: '키워드 보관함', icon: 'tag', hint: '분위기 · 써야 할 것' }, { id: 'chk', label: '체크리스트', icon: 'checks', hint: '할 일 · 순서 바꾸기' }, { id: 'quest', label: '퀘스트', icon: 'quest', hint: '기한 · 보상 · Lv' }, { id: 'snip', label: '메모 보드', icon: 'board', hint: '복붙 줄' }, { id: 'shots', label: '장면 묶음', icon: 'shots', hint: '여러 장 · PDF · 폴더 · zip' }, 'sep', { id: 'seed', label: '영감 카드', svg: 'three', hint: '떠오른 것 한 줄' }], x, y);
+    const r = await U.menu([{ header: `${hwaName(zid)}에 붙이기` }, { id: 'piece', label: '조각글', svg: 'pen', hint: `메모 — ${M.ms()}에 넣기` }, { id: 'mood', label: '무드보드', icon: 'palette', hint: '그림 · 색 · 무늬' }, { id: 'kw', label: '키워드 보관함', icon: 'tag', hint: '분위기 · 써야 할 것' }, { id: 'chk', label: '체크리스트', icon: 'checks', hint: '할 일 · 순서 바꾸기' }, { id: 'quest', label: '퀘스트', icon: 'quest', hint: '기한 · 보상 · Lv' }, { id: 'snip', label: '메모 보드', icon: 'board', hint: '복붙 줄' }, { id: 'shots', label: '장면 묶음', icon: 'shots', hint: '여러 장 · PDF · 폴더 · zip' }, 'sep', { id: 'seed', label: '영감 카드', svg: 'three', hint: '떠오른 것 한 줄' }], x, y);
     if (r === 'shots' && typeof Shots !== 'undefined') Shots.create(zid);   // v9.0.1
     else if (r === 'seed') addSeedText(zid);   // 화 보드 · 원고에서는 창으로 크게(edit)
     else if (r) attach(r, zid);
@@ -710,7 +711,7 @@ const Story = (() => {
   }
   // 원고 화면의 그 화로(곁이 그 화를 따라옴)
   function goMs(page, t, zid) {
-    if (typeof App !== 'undefined' && M.space() !== 'story') App.setSpace('story');
+    if (typeof App !== 'undefined' && M.space() !== M.pageSpace(page)) App.setSpace(M.pageSpace(page));   // v9.5 그 작품의 공간(이야기존 · 인풋존)으로
     UI.sv = Object.assign({}, UI.sv || {}, { [page.id]: 'ms' });
     if (Canvas.view() === 'all') UI.view = UI.view0 === 'stream' ? 'stream' : 'tab';
     UI.page = page.id; UI.tab = t.id; if (zid) UI.zone[t.id] = zid; saveUI();
@@ -791,7 +792,7 @@ const Story = (() => {
   }
   function renderMs(cb, page, tabs, nav, mode) {
     let box = $(':scope > .hwms', cb);
-    if (!box) { box = el('<div class="hwms" role="region" aria-label="원고"></div>'); wireMs(box); sigMs = ''; }
+    if (!box) { box = el(`<div class="hwms" role="region" aria-label="${M.ms()}"></div>`); wireMs(box); sigMs = ''; }
     if (nav.nextElementSibling !== box) nav.after(box);
     box.style.setProperty('--hwnav', (nav.hidden ? 0 : Math.max(0, nav.getBoundingClientRect().height - 1)) + 'px');   // 막대는 탭 줄 바로 아래에 붙음(소수점 높이 · 1px 겹쳐 틈 없이 — 굴린 글이 비치지 않게)
     const stream = mode === 'stream', on = tabs.filter(isHwa);
@@ -813,13 +814,13 @@ const Story = (() => {
     const k = keepSel(box), cv = $('#st-canvas'), top = cv ? cv.scrollTop : 0;
     const keepSide = $$(':scope > .hwms-body > .sd-col, :scope > .hwms-body > .sd-layer', box);   // 곁은 그대로 옮겨 씀(카드 · 편집기 · 굴림)
     const multi = stream && on.length > 1;
-    const chip = z => `<button type="button" class="hwms-chip" data-hz="${esc(z.id)}" title="${N.get(z.id)}화로 — 우클릭 = 이 화 원고 복사"><span>${N.get(z.id)}화</span><small></small></button>`;
+    const chip = z => `<button type="button" class="hwms-chip" data-hz="${esc(z.id)}" title="${N.get(z.id)}화로 — 우클릭 = 이 화 ${M.ms()} 복사"><span>${N.get(z.id)}화</span><small></small></button>`;
     const chips = multi ? on.map(t => `<button type="button" class="hwms-cl" data-tab="${esc(t.id)}" title="‘${esc(t.name)}’ 챕터로">${esc(short(t.name, 10))}</button>${M.zonesOf(t.id).map(chip).join('')}`).join('') : all.map(chip).join('');
-    const bar = `<div class="hwms-bar"><span class="hwms-tt">${esc(stream ? page.name : (tabs[0] ? tabs[0].name : ''))} 원고</span><span class="hwms-chips">${chips}</span><span class="seg hwms-one" role="group" aria-label="원고 보기"><button type="button" data-one="0" aria-pressed="false" title="화를 전부 이어서 — 굴려 읽기">전부</button><button type="button" data-one="1" aria-pressed="false" title="쓰는 화 한 장만 — 앞 화 · 다음 화로 넘기기">이 화만</button></span><button type="button" class="hwms-copy" title="지금 화의 원고를 복사 — 연재처에 붙여넣기 · 옆 ↓ = 고르기(챕터 전부 · 작품 전부)">${ic('copy')}<span>원고 복사</span></button><button type="button" class="hwms-cpm" title="원고 복사 — 고르기" aria-label="원고 복사 고르기">${ic('down')}</button><button type="button" class="sd-btn" aria-pressed="false">${ic('side')}<span>곁</span><i></i></button><button type="button" class="sd-btm" title="곁 모양 — 오른쪽 곁 칸 · 바깥에 자유롭게 · 숨기기" aria-label="곁 모양 고르기">${ic('down')}</button></div>`;
+    const bar = `<div class="hwms-bar"><span class="hwms-tt">${esc(stream ? page.name : (tabs[0] ? tabs[0].name : ''))} ${M.ms()}</span><span class="hwms-chips">${chips}</span><span class="seg hwms-one" role="group" aria-label="${M.ms()} 보기"><button type="button" data-one="0" aria-pressed="false" title="화를 전부 이어서 — 굴려 읽기">전부</button><button type="button" data-one="1" aria-pressed="false" title="쓰는 화 한 장만 — 앞 화 · 다음 화로 넘기기">이 화만</button></span><button type="button" class="hwms-copy" title="지금 화의 ${M.ms()}를 복사 — 연재처에 붙여넣기 · 옆 ↓ = 고르기(챕터 전부 · 작품 전부)">${ic('copy')}<span>${M.ms()} 복사</span></button><button type="button" class="hwms-cpm" title="${M.ms()} 복사 — 고르기" aria-label="${M.ms()} 복사 고르기">${ic('down')}</button><button type="button" class="sd-btn" aria-pressed="false">${ic('side')}<span>곁</span><i></i></button><button type="button" class="sd-btm" title="곁 모양 — 오른쪽 곁 칸 · 바깥에 자유롭게 · 숨기기" aria-label="곁 모양 고르기">${ic('down')}</button></div>`;
     const hwa = z => {
       const ms = msOf(z.id), sub = subOf(z);
       const body = ms.length ? ms.map((w, i) => `${i ? '<div class="hwms-sep" aria-hidden="true"></div>' : ''}<div class="hwms-pc" data-wb="${esc(w.id)}"></div>`).join('')
-        : `<button type="button" class="hwms-blank" data-hz="${esc(z.id)}" title="누르면 ${N.get(z.id)}화의 원고를 바로 써요"><b>빈 종이</b><span>누르면 ${N.get(z.id)}화를 바로 써요 — 써 둔 조각글은 곁에 메모로 있어요</span></button>`;
+        : `<button type="button" class="hwms-blank" data-hz="${esc(z.id)}" title="누르면 ${N.get(z.id)}화의 ${M.ms()}를 바로 써요"><b>빈 종이</b><span>누르면 ${N.get(z.id)}화를 바로 써요 — 써 둔 조각글은 곁에 메모로 있어요</span></button>`;
       return `<section class="hwms-hwa" data-hz="${esc(z.id)}"><h2 class="hwms-h" tabindex="0" title="화 — 누르면 지금 화 · 두 번 누르면 부제 · 우클릭 메뉴"><span class="no">${N.get(z.id)}화</span>${sub ? `<span class="sub"> · ${esc(sub)}</span>` : ''}</h2><div class="meta"><button type="button" class="st-chip" data-zst="${esc(z.id)}" title="이 화의 상태 — 누르면 고르기(초안 · 쓰는 중 · 다듬는 중 · 완성)"></button><span class="n"></span><div class="hw-bar"><i></i><em></em></div></div>${body}</section>`;
     };
     const navHtml = () => {
@@ -832,7 +833,7 @@ const Story = (() => {
       return `<section class="hwms-paper vb-tsec" data-tsec="${esc(t.id)}"><header class="hwms-ch" data-tab="${esc(t.id)}" title="챕터(탭) — 두 번 누르면 이름 바꾸기 · 우클릭 메뉴"><b>${esc(t.name)}</b><span class="m"></span></header>${zs.map(hwa).join('') || '<p class="hwms-none">이 챕터에는 아직 화가 없어요 — 아래 ‘화 더하기’로 만들어요.</p>'}${end}</section>`;
     };
     const sheets = tabs.map(t => (isHwa(t) ? sheet(t) : stream && !one ? offRow(t, 'hwms-off') : '')).join('');
-    box.innerHTML = bar + `<div class="hwms-body"><div class="hwms-sheets">${sheets || '<p class="hwms-none">원고 탭이 없어요.</p>'}</div></div>`;
+    box.innerHTML = bar + `<div class="hwms-body"><div class="hwms-sheets">${sheets || `<p class="hwms-none">${M.ms()} 탭이 없어요.</p>`}</div></div>`;
     { const bd = $('.hwms-body', box); keepSide.forEach(x => bd.appendChild(x)); }
     const io = ioOf();
     $$('.hwms-pc[data-wb]', box).forEach(ph => {
@@ -848,7 +849,7 @@ const Story = (() => {
     const N = numMap(page), cz = curMs(box), sel = Canvas.V.sel;
     $$('.hwms-chip', box).forEach(c => { const s = fmt(sumOf(c.dataset.hz)), sm = $('small', c); if (sm.textContent !== s) sm.textContent = s; c.classList.toggle('on', c.dataset.hz === cz); });
     $$('.hwms-one button', box).forEach(b => { const k = (b.dataset.one === '1') === !!UI.msOne; b.classList.toggle('on', k); b.setAttribute('aria-pressed', String(k)); });
-    $$('.hwms-ch', box).forEach(h => { const t = S.tabs[h.dataset.tab]; if (!t) return; const zs = M.zonesOf(t.id); const s = `${rangeOf(t, N)} · 원고 ${fmt(zs.reduce((n, z) => n + sumOf(z.id), 0))}자`, m = $('.m', h); if (m.textContent !== s) m.textContent = s; });
+    $$('.hwms-ch', box).forEach(h => { const t = S.tabs[h.dataset.tab]; if (!t) return; const zs = M.zonesOf(t.id); const s = `${rangeOf(t, N)} · ${M.ms()} ${fmt(zs.reduce((n, z) => n + sumOf(z.id), 0))}자`, m = $('.m', h); if (m.textContent !== s) m.textContent = s; });
     $$('.hwms-hwa', box).forEach(sec => {
       const z = S.zones[sec.dataset.hz]; if (!z) return; const sum = sumOf(z.id), g = goalOf(page, z);
       const s = `${fmt(sum)} / ${fmt(g)}자(공백 포함)${z.goal ? ' · 이 화 목표' : ''}`, n = $('.meta .n', sec); if (n.textContent !== s) n.textContent = s;
@@ -860,7 +861,7 @@ const Story = (() => {
       if (e._seen) Docs.paintText(e, w);
       else { const h = $('.wbw-ed', e); if (h && !h._ed && h.textContent !== (w.body || '')) h.textContent = w.body || ''; }   // 아직 안 보인 것은 글만
     });
-    $$('.hwms-end .t', box).forEach(t0 => { const t = S.tabs[t0.closest('.hwms-paper').dataset.tsec]; if (!t) return; const zs = M.zonesOf(t.id); const s = `${t.name} 끝 · 화 ${zs.length} · 원고 ${fmt(zs.reduce((n, z) => n + sumOf(z.id), 0))}자`; if (t0.textContent !== s) t0.textContent = s; });
+    $$('.hwms-end .t', box).forEach(t0 => { const t = S.tabs[t0.closest('.hwms-paper').dataset.tsec]; if (!t) return; const zs = M.zonesOf(t.id); const s = `${t.name} 끝 · 화 ${zs.length} · ${M.ms()} ${fmt(zs.reduce((n, z) => n + sumOf(z.id), 0))}자`; if (t0.textContent !== s) t0.textContent = s; });
   }
   const paintMsSel = box => { const sel = Canvas.V.sel; $$('.hwms-pc', box).forEach(e => e.classList.toggle('sel', e.dataset.wb === sel)); };
   const paintMsChips = box => { const cz = curMs(box); $$('.hwms-chip', box).forEach(c => c.classList.toggle('on', c.dataset.hz === cz)); $$('.hwms-hwa', box).forEach(s => s.classList.toggle('cur', s.dataset.hz === cz)); const on = $('.hwms-chip.on', box), row = $('.hwms-chips', box); if (on && row && row.scrollWidth > row.clientWidth) { const l = on.offsetLeft - row.offsetLeft; if (l < row.scrollLeft || l + on.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = Math.max(0, l - 40); } };
@@ -974,7 +975,7 @@ const Story = (() => {
   // 원고 본문 메뉴(글 우클릭 — 고치는 중이 아닐 때)
   async function bodyMenu(id, x, y) {
     const w = S.items[id]; if (!w) return; const z = S.zones[w.zone]; if (!z) return;
-    const r = await U.menu([{ header: textName(w) }, { id: 'write', label: '여기서 쓰기', icon: 'edit', hint: '글을 누르기' }, { id: 'big', label: '창으로 크게 쓰기', icon: 'full' }, { id: 'copy', label: '이 화 원고 복사', icon: 'copy' }, 'sep', { id: 'hw', label: '화 보드에서 보기', icon: 'book' }, { id: 'desk', label: '작업대에서 보기', icon: 'tools' }], x, y);
+    const r = await U.menu([{ header: textName(w) }, { id: 'write', label: '여기서 쓰기', icon: 'edit', hint: '글을 누르기' }, { id: 'big', label: '창으로 크게 쓰기', icon: 'full' }, { id: 'copy', label: `이 화 ${M.ms()} 복사`, icon: 'copy' }, 'sep', { id: 'hw', label: '화 보드에서 보기', icon: 'book' }, { id: 'desk', label: '작업대에서 보기', icon: 'tools' }], x, y);
     if (r === 'write') editMs(id);
     else if (r === 'big') { if (Docs.textLive === id) await Docs.stopText(); Docs.open(id); }
     else if (r === 'copy') copyMs([z.id]);
@@ -999,7 +1000,7 @@ const Story = (() => {
     const page = Canvas.curPage(); if (!page) return; const box = $('#st-inner .hwms'), cz = box ? curMs(box) : null;
     const t = (cz && S.zones[cz] && S.tabs[S.zones[cz].tab]) || Canvas.curTab(page); if (!t || !isHwa(t)) return;
     const N = numMap(page), zs = M.zonesOf(t.id), on = hwaTabs(page), sumZ = ids => ids.reduce((n, id) => n + sumOf(id), 0);
-    const items = [{ header: '원고 복사' }, ...zs.map(z => ({ id: 'z:' + z.id, label: `${N.get(z.id)}화${subOf(z) ? ' · ' + short(subOf(z), 14) : ''}`, hint: `${fmt(sumOf(z.id))}자`, on: cz === z.id })), 'sep', { id: 'tab', label: `‘${short(t.name, 12)}’ 전부`, hint: `${fmt(sumZ(zs.map(z => z.id)))}자` }];
+    const items = [{ header: `${M.ms()} 복사` }, ...zs.map(z => ({ id: 'z:' + z.id, label: `${N.get(z.id)}화${subOf(z) ? ' · ' + short(subOf(z), 14) : ''}`, hint: `${fmt(sumOf(z.id))}자`, on: cz === z.id })), 'sep', { id: 'tab', label: `‘${short(t.name, 12)}’ 전부`, hint: `${fmt(sumZ(zs.map(z => z.id)))}자` }];
     const allIds = on.reduce((a, x) => a.concat(M.zonesOf(x.id).map(z => z.id)), []);
     if (on.length > 1) items.push({ id: 'all', label: `‘${short(page.name, 12)}’ 전부 — 챕터 ${on.length}`, hint: `${fmt(sumZ(allIds))}자` });
     const r = await U.menu(items, x, y); if (!r) return;
@@ -1026,11 +1027,11 @@ const Story = (() => {
   async function copyMs(zids, heads, chap) {
     zids = (zids || []).filter(z => S.zones[z]); if (!zids.length) { U.toast('복사할 화가 없어요', 2400); return; }
     const t = await msText(zids, heads || zids.length > 1, chap), n = countText(t.replace(/\n/g, ''));
-    if (!zids.some(z => sumOf(z) > 0) || !t.trim()) { U.toast('이 화에는 아직 원고가 없어요', 2400); return; }
+    if (!zids.some(z => sumOf(z) > 0) || !t.trim()) { U.toast(`이 화에는 아직 ${M.ms()}가 없어요`, 2400); return; }
     const z0 = S.zones[zids[0]], t0 = z0 && S.tabs[z0.tab], pg = t0 && S.pages[t0.page];
     const what = chap ? `${pg ? pg.name : ''} 전부(챕터 ${new Set(zids.map(z => S.zones[z].tab)).size} · 화 ${zids.length})` : zids.length > 1 ? `${t0 ? t0.name : ''} 전부(화 ${zids.length})` : hwaName(zids[0]);
-    try { await navigator.clipboard.writeText(t); U.toast(`원고를 복사했어요 — ${what} · ${fmt(n)}자`, 3600); }
-    catch (e) { U.dialog({ title: `원고 — ${what}`, text: '이 브라우저는 바로 복사를 막았어요. 아래 글을 골라 복사하세요(Ctrl+A → Ctrl+C).', fields: [{ id: 't', label: '원고', type: 'textarea', rows: 12, value: t }], ok: '닫기' }); }
+    try { await navigator.clipboard.writeText(t); U.toast(`${M.ms()}를 복사했어요 — ${what} · ${fmt(n)}자`, 3600); }
+    catch (e) { U.dialog({ title: `${M.ms()} — ${what}`, text: '이 브라우저는 바로 복사를 막았어요. 아래 글을 골라 복사하세요(Ctrl+A → Ctrl+C).', fields: [{ id: 't', label: `${M.ms()}`, type: 'textarea', rows: 12, value: t }], ok: '닫기' }); }
   }
 
   /* ---------- v8.2 원고에 넣기 — 쓰던 자리(커서) · 끌어 놓은 자리(블록 사이) · 그 화 원고 끝 ----------
@@ -1051,17 +1052,17 @@ const Story = (() => {
       const lid = Side.pasteAtCaret(text);
       if (lid) { const lw = S.items[lid]; markUsed(o.src, lw && lw.zone); U.toast(`${what}${eulOf(what)} 쓰던 자리에 넣었어요 — 편집기에서 Ctrl+Z로 되돌려요`, 3200); return true; }
     }
-    const zid = targetZone(o); if (!zid) { U.toast('넣을 원고 화가 없어요 — 원고 탭의 화를 열고 다시 눌러 주세요', 3600); return false; }
+    const zid = targetZone(o); if (!zid) { U.toast(`넣을 ${M.ms()} 화가 없어요 — ${M.ms()} 탭의 화를 열고 다시 눌러 주세요`, 3600); return false; }
     let id = o.ms && isMs(S.items[o.ms]) ? o.ms : ((msOf(zid)[0] || {}).id || null);
     if (!id) id = ensureMs(zid); if (!id) return false;
     const srcPrev = o.src && S.items[o.src] ? jcopy(S.items[o.src]) : null;
     const r = await Docs.insertText(id, o.at === 'block' ? (o.after || null) : null, isB ? what0 : text);
-    if (!r) { U.toast('원고에 넣지 못했어요', 3000); return false; }
+    if (!r) { U.toast(`${M.ms()}에 넣지 못했어요`, 3000); return false; }
     const srcNext = markUsed(o.src, zid);
     const where = o.at === 'block' ? (o.after === '^' ? '맨 앞' : o.after ? '그 자리' : '끝') : '끝';
-    Undo.stack.push({ label: `${what} → ${hwaName(zid)} 원고`, fn: async () => { await Docs.setBlocks(id, r.prev); if (srcPrev) Store.write('items', srcPrev.id, srcPrev); }, redo: async () => { await Docs.setBlocks(id, r.next); if (srcNext) Store.write('items', srcNext.id, srcNext); } });
+    Undo.stack.push({ label: `${what} → ${hwaName(zid)} ${M.ms()}`, fn: async () => { await Docs.setBlocks(id, r.prev); if (srcPrev) Store.write('items', srcPrev.id, srcPrev); }, redo: async () => { await Docs.setBlocks(id, r.next); if (srcNext) Store.write('items', srcNext.id, srcNext); } });
     if (Undo.stack.length > Undo.max) Undo.stack.shift(); Undo.redo.length = 0;
-    U.toast(`${what}${eulOf(what)} ${hwaName(zid)} 원고 ${where}에 넣었어요`, 3600, { label: '되돌리기', fn: undo });
+    U.toast(`${what}${eulOf(what)} ${hwaName(zid)} ${M.ms()} ${where}에 넣었어요`, 3600, { label: '되돌리기', fn: undo });
     flashBlocks(id, r.ids);
     return true;
   }
