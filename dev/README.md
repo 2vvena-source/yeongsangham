@@ -24,6 +24,7 @@
     메모 칸 정보 ‘이름 · n쪽 · PDF 크기’ · 출처 자리 글 ‘PDF 이름 · n쪽’ · 원본 = 새 탭에서 #page=n. 쓰지 않은 PDF는 4분 뒤 그 창에서 닫음(보는 묶음 · 올리는 중은 붙잡음).
   · 설정 창(Shots.guide): ① 콘솔 열기(console.cloud.google.com/?cloudshell=true&project=vbox-yeongsangham) ② >_ ③ 한 줄 복사 — echo '[{"origin":["https://2vvena-source.github.io"],"method":["GET"],"responseHeader":["Content-Type","Content-Length"],"maxAgeSeconds":3600}]' > cors.json && gcloud storage buckets update gs://vbox-yeongsangham.firebasestorage.app --cors-file=cors.json ④ ‘Updating’이 나오면 끝 · (필요할 때만) 규칙 100 → 2000.
   · 지우기: PDF 장을 빼면 작은 그림만 정리 표에(같은 PDF의 장이 남으면 PDF는 그대로 · 마지막 장이면 PDF도) · 저장할 때마다 아직 쓰는 파일은 정리 표에서 뺌(keepFiles — 되돌린 장 안전망) · purge는 같은 파일 한 번.
+- 그리기 창 지킴: frame.html은 sandbox 창(self.origin === 'null' · 부모가 있음)에서만 pdf.js를 부름 — 주소창에 직접 열면 아무것도 안 함. ＋ 위젯 · 붙이기 메뉴의 장면 묶음 설명 ‘여러 장 · PDF · 폴더 · zip’.
 - 고친 것: 화 보드의 빈 묶음 카드 ‘빈 묶음’ 두 번 → 한 번. sizeText GB. 시험: dev/test/v91.py(새 — fx/four.pdf · forty.pdf · locked.pdf) · v90.py(넣기 메뉴 넷) · v901.py(Esc · 전체 · 줄 자리). harness: files.test의 .pdf = PDF_TEST(cors False = 읽으려는 요청만 막음). 그림: dev/fig/rep91.py(1~6).
 
 ## v9.0.1 (12/19 새벽 — 장면 묶음 크게 보기 · 띠 접기 · 다른 보기에서도. 작가 12/19 00:43)

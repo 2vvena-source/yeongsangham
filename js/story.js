@@ -688,7 +688,7 @@ const Story = (() => {
   const addPiece = zid => attach('piece', zid);
   async function attachMenu(zid, x, y) {
     const z = S.zones[zid]; if (!z) return;
-    const r = await U.menu([{ header: `${hwaName(zid)}에 붙이기` }, { id: 'piece', label: '조각글', svg: 'pen', hint: '메모 — 원고에 넣기' }, { id: 'mood', label: '무드보드', icon: 'palette', hint: '그림 · 색 · 무늬' }, { id: 'kw', label: '키워드 보관함', icon: 'tag', hint: '분위기 · 써야 할 것' }, { id: 'chk', label: '체크리스트', icon: 'checks', hint: '할 일 · 순서 바꾸기' }, { id: 'quest', label: '퀘스트', icon: 'quest', hint: '기한 · 보상 · Lv' }, { id: 'snip', label: '메모 보드', icon: 'board', hint: '복붙 줄' }, { id: 'shots', label: '장면 묶음', icon: 'shots', hint: '여러 장 · 폴더 · zip' }, 'sep', { id: 'seed', label: '영감 카드', svg: 'three', hint: '떠오른 것 한 줄' }], x, y);
+    const r = await U.menu([{ header: `${hwaName(zid)}에 붙이기` }, { id: 'piece', label: '조각글', svg: 'pen', hint: '메모 — 원고에 넣기' }, { id: 'mood', label: '무드보드', icon: 'palette', hint: '그림 · 색 · 무늬' }, { id: 'kw', label: '키워드 보관함', icon: 'tag', hint: '분위기 · 써야 할 것' }, { id: 'chk', label: '체크리스트', icon: 'checks', hint: '할 일 · 순서 바꾸기' }, { id: 'quest', label: '퀘스트', icon: 'quest', hint: '기한 · 보상 · Lv' }, { id: 'snip', label: '메모 보드', icon: 'board', hint: '복붙 줄' }, { id: 'shots', label: '장면 묶음', icon: 'shots', hint: '여러 장 · PDF · 폴더 · zip' }, 'sep', { id: 'seed', label: '영감 카드', svg: 'three', hint: '떠오른 것 한 줄' }], x, y);
     if (r === 'shots' && typeof Shots !== 'undefined') Shots.create(zid);   // v9.0.1
     else if (r === 'seed') addSeedText(zid);   // 화 보드 · 원고에서는 창으로 크게(edit)
     else if (r) attach(r, zid);

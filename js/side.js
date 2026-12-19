@@ -282,7 +282,7 @@ const Side = (() => {
   // ＋ 붙이기 — 지금 화에
   async function addMenu(x, y) {
     const z = last && last.cur && S.zones[last.cur]; if (!z) { U.toast('붙일 화가 없어요 — 화를 먼저 만들어 주세요', 2600); return; }
-    const r = await U.menu([{ header: `${Story.hwaName(z.id)} 곁에 붙이기` }, { id: 'piece', label: '조각글', svg: 'pen', hint: '메모 — 원고에 넣기' }, { id: 'mood', label: '무드보드', icon: 'palette', hint: '그림 · 색 · 무늬' }, { id: 'kw', label: '키워드 보관함', icon: 'tag', hint: '분위기 · 써야 할 것' }, { id: 'chk', label: '체크리스트', icon: 'checks', hint: '할 일 · 순서 바꾸기' }, { id: 'quest', label: '퀘스트', icon: 'quest', hint: '기한 · 보상 · Lv' }, { id: 'snip', label: '메모 보드', icon: 'board', hint: '복붙 줄' }, { id: 'shots', label: '장면 묶음', icon: 'shots', hint: '여러 장 · 폴더 · zip' }], x, y);
+    const r = await U.menu([{ header: `${Story.hwaName(z.id)} 곁에 붙이기` }, { id: 'piece', label: '조각글', svg: 'pen', hint: '메모 — 원고에 넣기' }, { id: 'mood', label: '무드보드', icon: 'palette', hint: '그림 · 색 · 무늬' }, { id: 'kw', label: '키워드 보관함', icon: 'tag', hint: '분위기 · 써야 할 것' }, { id: 'chk', label: '체크리스트', icon: 'checks', hint: '할 일 · 순서 바꾸기' }, { id: 'quest', label: '퀘스트', icon: 'quest', hint: '기한 · 보상 · Lv' }, { id: 'snip', label: '메모 보드', icon: 'board', hint: '복붙 줄' }, { id: 'shots', label: '장면 묶음', icon: 'shots', hint: '여러 장 · PDF · 폴더 · zip' }], x, y);
     if (r === 'shots' && typeof Shots !== 'undefined') Shots.create(z.id); else if (r) Story.attach(r, z.id);   // v9.0.1
   }
   // 곁의 그 카드를 보이게(서랍이면 열고) · edit = 조각글이면 바로 씀

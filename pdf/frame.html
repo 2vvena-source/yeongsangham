@@ -27,7 +27,9 @@ async function boot() {
     if (ok) P.GlobalWorkerOptions.workerPort = w; else w.terminate();
   } catch (e) { /* 위의 workerSrc로 — pdf.js가 이 창 안에서 그대로 */ }
 }
-const booting = boot();
+const sandboxed = self.origin === 'null' && window.parent !== window;   // 영상함이 띄운 sandbox 창에서만 — 주소창에 직접 열면 pdf.js를 아예 안 불러옴
+const booting = sandboxed ? boot() : Promise.reject(new Error('not sandboxed'));
+booting.catch(() => {});
 addEventListener('message', ev => {
   if (port || ev.source !== window.parent || !ev.data || ev.data.op !== 'hello' || !ev.ports || !ev.ports[0]) return;
   port = ev.ports[0]; port.onmessage = e => on(e.data || {});
