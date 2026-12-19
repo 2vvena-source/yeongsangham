@@ -21,9 +21,21 @@ def _serve():
     class Q(socketserver.TCPServer): allow_reuse_address = True
     class H(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a): pass
+        def end_headers(self):   # v9.1 GitHub Pages처럼 — 숨은 PDF 창(이름 없는 출처)이 pdf/lib를 읽음
+            self.send_header('Access-Control-Allow-Origin', '*'); super().end_headers()
     handler = functools.partial(H, directory=ROOT)
     srv = Q(('127.0.0.1', PORT), handler); srv.daemon_threads = True
     threading.Thread(target=srv.serve_forever, daemon=True).start(); return srv
+
+PDF_TEST = {'bytes': None, 'cors': True, 'hits': 0}
+def files_test(route):
+    u = route.request.url.split('?')[0]
+    if u.endswith('.pdf') and PDF_TEST['bytes'] is not None:
+        PDF_TEST['hits'] += 1
+        if not PDF_TEST['cors'] and route.request.headers.get('origin'):   # 설정(CORS)이 없는 저장소 — 읽으려는(cors) 요청은 막힘 · 닿기만 하는(no-cors) 요청은 됨(시험 브라우저는 채운 답에 CORS를 따지지 않아 막음으로 흉내)
+            route.abort('failed'); return
+        route.fulfill(status=200, content_type='application/pdf', headers={'Access-Control-Allow-Origin': '*'}, body=PDF_TEST['bytes'])
+    else: route.fulfill(status=200, content_type='image/png', body=PNG)
 
 def install_routes(context, api_log=None):
     mock = open(os.path.join(ROOT, 'dev', 'test', 'mockfb.js'), encoding='utf-8').read()
@@ -48,7 +60,7 @@ def install_routes(context, api_log=None):
     context.route(re.compile(r'https://www\.googleapis\.com/youtube/v3/.*'), yt)
     context.route(re.compile(r'https://i\.ytimg\.com/.*'), lambda route: route.fulfill(status=200, content_type='image/png', body=PNG))
     context.route(re.compile(r'https://fonts\.googleapis\.com/.*'), lambda route: route.fulfill(status=200, content_type='text/css', body=''))
-    context.route(re.compile(r'https://files\.test/.*'), lambda route: route.fulfill(status=200, content_type='image/png', body=PNG))   # v9.0 장면 묶음 — 다시 연 화면의 그림 주소
+    context.route(re.compile(r'https://files\.test/.*'), files_test)   # v9.0 장면 묶음 — 다시 연 화면의 그림 주소 · v9.1 PDF(PDF_TEST — cors False면 ‘저장소 설정 없음’)
     # v4.10 보면서 메모 — 유튜브 영상 칸(iframe youtube.com/embed/영상id?…) 자리에 가짜 쪽(mockyt.html — 진짜 영상 칸이 부모와 주고받는 말만 흉내 · 출처가 다른 진짜 iframe).
     #   v4.10.4부터 앱은 유튜브 재생기 script(iframe_api)를 받지 않는다 — youtube.com으로 가는 다른 청은 막고 YT['other']에 적는다(시험이 ‘없음’을 본다).
     #   앱이 연 영상 칸 주소는 YT['embeds']에(시험이 ‘영상함 열쇠가 실린 주소가 없음’을 본다). 가짜 쪽의 기록(new · seek · play · pause · drop)은 YT['log']에.

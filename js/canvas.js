@@ -923,6 +923,7 @@ const Canvas = (() => {
       const gp = gid ? Groups.placeIn(gid, fresh.map(f => f.doc)) : null;
       fresh.forEach(f => put('items', f.id, f.doc)); if (gp) put('groups', gid, gp);
     }, { quiet: true });
+    if (r.uploads && r.uploads.length && typeof Shots !== 'undefined' && Shots.takesPdf()) { const pdfs = r.uploads.filter(f => Shots.isPdf(f) && !M.findFile(String(f.name || '').slice(0, 200), f.size)); if (pdfs.length) { r.uploads = r.uploads.filter(f => !pdfs.includes(f)); const at = cur || pos; Shots.addPdfs(pdfs, zoneId, at, bad => putFiles(bad, z, (zz, W, H, extra) => freeNear(zz, W, H, at, extra), gid)); } }   // v9.1 PDF = 장면 묶음(PDF마다 하나 · 쪽마다 장 — 스크랩존 · 이야기존) · 이미 파일 위젯으로 있는 PDF는 예전처럼 ‘이미 있어요’
     if (r.uploads && r.uploads.length) { const at = cur; const fs = putFiles(r.uploads, z, (zz, W, H, extra) => freeNear(zz, W, H, at, extra), gid); if (cur && fs.length) { const l = fs[fs.length - 1].doc; cur = { x: l.x, y: l.y + l.h + 8 }; } }   // v2.7 파일 — 링크 아래로 이어서
     if (r.dirs) U.toast(r.dirs === 1 ? '폴더는 올릴 수 없어요 — 압축해서 올리거나 드라이브에 두고 링크로 넣어 주세요' : `폴더 ${r.dirs}개는 뺐어요 — 압축해서 올리거나 드라이브 링크로`, 4500);
     if (r.yt.length) putVideosAt(r.yt, z, freeNear(zoneId, 300, 268, cur || (pos ? pos : null)), gid);

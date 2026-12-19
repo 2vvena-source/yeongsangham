@@ -9,8 +9,12 @@
      넣는 길: 그림 여러 장 · 폴더째 · zip / cbz(브라우저 안에서 풀어 쪽마다 원본으로 — 남의 script 없이 zip 목차를 직접 읽고 DecompressionStream) · 창에 끌어 놓기. 이름 순(숫자는 숫자로).
      창: 넘겨 보기(큰 그림 + 이 장의 메모 + 아래 띠) · 한눈에(전부 작게) · 메모만(메모한 장만 넘김). ← → · 스페이스 · 휠 · Esc.
      지우기: 장을 빼면 그 파일 둘을 정리 표(gone — f:길)에 · 하루 뒤 저장소에서 지움(되돌리면 표에서 뺌) · 위젯을 완전히 지우면 s:위젯 id → purge(파일 전부 + 본문).
+     v9.1(작가 12/19 10:22 ‘PDF: 원본 그대로 보기’): PDF = 원본 한 파일 shots/{위젯 id}/{파일 id}.pdf · 쪽마다 장 하나 { e:'pdf', f(파일 id), pn(쪽), fb(PDF 바이트), k(PDF 토큰) } ·
+       그리기는 숨은 창(pdfv.js → pdf/frame.html — 남의 script는 거기서만) · 다시 볼 때는 저장소에서 받아 그림(저장소 설정 CORS 한 번 — 없으면 안내 창) ·
+       크게 키우면 보이는 부분만 다시 선명하게 · 판에 PDF를 놓으면 PDF마다 묶음 하나(이름 = 파일 이름). 위젯 sz = 원본 바이트(용량 보기).
    ============================================================ */
 Icons.UI.shots = '<rect x="7.2" y="7.6" width="12.3" height="11.6" rx="2"/><path d="M4.5 15.6V6.9a2.1 2.1 0 0 1 2.1-2.1h9"/><path d="M9.8 16.2l2.6-2.9 1.9 1.9 1.4-1.4 1.7 2"/>';
+Icons.UI.pdfp = '<path d="M7.2 3.6h6.9l4.1 4.1v11.8a1 1 0 0 1-1 1H7.2a1 1 0 0 1-1-1V4.6a1 1 0 0 1 1-1z"/><path d="M14 3.8v4.1h4"/><path d="M9 13.2h6M9 16.4h4"/>';
 const Shots = (() => {
   const { $, $$, el, esc } = U;
   const ic = k => Icons.ui(k, 'ic');
@@ -19,16 +23,20 @@ const Shots = (() => {
   const MAXP = 1500;   // 한 묶음의 장 수 — 장 목록 · 메모가 본문 칸 하나(1MB)에 들게
   const EXT = /\.(png|jpe?g|gif|webp|bmp|avif)$/i, ZIPX = /\.(zip|cbz)$/i;
   const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp', avif: 'image/avif' };
+  const PDFX = /\.pdf$/i, PMAX = 2000 * 1048576;   // v9.1 PDF는 한 파일 통째로 — 저장소 규칙이 100MB까지면 그보다 큰 것은 저장소가 받지 않음(설정 안내 ②)
+  const isPdf = f => !!f && (PDFX.test(f._path || f.webkitRelativePath || f.name || '') || f.type === 'application/pdf');
   const natural = new Intl.Collator('ko', { numeric: true, sensitivity: 'base' }).compare;
   const extOf = n => { const m = /\.([a-z0-9]{1,5})$/i.exec(String(n || '')); return m ? m[1].toLowerCase() : ''; };
   const baseOf = n => String(n || '').split('/').pop();
   const dirOf = n => { const a = String(n || '').split('/'); return a.length > 1 ? a[a.length - 2].slice(0, 80) : ''; };   // 바로 위 폴더 이름(출처의 실마리)
   const noted = p => !!(p && (p.t || p.y || p.u));
   const isShots = w => !!w && w.kind === 'shots' && !w.trashed;
-  const relOf = (wid, p) => `shots/${wid}/${p.id}.${p.e}`, trelOf = (wid, p) => `shots/${wid}/${p.id}.t.jpg`;
+  const relOf = (wid, p) => (p.f ? `shots/${wid}/${p.f}.pdf` : `shots/${wid}/${p.id}.${p.e}`), trelOf = (wid, p) => `shots/${wid}/${p.id}.t.jpg`;   // v9.1 PDF의 장들은 그 PDF 파일 하나를 함께 씀
+  const keyOf = p => (p.f ? `pdf:${p.nm || ''}|${p.fb || 0}` : `${p.nm || ''}|${p.b || 0}`);   // 같은 것 다시 넣지 않기
+  const bytesOf = pages => { let n = 0; const seen = new Set(); pages.forEach(p => { if (!p.f) n += p.b || 0; else if (!seen.has(p.f)) { seen.add(p.f); n += p.fb || 0; } }); return n; };
   const urlOf = (wid, p) => Store.fileUrl(relOf(wid, p), p.k), turlOf = (wid, p) => Store.fileUrl(trelOf(wid, p), p.tk);
   const tokOf = u => { try { return new URL(u).searchParams.get('token') || ''; } catch (e) { return ''; } };
-  const sizeText = b => (b >= 1048576 ? (b / 1048576).toFixed(b >= 10485760 ? 0 : 1) + 'MB' : Math.max(1, Math.round((b || 0) / 1024)) + 'KB');
+  const sizeText = b => (b >= 1073741824 ? (b / 1073741824).toFixed(b >= 10737418240 ? 0 : 1) + 'GB' : b >= 1048576 ? (b / 1048576).toFixed(b >= 10485760 ? 0 : 1) + 'MB' : Math.max(1, Math.round((b || 0) / 1024)) + 'KB');
   const dayText = t => { if (!t) return ''; const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; };
 
   /* ---------- 본문(장 목록 · 메모) ---------- */
@@ -43,16 +51,22 @@ const Shots = (() => {
   function flush(wid) {
     clearTimeout(saveT.get(wid)); saveT.delete(wid);
     const b = cache.get(wid); if (!b) return Promise.resolve();
-    syncDoc(wid);
+    syncDoc(wid); keepFiles(wid, b);
     return Store.putBody(wid, { pages: b.pages, at: Date.now() }).catch(() => { U.toast('묶음을 저장하지 못했어요 — 잠시 뒤 다시 저장해요', 3600); saveSoon(wid, 5000); });
   }
   function saveSoon(wid, ms) { clearTimeout(saveT.get(wid)); saveT.set(wid, setTimeout(() => flush(wid), ms || 700)); }
+  // 정리 표(gone)에 올랐는데 아직 이 묶음이 쓰는 파일(되돌린 장 · 같은 PDF의 다른 장) — 표에서 뺌(하루 뒤 지워지지 않게)
+  function keepFiles(wid, b) {
+    const g = (typeof S !== 'undefined' && S.gone) || {}, ids = Object.keys(g).filter(k => g[k] && g[k].item === wid); if (!ids.length) return;
+    const use = new Set(); b.pages.forEach(p => { use.add('f:' + relOf(wid, p)); use.add('f:' + trelOf(wid, p)); });
+    ids.forEach(k => { if (use.has(g[k].ref)) Store.write('gone', k, null); });
+  }
   // 판의 위젯에는 장 수 · 메모 수 · 표지(앞의 넉 장)만 — 바뀌었을 때만 씀(되돌리기 칸에는 넣지 않음)
   function syncDoc(wid) {
     const w = S.items[wid], b = cache.get(wid); if (!w || !b) return;
-    const n = b.pages.length, m = b.pages.filter(noted).length, cv = b.pages.slice(0, 4).map(p => ({ id: p.id, tk: p.tk || '' }));
-    if ((w.n || 0) === n && (w.m || 0) === m && JSON.stringify(w.cv || []) === JSON.stringify(cv)) return;
-    Store.write('items', wid, Object.assign({}, w, { n, m, cv }));
+    const n = b.pages.length, m = b.pages.filter(noted).length, cv = b.pages.slice(0, 4).map(p => ({ id: p.id, tk: p.tk || '' })), sz = bytesOf(b.pages);
+    if ((w.n || 0) === n && (w.m || 0) === m && (w.sz || 0) === sz && JSON.stringify(w.cv || []) === JSON.stringify(cv)) return;
+    Store.write('items', wid, Object.assign({}, w, { n, m, cv, sz }));   // v9.1 sz = 원본 바이트(용량 보기)
   }
 
   /* ---------- 판의 위젯(표지 + 장 수) ---------- */
@@ -79,7 +93,7 @@ const Shots = (() => {
     const sig = JSON.stringify([w.n || 0, w.m || 0, cv, job ? [job.done, job.total] : 0]); if (e.dataset.sxsig === sig) return; e.dataset.sxsig = sig;
     cov.className = 'sx-cov n' + cv.length; cov.style.setProperty('--n1', String(Math.max(1, cv.length - 1)));
     cov.innerHTML = cv.length ? cv.map((c, i) => `<span style="--i:${i}"><img src="${esc(Store.fileUrl(`shots/${w.id}/${c.id}.t.jpg`, c.tk))}" alt="" loading="lazy" decoding="async" draggable="false"></span>`).join('')
-      : `<p class="sx-empty">${ic('shots')}<b>빈 묶음</b><span>눌러서 그림 · 폴더 · zip을 넣어요</span></p>`;
+      : `<p class="sx-empty">${ic('shots')}<b>빈 묶음</b><span>눌러서 그림 · PDF · 폴더 · zip을 넣어요</span></p>`;
     cm.textContent = job ? `올리는 중 ${fmt(job.done)} / ${fmt(job.total)}` : w.n ? `${fmt(w.n)}장${w.m ? ` · 메모 ${fmt(w.m)}` : ''}` : '';
   }
   const countText = w => (w && w.n ? `${fmt(w.n)}장` : '');
@@ -140,7 +154,8 @@ const Shots = (() => {
           const ens = await Zip.read(f);
           ens.forEach(en => { if (en.enc || !EXT.test(en.name) || /(^|\/)(__MACOSX\/|\.)/.test(en.name)) { if (!/(^|\/)(__MACOSX\/|\.)/.test(en.name) && !en.name.endsWith('/')) skipped.push(baseOf(en.name)); return; } list.push({ name: name + '/' + en.name, dir: dirOf(en.name) || baseOf(name).replace(ZIPX, ''), size: en.size, get: () => en.blob(MIME[extOf(en.name)] || 'image/jpeg') }); });
         } catch (e) { skipped.push(baseOf(name) + (e && e.code === 'zip64' ? '(4GB가 넘는 zip)' : '(읽지 못한 zip)')); }
-      } else if (EXT.test(name) && (!f.type || /^image\//.test(f.type))) list.push({ name, dir: dirOf(name), size: f.size, get: async () => f });
+      } else if (PDFX.test(name) || f.type === 'application/pdf') list.push({ name, dir: dirOf(name), size: f.size, pdf: true, get: async () => f });   // v9.1 쪽마다 장으로(올릴 때 펼침)
+      else if (EXT.test(name) && (!f.type || /^image\//.test(f.type))) list.push({ name, dir: dirOf(name), size: f.size, get: async () => f });
       else skipped.push(baseOf(name));
     }
     list.sort((a, b) => natural(a.name, b.name));
@@ -156,28 +171,69 @@ const Shots = (() => {
     const w = S.items[wid]; if (!isShots(w)) return;
     if (Store.mode !== 'db') { U.toast('그림은 공유 저장소에 이어졌을 때만 올릴 수 있어요 — 잠시 뒤 다시 해 주세요', 4500); return; }
     if (jobs.has(wid)) { U.toast('이 묶음에 올리는 중이에요 — 끝난 뒤에 더 넣어요', 3200); return; }
-    const job = { total: 0, done: 0, fail: 0, stop: false, skipped: [] }; jobs.set(wid, job); paintUp(wid); repaint(wid);
+    const job = { total: 0, done: 0, fail: 0, stop: false, skipped: [], over: 0, ctls: new Set(), rs: new Set() }; jobs.set(wid, job); paintUp(wid); repaint(wid);
     let body;
     try {
-      const g = await gather([...files].filter(Boolean)); job.skipped = g.skipped; body = await load(wid);
-      const have = new Set(body.pages.map(p => (p.nm || '') + '|' + (p.b || 0))); let dup = 0, over = 0;   // 같은 그림(이름 · 크기)은 다시 넣지 않음 — 끊긴 뒤 같은 폴더를 다시 넣으면 이어서
-      g.list = g.list.filter(it => { const k = baseOf(it.name).slice(0, 120) + '|' + it.size; if (have.has(k)) { dup++; return false; } have.add(k); return true; });
-      const room = Math.max(0, MAXP - body.pages.length); if (g.list.length > room) { over = g.list.length - room; g.list.length = room; }
-      job.dup = dup; job.over = over; job.total = g.list.length;
-      if (!g.list.length) { jobs.delete(wid); paintUp(wid); repaint(wid); U.toast(over ? `한 묶음은 ${fmt(MAXP)}장까지예요 — 새 묶음에 넣어 주세요` : dup ? `이미 들어 있는 그림이에요(${fmt(dup)}장) — 다시 넣지 않았어요` : g.skipped.length ? `넣을 그림이 없어요 — ${g.skipped.length}개는 그림이 아니거나 읽지 못했어요` : '넣을 그림이 없어요', 4600); return; }
+      const g = await gather([...files].filter(Boolean)); job.skipped = g.skipped; if (g.skipped.length) job.rs.add('그림 · PDF가 아니거나 읽지 못함'); body = await load(wid);
+      const have = new Set(body.pages.map(keyOf)); let dup = 0, dupP = 0;   // 같은 그림(이름 · 크기) · 같은 PDF는 다시 넣지 않음 — 끊긴 뒤 같은 폴더를 다시 넣으면 이어서
+      g.list = g.list.filter(it => { const k = (it.pdf ? 'pdf:' : '') + baseOf(it.name).slice(0, 120) + '|' + it.size; if (have.has(k)) { dup++; if (it.pdf) dupP++; return false; } have.add(k); return true; });
+      const room = Math.max(0, MAXP - body.pages.length); if (g.list.length > room) { job.over = g.list.length - room; g.list.length = room; }
+      let left = room - g.list.length;   // PDF가 쪽 수만큼 더 차지할 자리(그림 · PDF 모두 먼저 한 장씩 잡아 둠)
+      job.dup = dup; job.total = g.list.length;
+      if (!g.list.length) { jobs.delete(wid); paintUp(wid); repaint(wid); U.toast(job.over ? `한 묶음은 ${fmt(MAXP)}장까지예요 — 새 묶음에 넣어 주세요` : dup ? `이미 들어 있는 ${dupP === dup ? 'PDF예요' : dupP ? '그림 · PDF예요' : '그림이에요'}(${fmt(dup)}개) — 다시 넣지 않았어요` : g.skipped.length ? `넣을 그림이 없어요 — ${g.skipped.length}개는 그림 · PDF가 아니거나 읽지 못했어요` : '넣을 그림이 없어요', 4600); return; }
       paintUp(wid); repaint(wid);
       const base = body.pages.length; const slots = new Array(g.list.length).fill(null); let i = 0, lastSave = 0;
-      const settle = () => { body.pages = body.pages.slice(0, base).concat(slots.filter(Boolean)); };   // 다 된 장만 · 이름 순 그대로
+      const settle = () => { body.pages = body.pages.slice(0, base).concat(slots.filter(Boolean).flat()); };   // 다 된 장만 · 이름 순 그대로(PDF는 그 자리에 쪽 차례대로)
+      const put = (rel, blob, type, onProg, ctl) => Store.putFile(rel, blob, { contentType: type, cacheControl: 'private, max-age=31536000', customMetadata: { item: wid } }, onProg, ctl);
+      // PDF 하나 — 원본은 통째로 올리고(그동안) 쪽마다 작은 그림을 그려 올림. 원본이 다 올라가야 장들이 묶음에 들어감
+      const onePdf = async (k, it) => {
+        const f = await it.get(), pre = f._pdf, fid = pre ? pre.fid : U.uid('f'), nm = baseOf(it.name).slice(0, 120);   // pre = 판에 놓을 때 미리 열어 본 것(addPdfs)
+        if (f.size >= PMAX) throw Object.assign(new Error('big'), { code: 'bigpdf' });
+        let n;
+        try { n = pre && Pdf.isOpen(fid) ? pre.n : await Pdf.openBytes(fid, await f.arrayBuffer()); }
+        catch (e) { throw Object.assign(new Error('pdf'), { code: /Password/.test((e && e.code) || '') ? 'pw' : 'pdf' }); }
+        Pdf.hold('up:' + fid, [fid]);
+        const pages = [], ctl = {}; job.ctls.add(ctl);
+        try {
+          const can = Math.max(1, Math.min(n, 1 + left)); left -= can - 1; job.over += n - can; job.total += can - 1; paintUp(wid);
+          let upErr = null; job.pdfp = 0;
+          const up = put(`shots/${wid}/${fid}.pdf`, f, 'application/pdf', r => { job.pdfp = r; paintUp(wid); }, ctl); up.catch(e => { upErr = e; });
+          const pend = new Set();
+          for (let pn = 1; pn <= can && !job.stop && !upErr; pn++) {
+            if (!S.items[wid]) { job.stop = true; job.why = 'gone'; break; }
+            const r = await Pdf.render(fid, pn, { box: [420, 300], fmt: 'jpeg' });
+            const pg = { id: U.uid('s'), e: 'pdf', f: fid, pn, w: Math.max(1, Math.round(r.w * 4 / 3)), h: Math.max(1, Math.round(r.h * 4 / 3)), fb: f.size, nm }; if (it.dir) pg.d = it.dir;   // 크기 = 100% 화면 크기(pt × 4/3)
+            pages.push(pg);
+            const t = put(trelOf(wid, pg), r.blob, 'image/jpeg').then(x => { pg.tk = tokOf(x.url); job.done++; }, () => { pg.bad = 1; job.fail++; }).then(() => { pend.delete(t); paintUp(wid); repaint(wid); });
+            pend.add(t); if (pend.size >= 3) await Promise.race(pend);
+          }
+          await Promise.all(pend);
+          let a = null; try { a = await up; } catch (e) { upErr = e; }
+          if (!a) {
+            const sent = pages.filter(pg => pg.tk); sent.forEach(pg => Store.delFile(trelOf(wid, pg)).catch(() => {})); job.done -= sent.length; job.total -= Math.max(0, can - 1);
+            const c = (upErr && upErr.code) || 'up'; throw Object.assign(new Error('up'), { code: f.size >= MAX && c !== 'canceled' && c !== 'quota_exceeded' ? 'bigpdf' : c });
+          }
+          const tok = tokOf(a.url), ok = pages.filter(pg => pg.tk && !pg.bad); ok.forEach(pg => { pg.k = tok; delete pg.bad; }); slots[k] = ok;
+        } finally { delete job.pdfp; job.ctls.delete(ctl); Pdf.hold('up:' + fid, null); }
+      };
       const one = async k => {
         const it = g.list[k];
         try {
-          if (it.size >= MAX) throw Object.assign(new Error('big'), { code: 'big' });
-          const blob = await it.get(), ext = extOf(it.name), bm = await createImageBitmap(blob), pw = bm.width, ph = bm.height, tb = await thumbOf(bm); if (bm.close) bm.close();
-          const pg = { id: U.uid('s'), e: ext === 'jpeg' ? 'jpg' : ext, w: pw, h: ph, b: blob.size, nm: baseOf(it.name).slice(0, 120) }; if (it.dir) pg.d = it.dir;
-          const meta = { contentType: MIME[ext] || blob.type || 'image/jpeg', cacheControl: 'private, max-age=31536000', customMetadata: { item: wid } };
-          const [a, b] = await Promise.all([Store.putFile(relOf(wid, pg), blob, meta), Store.putFile(trelOf(wid, pg), tb, { contentType: 'image/jpeg', cacheControl: 'private, max-age=31536000', customMetadata: { item: wid } })]);
-          pg.k = tokOf(a.url); pg.tk = tokOf(b.url); slots[k] = pg; job.done++;
-        } catch (e) { job.fail++; job.skipped.push(baseOf(it.name) + (e && e.code === 'big' ? '(100MB 넘음)' : '')); if (e && (e.code === 'unauthorized' || e.code === 'quota_exceeded' || e.code === 'local')) job.stop = true, job.why = e.code; }
+          if (it.pdf) await onePdf(k, it);
+          else {
+            if (it.size >= MAX) throw Object.assign(new Error('big'), { code: 'big' });
+            const blob = await it.get(), ext = extOf(it.name), bm = await createImageBitmap(blob), pw = bm.width, ph = bm.height, tb = await thumbOf(bm); if (bm.close) bm.close();
+            const pg = { id: U.uid('s'), e: ext === 'jpeg' ? 'jpg' : ext, w: pw, h: ph, b: blob.size, nm: baseOf(it.name).slice(0, 120) }; if (it.dir) pg.d = it.dir;
+            const [a, b] = await Promise.all([put(relOf(wid, pg), blob, MIME[ext] || blob.type || 'image/jpeg'), put(trelOf(wid, pg), tb, 'image/jpeg')]);
+            pg.k = tokOf(a.url); pg.tk = tokOf(b.url); slots[k] = pg; job.done++;
+          }
+        } catch (e) {
+          const c = e && e.code; job.fail++;
+          const why = c === 'big' ? '100MB 넘는 그림' : c === 'bigpdf' ? '100MB 넘는 PDF' : c === 'pw' ? '암호 걸린 PDF' : c === 'pdf' ? '읽지 못한 PDF' : c === 'canceled' ? '멈춤' : '올리지 못함';
+          job.skipped.push(baseOf(it.name) + `(${why})`); job.rs.add(why);
+          if (c === 'bigpdf') job.bigpdf = true;
+          else if (c === 'unauthorized' || c === 'quota_exceeded' || c === 'local') job.stop = true, job.why = c;
+        }
         if (job.done - lastSave >= 8) { lastSave = job.done; settle(); saveSoon(wid, 300); onPages(wid); }
         paintUp(wid); repaint(wid);
       };
@@ -188,9 +244,35 @@ const Shots = (() => {
     jobs.delete(wid); if (body) { await flush(wid); onPages(wid); } paintUp(wid); repaint(wid);
     if (job.why === 'gone') return;
     const sk = job.skipped.length, why = job.why === 'quota_exceeded' ? ' — 저장소가 가득 찼어요' : job.why === 'unauthorized' ? ' — 저장소가 받아 주지 않았어요' : '';
-    const more = [job.dup ? `이미 있는 ${fmt(job.dup)}장은 건너뜀` : '', sk ? `${fmt(sk)}개는 뺌(그림이 아니거나 읽지 못함)` : '', job.over ? `${fmt(job.over)}장은 자리가 없어 남김(한 묶음 ${fmt(MAXP)}장까지)` : '', job.stop && !job.why ? '멈춤' : ''].filter(Boolean).join(' · ');
-    U.toast(job.done ? `${fmt(job.done)}장을 넣었어요${more ? ' · ' + more : ''}${why}` : `넣지 못했어요${why || (more ? ' — ' + more : '')}`, 5600);
+    const more = [job.dup ? `이미 있는 ${fmt(job.dup)}개는 건너뜀` : '', sk ? `${fmt(sk)}개는 뺌(${[...job.rs].join(' · ')}${job.bigpdf ? ' — 저장소 규칙을 바꾸면 올라가요' : ''})` : '', job.over ? `${fmt(job.over)}장은 자리가 없어 남김(한 묶음 ${fmt(MAXP)}장까지)` : '', job.stop && !job.why ? '멈춤' : ''].filter(Boolean).join(' · ');
+    U.toast(job.done ? `${fmt(job.done)}장을 넣었어요${more ? ' · ' + more : ''}${why}` : `넣지 못했어요${why || (more ? ' — ' + more : '')}`, job.bigpdf ? 9000 : 5600, job.bigpdf ? { label: '바꾸는 순서', fn: () => guide(2) } : undefined);
   }
+  // PDF 같아 보이는지(머리 %PDF- · 끝 %%EOF 또는 startxref) — 아니면 판에서는 예전처럼 파일 위젯으로
+  async function looksPdf(f) {
+    try { const a = new Uint8Array(await f.slice(0, 1024).arrayBuffer()), z = new Uint8Array(await f.slice(Math.max(0, f.size - 2048)).arrayBuffer()), s = x => String.fromCharCode.apply(null, x);
+      return s(a).includes('%PDF-') && (s(z).includes('%%EOF') || s(z).includes('startxref')); } catch (e) { return false; }
+  }
+  // 판에 놓은 PDF(v9.1) — PDF마다 묶음 하나(이름 = 파일 이름) · 첫 묶음은 창을 열어 올라가는 것을 보여 줌.
+  //   그리기 창에서 먼저 열어 봄 — 못 여는 것(깨진 · 암호 · 2GB 넘음)은 onBad로(판은 예전처럼 파일 위젯) · 원본이 안 올라가 빈 묶음이 되면 그 묶음은 걷음
+  async function addPdfs(files, zoneId, pos, onBad) {
+    const bad = [], good = [];
+    for (const f of files) (f.size < PMAX && Store.mode === 'db' && (await looksPdf(f)) ? good : bad).push(f);
+    if (bad.length) { if (onBad) onBad(bad); else U.toast('PDF로 읽지 못했어요', 3600); }
+    const made = []; let at = pos || null;
+    for (const f of good) {
+      const fid = U.uid('f'); let n = 0;
+      try { n = await Pdf.openBytes(fid, await f.arrayBuffer()); } catch (e) { if (onBad) onBad([f]); else U.toast(`‘${baseOf(f.name)}’은 PDF로 읽지 못했어요`, 3600); continue; }
+      f._pdf = { fid, n };
+      const p = at && typeof Canvas !== 'undefined' && Canvas.freeNear ? Canvas.freeNear(zoneId, 320, 252, at, []) : null;
+      const id = create(zoneId, p, { name: baseOf(f._path || f.name || '').replace(PDFX, '').slice(0, 80) || 'PDF', open: !made.length }); if (!id) break; if (p) at = { x: p.x + 336, y: p.y };
+      await new Promise(r => setTimeout(r, 60)); await addFiles(id, [f]);
+      const b = cache.get(id);
+      if (b && !b.pages.length && S.items[id]) { if (V && V.wid === id) close(); tx(null, (put, del) => del('items', id), { quiet: true }); Store.delBody(id).catch(() => {}); Pdf.close(fid); }   // 원본이 안 올라감 — 빈 묶음은 남기지 않음(까닭은 올리기 알림에)
+      else made.push(id);
+    }
+    return made;
+  }
+  const takesPdf = () => Store.mode === 'db' && typeof M !== 'undefined' && M.space() !== 'video';
   // 끌어 놓은 것 — 폴더는 안까지(길을 이름에 실어 차례를 지킴)
   async function walk(en, path, out) {
     if (!en) return;
@@ -211,7 +293,7 @@ const Shots = (() => {
     const made = []; let at = pos || null;
     for (const en of ents) {
       const out = []; await walk(en, '', out);
-      if (!out.some(f => EXT.test(f.name) || ZIPX.test(f.name))) { U.toast(`‘${en.name}’ 폴더에 그림이 없어요`, 3600); continue; }
+      if (!out.some(f => EXT.test(f.name) || ZIPX.test(f.name) || PDFX.test(f.name))) { U.toast(`‘${en.name}’ 폴더에 그림 · PDF가 없어요`, 3600); continue; }
       const p = at && typeof Canvas !== 'undefined' && Canvas.freeNear ? Canvas.freeNear(zoneId, 320, 252, at, []) : null;
       const id = create(zoneId, p, { name: en.name, open: !made.length }); if (!id) break; made.push(id); if (p) at = { x: p.x + 336, y: p.y };
       await new Promise(r => setTimeout(r, 60)); await addFiles(id, out);
@@ -232,7 +314,7 @@ const Shots = (() => {
   function onPages(wid) { if (V && V.wid === wid) { if (V.i >= V.body.pages.length) V.i = Math.max(0, V.body.pages.length - 1); paintAll(); } }
   function paintUp(wid) {
     if (!V || V.wid !== wid) return; const up = $('.sx-up', V.root), job = jobs.get(wid); up.hidden = !job; if (!job) return;
-    $('span', up).textContent = job.total ? `올리는 중 ${fmt(job.done + job.fail)} / ${fmt(job.total)}` : '그림을 세는 중…';
+    $('span', up).textContent = job.total ? `올리는 중 ${fmt(job.done + job.fail)} / ${fmt(job.total)}${job.pdfp != null ? ` · PDF 원본 ${Math.round(job.pdfp * 100)}%` : ''}` : '그림을 세는 중…';
     $('i', up).style.setProperty('--p', job.total ? ((job.done + job.fail) / job.total * 100).toFixed(1) + '%' : '0%');
   }
   async function open(wid) {
@@ -244,9 +326,10 @@ const Shots = (() => {
       <div class="sx-up" hidden><span></span><i></i><button type="button" class="ibtn sx-stop">멈춤</button></div>
       <div class="sx-mid"><div class="sx-stage"><button type="button" class="sx-nv prev" aria-label="앞 장" title="앞 장 (←)">${ic('back')}</button><div class="sx-pg"></div><button type="button" class="sx-nv next" aria-label="다음 장" title="다음 장 (→ · 스페이스)">${ic('fwd')}</button>
           <div class="sx-rail" hidden><div class="sx-rt" role="list" aria-label="장 미리보기"></div><button type="button" class="sx-unfold" aria-label="띠 펼치기" title="띠 펼치기">${ic('chevron')}</button></div>
+          <div class="sx-pst" hidden role="status"></div>
           <div class="sx-zt" aria-hidden="true"><b></b><span></span></div>
-          <button type="button" class="sx-zx" title="크게 보기 닫기">${ic('x')}<span>닫기</span></button>
-          <div class="sx-zbar" role="toolbar" aria-label="크기"><button type="button" class="sx-zo" aria-label="작게" title="작게 (−)">${ic('minus')}</button><input type="range" class="sx-zr" min="0" max="1000" step="1" value="0" aria-label="크기 — 왼쪽 끝은 한 장이 다 보이게"><button type="button" class="sx-zi" aria-label="크게" title="크게 (+)">${ic('plus')}</button><span class="sx-zp"></span><span class="sx-zsep" aria-hidden="true"></span><span class="sx-zseg" role="group" aria-label="맞추기"><button type="button" data-f="page" title="한 장이 다 보이게 (0)">한 장</button><button type="button" data-f="width" title="폭에 맞춰 — 아래로 굴려 봄">폭</button></span></div></div>
+          <button type="button" class="sx-zx" title="크게 보기 닫기 (Esc)">${ic('x')}<span>닫기</span></button>
+          <div class="sx-zbar" role="toolbar" aria-label="크기"><button type="button" class="sx-zo" aria-label="작게" title="작게 (−)">${ic('minus')}</button><input type="range" class="sx-zr" min="0" max="1000" step="1" value="0" aria-label="크기 — 왼쪽 끝은 전체가 다 보이게"><button type="button" class="sx-zi" aria-label="크게" title="크게 (+)">${ic('plus')}</button><span class="sx-zp"></span><span class="sx-zsep" aria-hidden="true"></span><span class="sx-zseg" role="group" aria-label="맞추기"><button type="button" data-f="page" title="전체가 다 보이게 (0)">전체</button><button type="button" data-f="width" title="폭에 맞춰 — 아래로 굴려 봄">폭</button></span></div></div>
         <aside class="sx-memo" aria-label="이 장의 메모">
           <div class="sx-mh"><b>이 장의 메모</b><span class="sx-mi"></span><span class="sx-sp"></span><button type="button" class="sx-st" aria-pressed="false" aria-label="별표" title="별표 — 다시 보고 싶은 장">${ic('star')}</button></div>
           <input type="text" class="sx-t" maxlength="120" placeholder="한 줄로 — 무엇이 좋았나" aria-label="한 줄">
@@ -256,9 +339,9 @@ const Shots = (() => {
           <div class="sx-mf"><span class="sx-meta"></span><span class="sx-sp"></span><button type="button" class="ibtn sx-open" title="원본 파일을 새 탭에서 열기">${ic('out')}<span>원본</span></button><button type="button" class="ibtn sx-del" aria-label="이 장 빼기" title="이 장을 묶음에서 빼기">${ic('trash')}</button></div>
         </aside></div>
       <div class="sx-grid" hidden></div>
-      <footer class="sx-strip"><div class="sx-cnt"></div><div class="sx-ths"></div><button type="button" class="sx-fold" aria-label="띠 접기" title="띠 접기 — 접으면 그림 아래에 흐린 미리보기 줄">${ic('chevron')}</button></footer>
+      <footer class="sx-strip"><div class="sx-cnt"></div><div class="sx-ths"></div><button type="button" class="sx-fold" title="띠 접기 — 그림 위에 작은 줄로 떠요">${ic('chevron')}<span>접기</span></button></footer>
     </div></div>`);
-    V = { wid, root, i: 0, view: 'flip', body: null, sig: '', rsig: '', wheelAt: 0, big: false, s: 1, fm: 'width', zs: null };
+    V = { wid, root, i: 0, view: 'flip', body: null, sig: '', rsig: '', wheelAt: 0, big: false, s: 1, fm: 'width', zs: null }; PV.err.clear();
     document.body.appendChild(root); wire(root); $('.sx', root).focus({ preventScroll: true });
     paintTop(); V.body = await load(wid); if (!V || V.wid !== wid) return;
     syncDoc(wid); paintAll(); paintUp(wid);
@@ -266,6 +349,7 @@ const Shots = (() => {
   function close() {
     if (!V) return; commit(); const wid = V.wid; flush(wid);
     document.removeEventListener('keydown', onKey, true); if (V.ro) V.ro.disconnect(); V.root.remove(); V = null; repaint(wid);
+    pdfQuit();
     // 막 만든 묶음 — 이야기존 원고에서 만들었으면 곁에서 보이게(곁을 숨겨 뒀으면 작업대에 있다고 알림). 화 보드는 그 화 칸에 카드로 보임
     if (fresh.delete(wid)) {
       const w = S.items[wid], z = w && S.zones[w.zone], t = z && S.tabs[z.tab];
@@ -276,7 +360,7 @@ const Shots = (() => {
   }
   function paintTop() {
     if (!V) return; const w = S.items[V.wid] || {}, n = V.body ? V.body.pages.length : (w.n || 0), L = shown(), p = curPage(), k = p ? L.indexOf(p) : -1;
-    $('.sx-name', V.root).textContent = w.name || '장면 묶음'; $('.sx-sub', V.root).textContent = n ? `${fmt(n)}장` : '';
+    $('.sx-name', V.root).textContent = w.name || '장면 묶음'; const sz = V.body ? bytesOf(V.body.pages) : (w.sz || 0); $('.sx-sub', V.root).textContent = n ? `${fmt(n)}장${sz ? ' · ' + sizeText(sz) : ''}` : ''; $('.sx-sub', V.root).title = sz ? '원본 그대로 보관한 크기' : '';
     $('.sx-no', V.root).innerHTML = n && V.view !== 'grid' && k >= 0 ? `${fmt(k + 1)} <em>/ ${fmt(L.length)}</em>` : '';
     $$('.sx-view button', V.root).forEach(b => { const on = b.dataset.v === V.view; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     const zt = $('.sx-zt', V.root); $('b', zt).textContent = w.name || '장면 묶음'; $('span', zt).textContent = n && k >= 0 ? `${fmt(k + 1)} / ${fmt(L.length)}` : '';
@@ -289,6 +373,7 @@ const Shots = (() => {
     paintTop();
     $('.sx-mid', root).hidden = grid; $('.sx-grid', root).hidden = !grid; $('.sx-strip', root).hidden = grid || !pages.length || fold;
     root.classList.toggle('sx-none', !pages.length); root.classList.toggle('sx-folded', fold && !grid && !!pages.length);
+    Pdf.hold('win', [...new Set(pages.filter(p => p.f).map(p => p.f))]);
     if (grid) { paintGrid(); return; }
     paintStage(); paintMemo(); paintStrip(); paintRail();
   }
@@ -296,14 +381,16 @@ const Shots = (() => {
     const st = $('.sx-stage', V.root), pg = $('.sx-pg', V.root), p = curPage(), L = shown();
     const empty = !V.body.pages.length, none = !empty && V.view === 'memo' && !L.length;
     st.classList.toggle('empty', empty || none);
-    if (empty) { pg.dataset.p = ''; pg.innerHTML = `<div class="sx-drop">${ic('shots')}<b>여기에 그림 · 폴더 · zip을 끌어다 놓아요</b><span><i>한 권을 통째로 넣어도 한 묶음이에요.</i><i>이름 순으로 놓이고, 원본 그대로 보관해요.</i></span><button type="button" class="ibtn primary sx-add2">${ic('plus')}<span>장면 넣기</span></button></div>`; return; }
+    if (empty) { pg.dataset.p = ''; pg.innerHTML = `<div class="sx-drop">${ic('shots')}<b>여기에 그림 · PDF · 폴더 · zip을 끌어다 놓아요</b><span><i>한 권을 통째로 넣어도 한 묶음이에요.</i><i>이름 순으로 놓이고, 원본 그대로 보관해요. PDF는 쪽마다 한 장이에요.</i></span><button type="button" class="ibtn primary sx-add2">${ic('plus')}<span>장면 넣기</span></button></div>`; return; }
     if (none) { pg.dataset.p = ''; pg.innerHTML = `<div class="sx-drop"><b>아직 메모한 장이 없어요</b><span>‘넘겨 보기’에서 장마다 한 줄을 적으면 여기에 모여요</span></div>`; return; }
     if (!p) return;
     const tall = p.h > p.w * 2.2, changed = pg.dataset.p !== p.id;
     if (changed) {
       pg.dataset.p = p.id; pg.classList.toggle('fitw', tall);
-      pg.innerHTML = `<img class="sx-im" alt="" draggable="false" decoding="async" style="background-image:url('${esc(turlOf(V.wid, p))}')" src="${esc(urlOf(V.wid, p))}">`;
-      const k = L.indexOf(p); [L[k + 1], L[k - 1]].filter(Boolean).forEach(q => { const im = new Image(); im.decoding = 'async'; im.src = urlOf(V.wid, q); });   // 앞뒤 장은 미리
+      pg.innerHTML = p.f ? `<div class="sx-im sx-pdf" style="background-image:url('${esc(turlOf(V.wid, p))}')"><canvas class="b" aria-hidden="true"></canvas><canvas class="d" aria-hidden="true" hidden></canvas></div>`   // v9.1 PDF — 작은 그림이 먼저 깔리고 그 위에 그린 쪽
+        : `<img class="sx-im" alt="" draggable="false" decoding="async" style="background-image:url('${esc(turlOf(V.wid, p))}')" src="${esc(urlOf(V.wid, p))}">`;
+      const k = L.indexOf(p); [L[k + 1], L[k - 1]].filter(q => q && !q.f).forEach(q => { const im = new Image(); im.decoding = 'async'; im.src = urlOf(V.wid, q); });   // 앞뒤 장은 미리(PDF는 그린 뒤 pdfAhead)
+      const ps = $('.sx-pst', V.root); if (!p.f || ps.dataset.f !== p.f) { ps.hidden = true; ps.dataset.st = ''; ps.dataset.f = p.f || ''; ps.innerHTML = ''; }
     }
     const k = L.indexOf(p); $('.sx-nv.prev', V.root).disabled = k <= 0; $('.sx-nv.next', V.root).disabled = k < 0 || k >= L.length - 1;
     fit();
@@ -317,11 +404,119 @@ const Shots = (() => {
     const fw = pg.classList.contains('fitw');
     let sc;
     if (V.big) { const z = V.zs = sizes(p, aw, ah); if (V.fm) V.s = z[V.fm]; V.s = Math.max(z.min, Math.min(z.max, V.s)); sc = V.s; }
-    else sc = fw ? Math.min(aw / p.w, Math.max(1, Math.min(aw, 880) / p.w)) : Math.min(aw / p.w, ah / p.h, 2);
+    else sc = scaleOf(p, aw, ah, fw);
     im.style.width = Math.max(1, Math.round(p.w * sc)) + 'px'; im.style.height = Math.max(1, Math.round(p.h * sc)) + 'px';
     if (V.big) im.removeAttribute('title'); else im.title = '누르면 크게 보기';
     pg.classList.toggle('pan', V.big && (pg.scrollWidth > pg.clientWidth + 1 || pg.scrollHeight > pg.clientHeight + 1));
     fadeY(pg); if (V.big) paintZoom(sc);
+    if (p.f) pdfPaint();
+  }
+  // 넘겨 보기의 그림 배율 — 화면에 맞춤(원본의 2배까지) · 긴 그림은 폭에 맞춤 / 크게 보기는 맞추기(V.fm) · 손으로 정한 배율(V.s)
+  function scaleOf(p, aw, ah, fw) {
+    if (V.big) { const z = sizes(p, aw, ah); return V.fm ? z[V.fm] : Math.max(z.min, Math.min(z.max, V.s)); }
+    return fw ? Math.min(aw / p.w, Math.max(1, Math.min(aw, 880) / p.w)) : Math.min(aw / p.w, ah / p.h, 2);
+  }
+  function avail() { const pg = $('.sx-pg', V.root), cs = getComputedStyle(pg); return { aw: pg.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ah: pg.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) }; }
+
+  /* ---------- PDF 장(v9.1) — 숨은 그리기 창(Pdf)이 그린 쪽을 캔버스에 ----------
+     밑그림(.b) = 쪽 전체를 화면 크기 × 기기 배율로(PCAP 점까지) · 그보다 키우면 보이는 부분만 다시 그려 위에 얹음(.d — 확대해도 선명).
+     처음 여는 PDF는 저장소에서 받음(진행 알림) · 저장소 설정(CORS)이 없으면 안내(작은 그림으로는 그대로 넘겨 보고 메모). */
+  const PCAP = 9e6, bms = new Map(), PV = { t: 0, dt: 0, hb: null, hd: null, err: new Map() };
+  const dprOf = () => Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+  const baseOf2 = (p, cssW) => { const need = Math.round(cssW * dprOf()), cap = Math.floor(Math.sqrt(PCAP * p.w / p.h)); return { need, base: Math.max(16, Math.min(need, cap)) }; };
+  const shut = v => { try { if (v && v.bm && v.bm.close) v.bm.close(); } catch (e) { /* */ } };
+  function bmPut(k, v) { if (bms.has(k) && bms.get(k) !== v) shut(bms.get(k)); bms.delete(k); bms.set(k, v); while (bms.size > 5) { const [k0, v0] = bms.entries().next().value; bms.delete(k0); shut(v0); } }
+  const toBm = async r => { const bm = r.bm || await createImageBitmap(r.blob); return { bm, W: bm.width, H: bm.height }; };
+  function drawB(cv, v) { if (cv.width !== v.W || cv.height !== v.H) { cv.width = v.W; cv.height = v.H; } cv.getContext('2d').drawImage(v.bm, 0, 0); cv.dataset.w = String(v.W); cv.classList.add('on'); }
+  const pdfBox = () => (V ? $('.sx-pg > .sx-pdf', V.root) : null);
+  const open1 = p => Pdf.openUrl(p.f, urlOf(V.wid, p), (got, tot) => pdfSay(p, 'load', got, tot));
+  function pdfPaint() {
+    if (!V || !V.body) return; const p = curPage(), box = pdfBox(); if (!p || !p.f || !box) return;
+    const cssW = parseFloat(box.style.width) || 0; if (cssW < 4) return;
+    const { need, base } = baseOf2(p, cssW), cv = $('canvas.b', box), hit = bms.get(p.id + '@' + base);
+    if (hit) { if (cv.dataset.w !== String(base)) drawB(cv, hit); }
+    else {
+      if (!cv.dataset.w) { const any = [...bms.keys()].filter(k => k.startsWith(p.id + '@')).pop(); if (any) drawB(cv, bms.get(any)); }   // 다른 크기로 그려 둔 것을 먼저
+      clearTimeout(PV.t); PV.t = setTimeout(() => pdfBase(p, base), cv.dataset.w ? 140 : 0);
+    }
+    pdfDetail(p, need, base);
+  }
+  async function pdfBase(p, base) {
+    if (!V || curPage() !== p) return;
+    if (PV.err.has(p.f)) { pdfSay(p, PV.err.get(p.f)); return; }
+    if (!Pdf.isOpen(p.f)) pdfSay(p, 'load', 0, 0);
+    try { await open1(p); } catch (e) { const c = (e && e.code) || 'err'; PV.err.set(p.f, /Password/.test(c) ? 'pw' : c); pdfSay(p, PV.err.get(p.f)); return; }
+    if (!V || curPage() !== p) return;
+    Pdf.cancel(PV.hb); const h = PV.hb = {};
+    let r; try { r = await Pdf.render(p.f, p.pn, { pw: base, fmt: 'bm' }, h); } catch (e) { if (!h.off && !/cancel/i.test((e && e.code) || '')) pdfSay(p, 'err'); return; }
+    const v = await toBm(r); bmPut(p.id + '@' + base, v); pdfSay(p, '');
+    if (!V || curPage() !== p) return;
+    const box = pdfBox(), cv = box && $('canvas.b', box); if (!cv) return;
+    if (baseOf2(p, parseFloat(box.style.width) || 0).base === base || !cv.dataset.w) drawB(cv, v);
+    pdfAhead(p);
+  }
+  // 앞뒤 PDF 장을 그 크기로 미리
+  async function pdfAhead(p) {
+    const L = shown(), k = L.indexOf(p), { aw, ah } = avail();
+    for (const q of [L[k + 1], L[k - 1]]) {
+      if (!V || curPage() !== p) return; if (!q || !q.f || PV.err.has(q.f) || !Pdf.isOpen(q.f)) continue;
+      const { base } = baseOf2(q, q.w * scaleOf(q, aw, ah, q.h > q.w * 2.2)), key = q.id + '@' + base; if (bms.has(key)) continue;
+      try { bmPut(key, await toBm(await Pdf.render(q.f, q.pn, { pw: base, fmt: 'bm' }))); } catch (e) { /* 그냥 둠 */ }
+    }
+  }
+  // 크게 키운 PDF — 보이는 부분(+ 둘레)만 제 크기로 다시 그려 얹음. 굴리면 덮지 못한 곳이 생길 때만 다시
+  function pdfDetail(p, need, base) {
+    const box = pdfBox(), d = box && $('canvas.d', box); if (!d) return; clearTimeout(PV.dt);
+    if (need <= base * 1.12) { d.hidden = true; d.dataset.k = ''; return; }
+    const cssW = parseFloat(box.style.width), s = need / cssW, k = p.id + '@' + need;
+    const br = box.getBoundingClientRect(), vr = $('.sx-pg', V.root).getBoundingClientRect();
+    const x0 = Math.max(0, vr.left - br.left), y0 = Math.max(0, vr.top - br.top), x1 = Math.min(br.width, vr.right - br.left), y1 = Math.min(br.height, vr.bottom - br.top);
+    if (x1 <= x0 || y1 <= y0) return;
+    if (d.dataset.k === k && d.dataset.r) { const c = d.dataset.r.split(',').map(Number); if (c[0] <= x0 + 1 && c[1] <= y0 + 1 && c[0] + c[2] >= x1 - 1 && c[1] + c[3] >= y1 - 1) return; }   // 지금 것이 보이는 곳을 다 덮음
+    if (d.dataset.k !== k) { d.hidden = true; d.dataset.k = ''; }
+    PV.dt = setTimeout(async () => {
+      const mx = (x1 - x0) * 0.3, my = (y1 - y0) * 0.3;
+      let rx = Math.max(0, x0 - mx), ry = Math.max(0, y0 - my), rw = Math.min(br.width, x1 + mx) - rx, rh = Math.min(br.height, y1 + my) - ry;
+      if (rw * rh * s * s > 30e6) { rx = x0; ry = y0; rw = x1 - x0; rh = y1 - y0; }
+      Pdf.cancel(PV.hd); const h = PV.hd = {};
+      let r; try { r = await Pdf.render(p.f, p.pn, { pw: need, reg: [Math.floor(rx * s), Math.floor(ry * s), Math.ceil(rw * s), Math.ceil(rh * s)], fmt: 'bm' }, h); } catch (e) { return; }
+      const v = await toBm(r), box2 = pdfBox(), d2 = box2 && $('canvas.d', box2);
+      if (!V || curPage() !== p || !d2 || Math.abs((parseFloat(box2.style.width) || 0) - cssW) > 0.5) { shut(v); return; }
+      d2.width = v.W; d2.height = v.H; d2.getContext('2d').drawImage(v.bm, 0, 0); shut(v);
+      const g = r.reg.map(x => x / s); d2.style.left = g[0] + 'px'; d2.style.top = g[1] + 'px'; d2.style.width = g[2] + 'px'; d2.style.height = g[3] + 'px';
+      d2.dataset.k = k; d2.dataset.r = g.join(','); d2.hidden = false;
+    }, 200);   // 크게 보기로 들어갈 때의 커지는 움직임(.18초)이 끝난 뒤에 재기
+  }
+  // 알림 — 받는 중(위 가운데 작은 줄) · 막힘(가운데 판 — 무엇을 하면 되는지)
+  function pdfSay(p, st, got, tot) {
+    if (!V) return; const ps = $('.sx-pst', V.root), cur = curPage(); if (!ps || !cur || cur.f !== p.f) return;
+    ps.dataset.f = p.f; if (ps.dataset.st === st && st !== 'load') return; ps.dataset.st = st || '';
+    if (!st) { ps.hidden = true; ps.innerHTML = ''; return; }
+    ps.hidden = false;
+    if (st === 'load') { ps.innerHTML = `<span>${tot ? `PDF 받는 중 · ${sizeText(got)} / ${sizeText(tot)}` : 'PDF 여는 중…'}</span><i style="--p:${tot ? (got / tot * 100).toFixed(1) : 0}%"></i>`; return; }
+    const m = st === 'cors' ? ['이 PDF를 여기서 펼치려면 저장소 설정이 한 번 필요해요', '설정 전에도 작은 그림으로 넘겨 보고 메모할 수 있어요.']
+      : st === 'pw' ? ['암호가 걸린 PDF예요', '원본을 새 탭에서 열어 보세요.']
+      : st === 'offline' ? ['인터넷이 끊겨 PDF를 받지 못했어요', '이어지면 ‘다시 해 보기’를 눌러요.']
+      : st === 'gone' ? ['저장소에 이 PDF가 없어요', '묶음에서 이 장들을 빼거나 PDF를 다시 넣어 주세요.']
+      : ['PDF를 펼치지 못했어요', '다시 해 보거나 원본을 새 탭에서 열어 보세요.'];
+    ps.innerHTML = `<b>${esc(m[0])}</b><span>${esc(m[1])}</span><div class="sx-pact">${st === 'cors' ? `<button type="button" class="ibtn primary sx-pguide">${ic('help')}<span>설정 순서 보기</span></button>` : ''}${st !== 'pw' && st !== 'gone' ? `<button type="button" class="ibtn sx-pretry"><span>다시 해 보기</span></button>` : ''}<button type="button" class="ibtn sx-popen">${ic('out')}<span>원본을 새 탭에서</span></button></div>`;
+  }
+  function pdfQuit() { clearTimeout(PV.t); clearTimeout(PV.dt); Pdf.cancel(PV.hb); Pdf.cancel(PV.hd); Pdf.hold('win', null); bms.forEach(shut); bms.clear(); }
+  // PDF 보기 설정 — 한 번만(작가가 구글 클라우드 Cloud Shell에 한 줄). at 2 = 큰 PDF(규칙) 칸을 먼저 보이게
+  const CORS_LINE = `echo '[{"origin":["https://2vvena-source.github.io"],"method":["GET"],"responseHeader":["Content-Type","Content-Length"],"maxAgeSeconds":3600}]' > cors.json && gcloud storage buckets update gs://vbox-yeongsangham.firebasestorage.app --cors-file=cors.json`;
+  function guide(at) {
+    const body = `<ol class="sx-gd">
+      <li><b>구글 클라우드 콘솔을 열어요</b><span>단추를 누르면 새 탭에서 영상함의 프로젝트(vbox-yeongsangham)로 열려요.</span><a class="ibtn sx-gopen" href="https://console.cloud.google.com/?cloudshell=true&amp;project=vbox-yeongsangham" target="_blank" rel="noopener noreferrer">${ic('out')}<span>콘솔 열기</span></a></li>
+      <li><b>아래쪽에 검은 글 창(Cloud Shell)이 열렸는지 봐요</b><span>안 열렸으면 오른쪽 위의 <kbd>&gt;_</kbd> 단추를 눌러요.</span></li>
+      <li><b>이 한 줄을 붙여 넣고 Enter</b><code class="sx-gline">${esc(CORS_LINE)}</code><button type="button" class="ibtn primary sx-gcopy">${ic('clip')}<span>한 줄 복사</span></button><span>‘Authorize’ 창이 뜨면 그 단추를 눌러요.</span></li>
+      <li><b>‘Updating’으로 시작하는 줄이 나오면 끝</b><span>영상함으로 돌아와 PDF 장에서 ‘다시 해 보기’를 누르면 원본이 펼쳐져요.</span></li>
+    </ol>
+    <div class="sx-gd2${at === 2 ? ' on' : ''}"><b>100MB가 넘는 PDF도 올리려면 (필요할 때만)</b><span>Firebase 콘솔 › Storage › 규칙(Rules)에서 <code>100 * 1024 * 1024</code>의 <code>100</code>을 <code>2000</code>으로 바꾸고 ‘게시’를 눌러요.</span></div>`;
+    U.dialog({ title: 'PDF를 여기서 펼치는 설정 — 한 번만', text: '저장소에 ‘영상함 사이트는 PDF를 읽어도 된다’고 적어 두는 일이에요. 다른 사이트는 여전히 못 읽어요.', body, ok: '닫기', cancel: false, wide: true, cls: 'sx-guide',
+      onMount: d => { $('.sx-gcopy', d).addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(CORS_LINE); U.toast('한 줄을 복사했어요 — Cloud Shell에 붙여 넣고 Enter', 3600); }
+        catch (e) { const r = document.createRange(); r.selectNodeContents($('.sx-gline', d)); const g = getSelection(); g.removeAllRanges(); g.addRange(r); U.toast('줄을 골라 두었어요 — Ctrl+C로 복사해요', 3600); }
+      }); } });
   }
   const near = (a, b) => Math.abs(a - b) <= Math.max(a, b) * 0.004;
   function paintZoom(sc) {
@@ -369,8 +564,9 @@ const Shots = (() => {
     fadeY(m);
     $('.sx-mi', m).textContent = `${fmt(V.body.pages.indexOf(p) + 1)}번째 장`;
     const st = $('.sx-st', m); st.classList.toggle('on', !!p.st); st.setAttribute('aria-pressed', String(!!p.st));
-    const meta = $('.sx-meta', m); meta.textContent = [p.at ? `${dayText(p.at)} 적음` : '', p.nm || '', p.w && p.h ? `${p.w}×${p.h}` : '', p.b ? sizeText(p.b) : ''].filter(Boolean).join(' · '); meta.title = [p.d, p.nm].filter(Boolean).join(' / ');
-    $('.sx-s', m).placeholder = p.d ? `${p.d} — 쪽 / 화 · 시각` : '작품 · 권 · 쪽 / 화 · 시각';
+    const meta = $('.sx-meta', m); meta.textContent = [p.at ? `${dayText(p.at)} 적음` : '', p.nm || '', p.f ? `${fmt(p.pn)}쪽` : p.w && p.h ? `${p.w}×${p.h}` : '', p.f ? (p.fb ? 'PDF ' + sizeText(p.fb) : '') : p.b ? sizeText(p.b) : ''].filter(Boolean).join(' · '); meta.title = [p.d, p.nm].filter(Boolean).join(' / ');
+    $('.sx-s', m).placeholder = p.f ? `${String(p.nm || 'PDF').replace(PDFX, '')} · ${p.pn}쪽` : p.d ? `${p.d} — 쪽 / 화 · 시각` : '작품 · 권 · 쪽 / 화 · 시각';
+    $('.sx-open', m).title = p.f ? '원본 PDF를 새 탭에서 — 이 쪽부터' : '원본 파일을 새 탭에서 열기';
   }
   function paintStrip() {
     const ths = $('.sx-ths', V.root), pages = V.body.pages, L = shown(), p = curPage();
@@ -413,17 +609,18 @@ const Shots = (() => {
   function setView(v) { if (!V || V.view === v) return; commit(); V.view = v; V.sig = ''; V.rsig = ''; paintAll(); }
   async function addMenu(x, y) {
     const wid = V && V.wid; if (!wid) return;
-    const r = await U.menu([{ header: '장면 넣기 — 원본 그대로 · 이름 순' }, { id: 'img', label: '그림 고르기…', icon: 'image', hint: '여러 장' }, { id: 'dir', label: '폴더째…', icon: 'layers', hint: '안의 그림 전부' }, { id: 'zip', label: 'zip · cbz…', icon: 'upload', hint: '풀어서 쪽마다' }], x, y);
+    const r = await U.menu([{ header: '장면 넣기 — 원본 그대로 · 이름 순' }, { id: 'img', label: '그림 고르기…', icon: 'image', hint: '여러 장' }, { id: 'pdf', label: 'PDF…', icon: 'pdfp', hint: '쪽마다 한 장 · 원본 그대로' }, { id: 'dir', label: '폴더째…', icon: 'layers', hint: '안의 그림 · PDF 전부' }, { id: 'zip', label: 'zip · cbz…', icon: 'upload', hint: '풀어서 쪽마다' }], x, y);
     if (!r || !V || V.wid !== wid) return;
     const inp = el('<input type="file" class="sx-file" hidden multiple>');
-    if (r === 'img') inp.accept = 'image/png,image/jpeg,image/gif,image/webp,image/bmp,image/avif'; else if (r === 'zip') inp.accept = '.zip,.cbz,application/zip'; else inp.webkitdirectory = true;
+    if (r === 'img') inp.accept = 'image/png,image/jpeg,image/gif,image/webp,image/bmp,image/avif'; else if (r === 'pdf') inp.accept = '.pdf,application/pdf'; else if (r === 'zip') inp.accept = '.zip,.cbz,application/zip'; else inp.webkitdirectory = true;
     inp.addEventListener('change', () => { const fs = [...inp.files]; inp.remove(); if (fs.length) addFiles(wid, fs); });
     V.root.appendChild(inp); inp.click();
   }
   function delPage() {
     const p = curPage(); if (!p || !V) return; const wid = V.wid, body = V.body, at = body.pages.indexOf(p), keys = [`${wid}~${p.id}`, `${wid}~${p.id}t`];
+    const shared = !!p.f && body.pages.some(x => x !== p && x.f === p.f);   // v9.1 같은 PDF의 다른 장이 남아 있으면 PDF 파일은 그대로
     commit(); body.pages.splice(at, 1); if (V.i >= body.pages.length) V.i = Math.max(0, body.pages.length - 1);
-    Store.write('gone', keys[0], { id: keys[0], ref: 'f:' + relOf(wid, p), item: wid, at: Date.now() }); Store.write('gone', keys[1], { id: keys[1], ref: 'f:' + trelOf(wid, p), item: wid, at: Date.now() });
+    if (!shared) Store.write('gone', keys[0], { id: keys[0], ref: 'f:' + relOf(wid, p), item: wid, at: Date.now() }); Store.write('gone', keys[1], { id: keys[1], ref: 'f:' + trelOf(wid, p), item: wid, at: Date.now() });
     V.sig = ''; V.rsig = ''; $('.sx-pg', V.root).dataset.p = ''; $('.sx-memo', V.root).dataset.p = ''; paintAll(); flush(wid);
     U.toast(`${at + 1}번째 장을 뺐어요`, 6000, { label: '되돌리기', fn: () => { const b = cache.get(wid); if (!b || b.pages.some(x => x.id === p.id)) return; b.pages.splice(Math.min(at, b.pages.length), 0, p); keys.forEach(k => Store.write('gone', k, null)); flush(wid); if (V && V.wid === wid) { V.i = b.pages.indexOf(p); V.sig = ''; V.rsig = ''; paintAll(); } else repaint(wid); } });
   }
@@ -435,7 +632,7 @@ const Shots = (() => {
   function onKey(ev) {
     if (!V || document.querySelector('body > .menu') || $$('.backdrop').some(b => b !== V.root)) return;
     const t = ev.target, typing = t && t.matches && t.matches('input:not([type=range]), textarea');
-    if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); if (typing) { t.blur(); $('.sx', V.root).focus({ preventScroll: true }); } else if (!V.big) close(); return; }   // 크게 보기는 닫기 단추로만
+    if (ev.key === 'Escape') { if (ev.isComposing || ev.keyCode === 229) return; ev.preventDefault(); ev.stopPropagation(); if (typing) { t.blur(); $('.sx', V.root).focus({ preventScroll: true }); } else if (V.big) setBig(false); else close(); return; }   // 한 겹씩 — 칸에서 나오기 → 크게 보기 닫기(작가 12/19 10:22) → 창 닫기 · 바깥을 눌러서는 크게 보기가 안 닫힘
     if (typing || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     if (V.view === 'grid') return;
     if (V.big && (ev.key === '+' || ev.key === '=')) { ev.preventDefault(); zoomBy(1.25); return; }
@@ -458,12 +655,15 @@ const Shots = (() => {
       { const zf = t.closest('.sx-zseg button'); if (zf) { setS(0, null, null, zf.dataset.f); return; } }
       if (t.closest('.sx-fold, .sx-unfold')) { toggleFold(); return; }
       const ad = t.closest('.sx-add, .sx-add2'); if (ad) { const r = ad.getBoundingClientRect(); addMenu(Math.max(8, r.right - 236), r.bottom + 4); return; }
-      if (t.closest('.sx-stop')) { const j = jobs.get(V.wid); if (j) j.stop = true; return; }
+      if (t.closest('.sx-stop')) { const j = jobs.get(V.wid); if (j) { j.stop = true; (j.ctls || []).forEach(c => c.cancel && c.cancel()); } return; }
+      if (t.closest('.sx-pguide')) { guide(1); return; }
+      if (t.closest('.sx-pretry')) { const p = curPage(); if (p && p.f) { PV.err.delete(p.f); $('.sx-pst', V.root).dataset.st = ''; pdfPaint(); } return; }
+      if (t.closest('.sx-popen')) { const p = curPage(); if (p) window.open(urlOf(V.wid, p) + (p.f ? '#page=' + p.pn : ''), '_blank', 'noopener'); return; }
       const vb = t.closest('.sx-view button'); if (vb) { setView(vb.dataset.v); return; }
       if (t.closest('.sx-nv.prev')) { step(-1); return; } if (t.closest('.sx-nv.next')) { step(1); return; }
       const th = t.closest('.sx-th, .sx-gc, .sx-rth'); if (th) { const i = V.body.pages.findIndex(x => x.id === th.dataset.p); if (i >= 0) { if (V.view === 'grid') { V.view = 'flip'; V.sig = ''; V.rsig = ''; V.i = i; paintAll(); } else go(i); } return; }
       if (t.closest('.sx-st')) { const p = curPage(); if (p) { if (p.st) delete p.st; else p.st = 1; saveSoon(V.wid); paintMemo(); paintStrip(); } return; }
-      if (t.closest('.sx-open')) { const p = curPage(); if (p) window.open(urlOf(V.wid, p), '_blank', 'noopener'); return; }
+      if (t.closest('.sx-open')) { const p = curPage(); if (p) window.open(urlOf(V.wid, p) + (p.f ? '#page=' + p.pn : ''), '_blank', 'noopener'); return; }
       if (t.closest('.sx-del')) { delPage(); return; }
       if (t.closest('.sx-im') && !V.big) setBig(true);
     });
@@ -482,6 +682,16 @@ const Shots = (() => {
       if (pgEl.scrollHeight > pgEl.clientHeight + 2 || (V.big && pgEl.scrollWidth > pgEl.clientWidth + 2)) return;   // 긴 그림 · 키운 그림은 그림을 굴림
       ev.preventDefault(); const now = Date.now(); if (now - V.wheelAt < 220 || Math.abs(ev.deltaY) < 8) return; V.wheelAt = now; step(ev.deltaY > 0 ? 1 : -1);
     }, { passive: false });
+    // 접은 줄 — 많으면 마우스로 끌어서 옆으로(작가 12/19 10:22 ‘일정 갯수 이상 넘어가면 마우스로 슬라이드’) · 끌지 않고 누르면 그 장
+    { const rt = $('.sx-rt', root); let slid = false;
+      rt.addEventListener('pointerdown', ev => {
+        if (ev.button !== 0 || ev.pointerType === 'touch' || rt.scrollWidth <= rt.clientWidth + 1) return;
+        const x0 = ev.clientX, l0 = rt.scrollLeft; let on = false; slid = false;
+        const mv = e => { const dx = e.clientX - x0; if (!on && Math.abs(dx) > 4) { on = true; slid = true; rt.classList.add('panning'); try { rt.setPointerCapture(ev.pointerId); } catch (x) { /* */ } } if (on) { rt.scrollLeft = l0 - dx; fadeX(rt); } };
+        const up = () => { rt.classList.remove('panning'); rt.removeEventListener('pointermove', mv); rt.removeEventListener('pointerup', up); rt.removeEventListener('pointercancel', up); setTimeout(() => { slid = false; }, 0); };
+        rt.addEventListener('pointermove', mv); rt.addEventListener('pointerup', up); rt.addEventListener('pointercancel', up);
+      });
+      rt.addEventListener('click', ev => { if (slid) { ev.preventDefault(); ev.stopPropagation(); slid = false; } }, true); }
     $('.sx-rail', root).addEventListener('wheel', ev => { const rt = $('.sx-rt', root); ev.preventDefault(); rt.scrollLeft += (Math.abs(ev.deltaX) > Math.abs(ev.deltaY) ? ev.deltaX : ev.deltaY); }, { passive: false });
     // 크게 보기 — 그림을 끌어서 옮기기(손가락은 그대로 밀어서)
     pgEl.addEventListener('pointerdown', ev => {
@@ -496,6 +706,7 @@ const Shots = (() => {
     $('.sx-ths', root).addEventListener('scroll', ev => fadeX(ev.currentTarget), { passive: true });
     $('.sx-rt', root).addEventListener('scroll', ev => fadeX(ev.currentTarget), { passive: true });
     [pgEl, $('.sx-memo', root), $('.sx-grid', root)].forEach(e => e.addEventListener('scroll', () => fadeY(e), { passive: true }));
+    pgEl.addEventListener('scroll', () => { const p = V && curPage(); if (p && p.f) pdfPaint(); }, { passive: true });   // 키운 PDF를 굴리면 보이는 곳을 선명하게
     if (typeof ResizeObserver !== 'undefined') { V.ro = new ResizeObserver(() => { if (V && V.body && V.view !== 'grid') { fit(); fadeX($('.sx-ths', root)); paintRail(); } }); V.ro.observe($('.sx-stage', root)); }
     let dragN = 0;
     root.addEventListener('dragenter', ev => { if (ev.dataTransfer && [...ev.dataTransfer.types].includes('Files')) { dragN++; root.classList.add('sx-over'); } });
@@ -508,11 +719,12 @@ const Shots = (() => {
   async function purge(wid) {
     let b = null; try { b = await Store.getBody(wid); } catch (e) { b = null; }
     const pages = b && Array.isArray(b.pages) ? b.pages : [];
-    for (const p of pages) { if (!p || !p.id) continue; try { await Store.delFile(relOf(wid, p)); } catch (e) { /* 없으면 넘어감 */ } try { await Store.delFile(trelOf(wid, p)); } catch (e) { /* */ } }
+    const rels = new Set(); pages.forEach(p => { if (p && p.id) { rels.add(relOf(wid, p)); rels.add(trelOf(wid, p)); } });   // v9.1 PDF 파일은 여러 장이 함께 써도 한 번
+    for (const r of rels) { try { await Store.delFile(r); } catch (e) { /* 없으면 넘어감 */ } }
     cache.delete(wid); await Store.delBody(wid);
   }
   window.addEventListener('pagehide', () => { if (V) { commit(); flush(V.wid); } });
   window.addEventListener('beforeunload', ev => { if (jobs.size) { ev.preventDefault(); ev.returnValue = ''; } });   // 올리는 중에 닫으려 하면 브라우저가 한 번 물음
 
-  return { create, fill, paint, open, close, addFiles, addDirs, dirsOf, purge, countText, subText, coverUrl, mini, isShots, Zip, get uploading() { return jobs.size; }, get view() { return V; }, load };
+  return { create, fill, paint, open, close, addFiles, addDirs, addPdfs, dirsOf, purge, countText, subText, coverUrl, mini, isShots, isPdf, takesPdf, guide, Zip, get uploading() { return jobs.size; }, get view() { return V; }, load };
 })();

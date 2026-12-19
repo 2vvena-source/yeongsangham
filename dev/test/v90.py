@@ -67,7 +67,7 @@ with sync_playwright() as pw:
     check('① 위젯이 생기고 묶음 창이 열림(빈 묶음)', bool(wid) and W("!!document.querySelector('.sx-bd.sx-none .sx')"), wid)
     check('① 빈 묶음 — 끌어 놓는 자리 + ‘장면 넣기’ · 메모 칸 · 띠는 숨음', W("!!document.querySelector('.sx-stage .sx-drop .sx-add2') && getComputedStyle(document.querySelector('.sx-memo')).display === 'none' && document.querySelector('.sx-strip').hidden"))
     page.click('.sx-top .sx-add'); page.wait_for_timeout(300); am = W(MENU)
-    check('① 장면 넣기 메뉴 — 그림 고르기 · 폴더째 · zip · cbz', [x[:5] for x in am] == ['그림 고르기', '폴더째…여', 'zip ·'] or (len(am) == 3 and am[0].startswith('그림 고르기') and am[1].startswith('폴더째') and am[2].startswith('zip')), am)
+    check('① 장면 넣기 메뉴 — 그림 고르기 · PDF(v9.1) · 폴더째 · zip · cbz', len(am) == 4 and am[0].startswith('그림 고르기') and am[1].startswith('PDF') and am[2].startswith('폴더째') and am[3].startswith('zip'), am)
     page.keyboard.press('Escape'); page.wait_for_timeout(200)
     check('① 메뉴만 닫히고 창은 그대로', W("!!document.querySelector('.sx-bd') && !document.querySelector('body > .menu')"))
     check('① 판의 위젯 — 빈 묶음 글 · 이름 ‘장면 묶음’', W(f"(() => {{ const e = document.querySelector('.wbw[data-wb=\"{wid}\"]'); return !!e.querySelector('.sx-empty') && e.querySelector('.wbw-t').textContent === '장면 묶음'; }})()"))

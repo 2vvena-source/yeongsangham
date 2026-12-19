@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>PDF 그리기</title>
+<!--
+  pdf/frame.html · PDF를 쪽마다 그려 주는 곳(v9.1 — 작가 12/19 10:22 ‘PDF 원본 그대로 보기’)
+    영상함 화면이 sandbox="allow-scripts"(allow-same-origin 없음)로 띄움 → 이 창은 이름 없는 출처라
+    영상함의 주소(함 열쇠) · 저장된 자료를 읽을 수 없다. 남의 script(pdf.js — lib/ 에 고정한 사본 6.5.438 legacy)는 여기서만 돈다.
+    영상함이 주는 것은 PDF 바이트뿐, 돌려주는 것은 그린 그림(ImageBitmap · JPEG)뿐. 말은 MessageChannel 한 줄로만 주고받음.
+-->
+<script type="module">
+const LIB = new URL('./lib/', location.href).href, V = '6.5.438';
+// 숨은 창에서는 브라우저가 화면 갱신(requestAnimationFrame)을 멈출 수 있어 — 그리기가 멈추지 않게 타이머로
+window.requestAnimationFrame = cb => setTimeout(() => cb(performance.now()), 0);
+window.cancelAnimationFrame = id => clearTimeout(id);
+let P = null, port = null;
+const docs = new Map(), tasks = new Map();
+async function boot() {
+  P = await import(LIB + 'pdf.min.mjs?v=' + V);
+  const src = LIB + 'pdf.worker.min.mjs?v=' + V;
+  P.GlobalWorkerOptions.workerSrc = src;   // 일꾼을 못 띄우면 pdf.js가 이 창 안에서 그대로(느리지만 됨)
+  // 이름 없는 출처라 주소로는 일꾼을 못 띄우고, blob의 모듈 일꾼도 막힘 — 글로 받아 보통 일꾼으로(모듈 표시 import.meta · export만 걷어 냄)
+  try {
+    const code = (await (await fetch(src)).text()).replace(/import\.meta\.url/g, JSON.stringify(src)).replace(/export\s*\{\s*WorkerMessageHandler\s*\};?\s*$/, '');
+    const w = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+    const ok = await new Promise(res => { const t = setTimeout(() => res(false), 10000); w.addEventListener('message', () => { clearTimeout(t); res(true); }, { once: true }); w.addEventListener('error', () => { clearTimeout(t); res(false); }, { once: true }); });
+    if (ok) P.GlobalWorkerOptions.workerPort = w; else w.terminate();
+  } catch (e) { /* 위의 workerSrc로 — pdf.js가 이 창 안에서 그대로 */ }
+}
+const booting = boot();
+addEventListener('message', ev => {
+  if (port || ev.source !== window.parent || !ev.data || ev.data.op !== 'hello' || !ev.ports || !ev.ports[0]) return;
+  port = ev.ports[0]; port.onmessage = e => on(e.data || {});
+  booting.then(() => port.postMessage({ op: 'ready' }), e => port.postMessage({ op: 'boot-fail', why: String((e && e.message) || e) }));
+});
+const int = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
+const fail = (q, e) => port.postMessage({ op: 'err', q, code: (e && (typeof e.code === 'string' ? e.code : e.name)) || 'err', why: String((e && e.message) || e) });   // pdf.js 오류는 이름(PasswordException …) — code는 숫자
+async function on(m) {
+  const q = m.q;
+  try {
+    if (m.op === 'open') {
+      if (!(m.data instanceof ArrayBuffer) || typeof m.key !== 'string') throw Object.assign(new Error('bad'), { code: 'bad' });
+      const old = docs.get(m.key); if (old) { port.postMessage({ op: 'ok', q, n: old.numPages }); return; }
+      const doc = await P.getDocument({ data: new Uint8Array(m.data), cMapUrl: LIB + 'cmaps/', cMapPacked: true, standardFontDataUrl: LIB + 'standard_fonts/', wasmUrl: LIB + 'wasm/', iccUrl: LIB + 'iccs/', enableXfa: false, stopAtErrors: false, verbosity: 0 }).promise;   // 알림은 오류만(콘솔을 시끄럽게 하지 않게)
+      docs.set(m.key, doc); port.postMessage({ op: 'ok', q, n: doc.numPages });
+    } else if (m.op === 'render') {
+      const doc = docs.get(m.key); if (!doc) throw Object.assign(new Error('closed'), { code: 'closed' });
+      const page = await doc.getPage(int(m.pn, 1, doc.numPages)), v1 = page.getViewport({ scale: 1 });
+      // box = [폭, 높이] 안에 들게(작은 그림) · pw = 쪽 전체의 폭(기기 점) · reg = 그 가운데 그릴 네모 [x, y, 폭, 높이](크게 키운 부분만 선명하게)
+      const sc = m.box ? Math.min(int(m.box[0], 8, 2400) / v1.width, int(m.box[1], 8, 2400) / v1.height) : int(m.pw, 8, 32768) / v1.width;
+      const vp = page.getViewport({ scale: sc }), W = Math.max(1, Math.round(vp.width)), H = Math.max(1, Math.round(vp.height));
+      let r = [0, 0, W, H];
+      if (Array.isArray(m.reg)) { const x = int(m.reg[0], 0, W - 1), y = int(m.reg[1], 0, H - 1); r = [x, y, int(m.reg[2], 1, Math.min(8192, W - x)), int(m.reg[3], 1, Math.min(8192, H - y))]; }
+      if (r[2] * r[3] > 40e6) throw Object.assign(new Error('big'), { code: 'big' });
+      const c = document.createElement('canvas'); c.width = r[2]; c.height = r[3];
+      const g = c.getContext('2d', { alpha: false }); g.fillStyle = '#fff'; g.fillRect(0, 0, r[2], r[3]);
+      const task = page.render({ canvasContext: g, viewport: vp, transform: r[0] || r[1] ? [1, 0, 0, 1, -r[0], -r[1]] : null });
+      tasks.set(q, task);
+      try { await task.promise; } finally { tasks.delete(q); }
+      const out = { op: 'ok', q, w: v1.width, h: v1.height, W, H, reg: r };
+      if (m.fmt === 'jpeg') {
+        out.blob = await new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('jpeg'))), 'image/jpeg', Math.max(0.4, Math.min(0.95, Number(m.qual) || 0.74))));
+        c.width = c.height = 0; port.postMessage(out);
+      } else {
+        const bm = await createImageBitmap(c); c.width = c.height = 0;
+        try { out.bm = bm; port.postMessage(out, [bm]); }
+        catch (e) { delete out.bm; out.blob = await new Promise(res => { const c2 = document.createElement('canvas'); c2.width = bm.width; c2.height = bm.height; c2.getContext('2d').drawImage(bm, 0, 0); c2.toBlob(res, 'image/png'); }); port.postMessage(out); }
+      }
+    } else if (m.op === 'cancel') {
+      const t = tasks.get(m.id); if (t) t.cancel();
+    } else if (m.op === 'close') {
+      const doc = docs.get(m.key); if (doc) { docs.delete(m.key); doc.destroy().catch(() => {}); }
+    } else if (m.op === 'tidy') {
+      docs.forEach(d => d.cleanup().catch(() => {}));   // 다 그린 쪽들의 속 자료를 놓음(메모리)
+    }
+  } catch (e) { if (q) fail(q, e); }
+}
+</script>
+</html>

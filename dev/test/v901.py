@@ -51,7 +51,7 @@ with sync_playwright() as pw:
     check('① 끄는 동안에도 크게 보기 그대로', W("document.querySelector('.sx').classList.contains('big')"))
     page.click('.sx-zseg [data-f=page]'); page.wait_for_timeout(200)
     wp = W(IMW); pv = W("(() => { const p = document.querySelector('.sx-pg').getBoundingClientRect(), i = document.querySelector('.sx-im').getBoundingClientRect(); return [i.top >= p.top - 1 && i.bottom <= p.bottom + 1, document.querySelector('.sx-zo').disabled, document.querySelector('.sx-zseg [data-f=page]').classList.contains('on')]; })()")
-    check('① 한 장 → 그림이 다 보이게 · − 흐림(가장 작음)', pv == [True, True, True] and wp < w1, [wp, w1, pv])
+    check('① 전체(v9.1 — 옛 ‘한 장’) → 그림이 다 보이게 · − 흐림(가장 작음)', pv == [True, True, True] and wp < w1, [wp, w1, pv])
     page.click('.sx-zseg [data-f=width]'); page.wait_for_timeout(200)
     check('① 폭 → 다시 폭에 맞춤', abs(W(IMW) - w1) < 2)
     # Ctrl+휠 — 그 점이 그대로
@@ -61,7 +61,7 @@ with sync_playwright() as pw:
     f1 = W(f"(() => {{ const r = document.querySelector('.sx-im').getBoundingClientRect(); return [({pt[0]} - r.left) / r.width, ({pt[1]} - r.top) / r.height, r.width]; }})()")
     check('① Ctrl+휠 = 크게 · 마우스 아래 그 자리가 그대로', f1[2] > w1 * 1.5 and abs(f1[0] - f0[0]) < 0.02 and abs(f1[1] - f0[1]) < 0.02, [f0, f1])
     check('① 페이지가 같이 커지지 않음(브라우저 확대 아님)', W("window.visualViewport ? Math.abs(window.visualViewport.scale - 1) < 0.01 : true") and W("document.querySelector('.sx').classList.contains('big')"))
-    page.keyboard.press('0'); page.wait_for_timeout(150); check('① 0 키 = 한 장', abs(W(IMW) - wp) < 2)
+    page.keyboard.press('0'); page.wait_for_timeout(150); check('① 0 키 = 전체', abs(W(IMW) - wp) < 2)
     page.keyboard.press('='); page.wait_for_timeout(150); check('① + 키 = 크게', abs(W(IMW) / wp - 1.25) < 0.02)
     page.keyboard.press('-'); page.wait_for_timeout(150); check('① − 키 = 작게', abs(W(IMW) - wp) < 2)
     # 메모 — 써도 · Esc로도 안 닫힘
@@ -72,7 +72,8 @@ with sync_playwright() as pw:
     page.keyboard.press('Escape'); page.wait_for_timeout(150)
     check('① Esc = 칸에서 나오기만(크게 보기 그대로)', W("document.querySelector('.sx').classList.contains('big') && !document.activeElement.closest('.sx-memo')"))
     page.keyboard.press('Escape'); page.wait_for_timeout(200)
-    check('① Esc를 또 눌러도 안 닫힘(닫기 단추로만)', W("!!document.querySelector('.sx-bd') && document.querySelector('.sx').classList.contains('big')"))
+    check('① Esc를 또 누르면 크게 보기만 닫힘 · 묶음 창은 그대로(v9.1 — 작가 12/19 10:22 ‘Esc로도’)', W("!!document.querySelector('.sx-bd') && !document.querySelector('.sx').classList.contains('big')"))
+    page.click('.sx-im'); page.wait_for_timeout(300); page.keyboard.press('='); page.wait_for_timeout(150)
     page.wait_for_timeout(900)
     check('① 크게 보기 중 쓴 메모도 저장', W("(wid) => { const p = window.__body(wid).pages[0]; return p.t === '장갑을 벗어 주는 손' && p.y === '말과 손이 어긋남'; }", wid))
     # 넘기기 — 크기 그대로 · 맨 위부터
@@ -105,7 +106,7 @@ with sync_playwright() as pw:
     check('③ 띠 접기 → 띠 숨고 그림 아래에 작은 그림 줄(8장 · 지금 장 표시) · 이 기기에 기억', fd[:5] == [True, False, 8, True, True], fd)
     check('③ 접은 줄은 흐리게(열차처럼 .55)', abs(fd[5] - 0.55) < 0.06, fd[5])
     rr = W("(() => { const r = document.querySelector('.sx-rail').getBoundingClientRect(), s = document.querySelector('.sx-stage').getBoundingClientRect(), i = document.querySelector('.sx-im').getBoundingClientRect(); return [Math.abs((r.left + r.right) / 2 - (s.left + s.right) / 2) < 2, s.bottom - r.bottom, i.bottom <= r.top + 1]; })()")
-    check('③ 줄은 그림 아래 가운데(안내 글 자리) · 그림을 가리지 않음', rr[0] and 4 <= rr[1] <= 16 and rr[2], rr)
+    check('③ 줄은 그림 위에 뜬 작은 판(v9.1 — 띠 자리를 비움 · 가운데 아래)', rr[0] and 14 <= rr[1] <= 26 and not rr[2] and W("getComputedStyle(document.querySelector('.sx-pg')).paddingBottom") == '24px', rr)
     rb = R(W, '.sx-rail') if 'R' in globals() else W("(() => { const r = document.querySelector('.sx-rail').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })()")
     page.mouse.move((rb[0] + rb[2]) / 2, (rb[1] + rb[3]) / 2); page.wait_for_timeout(400)
     check('③ 마우스를 올리면 진하게', abs(W("+getComputedStyle(document.querySelector('.sx-rail')).opacity") - 1) < 0.02)
