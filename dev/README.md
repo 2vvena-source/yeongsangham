@@ -5,6 +5,21 @@
 - 그림 1 원고 가(오른쪽 곁 칸 — 이 화 · 작품 내내(핀) · 곁 단추) · 2 원고 나(양쪽 바깥 자유 — 문단 옆 점선) · 3 조각글(원고에 넣기 · 끌어 넣기 파란 줄 · 넣음 표시) · 4 무드보드(작업대 넓게 · 칸 넷 · ‘＋ 칸’ 메뉴 · 무늬 갈래) · 5 메모 보드(줄 = 복사 · 넣기 · 복사함 · 여럿 · 접기) · 6 작업대(원고 카드 + 위젯 · 영감 카드는 그대로) · 7 화 보드(화마다 원고 카드 + 곁).
 - 다음 판(작가가 고른 뒤): 원고 본문 = 화마다 글 하나(구역의 원고 글 위젯) · 곁 = 그 화 구역의 위젯 + 핀(작품 내내) · 새 위젯 둘(무드보드 · 메모 보드) · 조각글 상태 칩은 화로.
 
+## v9.4 (12/19 저녁 — 묶음 창에서 바로 고치기 · 즐겨찾기 · 한눈에로 돌아가기 · 보관 용량 다시. 작가 12/19 17:39)
+- 라벨(js/labels.js): conf/labels = { list, packs: [{ id, n, d }](작가 묶음 — 이름 · 설명 · 차례), favs: [id](즐겨찾기 차례 · 없으면 많이 붙인 넷) } — put()이 셋을 늘 함께 저장.
+  묶음 창(packs() · U.dialog .lwdlg) = 고치는 곳 하나(옛 정리 창 manage()는 packs로): 카드마다 묶음 이름(.lwk-n) · 설명(.lwk-d) · 줄(.lwr — ☆ · #이름 .lwr-ni · 뜻 .lwr-d · 붙인 장 수 · ⋯ 옮기기/즐겨찾기/지우기) ·
+  ‘라벨 더하기’(그 묶음에 ‘새 라벨’ — 이름 칸에 초점) · 묶음 ⋯(앞으로 · 뒤로 · 묶음 지우기 — 라벨은 내 라벨로) · 위 줄(찾기 — 뜻까지 · 새 묶음 · 즐겨찾기 창…) · 아래 추천 묶음(.lwt — 없는 이름만 더하기).
+  칸: Enter = 저장하고 칸에서 나옴(한글 조합 중 Enter도 창을 닫지 않음) · Esc = 칸에서만 · 바깥을 눌러 닫아도 flushEdits()가 적던 것을 저장 · 겹치는 이름은 막고 알림.
+  packList() = packs 칸 차례 먼저(빈 묶음도) → 라벨이 든 추천 묶음(추천 차례). groupOf = 'mine' → 아는 묶음 g → 이름이 든 추천 묶음 → 내 라벨. 일곱 개로 시작은 뜻도 함께.
+- 즐겨찾기: 고르는 창 맨 위(.lbfh — ‘고치기’) · 줄마다 ☆(.lbst — 붙이기와 따로) · 끝 줄 ‘라벨 묶음…’ · ‘즐겨찾기…’. 즐겨찾기 창(favorites() · .lfdlg): 번호 = 차례 · ↑↓ · 손잡이 끌기(창 전체에서 들음) ·
+  찾아 넣기(뜻까지 · 없으면 새로 만들어 넣기) · ★ 빼기. 두 창 다 닫으면 고르던 자리로(pick의 re() = 다시 그려진 기준) · 'labels-changed' 알림 → 장면 묶음 창이 다시 그림.
+- 한눈에로 돌아가기(js/shots.js): gpos(묶음마다 { top, w, lf } — 이번에 켠 동안 · 창을 닫았다 열어도) · 카드를 눌러 들어가면 V.fromGrid → 머리 줄 맨 앞 [← 한눈에](.sx-back) ·
+  누르거나 Esc(칸 → 크게 보기 → 한눈에 → 창, 한 겹씩) · 마우스 옆 ‘뒤로’ 단추(mouseup button 3 — 브라우저 뒤로 가기는 막음) → 적어 둔 자리 그대로 · 넘겨 보다 멀리 갔으면 지금 장이 보이는 데까지만 · 보던 장 .sx-gc.cur 테두리.
+- 보관 용량(js/usage.js): 막대 = 무료 5GB 눈금(넘으면 넘은 만큼 다른 무늬 · ‘무료 5GB’ 금) · 멈추는 끝 없음(Blaze) · 한 달 요금 어림(monthly() = (합계 − 5GB) × 0.02달러) ·
+  앞으로 10 · 50 · 100 · 500GB · 내려받기(한 달 100GB 무료 · 넘으면 1GB 약 0.12달러) · 쓴 양(Firebase 콘솔 usage) · 예산 알림 연결(새 탭 · noreferrer). 값은 12/19에 알아본 것.
+- 올리기(js/fb.js putFile): cacheControl 기본값 'private, max-age=31536000'(장면 묶음은 v9.0부터 — 이제 파일 위젯 · 문서 그림도). 따로 준 값이 이김.
+- 시험: dev/test/v94.py(새) · v92.py · v93.py는 새 묶음 창으로 옮김. 그림: dev/fig/rep94.py.
+
 ## v9.3 (12/19 오후 — 라벨 묶음(프리셋) · 갈래별 라벨 · 보관 용량. 작가 12/19 14:32 ‘라벨 프리셋도 만들어 줄 수 있습니까?’)
 - 라벨 묶음(js/labels.js PACKS · packs() · addPack()): 로맨스 분석용 여섯 — 작가님 일곱 갈래 · 설렘 포인트 · 관계 전개 · 인물 매력 · 연출 · 대사 · 소재 · 클리셰(라벨마다 뜻 한 줄).
   묶음 창(U.dialog .lpdlg — 카드 = 표제 · 한 줄 설명 · #이름 — 뜻 · [더하기]): 없는 이름만 뜻 · 갈래(g = 묶음 id)와 함께 들어옴 · 이미 있는 이름은 건너뜀(작가가 적은 뜻 그대로) ·
@@ -1080,7 +1095,7 @@
 - 담기 단추(북마클릿) 코드에는 % · # 를 쓰지 않는다 — 즐겨찾기 주소는 %XX를 글자로 풀어 버려(s%3600 → s600) 문법이 깨진다(v1.2에서 작가가 붙여 준 코드로 확인). dev/test/bm.py가 검사하고, 진짜 javascript: 주소(앵커 클릭)로도 돌려 본다.
 - PC · 폰 앱 설치: PWA(beforeinstallprompt). 주소창의 설치 아이콘으로도 된다.
 
-## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py && python3 v27.py && python3 v28.py && python3 v29.py && python3 v210.py && python3 v3.py && python3 v31.py && python3 v32.py && python3 v33.py && python3 v34.py && python3 v4.py && python3 v41.py && python3 v42.py && python3 v43.py && python3 v44.py && python3 v45.py && python3 v46.py && python3 v47.py && python3 v48.py && python3 v49.py && python3 v410.py && python3 v411.py && python3 v412.py && python3 v50.py && python3 v51.py && python3 v52.py && python3 v521.py && python3 v60.py && python3 v601.py && python3 v602.py && python3 v603.py && python3 v61.py && python3 v62.py && python3 v63.py && python3 v64.py && python3 v641.py && python3 v70.py && python3 v71.py && python3 v72.py && python3 v73.py && python3 v80.py && python3 v81.py && python3 v82.py && python3 v83.py && python3 v84.py && python3 v85.py && python3 v86.py && python3 v87.py && python3 v90.py && python3 v901.py && python3 v91.py && python3 v92.py && python3 v921.py && python3 v93.py` — 두 줄로 나눠 돌리려면 dev/test/runlane.sh)
+## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py && python3 v27.py && python3 v28.py && python3 v29.py && python3 v210.py && python3 v3.py && python3 v31.py && python3 v32.py && python3 v33.py && python3 v34.py && python3 v4.py && python3 v41.py && python3 v42.py && python3 v43.py && python3 v44.py && python3 v45.py && python3 v46.py && python3 v47.py && python3 v48.py && python3 v49.py && python3 v410.py && python3 v411.py && python3 v412.py && python3 v50.py && python3 v51.py && python3 v52.py && python3 v521.py && python3 v60.py && python3 v601.py && python3 v602.py && python3 v603.py && python3 v61.py && python3 v62.py && python3 v63.py && python3 v64.py && python3 v641.py && python3 v70.py && python3 v71.py && python3 v72.py && python3 v73.py && python3 v80.py && python3 v81.py && python3 v82.py && python3 v83.py && python3 v84.py && python3 v85.py && python3 v86.py && python3 v87.py && python3 v90.py && python3 v901.py && python3 v91.py && python3 v92.py && python3 v921.py && python3 v93.py && python3 v94.py` — 두 줄로 나눠 돌리려면 dev/test/runlane.sh)
 - dev/test/harness.py — 저장소 폴더를 127.0.0.1:8765로 내고, js/fb.js를 mockfb.js(메모리 + localStorage '__mockfb')로, googleapis.com/youtube/v3를 가짜 응답(VIDEOS · PLAYLISTS)으로, i.ytimg.com을 작은 PNG로 바꾼다. 진짜 Firestore · 유튜브는 이 환경에서 닿지 않으므로 발행 뒤 작가 크롬에서 확인한다.
 - dev/test/v33.py — v3.3: 표(열면 쥠 · 닫으면 지움 · 사본 · 백업에 없음) · 비춤(점선 · 상태 · 읽기만 · 그쪽 저장 → 새 글로 · 판의 문서 위젯도) · 넘겨받기(넘겨줌을 받으면 바로 · 없으면 1.5초) · 넘겨주기(친 글 저장 · 비춤 · 표는 그대로) · 잠들었다 깸(다른 곳이 가져감 → 안 씀 · 비었는데 본문이 바뀜 → 그 글로 · 화면이 다시 보임 · 아무도 안 고침 → 저장 · 막 깬 뒤 늦게 온 저장) · 표를 쥔 쪽이 이김 · 고치던 쪽이 닫음 → 이어받음 · 판의 글 위젯(쥠 · 점선 · 누르면 넘겨받음 · 넘겨주기 · 그쪽 글로) · 새로고침(지난 표 치움).
 - dev/test/v412.py — v4.12 같은 영상 알림: Ctrl+V 같은 구역 · 다른 소분류 · 타래의 장(M.findVid) · 두 곳 이상(외 n곳) · 섞어 붙이기 · 다 이미 있던 것 · 처음 보는 것(전과 같음) · ‘영상 링크 붙여넣기’ 창 · 상자 담기(판에 있으면 담고 알림 · 상자에 있으면 안 담음 · 가서 보기 = 줄 반짝) · 상자에서 놓기(알림 · 되돌리기 한 번에 위젯 · 줄 둘 다) · 스크랩존(공간마다 따로) · 가서 보기(있던 것 고름 · 소분류 · 타래 창) · 안내 글.

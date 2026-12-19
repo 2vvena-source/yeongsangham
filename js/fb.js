@@ -47,7 +47,7 @@ const FB = (() => {
   // 올리기 — rel: 함 안의 길(files/…) · meta: { contentType, contentDisposition, customMetadata } · onProg(0~1) · ctl.cancel()을 채워 둔다 → { url, size }
   function putFile(rel, file, meta, onProg, ctl) {
     return storage().then(s => new Promise((res, rej) => {
-      const task = SM.uploadBytesResumable(SM.ref(s, `boxes/${boxId}/${rel}`), file, meta || {});
+      const task = SM.uploadBytesResumable(SM.ref(s, `boxes/${boxId}/${rel}`), file, Object.assign({ cacheControl: 'private, max-age=31536000' }, meta || {}));   // v9.4 원본은 길마다 한 번만 올림 — 이 기기가 1년 기억(다시 볼 때 안 내려받게 · 장면 묶음은 v9.0부터)
       if (ctl) ctl.cancel = () => task.cancel();
       task.on('state_changed', snap => { if (onProg && snap.totalBytes) onProg(snap.bytesTransferred / snap.totalBytes); }, e => rej(normS(e)),
         () => { SM.getDownloadURL(task.snapshot.ref).then(url => res({ url, size: task.snapshot.totalBytes }), e => rej(normS(e))); });

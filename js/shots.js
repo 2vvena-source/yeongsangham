@@ -45,6 +45,8 @@ const Shots = (() => {
 
   /* ---------- 본문(장 목록 · 메모) ---------- */
   const cache = new Map(), saveT = new Map();
+  const gpos = new Map();
+  document.addEventListener('labels-changed', () => { if (!V || !V.body) return; const g = $('.sx-grid', V.root), keep = V.view === 'grid' ? g.scrollTop : null; V.sig = ''; V.rsig = ''; paintAll(); if (keep != null) { g.scrollTop = keep; fadeY(g); } });   // v9.4 라벨 묶음 · 즐겨찾기 창을 닫으면(이름 · 뜻이 바뀌었을 수 있음)   // v9.4 한눈에 자리(묶음마다 · 이 창을 닫았다 열어도 이번에 켠 동안은) { top, w(그때 폭), lf }
   async function load(wid) {
     if (cache.has(wid)) return cache.get(wid);
     let b = null; try { b = await Store.getBody(wid); } catch (e) { b = null; }
@@ -328,7 +330,7 @@ const Shots = (() => {
   async function open(wid) {
     const w = S.items[wid]; if (!isShots(w)) return; if (V) { if (V.wid === wid) return; close(); }
     const root = el(`<div class="backdrop sx-bd"><div class="sx" role="dialog" aria-label="장면 묶음" tabindex="-1">
-      <header class="sx-top"><span class="sx-ic">${ic('shots')}</span><b class="sx-name" title="두 번 누르면 이름 바꾸기"></b><span class="sx-sub"></span><span class="sx-sp"></span>
+      <header class="sx-top"><button type="button" class="sx-back" hidden title="한눈에로 돌아가기 — 보던 자리 그대로 (Esc)">${ic('back')}<span>한눈에</span></button><span class="sx-ic">${ic('shots')}</span><b class="sx-name" title="두 번 누르면 이름 바꾸기"></b><span class="sx-sub"></span><span class="sx-sp"></span>
         <span class="seg sx-view" role="group" aria-label="보기"><button type="button" data-v="flip" title="한 장씩 크게 넘겨 보기">넘겨 보기</button><button type="button" data-v="grid" title="전부를 작게 한눈에">한눈에</button><button type="button" data-v="memo" title="메모한 장만 넘겨 보기">메모만</button></span>
         <span class="sx-sp"></span><span class="seg sx-wfit" role="group" aria-label="창에서 맞추기"><button type="button" data-f="page" title="전체가 다 보이게">전체</button><button type="button" data-f="width" title="폭에 맞춰 — 아래로 굴려 읽기(끝에서 더 굴리면 다음 장)">폭</button></span><button type="button" class="ibtn sx-ord" title="장 차례 — 이름 · 쪽 순으로 다시 놓기 · 끌어서 옮긴 것은 Ctrl+Z로 되돌려요">${ic('swap')}<span>차례</span></button><button type="button" class="ibtn sx-lbf" title="라벨로 골라 보기">${ic('tag')}<span>라벨</span><em></em></button><span class="sx-no"></span><button type="button" class="ibtn sx-add" title="그림 여러 장 · 폴더째 · zip — 끌어다 놓아도 돼요">${ic('plus')}<span>장면 넣기</span></button><button type="button" class="ibtn sx-max" aria-label="창 크게" title="창을 화면 가득 — 다시 누르면 원래 크기(머리 줄을 두 번 눌러도)">${ic('full')}</button><button type="button" class="ibtn sx-x" aria-label="닫기" title="닫기 (Esc)">${ic('x')}</button></header>
       <div class="sx-up" hidden><span></span><i></i><button type="button" class="ibtn sx-stop">멈춤</button></div>
@@ -351,14 +353,14 @@ const Shots = (() => {
       <footer class="sx-strip"><div class="sx-cnt"></div><div class="sx-ths"></div><button type="button" class="sx-fold" title="띠 접기 — 그림 위에 작은 줄로 떠요">${ic('chevron')}<span>접기</span></button></footer>
       ${['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map(d => `<i class="sx-rs" data-d="${d}"></i>`).join('')}
     </div></div>`);
-    V = { wid, root, i: 0, view: 'flip', body: null, sig: '', rsig: '', wheelAt: 0, big: false, s: 1, fm: 'width', zs: null, lf: null, edge: 0, edgeAt: 0, arm: false, hold: false }; PV.err.clear();
+    V = { wid, root, i: 0, view: 'flip', body: null, sig: '', rsig: '', wheelAt: 0, big: false, s: 1, fm: 'width', zs: null, lf: null, edge: 0, edgeAt: 0, arm: false, hold: false, fromGrid: false }; PV.err.clear();
     winApply(root);
     document.body.appendChild(root); wire(root); $('.sx', root).focus({ preventScroll: true });
     paintTop(); V.body = await load(wid); if (!V || V.wid !== wid) return;
     syncDoc(wid); paintAll(); paintUp(wid);
   }
   function close() {
-    if (!V) return; commit(); const wid = V.wid; flush(wid); if (typeof Labels !== 'undefined') Labels.close();
+    if (!V) return; commit(); gridSave(); const wid = V.wid; flush(wid); if (typeof Labels !== 'undefined') Labels.close();
     document.removeEventListener('keydown', onKey, true); if (V.ro) V.ro.disconnect(); V.root.remove(); V = null; repaint(wid);
     pdfQuit();
     // 막 만든 묶음 — 이야기존 원고에서 만들었으면 곁에서 보이게(곁을 숨겨 뒀으면 작업대에 있다고 알림). 화 보드는 그 화 칸에 카드로 보임
@@ -375,7 +377,8 @@ const Shots = (() => {
     $('.sx-no', V.root).innerHTML = n && V.view !== 'grid' && k >= 0 ? `${fmt(k + 1)} <em>/ ${fmt(L.length)}</em>` : '';
     $$('.sx-view button', V.root).forEach(b => { const on = b.dataset.v === V.view; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     const fit = wfit(); $$('.sx-wfit button', V.root).forEach(b => { const on = b.dataset.f === fit; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-    $('.sx-wfit', V.root).hidden = !n || V.view === 'grid'; $('.sx-ord', V.root).hidden = !n || V.view !== 'grid' || n < 2;   // v9.2.1 [차례]는 한눈에 보기에서만
+    $('.sx-wfit', V.root).hidden = !n || V.view === 'grid'; $('.sx-ord', V.root).hidden = !n || V.view !== 'grid' || n < 2;
+    $('.sx-back', V.root).hidden = !(V.fromGrid && n && V.view !== 'grid');   // v9.4 한눈에서 눌러 들어온 장 — 돌아가는 길(작가 12/19 17:39)   // v9.2.1 [차례]는 한눈에 보기에서만
     const lf = V.lf && typeof Labels !== 'undefined' ? Labels.byId(V.lf) : null, lb = $('.sx-lbf', V.root); if (V.lf && !lf) V.lf = null;
     $('em', lb).textContent = lf ? '#' + lf.n : ''; lb.classList.toggle('on', !!lf); lb.hidden = !n; lb.title = lf ? `#${lf.n}의 장만 보는 중 — 눌러서 바꾸기 · 전부 보기` : '라벨로 골라 보기';
     const zt = $('.sx-zt', V.root); $('b', zt).textContent = w.name || '장면 묶음'; $('span', zt).textContent = n && k >= 0 ? `${fmt(k + 1)} / ${fmt(L.length)}` : '';
@@ -633,7 +636,8 @@ service firebase.storage {
     const g = $('.sx-grid', V.root), pages = V.body.pages, L = V.lf ? pages.filter(x => (x.lb || []).includes(V.lf)) : pages;
     const chip = x => (x.lb && x.lb.length && typeof Labels !== 'undefined' ? `<span class="lb">${Labels.chips(x.lb.slice(0, 2))}${x.lb.length > 2 ? `<i>+${x.lb.length - 2}</i>` : ''}</span>` : '');
     g.classList.toggle('sorting', !V.lf);   // 골라 보는 중에는 차례 바꾸기를 쉼(전부일 때만)
-    g.innerHTML = L.length ? L.map(x => `<button type="button" class="sx-gc${noted(x) ? ' m' : ''}${x.st ? ' st' : ''}" data-p="${esc(x.id)}" title="${V.lf ? '누르면 넘겨 보기' : '누르면 넘겨 보기 · 끌어서 차례 바꾸기(Alt+← →)'}"><span class="im"><img src="${esc(turlOf(V.wid, x))}" alt="" loading="lazy" decoding="async" draggable="false"></span><span class="no">${pages.indexOf(x) + 1}</span>${x.t ? `<span class="t">${esc(x.t)}</span>` : ''}${chip(x)}</button>`).join('')
+    const cp = V.fromGrid || V.seen ? curPage() : null;   // v9.4 보던 장 — 넘겨 보기에서 돌아오면 테두리
+    g.innerHTML = L.length ? L.map(x => `<button type="button" class="sx-gc${noted(x) ? ' m' : ''}${x.st ? ' st' : ''}${x === cp ? ' cur' : ''}" data-p="${esc(x.id)}" title="${V.lf ? '누르면 넘겨 보기' : '누르면 넘겨 보기 · 끌어서 차례 바꾸기(Alt+← →)'}"><span class="im"><img src="${esc(turlOf(V.wid, x))}" alt="" loading="lazy" decoding="async" draggable="false"></span><span class="no">${pages.indexOf(x) + 1}</span>${x.t ? `<span class="t">${esc(x.t)}</span>` : ''}${chip(x)}</button>`).join('')
       : pages.length ? `<div class="sx-drop"><b>이 라벨을 붙인 장이 없어요</b><span>머리 줄의 [라벨]에서 ‘전부’를 고르면 모두 보여요</span></div>`
       : `<div class="sx-drop">${ic('shots')}<b>빈 묶음이에요</b><button type="button" class="ibtn primary sx-add2">${ic('plus')}<span>장면 넣기</span></button></div>`;
     fadeY(g);
@@ -668,9 +672,9 @@ service firebase.storage {
     const pages = V.body.pages, cnt = {}; pages.forEach(p => (p.lb || []).forEach(id => { cnt[id] = (cnt[id] || 0) + 1; }));
     const L = Labels.all().filter(l => cnt[l.id]).sort((a, z) => cnt[z.id] - cnt[a.id]), r = b.getBoundingClientRect();
     const items = [{ header: '라벨로 골라 보기' }, { id: '*', label: '전부', hint: `${fmt(pages.length)}장`, on: !V.lf }]
-      .concat(L.length ? L.map(l => ({ id: l.id, label: '#' + l.n, hint: `${fmt(cnt[l.id])}장`, on: V.lf === l.id })) : [{ id: '-', label: '아직 이 묶음에 붙은 라벨이 없어요', dim: true }], ['sep', { id: '@', label: '라벨 정리…', icon: 'edit', hint: '이름 · 뜻' }]);
+      .concat(L.length ? L.map(l => ({ id: l.id, label: '#' + l.n, hint: `${fmt(cnt[l.id])}장`, on: V.lf === l.id })) : [{ id: '-', label: '아직 이 묶음에 붙은 라벨이 없어요', dim: true }], ['sep', { id: '@', label: '라벨 묶음…', icon: 'layers', hint: '고치기 · 즐겨찾기' }]);
     const pick = await U.menu(items, Math.max(8, r.right - 240), r.bottom + 4); if (!pick || !V || pick === '-') return;
-    if (pick === '@') { Labels.manage(() => { if (V) { V.sig = ''; V.rsig = ''; paintAll(); } }); return; }
+    if (pick === '@') { Labels.packs(); return; }   // v9.4 닫으면 'labels-changed'로 다시 그림
     commit(); V.lf = pick === '*' ? null : pick; V.sig = ''; V.rsig = '';
     const Lp = shown(); if (Lp.length && !Lp.includes(curPage())) V.i = V.body.pages.indexOf(Lp[0]);
     paintAll();
@@ -718,7 +722,18 @@ service firebase.storage {
   }
   function go(i) { if (!V || !V.body) return; const n = V.body.pages.length; if (!n) return; commit(); V.i = Math.max(0, Math.min(n - 1, i)); paintTop(); paintStage(); paintMemo(); paintStrip(); paintRail(); }
   function step(d, toEnd) { const L = shown(), p = curPage(), k = L.indexOf(p), q = L[k + d]; if (!q) return; go(V.body.pages.indexOf(q)); if (toEnd) { const pg = $('.sx-pg', V.root); pg.scrollTop = pg.scrollHeight; fadeY(pg); } }   // toEnd = 앞 장의 끝부터(거꾸로 굴려 읽을 때)
-  function setView(v) { if (!V || V.view === v) return; commit(); V.view = v; V.sig = ''; V.rsig = ''; paintAll(); }
+  function setView(v) { if (!V || V.view === v) return; commit(); if (V.view === 'grid') gridSave(); else V.seen = true; const back = V.fromGrid; V.view = v; V.sig = ''; V.rsig = ''; if (v === 'grid') V.fromGrid = false; paintAll(); if (v === 'grid') gridRestore(back); }
+  // v9.4 한눈에 자리 — 나갈 때 적고(장을 눌러 들어갈 때 · 다른 보기 · 창 닫기), 돌아오면 그 자리 · 보던 장이 화면 밖이면 그 장이 보이게
+  function gridSave() { if (!V) return; const g = $('.sx-grid', V.root); if (!g || g.hidden) return; gpos.set(V.wid, { top: g.scrollTop, w: g.clientWidth, lf: V.lf || null }); }
+  // back = 한눈에서 카드를 눌러 들어갔다 돌아옴 → 넘겨 보다 멀리 갔으면 지금 장이 보이는 데까지만 · 그 밖(보기 단추 · 다시 연 창)은 적어 둔 자리 그대로
+  function gridRestore(back) {
+    if (!V || V.view !== 'grid') return; const g = $('.sx-grid', V.root), o = gpos.get(V.wid), p = curPage();
+    const same = !!o && o.lf === (V.lf || null) && Math.abs(o.w - g.clientWidth) < 2; if (same) g.scrollTop = o.top;
+    const c = p && $(`.sx-gc[data-p="${CSS.escape(p.id)}"]`, g);
+    if (c) { const a = c.getBoundingClientRect(), b = g.getBoundingClientRect(), out = a.top < b.top || a.bottom > b.bottom; if (out && (back || !same)) c.scrollIntoView({ block: back ? 'nearest' : 'center' }); if (back) c.focus({ preventScroll: true }); }
+    fadeY(g);
+  }
+  function backToGrid() { if (!V || V.view === 'grid') return false; setView('grid'); return true; }
   async function addMenu(x, y) {
     const wid = V && V.wid; if (!wid) return;
     const r = await U.menu([{ header: '장면 넣기 — 원본 그대로 · 이름 순' }, { id: 'img', label: '그림 고르기…', icon: 'image', hint: '여러 장' }, { id: 'pdf', label: 'PDF…', icon: 'pdfp', hint: '쪽마다 한 장 · 원본 그대로' }, { id: 'dir', label: '폴더째…', icon: 'layers', hint: '안의 그림 · PDF 전부' }, { id: 'zip', label: 'zip · cbz…', icon: 'upload', hint: '풀어서 쪽마다' }, 'sep', { id: 'guide', label: 'PDF 설정 안내…', icon: 'help', hint: '다른 기기 · 100MB 넘는 PDF' }], x, y);
@@ -752,7 +767,7 @@ service firebase.storage {
       if (nb && moveTo(c.dataset.p, nb.id, d > 0)) { const f = $(`.sx-gc[data-p="${CSS.escape(c.dataset.p)}"]`, V.root); if (f) f.focus({ preventScroll: false }); }
       return;
     }
-    if (ev.key === 'Escape') { if (ev.isComposing || ev.keyCode === 229) return; ev.preventDefault(); ev.stopPropagation(); if (typing) { t.blur(); $('.sx', V.root).focus({ preventScroll: true }); } else if (V.big) setBig(false); else close(); return; }   // 한 겹씩 — 칸에서 나오기 → 크게 보기 닫기(작가 12/19 10:22) → 창 닫기 · 바깥을 눌러서는 크게 보기가 안 닫힘
+    if (ev.key === 'Escape') { if (ev.isComposing || ev.keyCode === 229) return; ev.preventDefault(); ev.stopPropagation(); if (typing) { t.blur(); $('.sx', V.root).focus({ preventScroll: true }); } else if (V.big) setBig(false); else if (V.fromGrid && V.view !== 'grid') backToGrid(); else close(); return; }   // 한 겹씩 — 칸에서 나오기 → 크게 보기 닫기(작가 12/19 10:22) → 창 닫기 · 바깥을 눌러서는 크게 보기가 안 닫힘
     if (typing || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     if (V.view === 'grid') return;
     if (V.big && (ev.key === '+' || ev.key === '=')) { ev.preventDefault(); zoomBy(1.25); return; }
@@ -771,12 +786,13 @@ service firebase.storage {
     root.addEventListener('click', ev => {
       const t = ev.target; if (!V) return;
       if (t.closest('.sx-x')) { close(); return; }
+      if (t.closest('.sx-back')) { backToGrid(); return; }
       if (t.closest('.sx-max')) { winSet({ max: !winUI().max }); return; }
       { const fb = t.closest('.sx-wfit button'); if (fb) { const w = S.items[V.wid]; if (w && (fb.dataset.f === 'width') !== (w.fit === 'width')) { const nw = Object.assign({}, w); if (fb.dataset.f === 'width') nw.fit = 'width'; else delete nw.fit; Store.write('items', w.id, nw); } paintTop(); paintStage(); $('.sx-pg', V.root).scrollTop = 0; return; } }
       if (t.closest('.sx-lbf')) { if (typeof Labels !== 'undefined') lfMenu(t.closest('.sx-lbf')); return; }
       if (t.closest('.sx-ord')) { ordMenu(t.closest('.sx-ord')); return; }
       { const x = t.closest('.sx-lbs .lbx'); if (x) { lbToggle(x.closest('.lbc').dataset.l, false); return; } }
-      { const a = t.closest('.sx-lbadd') || t.closest('.sx-lbs .lbc'); if (a && typeof Labels !== 'undefined') { Labels.pick(a, () => (curPage() || {}).lb || [], lbToggle); return; } }
+      { const a = t.closest('.sx-lbadd') || t.closest('.sx-lbs .lbc'); if (a && typeof Labels !== 'undefined') { Labels.pick(a, () => (curPage() || {}).lb || [], lbToggle, null, () => V && $('.sx-lbadd', V.root)); return; } }
       if (t.closest('.sx-zx')) { setBig(false); return; }
       if (t.closest('.sx-zo')) { zoomBy(1 / 1.25); return; } if (t.closest('.sx-zi')) { zoomBy(1.25); return; }
       { const zf = t.closest('.sx-zseg button'); if (zf) { setS(0, null, null, zf.dataset.f); return; } }
@@ -789,12 +805,13 @@ service firebase.storage {
       const vb = t.closest('.sx-view button'); if (vb) { setView(vb.dataset.v); return; }
       if (t.closest('.sx-nv.prev')) { step(-1); return; } if (t.closest('.sx-nv.next')) { step(1); return; }
       if (V.gdrag) return;   // 한눈에서 끌어 옮긴 바로 뒤
-      const th = t.closest('.sx-th, .sx-gc, .sx-rth'); if (th) { const i = V.body.pages.findIndex(x => x.id === th.dataset.p); if (i >= 0) { if (V.view === 'grid') { V.view = 'flip'; V.sig = ''; V.rsig = ''; V.i = i; paintAll(); } else go(i); } return; }
+      const th = t.closest('.sx-th, .sx-gc, .sx-rth'); if (th) { const i = V.body.pages.findIndex(x => x.id === th.dataset.p); if (i >= 0) { if (V.view === 'grid') { gridSave(); V.view = 'flip'; V.fromGrid = true; V.sig = ''; V.rsig = ''; V.i = i; paintAll(); } else go(i); } return; }
       if (t.closest('.sx-st')) { const p = curPage(); if (p) { if (p.st) delete p.st; else p.st = 1; saveSoon(V.wid); paintMemo(); paintStrip(); } return; }
       if (t.closest('.sx-open')) { const p = curPage(); if (p) window.open(urlOf(V.wid, p) + (p.f ? '#page=' + p.pn : ''), '_blank', 'noopener'); return; }
       if (t.closest('.sx-del')) { delPage(); return; }
       if (t.closest('.sx-im') && !V.big) setBig(true);
     });
+    root.addEventListener('mouseup', ev => { if (ev.button === 3 && V && V.fromGrid && V.view !== 'grid') { ev.preventDefault(); backToGrid(); } });   // v9.4 마우스 옆 ‘뒤로’ 단추 = 한눈에로(브라우저 뒤로 가기로 새지 않게)
     root.addEventListener('dblclick', ev => { if (ev.target.closest('.sx-name')) rename(); else if (ev.target.closest('.sx-top') && !ev.target.closest('button, .seg, input')) winSet({ max: !winUI().max }); });   // 머리 줄 두 번 = 창 크게 / 원래대로
     root.addEventListener('input', ev => {
       const t = ev.target;

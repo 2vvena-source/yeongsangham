@@ -169,6 +169,8 @@ with sync_playwright() as pw:
     page.fill('.backdrop:not(.sx-bd) input', '겨울 온실 — 손이 먼저 나가는 장면'); page.keyboard.press('Enter'); page.wait_for_timeout(500)
     check('⑥ 이름 바꾸기(창의 이름을 두 번 누름) — 창 · 위젯 둘 다', W("document.querySelector('.sx-name').textContent") == '겨울 온실 — 손이 먼저 나가는 장면' and W(f"document.querySelector('.wbw[data-wb=\"{wid}\"] .wbw-t').textContent") == '겨울 온실 — 손이 먼저 나가는 장면')
     page.keyboard.press('Escape'); page.wait_for_timeout(400)
+    check('⑥ (v9.4) 한눈에서 카드를 눌러 들어온 창 — Esc는 한 겹씩: 먼저 한눈에로', W("!!document.querySelector('.sx-bd') && !document.querySelector('.sx-grid').hidden"))
+    page.keyboard.press('Escape'); page.wait_for_timeout(400)
     check('⑥ Esc → 창 닫힘 · 위젯에 ‘16장 · 메모 2’', W("!document.querySelector('.sx-bd')") and W(f"document.querySelector('.wbw[data-wb=\"{wid}\"] .sx-cm').textContent") == '16장 · 메모 2')
     page.click(f'.wbw[data-wb="{wid}"] .sx-cov'); page.wait_for_timeout(600)
     check('⑥ 위젯을 누르면 다시 열림(첫 장부터)', W("!!document.querySelector('.sx-bd')") and W("document.querySelector('.sx-mi').textContent") == '1번째 장')
