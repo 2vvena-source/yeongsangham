@@ -26,7 +26,7 @@ with sync_playwright() as pw:
     od = R(W, '.sx-ord'); it = W("(() => { const r = [...document.querySelectorAll('body > .menu button')][0].getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })()"); gc = R(W, '.sx-gc:nth-child(1)'); sx = R(W, '.sx')
     gb = W("Math.max(...[...document.querySelectorAll('.sx-gc')].map(e => e.getBoundingClientRect().bottom))")
     shot(page, W, '1 - 차례 바로잡기', [sx[0] - 10, sx[1] - 10, sx[2] + 10, gb + 40],
-         [(1, (od[0] + od[2]) / 2, od[3] + 18), (2, it[0] - 16, mid(it)[1]), (3, gc[0] + 14, gc[1] - 14)],
+         [(1, od[0] - 16, (od[1] + od[3]) / 2), (2, it[0] - 16, mid(it)[1]), (3, gc[0] + 14, gc[1] - 14)],
          ['<b>[차례]</b> — 한눈에 보기에서만 머리 줄에 나와요',
           '<b>이름 · 쪽 순으로 다시 놓기</b> — 넣을 때의 차례로(그림은 파일 이름 · 숫자는 숫자 순, PDF는 쪽 순). 마음에 안 들면 Ctrl + Z',
           '<b>끌어 옮긴 것도 Ctrl + Z</b> — 알림이 사라진 뒤에도 되돌리고, Ctrl + Shift + Z(또는 Ctrl + Y)로 다시 해요'])

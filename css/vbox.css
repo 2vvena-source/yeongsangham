@@ -2819,8 +2819,8 @@ body.vb-dragging .mb-grid .mb-t:not(.sel) > em,body.vb-dragging .mb-grid .mb-t:n
 .lbe i{font:500 11.5px/1.6 var(--font-body);font-style:normal;color:var(--ink-2)}
 .lbe .lbs{display:inline-flex;align-items:center;gap:5px;margin-top:4px;height:30px;padding:0 12px 0 9px;border:0;border-radius:8px;background:var(--ink);color:var(--sheet);font:600 12.5px/1 var(--font-body);cursor:pointer}
 .lbe .lbs .ic{width:14px;height:14px}
-.lbf{flex:none;border-top:1px solid var(--line);padding:4px 6px}
-.lbm{display:flex;align-items:center;gap:7px;width:100%;height:32px;padding:0 9px;border:0;border-radius:8px;background:transparent;color:var(--ink-2);font:600 12.5px/1 var(--font-body);cursor:pointer}
+.lbf{flex:none;display:flex;gap:2px;border-top:1px solid var(--line);padding:4px 6px}
+.lbm{flex:1;min-width:0;white-space:nowrap;display:flex;align-items:center;gap:7px;height:32px;padding:0 9px;border:0;border-radius:8px;background:transparent;color:var(--ink-2);font:600 12.5px/1 var(--font-body);cursor:pointer}
 .lbm .ic{width:14px;height:14px}
 @media (hover:hover) and (pointer:fine){.lbm:hover{background:var(--paper-2);color:var(--ink)}}
 /* 정리 창 — 이름 · 뜻 한 줄 · 붙인 수 */
@@ -2864,3 +2864,56 @@ body.vb-dragging .mb-grid .mb-t:not(.sel) > em,body.vb-dragging .mb-grid .mb-t:n
 /* 메뉴에서 지금 고른 것(U.menu의 on — 라벨로 골라 보기 등) */
 .menu button.on{background:var(--paper-2);color:var(--ink)}
 .menu button.on > span:not(.mhint){font-weight:700}
+/* v9.3 라벨 묶음 — 고르는 창(비었을 때 두 길) · 정리 창 갈래 머리 · 묶음 창(용어집처럼: 표제 · 한 줄 설명 · #이름 — 뜻) */
+.lbe .lbeb{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.lbe .lbeb .lbs{margin-top:0}
+.lbe .lbs.lbs2{background:var(--sheet);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line-2)}
+.lbgh{display:flex;align-items:baseline;gap:6px;margin:14px 4px 2px;font:700 12px/1 var(--font-body);color:var(--ink-2)}
+.lbgh:first-child{margin-top:8px}
+.lbgh i{font:500 11px/1 var(--font-body);font-style:normal;color:var(--ink-3)}
+.lbacts{display:flex;gap:6px;margin-top:10px}.lbacts .lbadd2{margin-top:0}
+.lbacts .ibtn{padding:6px 12px 6px 9px;font-weight:600}
+.dlg.lpdlg{width:min(880px,100%)}
+.lpdlg .dlg-b{scrollbar-width:none}.lpdlg .dlg-b::-webkit-scrollbar{display:none}
+.lpks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:2px 0 6px}
+.lpk{display:flex;flex-direction:column;min-width:0;padding:16px 16px 12px;border:1px solid var(--line-2);border-radius:12px;background:var(--sheet)}
+.lpk > header{display:flex;align-items:baseline;gap:8px}
+.lpk h4{margin:0;font:700 17px/1.2 var(--font-title);letter-spacing:-.01em;color:var(--ink)}
+.lpk .lpn{font:600 11.5px/1 var(--font-body);color:var(--ink-3)}
+.lpk > p{margin:6px 0 10px;font:500 12.5px/1.5 var(--font-body);color:var(--ink-2);word-break:keep-all}
+.lpk dl{margin:0;display:flex;flex-direction:column}
+.lpk dl > div{display:grid;grid-template-columns:112px 1fr;gap:10px;align-items:baseline;padding:5px 0;border-top:1px dashed var(--line)}
+.lpk dt{font:700 12.5px/1.35 var(--font-body);color:var(--ink);word-break:keep-all}
+.lpk dd{margin:0;font:500 12px/1.45 var(--font-body);color:var(--ink-2);word-break:keep-all}
+.lpk > footer{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}
+.lpk .lpst{flex:1;min-width:0;font:500 11.5px/1.3 var(--font-body);color:var(--ink-3)}
+.lpk .lpadd{flex:none;padding:6px 12px 6px 9px;font-weight:600}
+.lpk .lpadd:disabled{background:transparent;color:var(--ink-3);box-shadow:inset 0 0 0 1px var(--line-2);cursor:default}
+.lpk.in{background:var(--paper)}
+.lpk.in dt{color:var(--ink-2)}
+@media (max-width:720px){.lpks{grid-template-columns:minmax(0,1fr)}.lpk dl > div{grid-template-columns:96px 1fr}}
+/* v9.3 보관 용량(톱니 › 보관 용량) — 큰 숫자 · 한 줄 막대 · 갈래 · 큰 것부터 · 요금 한 줄 */
+.dlg.usdlg{width:min(560px,100%)}
+.us{display:flex;flex-direction:column;gap:0}
+.us-big{display:flex;align-items:baseline;gap:6px;margin:4px 0 12px}
+.us-big b{font:700 44px/1 var(--font-title);letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.us-big span{font:700 18px/1 var(--font-title);color:var(--ink-2)}
+.us-big em{margin-left:auto;font:500 12px/1.3 var(--font-body);font-style:normal;color:var(--ink-3)}
+.us-bar{display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden;background:var(--paper-2)}
+.us-bar i,.us-k dt i{display:block;background:var(--line-2)}
+.us .s{background:var(--accent)}.us .f{background:var(--ink-2)}.us .t{background:repeating-linear-gradient(135deg,var(--line-2) 0 3px,transparent 3px 6px);box-shadow:inset 0 0 0 1px var(--line-2)}.us .g{background:transparent;box-shadow:inset 0 0 0 1px var(--line-2)}
+.us-k{margin:12px 0 0;display:flex;flex-direction:column}
+.us-k > div{display:flex;align-items:baseline;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.us-k dt{display:flex;align-items:center;gap:8px;font:600 13px/1.3 var(--font-body);color:var(--ink)}
+.us-k dt i{width:10px;height:10px;border-radius:3px;flex:none}
+.us-k dd{margin:0 0 0 auto;font:500 12.5px/1.3 var(--font-body);color:var(--ink-3);text-align:right}
+.us-k dd b{margin-right:8px;font:700 13.5px/1 var(--font-body);color:var(--ink);font-variant-numeric:tabular-nums}
+.us-k .us-dim dt{color:var(--ink-3);font-weight:500}
+.us h5{margin:16px 0 4px;font:700 12px/1 var(--font-body);color:var(--ink-2)}
+.us-top{margin:0;padding:0;list-style:none;counter-reset:us}
+.us-top li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:8px;padding:7px 0;border-top:1px dashed var(--line);counter-increment:us}
+.us-top li::before{content:counter(us);grid-row:1 / 3;align-self:center;font:700 12px/1 var(--font-title);color:var(--ink-3);text-align:center}
+.us-top b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 13px/1.3 var(--font-body);color:var(--ink)}
+.us-top span{grid-column:2;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 11.5px/1.3 var(--font-body);color:var(--ink-3)}
+.us-top em{grid-column:3;grid-row:1 / 3;align-self:center;font:700 13px/1 var(--font-body);font-style:normal;color:var(--ink);font-variant-numeric:tabular-nums}
+.us-note{margin:14px 0 0;padding:10px 12px;border-radius:9px;background:var(--paper-2);font:500 12px/1.6 var(--font-body);color:var(--ink-2);word-break:keep-all}
