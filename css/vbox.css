@@ -3078,3 +3078,177 @@ svg.ic.fill{fill:currentColor}
 .wbw > .wlb em{flex:none;font-style:normal;color:var(--ink-3)}
 .wbw > .wlb.tiny{left:auto;right:34px;bottom:auto;top:50%;transform:translateY(-50%);padding:0 6px 0 4px}
 @media (hover:hover) and (pointer:fine){.wbw > .wlb:hover{box-shadow:0 0 0 1px var(--ink-3),0 1px 3px rgba(40,34,20,.16);color:var(--ink)}}
+
+/* ============================================================
+   v9.6 장면 묶음 — 핀 메모(견본 7) · 이어진 장면(견본 5) · 사건 강도 · 대사 옮겨 적기 · 골라 모으기 · 고르기
+   먹(ink) 알약 = 흐름 · 고른 것(견본 5 이름표 · 넘길 때 알약) · 파란 물방울 = 짚은 자리. 막대 없이 끝 흐림 그대로
+   ============================================================ */
+/* 핀 — 그림 위 층(그림 자리 · 크기를 따라감) · 끝이 짚은 자리 */
+.sx-pg > .sx-pins{position:absolute;margin:0;z-index:2;pointer-events:none}
+.sx-pin{position:absolute;width:26px;height:30px;margin:0;padding:0;border:0;background:none;transform:translate(-50%,-100%);pointer-events:auto;cursor:pointer;touch-action:none;color:#fff;filter:drop-shadow(0 2px 3px rgba(0,0,0,.34))}
+.sx-pin svg{position:absolute;inset:0;width:26px;height:30px;overflow:visible}
+.sx-pin svg path{fill:var(--accent);stroke:#fff;stroke-width:1.6;transition:fill .12s}
+.sx-pin b{position:relative;display:block;margin-top:6px;font:700 11.5px/1 var(--font-body);text-align:center;font-variant-numeric:tabular-nums}
+.sx-pin.hot svg path{fill:var(--ink)}
+@media (hover:hover) and (pointer:fine){.sx-pin:hover svg path{fill:var(--ink)}}
+.sx-pin.drag{cursor:grabbing;opacity:.88}
+.sx-pin::after{content:'';position:absolute;left:50%;bottom:-5px;width:10px;height:10px;margin-left:-5px;border-radius:50%;opacity:0;pointer-events:none}
+.sx-pin.flash::after{animation:sx-pinr 1.1s ease-out}
+.sx-pin.flash{animation:sx-pinb .9s ease-out}
+@keyframes sx-pinr{0%{opacity:.9;box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 70%,transparent)}100%{opacity:0;box-shadow:0 0 0 26px color-mix(in srgb,var(--accent) 0%,transparent)}}
+@keyframes sx-pinb{0%,100%{transform:translate(-50%,-100%)}22%{transform:translate(-50%,-122%)}44%{transform:translate(-50%,-100%)}62%{transform:translate(-50%,-110%)}}
+.sx-pg.pinning .sx-im,.sx-pg.pinning .sx-im canvas{cursor:crosshair!important}
+.sx-pinhint{position:absolute;left:50%;top:12px;z-index:4;transform:translateX(-50%);display:flex;align-items:center;gap:7px;height:30px;padding:0 13px 0 10px;border-radius:999px;background:var(--accent);color:#fff;font:600 12.5px/1 var(--font-body);white-space:nowrap;box-shadow:0 8px 20px -8px rgba(0,0,0,.45);pointer-events:none}
+.sx-pinhint[hidden]{display:none}
+.sx-pinhint .ic{width:15px;height:15px}
+.sx-pinhint i{font-style:normal;font-weight:500;opacity:.78}
+.sx.big .sx-pinhint{top:62px}
+@media (prefers-reduced-motion:reduce){.sx-pin.flash,.sx-pin.flash::after{animation:none}.sx-pin.flash svg path{fill:var(--ink)}}
+
+/* 넘길 때 — 흐름의 몇 번째(견본 5 ④) */
+.sx-rpill{position:absolute;left:50%;top:12px;z-index:3;transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px;height:28px;max-width:70%;padding:0 12px 0 9px;border:0;border-radius:999px;background:var(--ink);color:var(--paper);font:600 12px/1 var(--font-body);white-space:nowrap;cursor:pointer;box-shadow:0 6px 16px -6px rgba(0,0,0,.4)}
+.sx-rpill[hidden],.sx-pg.pinning ~ .sx-rpill,.sx.big .sx-rpill{display:none}
+.sx-rpill .ic{flex:none;width:14px;height:14px}
+.sx-rpill span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.sx-rpill em{flex:none;font-style:normal;font-weight:500;opacity:.68;font-variant-numeric:tabular-nums}
+.sx-rpill.on{background:var(--accent);color:#fff}
+.sx-stage.empty .sx-rpill{display:none}
+
+/* 띠 — 이어진 장면 한 줄 + 이름표(견본 5 ①②) · 고른 장 · 사건 강도 굽이 */
+.sx-ths{position:relative}
+.sx-ths.runs{padding-top:31px}
+.sx-th.run::before,.sx-gc.run::before{content:'';position:absolute;left:-5px;right:-5px;top:-10px;height:3px;background:var(--ink);pointer-events:none}
+.sx-th.run-a::before,.sx-gc.run-a::before{left:0;border-radius:2px 0 0 2px}
+.sx-th.run-z::before,.sx-gc.run-z::before{right:0;border-radius:0 2px 2px 0}
+.sx-th.run-a.run-z::before,.sx-gc.run-a.run-z::before{border-radius:2px}
+.sx-runlb{position:absolute;left:0;top:-31px;z-index:1;max-width:max(calc(var(--rn,1) * 59px - 9px),132px);height:18px;padding:0 7px;border-radius:5px;background:var(--ink);color:var(--paper);font:600 10.5px/18px var(--font-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;text-align:left}
+.sx-th.sel img{box-shadow:0 0 0 2px var(--sheet),0 0 0 4px var(--accent)}
+.sx-th.sel span{color:var(--accent);font-weight:700}
+.sx-ths.ev{padding-bottom:34px}
+.sx-evg{position:absolute;left:0;bottom:3px;height:28px;pointer-events:none;overflow:visible}
+.sx-evg .b{fill:none;stroke:var(--line-2);stroke-width:1;stroke-dasharray:2 3}
+.sx-evg .l{fill:none;stroke:var(--accent);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.sx-evg circle{fill:var(--sheet);stroke:var(--accent);stroke-width:1.5}
+.sx-evg circle.on{fill:var(--accent)}
+.sx-evt{flex:none;align-self:center;display:flex;align-items:center;gap:6px;height:34px;padding:0 13px 0 10px;border:1px solid var(--line-2);border-radius:999px;background:var(--sheet);color:var(--ink-2);font:600 12.5px/1 var(--font-body);white-space:nowrap;cursor:pointer}
+.sx-evt .ic{width:16px;height:16px}
+.sx-evt.on{border-color:color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--accent) 8%,var(--sheet));color:var(--ink)}
+.sx-evt.on .ic{color:var(--accent)}
+@media (hover:hover) and (pointer:fine){.sx-evt:hover{border-color:var(--ink-3);color:var(--ink)}}
+
+/* 한눈에 — 흐름 한 줄(이름표는 첫 쪽 그림 위) · 고르기 동그라미 · 핀 수 · 강도 눈금 */
+.sx-gc.run::before{left:-8px;right:-8px;top:-9px}
+.sx-gc.run-a::before{left:0}.sx-gc.run-z::before{right:0}
+.sx-gc > .sx-runlb{top:6px;left:6px;z-index:2;max-width:calc(100% - 12px);box-shadow:0 2px 6px rgba(0,0,0,.22)}
+.sx-gc .ck{position:absolute;left:6px;bottom:6px;z-index:2;display:none;place-items:center;width:20px;height:20px;border-radius:50%;background:color-mix(in srgb,var(--sheet) 88%,transparent);box-shadow:inset 0 0 0 1.5px var(--ink-3),0 1px 3px rgba(0,0,0,.2);color:transparent}
+.sx-gc .ck .ic{width:12px;height:12px}
+.sx-grid.picking .sx-gc .ck,.sx-gc.sel .ck{display:grid}
+.sx-gc.sel .ck{background:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.25);color:#fff}
+.sx-gc.sel .im{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--ink),0 4px 12px rgba(40,34,20,.14)}
+.sx-grid.picking .sx-gc{cursor:pointer}
+.sx-gc .no{display:flex;align-items:center;gap:7px}
+.sx-gc .no .pn{display:inline-flex;align-items:center;gap:1px;font-style:normal;font-weight:700;color:var(--accent)}
+.sx-gc .no .pn .ic{width:11px;height:11px}
+.sx-gc .no .ev{display:inline-flex;align-items:flex-end;gap:1.5px;height:10px;margin-left:auto}
+.sx-gc .no .ev b{width:3px;border-radius:1px;background:var(--line-2)}
+.sx-gc .no .ev b:nth-child(1){height:3px}.sx-gc .no .ev b:nth-child(2){height:5px}.sx-gc .no .ev b:nth-child(3){height:7px}.sx-gc .no .ev b:nth-child(4){height:8.5px}.sx-gc .no .ev b:nth-child(5){height:10px}
+.sx-gc .no .ev b.on{background:var(--accent)}
+
+/* 머리 줄 [고르기] — [차례] · [라벨]과 같은 알약 */
+.sx-top .sx-pick{flex:none;display:flex;align-items:center;gap:5px;padding:5px 10px 5px 8px;border:1px solid transparent;border-radius:999px;font:600 12.5px/1 var(--font-body);color:var(--ink-2)}
+.sx-top .sx-pick .ic{width:15px;height:15px}
+.sx-top .sx-pick.on{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+.sx-pick[hidden]{display:none}
+@media (max-width:860px){.sx-top .sx-pick span{display:none}}
+
+/* 고른 장 — 먹 알약 막대(넘겨 보기는 띠 바로 위 · 한눈에는 아래 가운데) */
+.sx-selbar{position:absolute;left:50%;bottom:18px;z-index:7;transform:translateX(-50%);display:flex;align-items:center;gap:3px;max-width:calc(100% - 28px);padding:5px 5px 5px 14px;border-radius:14px;background:var(--ink);color:var(--paper);box-shadow:0 18px 40px -16px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.18);font-family:var(--font-body)}
+.sx-selbar[hidden]{display:none}
+.sx-sn{display:flex;flex-direction:column;gap:4px;min-width:0;margin-right:10px;white-space:nowrap}
+.sx-sn b{font:600 13.5px/1 var(--font-body)}
+.sx-sn i{font:500 11px/1 var(--font-body);font-style:normal;opacity:.64;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
+.sx-selbar button{flex:none;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px 0 9px;border:0;border-radius:9px;background:transparent;color:inherit;font:600 12.5px/1 var(--font-body);white-space:nowrap;cursor:pointer}
+.sx-selbar button .ic{width:15px;height:15px}
+.sx-selbar .sx-sgo{background:var(--paper);color:var(--ink)}
+.sx-selbar .sx-sgo .ic:last-child{width:13px;height:13px;margin:0 -3px 0 -1px;transform:rotate(-90deg)}
+.sx-selbar .sx-sall{padding:0 11px;opacity:.86}
+.sx-selbar .sx-sall[hidden]{display:none}
+.sx-selbar .sx-sx{width:34px;padding:0;justify-content:center}
+.sx-selbar button:disabled{opacity:.36;cursor:default}
+@media (hover:hover) and (pointer:fine){.sx-selbar button:not(:disabled):not(.sx-sgo):hover{background:color-mix(in srgb,var(--paper) 14%,transparent)}.sx-selbar .sx-sgo:not(:disabled):hover{background:var(--sheet)}}
+@media (max-width:860px){.sx-selbar{padding-left:10px}.sx-sn i,.sx-selbar .sx-sall{display:none}.sx-selbar .sx-srun span{display:none}}
+
+/* 메모 칸 — [이 장 | 이어진 장면] · 사건 강도 · 대사 · 핀 메모 */
+.sx-rsw{margin:-4px 0 13px}
+.sx-rsw[hidden]{display:none}
+.sx-rsw .seg{display:flex;width:100%}
+.sx-rsw .seg button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:28px;padding:0 10px;font:600 12px/1 var(--font-body);cursor:pointer}
+.sx-rsw .seg button .ic{width:14px;height:14px}
+.sx-rsw em{font-style:normal;font-weight:500;opacity:.7;font-variant-numeric:tabular-nums}
+.sx-memo.runm > :not(.sx-rsw):not(.sx-rm){display:none}
+.sx-rm{display:flex;flex-direction:column;flex:1;min-height:0}
+.sx-rm[hidden]{display:none}
+.sx-ev{display:flex;align-items:center;gap:10px;margin:14px 0 0;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--ink) 3.5%,var(--sheet));box-shadow:inset 0 0 0 1px var(--line)}
+.sx-ev[hidden]{display:none}
+.sx-evl{font:600 11.5px/1 var(--font-body);color:var(--ink-2);white-space:nowrap}
+.sx-evs{display:flex;align-items:flex-end;gap:4px;height:22px}
+.sx-evs button{display:flex;align-items:flex-end;width:15px;height:22px;padding:0;border:0;background:none;cursor:pointer}
+.sx-evs button i{display:block;width:100%;border-radius:2px;background:var(--line-2);transition:background .12s}
+.sx-evs button:nth-child(1) i{height:6px}.sx-evs button:nth-child(2) i{height:10px}.sx-evs button:nth-child(3) i{height:14px}.sx-evs button:nth-child(4) i{height:18px}.sx-evs button:nth-child(5) i{height:22px}
+.sx-evs button.on i{background:var(--accent)}
+@media (hover:hover) and (pointer:fine){.sx-evs button:hover i,.sx-evs button:has(~ button:hover) i{background:color-mix(in srgb,var(--accent) 58%,var(--line-2))}}
+.sx-evw{margin-left:auto;font:600 12px/1 var(--font-body);color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sx-ev.none .sx-evw{color:var(--ink-3);font-weight:500}
+.sx-dls,.sx-pinsec,.sx-rdls{margin-top:18px}
+.sx-dls .sx-cap::after,.sx-pinsec .sx-cap::after,.sx-rdls .sx-cap::after{order:1}
+.sx-cap .sx-dlc,.sx-cap .sx-pinadd{order:2;margin-left:2px}
+.sx-dlc{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px 0 6px;border:0;border-radius:7px;background:transparent;color:var(--ink-3);font:600 11.5px/1 var(--font-body);cursor:pointer}
+.sx-dlc .ic{width:13px;height:13px}
+.sx-dlc:disabled{opacity:.4;cursor:default}
+@media (hover:hover) and (pointer:fine){.sx-dlc:not(:disabled):hover{background:var(--paper-2);color:var(--ink)}}
+.sx-memo .sx-dl{min-height:52px;padding:0 0 0 12px;border-left:2px solid var(--line-2);font:500 13px/1.85 var(--font-body);background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(1.85em - 1px),var(--line) calc(1.85em - 1px),var(--line) 1.85em);background-attachment:local}
+.sx-memo .sx-dl:focus{border-left-color:var(--ink-2)}
+.sx-cap em.sx-pinn{font:600 12px/1 var(--font-body);font-style:normal;color:var(--accent);font-variant-numeric:tabular-nums}
+.sx-pinadd{display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 10px 0 7px;border:1px solid var(--line-2);border-radius:999px;background:var(--sheet);color:var(--ink);font:600 12px/1 var(--font-body);cursor:pointer}
+.sx-pinadd .ic{width:13px;height:13px}
+.sx-pinadd.on{border-color:var(--accent);background:var(--accent);color:#fff}
+@media (hover:hover) and (pointer:fine){.sx-pinadd:not(.on):hover{border-color:var(--ink-3)}}
+.sx-pinl{list-style:none;margin:0;padding:0}
+.sx-pr{display:flex;align-items:center;gap:9px;padding:6px 0;border-top:1px solid var(--line)}
+.sx-pr:first-child{border-top:0}
+.sx-pb{flex:none;display:grid;place-items:center;width:19px;height:19px;padding:0;border:0;border-radius:50% 50% 50% 2px;transform:rotate(-45deg);background:var(--accent);color:#fff;font:700 10px/1 var(--font-body);cursor:pointer}
+.sx-pb b{transform:rotate(45deg);font-variant-numeric:tabular-nums}
+.sx-pr:focus-within .sx-pb{background:var(--ink)}
+.sx-memo .sx-pt{flex:1;min-width:0;padding:3px 0;font:500 13px/1.5 var(--font-body)}
+.sx-px{flex:none;display:grid;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--ink-3);cursor:pointer;opacity:0}
+.sx-px .ic{width:12px;height:12px}
+.sx-pr:hover .sx-px,.sx-pr:focus-within .sx-px{opacity:1}
+@media (hover:none){.sx-px{opacity:1}}
+@media (hover:hover) and (pointer:fine){.sx-px:hover{background:var(--paper-2);color:var(--ink)}}
+.sx-pine{margin:0;font:500 12px/1.6 var(--font-body);color:var(--ink-3);word-break:keep-all}
+.sx-pine[hidden]{display:none}
+/* 이어진 장면의 메모(견본 5 ③) */
+.sx-rmi{font:500 12px/1 var(--font-body);color:var(--ink-3);font-variant-numeric:tabular-nums}
+.sx-runx{flex:none;padding:5px 9px 5px 6px;font-size:12px;color:var(--ink-2)}
+.sx-runx .ic{width:13px;height:13px}
+.sx-rmini{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 14px}
+.sx-rmc{flex:none;width:34px;height:48px;padding:0;border:0;border-radius:2px;background:var(--paper-3);cursor:pointer}
+.sx-rmc img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 18%;border-radius:2px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 12%,transparent);pointer-events:none}
+.sx-rmc.on{outline:2px solid var(--ink);outline-offset:1px}
+.sx-memo .sx-r1{padding:2px 0 9px;border-bottom:1px solid var(--line-2);font:400 18px/1.35 var(--font-title)}
+.sx-memo .sx-r1:focus{border-bottom-color:var(--ink)}
+.sx-rlbs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:11px 0 2px}
+.sx-rlbadd{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 6px;border:1px dashed var(--line-2);border-radius:999px;background:transparent;color:var(--ink-3);font:600 12px/1 var(--font-body);cursor:pointer}
+.sx-rlbadd .ic{width:13px;height:13px}.sx-rlbadd.none{padding:0 10px 0 7px}
+@media (hover:hover) and (pointer:fine){.sx-rlbadd:hover{border-color:var(--ink-3);color:var(--ink)}}
+.sx-memo .sx-ry{min-height:72px;font:500 13.5px/1.75 var(--font-body)}
+.sx-memo .sx-ru{min-height:44px;font:500 13px/1.7 var(--font-body)}
+.sx-rdls[hidden]{display:none}
+.sx-rdl{display:flex;flex-direction:column;gap:6px}
+.sx-rdg{display:grid;grid-template-columns:24px 1fr;gap:6px;align-items:start}
+.sx-rdg > span{font:600 11px/1.85 var(--font-body);color:var(--ink-3);font-variant-numeric:tabular-nums}
+.sx-rdg p{margin:0;font:500 13px/1.85 var(--font-body);color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.sx-rnote{margin:auto 0 0;padding-top:14px;font:500 11.5px/1.5 var(--font-body);color:var(--ink-3)}
+
+/* v9.6 이야기존 · 인풋존 작업대 — 구역 이름표가 위젯 밑으로(위젯을 맨 위로 끌어 올려도 이름표 글자가 위젯 머리와 겹치지 않게 — ‘기본조각글’) */
+body.vb-story .carpage.wbdesk .secband > .lab{z-index:0}

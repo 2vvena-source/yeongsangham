@@ -172,7 +172,7 @@ const Clip = (() => {
   async function copyW(c, tgt) {
     const w = wNow(c.id); if (!w) return null;
     if (w.kind === 'file' && w.state === 'up') { U.toast('올리는 중인 파일은 다 올린 뒤에 붙여 주세요', 2800); return null; }
-    if (w.kind === 'shots') { U.toast('장면 묶음은 복사하지 않아요(원본 그림이 통째로 두 벌이 돼요) — 잘라내기로 옮겨 주세요', 4200); return null; }   // v9.0
+    if (w.kind === 'shots') { U.toast('장면 묶음은 복사하지 않아요(원본 그림이 통째로 두 벌이 돼요) — 옮기려면 잘라내기 · 한 벌 더는 묶음 창에서 Ctrl+A › 골라 모으기 › 새 묶음으로(파일은 함께 씀)', 6000); return null; }   // v9.0 · v9.6 골라 모으기 안내
     const k = await cloneW(w); const pl = placeW(k.doc, tgt);
     const pk = w.kind === 'tarae' && typeof Tarae !== 'undefined' ? await Tarae.clonePages(w.id, k.id) : [];   // v4 타래는 장도 새로(같은 차례 · v4.1 메모 장은 본문도)
     tx('복사해 붙이기', put => { put('items', k.id, k.doc); pk.forEach(x => put('items', x.id, x.doc)); if (pl.gp) put('groups', pl.g.id, pl.gp); }, { quiet: true });

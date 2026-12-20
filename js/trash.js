@@ -111,7 +111,7 @@ const Trash = (() => {
     else if (k === 'kw') icon = ic('tag');   // v8.3
     else if (k === 'chk') icon = ic('checks');
     else if (k === 'quest') icon = ic('quest');
-    else if (k === 'shots') { const c = Array.isArray(w.cv) && w.cv[0]; src = c ? Store.fileUrl(`shots/${w.id}/${c.id}.t.jpg`, c.tk) : null; icon = ic('shots'); }   // v9.0 장면 묶음 — 첫 장
+    else if (k === 'shots') { const c = Array.isArray(w.cv) && w.cv[0]; src = c ? Store.fileUrl(`shots/${c.o || w.id}/${c.id}.t.jpg`, c.tk) : null; icon = ic('shots'); }   // v9.0 장면 묶음 — 첫 장
     else if (w.ms) icon = Icons.svg('book', 'ic');
     else if (w.bare) icon = ic('ttext');
     return `<span class="tm-th"${more}>${src ? `<img src="${esc(src)}" alt="" draggable="false">` : icon}</span>`;

@@ -5,6 +5,28 @@
 - 그림 1 원고 가(오른쪽 곁 칸 — 이 화 · 작품 내내(핀) · 곁 단추) · 2 원고 나(양쪽 바깥 자유 — 문단 옆 점선) · 3 조각글(원고에 넣기 · 끌어 넣기 파란 줄 · 넣음 표시) · 4 무드보드(작업대 넓게 · 칸 넷 · ‘＋ 칸’ 메뉴 · 무늬 갈래) · 5 메모 보드(줄 = 복사 · 넣기 · 복사함 · 여럿 · 접기) · 6 작업대(원고 카드 + 위젯 · 영감 카드는 그대로) · 7 화 보드(화마다 원고 카드 + 곁).
 - 다음 판(작가가 고른 뒤): 원고 본문 = 화마다 글 하나(구역의 원고 글 위젯) · 곁 = 그 화 구역의 위젯 + 핀(작품 내내) · 새 위젯 둘(무드보드 · 메모 보드) · 조각글 상태 칩은 화로.
 
+## v9.6 (12/20 밤 — 핀 메모 · 이어진 장면 · 사건 강도 · 대사 옮겨 적기 · 골라 모으기 · 조각글 머리 줄. 작가 12/20 22:00 ‘이어서 진행 · 검수는 한 번에 몰아서’ · 설계서 1절 — 12/18 인풋존에서 정한 것 · 견본 5 · 7)
+- 장면 묶음 본문 칸(bodies/{위젯 id})에 더한 것: 장 p.pins [{ id, x, y(그림 안 0~1 — 핀 끝 자리), t }] · p.dl(대사 — 한 줄에 한 말풍선) · p.ev(사건 강도 1~5) · p.o(골라 모은 장 — 파일 임자 묶음 id) ·
+  본문 runs [{ id, ps[장 id — 보일 때는 장 차례대로], t · y · u · lb · at }](이어진 장면 — 비면 저장하지 않음). 위젯: ev:1(사건 강도 켬 — 묶음마다 · 기본 끔) · from[임자 묶음들] · cv[{ id, tk, o? }] ·
+  lbs에 흐름의 라벨도 · sz는 임자 것만(bytesOf가 p.o 장을 뺌 — 보관 용량에서 두 번 세지 않음). noted = 한 줄 · 왜 좋았나 · 내 글에 · 대사 · 핀 한 줄.
+- 핀(견본 7): 메모 칸 [＋ 꽂기](V.pinArm — 그림 위 안내 · Esc = 그만) 뒤 그림을 누르면 · 그림 우클릭 › 핀 꽂기. 그림 층 .sx-pg > .sx-pins(그림의 offset 자리 · 크기 — fit() 끝 paintPins) ·
+  물방울 .sx-pin(끝 = 짚은 자리 · translate(-50%,-100%)) · 끌어서 옮김(잡은 자리와 끝의 거리 그대로 · root pointerdown capture — 크게 보기 끌기보다 먼저) · 줄의 번호 = 반짝(.flash) · 줄에 손 = 진하게(.hot) ·
+  × = 빼기(알림 되돌리기). 크게 보기에서도 그림을 따라감.
+- 이어진 장면(견본 5): 띠 · 한눈에서 Shift(보던 장부터 이어서) · Ctrl(하나씩 — 띠는 보던 장부터) · 한눈에 [고르기](.sx-pick · V.pick) · Ctrl+A → 고른 장 V.sel · 막대 .sx-selbar
+  (넘겨 보기는 그림 판 가운데 · 띠 바로 위 / 한눈에는 창 가운데 · 알림 위) ‘이어진 장면으로’ = 고른 장의 처음~끝(겹치는 흐름은 합침 — 메모 이어 붙임) ·
+  띠 · 한눈에 위 한 줄(.run · .run-a · .run-z) + 첫 쪽 이름표(.sx-runlb) · 그림 위 알약 .sx-rpill(n / m — 크게 보기는 이름 줄에) · 메모 칸 .sx-rsw [이 장 | 이어진 장면](V.mv) →
+  .sx-rm(흐름 한 줄 · 라벨 · 왜 좋았나 · 내 글에 · 흐름의 대사(쪽 번호와 · 복사) · 풀기 → 되돌리기). 흐름 안에서 넘기면 흐름 메모 그대로.
+- 사건 강도: 띠의 [사건 강도](.sx-evt — 위젯 ev) · 메모 칸 .sx-ev 막대 다섯(잔잔 · 술렁 · 고조 · 격렬 · 절정 · 숫자 키 1~5 · 다시 누르면 지움) · 띠 아래 굽이(.sx-ths > svg.sx-evg — .sx-ths는 position:relative) ·
+  한눈에 눈금. 끄면 숨기만(값은 그대로).
+- 대사 옮겨 적기: 메모 칸 .sx-dls(줄 공책 · 복사). 메모만 보기에 대사만 적은 장도.
+- 골라 모으기(.sx-sgo 메뉴 — 막대 바로 위): 새 묶음으로(create의 o.from · o.pages · o.runs — 장 복사본에 o = 임자 · 통째로 든 흐름도) · 문서로(gatherBlocks — h1 · sm2 · 장마다 h2 · image(작은 그림 24%) ·
+  sm2 출처 · 라벨 · 강도 · p 왜 좋았나 · dlg 대사 · bullet 핀 · callout 내 글에 · 흐름 h3 — Docs.seed + putBody) · 글로 복사(blocksText) · 다른 묶음에 더하기(끝에 · 있던 장은 뺌 · 되돌리기).
+  파일은 새로 올리지 않음 — relOf · trelOf · 표지 · 휴지통 표지가 p.o(c.o)를 따름. 지울 때 usedElsewhere(rel, except): 임자 + from에 임자가 든 묶음들의 본문을 읽어 아직 쓰면
+  정리 표(gone)에 안 올림(goneLater — 되돌렸으면 안 올림) · purge도 같은 검사.
+- 조각글 머리 줄 겹침: body.vb-story .carpage.wbdesk .secband > .lab{z-index:0}(이야기존 · 인풋존 구역 이름표가 위젯 밑 — 영상함 이름표는 그대로 900).
+- 장면 묶음 복사 알림에 ‘Ctrl+A › 골라 모으기 › 새 묶음’ 길 · 안내(guide.js)에 장면 묶음 한 줄.
+- 시험: dev/test/v96.py(새 — 81). 그림: dev/fig/rep96.py(10장).
+
 ## v9.5 (12/19 밤 — 인풋존 탭 · 라벨을 위젯에도. 작가 12/19 19:31 ‘다음 작업도 함께 진행해 주세요’ · 설계서 1절 다음 · v9.2 물음 ★붙임)
 - 인풋존(공간 'input' · 위 띠 넷째 탭 — 씨앗 그림): M.SPN.input = '인풋존' · spOk · pageSpace가 'input'을 앎 · 처음 열면 ‘인풋 › 첫 인풋’(ensureDefaults).
   이야기존 틀을 그대로 씀 — M.storyLike(sp) = 'story' · 'input'(이야기존만 보던 곳 전부: board.js form · box.js 영감 줄 · canvas.js 전체 보기 · chk · kw · quest 넣기 ·
@@ -1109,7 +1131,7 @@
 - 담기 단추(북마클릿) 코드에는 % · # 를 쓰지 않는다 — 즐겨찾기 주소는 %XX를 글자로 풀어 버려(s%3600 → s600) 문법이 깨진다(v1.2에서 작가가 붙여 준 코드로 확인). dev/test/bm.py가 검사하고, 진짜 javascript: 주소(앵커 클릭)로도 돌려 본다.
 - PC · 폰 앱 설치: PWA(beforeinstallprompt). 주소창의 설치 아이콘으로도 된다.
 
-## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py && python3 v27.py && python3 v28.py && python3 v29.py && python3 v210.py && python3 v3.py && python3 v31.py && python3 v32.py && python3 v33.py && python3 v34.py && python3 v4.py && python3 v41.py && python3 v42.py && python3 v43.py && python3 v44.py && python3 v45.py && python3 v46.py && python3 v47.py && python3 v48.py && python3 v49.py && python3 v410.py && python3 v411.py && python3 v412.py && python3 v50.py && python3 v51.py && python3 v52.py && python3 v521.py && python3 v60.py && python3 v601.py && python3 v602.py && python3 v603.py && python3 v61.py && python3 v62.py && python3 v63.py && python3 v64.py && python3 v641.py && python3 v70.py && python3 v71.py && python3 v72.py && python3 v73.py && python3 v80.py && python3 v81.py && python3 v82.py && python3 v83.py && python3 v84.py && python3 v85.py && python3 v86.py && python3 v87.py && python3 v90.py && python3 v901.py && python3 v91.py && python3 v92.py && python3 v921.py && python3 v93.py && python3 v94.py && python3 v95.py` — 두 줄로 나눠 돌리려면 dev/test/runlane.sh)
+## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py && python3 v27.py && python3 v28.py && python3 v29.py && python3 v210.py && python3 v3.py && python3 v31.py && python3 v32.py && python3 v33.py && python3 v34.py && python3 v4.py && python3 v41.py && python3 v42.py && python3 v43.py && python3 v44.py && python3 v45.py && python3 v46.py && python3 v47.py && python3 v48.py && python3 v49.py && python3 v410.py && python3 v411.py && python3 v412.py && python3 v50.py && python3 v51.py && python3 v52.py && python3 v521.py && python3 v60.py && python3 v601.py && python3 v602.py && python3 v603.py && python3 v61.py && python3 v62.py && python3 v63.py && python3 v64.py && python3 v641.py && python3 v70.py && python3 v71.py && python3 v72.py && python3 v73.py && python3 v80.py && python3 v81.py && python3 v82.py && python3 v83.py && python3 v84.py && python3 v85.py && python3 v86.py && python3 v87.py && python3 v90.py && python3 v901.py && python3 v91.py && python3 v92.py && python3 v921.py && python3 v93.py && python3 v94.py && python3 v95.py && python3 v96.py` — 두 줄로 나눠 돌리려면 dev/test/runlane.sh)
 - dev/test/harness.py — 저장소 폴더를 127.0.0.1:8765로 내고, js/fb.js를 mockfb.js(메모리 + localStorage '__mockfb')로, googleapis.com/youtube/v3를 가짜 응답(VIDEOS · PLAYLISTS)으로, i.ytimg.com을 작은 PNG로 바꾼다. 진짜 Firestore · 유튜브는 이 환경에서 닿지 않으므로 발행 뒤 작가 크롬에서 확인한다.
 - dev/test/v33.py — v3.3: 표(열면 쥠 · 닫으면 지움 · 사본 · 백업에 없음) · 비춤(점선 · 상태 · 읽기만 · 그쪽 저장 → 새 글로 · 판의 문서 위젯도) · 넘겨받기(넘겨줌을 받으면 바로 · 없으면 1.5초) · 넘겨주기(친 글 저장 · 비춤 · 표는 그대로) · 잠들었다 깸(다른 곳이 가져감 → 안 씀 · 비었는데 본문이 바뀜 → 그 글로 · 화면이 다시 보임 · 아무도 안 고침 → 저장 · 막 깬 뒤 늦게 온 저장) · 표를 쥔 쪽이 이김 · 고치던 쪽이 닫음 → 이어받음 · 판의 글 위젯(쥠 · 점선 · 누르면 넘겨받음 · 넘겨주기 · 그쪽 글로) · 새로고침(지난 표 치움).
 - dev/test/v412.py — v4.12 같은 영상 알림: Ctrl+V 같은 구역 · 다른 소분류 · 타래의 장(M.findVid) · 두 곳 이상(외 n곳) · 섞어 붙이기 · 다 이미 있던 것 · 처음 보는 것(전과 같음) · ‘영상 링크 붙여넣기’ 창 · 상자 담기(판에 있으면 담고 알림 · 상자에 있으면 안 담음 · 가서 보기 = 줄 반짝) · 상자에서 놓기(알림 · 되돌리기 한 번에 위젯 · 줄 둘 다) · 스크랩존(공간마다 따로) · 가서 보기(있던 것 고름 · 소분류 · 타래 창) · 안내 글.
