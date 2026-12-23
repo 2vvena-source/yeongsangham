@@ -12,6 +12,7 @@
      v8.0 seed: true = 영감 카드 놓을 곳(상자 모드처럼 · 반짝 그림) · sp = 차례를 그 공간 것으로(영상함에서 이야기존 고르기)
        빼 둘 구역(from)이 없어 어느 구역이든 고를 수 있음 · 점선 자리는 상자 그림 · extra 단추를 누르면 { extra: id }
      v9.7 spaces: ['video', 'scrap', 'story', 'input'] = 맨 위에 ‘어느 존’ 줄(위 띠 탭과 같은 그림) — 존을 건너 고름(영감 카드 놓을 곳 — 작가 12/23 ‘모든 존에 다’)
+     v9.7.1 보통 옮기기(위젯 · 고른 여러 개 · 그룹)도 ‘어느 존’ 줄이 기본 — 다른 존으로도 옮김(잘라내기 · 붙여넣기와 같은 결과) · spaces: false면 뺌 · 상자 모드는 그 존 안에서만
    ============================================================ */
 const MovePick = (() => {
   const { $, $$, esc } = U;
@@ -49,7 +50,8 @@ const MovePick = (() => {
     const firstZone = tab => (M.zonesOf(tab).find(zoneOk) || { id: '' }).id;
     const tabOk = t => M.zonesOf(t.id).some(zoneOk);
     const st = { page: p0.id, tab: t0.id, zone: '', sp: o.sp || M.pageSpace(p0) };
-    const SPS = Array.isArray(o.spaces) && o.spaces.length > 1 ? o.spaces.filter(k => M.SPN[k]) : null;
+    const SPS0 = Array.isArray(o.spaces) ? o.spaces : (!box && o.spaces !== false ? ['video', 'scrap', 'story', 'input'] : null);   // v9.7.1 보통 옮기기(위젯 · 고른 여러 개 · 그룹)도 어느 존이든(작가 12/23 15:43 ‘옮기기류 UI에 어느 존 넷도’) — 상자의 ‘전부 놓을 곳’만 그 존 안에서(존마다 따로 기억하는 값)
+    const SPS = SPS0 && SPS0.length > 1 ? SPS0.filter(k => M.SPN[k]) : null;
     const SPI = { video: () => Icons.svg('drawer', 'ic'), scrap: () => ic('bookmark'), story: () => Icons.svg('book', 'ic'), input: () => Icons.svg('seeds', 'ic') };   // 위 띠 탭의 그림 그대로
     st.zone = o.start && zoneOk(z0) ? z0.id : firstZone(st.tab);
     const pick1 = pid => { const ts = M.tabsOf(pid); const t = (pid === p0.id && tabOk(t0) ? t0 : null) || ts.find(tabOk) || ts[0] || null; st.page = pid; st.tab = t ? t.id : ''; st.zone = t ? firstZone(t.id) : ''; };
@@ -88,7 +90,7 @@ const MovePick = (() => {
     const html = `${SPS ? '<div class="vb-mvspw"><div class="dpk-lab" id="vb-mvl0">어느 존</div><div class="seg vb-mvsp" role="radiogroup" aria-labelledby="vb-mvl0"></div></div>' : ''}<div class="vb-mv"><div class="vb-mvl"><div class="dpk-lab" id="vb-mvl1">어느 소분류</div><nav class="toc vb-mvr" role="radiogroup" aria-labelledby="vb-mvl1"></nav></div>
       <div class="vb-mvm"><div class="dpk-lab" id="vb-mvl2">어느 탭</div><div class="wbnav wbn-a vb-mvtabs" role="radiogroup" aria-labelledby="vb-mvl2"></div>
       <div class="dpk-lab" id="vb-mvl3">어느 구역</div><div class="dpk-secs vb-mvsecs" role="radiogroup" aria-labelledby="vb-mvl3"></div></div></div>`;
-    const v = await U.dialog({ title: o.title || '다른 구역으로 옮기기', text: o.text || '고른 구역의 빈 자리로 가요. 판에서 이름 줄을 끌어 다른 구역에 놓아도 돼요.', cls: 'dpk-dlg vb-mvd',
+    const v = await U.dialog({ title: o.title || '다른 구역으로 옮기기', text: o.text || '고른 구역의 빈 자리로 가요 — 다른 존으로도. 판에서 이름 줄을 끌어 다른 구역에 놓아도 돼요.', cls: 'dpk-dlg vb-mvd',
       fields: [{ id: 'mv', type: 'html', html }, { id: 'mvto', type: 'html', html: '<div class="dpk-to" aria-live="polite"></div>' }], ok: o.ok || '옮기기', extra: o.extra || [],
       onMount: d => {
         D = d; paintAll();

@@ -35,7 +35,8 @@ Icons.UI.shots = '<rect x="7.2" y="7.6" width="12.3" height="11.6" rx="2"/><path
 Icons.UI.pdfp = '<path d="M7.2 3.6h6.9l4.1 4.1v11.8a1 1 0 0 1-1 1H7.2a1 1 0 0 1-1-1V4.6a1 1 0 0 1 1-1z"/><path d="M14 3.8v4.1h4"/><path d="M9 13.2h6M9 16.4h4"/>';
 Icons.UI.qpin = '<path d="M12 20.6c-3.9-5-6.4-8-6.4-11.2a6.4 6.4 0 0 1 12.8 0c0 3.2-2.5 6.2-6.4 11.2z"/><circle cx="12" cy="9.4" r="2.1"/>';   // v9.6 핀 메모(견본 7 — 물방울 핀)
 Icons.UI.runs = '<path d="M3.5 5h17"/><rect x="3.5" y="8.5" width="4.6" height="10" rx="1"/><rect x="9.7" y="8.5" width="4.6" height="10" rx="1"/><rect x="15.9" y="8.5" width="4.6" height="10" rx="1"/>';   // v9.6 이어진 장면(띠 위 한 줄 + 쪽 셋)
-Icons.UI.meter = '<path d="M5 19.5v-3.2M9.7 19.5v-6.4M14.3 19.5V9.9M19 19.5V5.5"/>';   // v9.6 사건 강도(막대 넷)
+Icons.UI.meter = '<path d="M5 19.5v-3.2M9.7 19.5v-6.4M14.3 19.5V9.9M19 19.5V5.5"/>';
+Icons.UI.weigh = '<circle cx="5.5" cy="12" r="2.5" fill="currentColor"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><circle cx="18.5" cy="12" r="2.5"/>';   // v9.7.1 중요도(점 — 막대인 사건 강도와 다른 그림)   // v9.6 사건 강도(막대 넷)
 Icons.UI.gather = '<path d="M4 6.5h6.5M4 11h4.5M4 15.5h6.5"/><rect x="13" y="5" width="7" height="9.5" rx="1.2"/><path d="M11 18.5h9M17.2 16l2.8 2.5-2.8 2.5"/>';   // v9.6 골라 모으기
 const Shots = (() => {
   const { $, $$, el, esc } = U;
@@ -379,7 +380,8 @@ const Shots = (() => {
           <input type="text" class="sx-t" maxlength="120" placeholder="한 줄로 — 무엇이 좋았나" aria-label="한 줄">
           <div class="sx-lbs" aria-label="이 장의 라벨"></div>
           <div class="sx-ev" hidden><span class="sx-evl">사건 강도</span><span class="sx-evs" role="radiogroup" aria-label="사건 강도">${EVN.map((w, i) => `<button type="button" role="radio" aria-checked="false" data-e="${i + 1}" aria-label="${w}" title="${w} — 숫자 ${i + 1} · 다시 누르면 지움"><i></i></button>`).join('')}</span><b class="sx-evw"></b></div>
-          <div class="sx-sec"><h4 class="sx-cap">${ic('lines')}<span>왜 좋았나</span></h4><textarea class="sx-y" rows="3" placeholder="무엇이 마음을 움직였는지, 구체적으로" aria-label="왜 좋았나"></textarea></div>
+          <div class="sx-wt" hidden><span class="sx-evl">중요도</span><span class="sx-wts" role="radiogroup" aria-label="중요도">${EVN.map((w, i) => `<button type="button" role="radio" aria-checked="false" data-i="${i + 1}" aria-label="${w}" title="${w} — Shift+숫자 ${i + 1} · 다시 누르면 지움"><i></i></button>`).join('')}</span><b class="sx-wtw"></b></div>
+          <div class="sx-sec sx-ysec"><h4 class="sx-cap">${ic('lines')}<span>왜 좋았나</span><button type="button" class="sx-yx" hidden aria-expanded="false" title="길게 적은 것을 전부 펼쳐 보기 — 다시 누르면 접기">${ic('chevron')}<span>펼쳐 보기</span></button></h4><textarea class="sx-y" rows="3" placeholder="무엇이 마음을 움직였는지, 구체적으로" aria-label="왜 좋았나"></textarea></div>
           <div class="sx-use"><h5>내 글에 쓴다면</h5><textarea class="sx-u" rows="2" placeholder="내 작품의 어느 장면에, 어떻게" aria-label="내 글에 쓴다면"></textarea></div>
           <div class="sx-pinsec"><h4 class="sx-cap">${ic('qpin')}<span>핀 메모</span><em class="sx-pinn"></em><button type="button" class="sx-pinadd" aria-pressed="false" title="그림 위에 핀 꽂기 — 누른 뒤 그림을 짚어요(그림 우클릭으로도)">${ic('plus')}<span>꽂기</span></button></h4><ol class="sx-pinl"></ol><p class="sx-pine">짚고 싶은 자리(한 칸 · 표정 · 대사)에 핀을 꽂고 한 줄 — 길게 쓰고 싶으면 그 줄의 문서 단추</p></div>
           <label class="sx-src"><span>출처</span><input type="text" class="sx-s" maxlength="160" placeholder="작품 · 권 · 쪽 / 화 · 시각"></label>
@@ -399,8 +401,9 @@ const Shots = (() => {
             <div class="sx-pded" aria-label="핀 문서"></div>
           </div>
         </aside><i class="sx-mdv" title="끌어서 메모 칸 폭 바꾸기"></i></div>
+      <div class="sx-gbar" hidden><span class="sx-gbl">${ic('weigh')}<span>중요도</span></span><span class="sx-gbs" role="group" aria-label="중요도로 보기">${EVN.map((w, i) => `<button type="button" data-i="${i + 1}" aria-pressed="false" aria-label="${w}"><i class="imk">${'<b></b>'.repeat(i + 1)}</i><em></em></button>`).join('')}</span><button type="button" class="sx-gball" hidden title="고른 단계 풀기 — 전부 보기">전부</button><span class="sx-sp"></span><span class="seg sx-gbm" role="group" aria-label="보는 법"><button type="button" data-m="dim" title="제자리에 둔 채 — 고른 단계만 또렷하게, 나머지는 흐리게">흐리게</button><button type="button" data-m="gather" title="단계가 높은 것부터 모아서 — 고른 단계가 있으면 그것만">모아 보기</button></span></div>
       <div class="sx-grid" hidden></div>
-      <footer class="sx-strip"><div class="sx-cnt"></div><div class="sx-ths"></div><button type="button" class="sx-evt" aria-pressed="false" title="사건 강도 — 장마다 1~5로 매기고 띠 아래 굽이로 봐요(켜고 끄기 · 이 묶음만)">${ic('meter')}<span>사건 강도</span></button><button type="button" class="sx-fold" title="띠 접기 — 그림 위에 작은 줄로 떠요">${ic('chevron')}<span>접기</span></button></footer>
+      <footer class="sx-strip"><div class="sx-cnt"></div><div class="sx-ths"></div><button type="button" class="sx-evt" aria-pressed="false" title="사건 강도 — 장마다 1~5로 매기고 띠 아래 굽이로 봐요(켜고 끄기 · 이 묶음만)">${ic('meter')}<span>사건 강도</span></button><button type="button" class="sx-wtt" aria-pressed="false" title="중요도 — 장마다 1~5로 매기고, [한눈에]에서 그 단계만 또렷하게 · 단계별로 모아 봐요(켜고 끄기 · 이 묶음만)">${ic('weigh')}<span>중요도</span></button><button type="button" class="sx-fold" title="띠 접기 — 그림 위에 작은 줄로 떠요">${ic('chevron')}<span>접기</span></button></footer>
       <div class="sx-tray" hidden role="region" aria-label="고른 장으로 할 일">
         <div class="sx-trh"><b class="sx-trn"></b><i class="sx-trr"></i><span class="sx-sp"></span><button type="button" class="sx-sall" title="지금 보이는 장 전부 고르기 (Ctrl+A)"><span>전부 고르기</span></button><button type="button" class="sx-trcopy" title="고른 장의 메모 · 핀을 글로 복사 — 다른 곳에 붙여 넣기">${ic('copy')}<span>글로 복사</span></button><button type="button" class="sx-sx" aria-label="고르기 그만" title="고르기 그만 (Esc)">${ic('x')}</button></div>
         <div class="sx-trb"><div class="sx-trp" aria-hidden="true"></div><i class="sx-tra" aria-hidden="true">${ic('fwd')}</i><div class="sx-acts" role="group" aria-label="고른 장으로 할 일"></div></div>
@@ -408,7 +411,7 @@ const Shots = (() => {
       </div>
       ${['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map(d => `<i class="sx-rs" data-d="${d}"></i>`).join('')}
     </div></div>`);
-    V = { wid, root, i: 0, view: 'flip', body: null, sig: '', rsig: '', wheelAt: 0, big: false, s: 1, fm: 'width', zs: null, lf: null, edge: 0, edgeAt: 0, arm: false, hold: false, fromGrid: false,
+    V = { wid, root, yx: !!(typeof UI !== 'undefined' && UI.sxYx), rx: new Set(), imf: new Set(), imm: typeof UI !== 'undefined' && UI.sxImm === 'gather' ? 'gather' : 'dim', i: 0, view: 'flip', body: null, sig: '', rsig: '', wheelAt: 0, big: false, s: 1, fm: 'width', zs: null, lf: null, edge: 0, edgeAt: 0, arm: false, hold: false, fromGrid: false,
       sel: new Set(), selA: null, pick: false, pinArm: false, pinDrag: false, mv: 'page', pd: null, trTo: false, preOn: false }; PV.err.clear();   // v9.6 고른 장 · 핀 꽂는 중 · 메모 칸(이 장 / 이어진 장면 · v9.7 핀 문서 pd) · 쟁반의 ‘어느 묶음에’
     winApply(root);
     document.body.appendChild(root); wire(root); $('.sx', root).focus({ preventScroll: true });
@@ -446,7 +449,7 @@ const Shots = (() => {
     const grid = V.view === 'grid', fold = folded();
     if (V.big && (grid || !L.length)) setBig(false, true);
     paintTop();
-    $('.sx-mid', root).hidden = grid; $('.sx-grid', root).hidden = !grid; $('.sx-strip', root).hidden = grid || !pages.length || fold;
+    $('.sx-mid', root).hidden = grid; $('.sx-grid', root).hidden = !grid; $('.sx-strip', root).hidden = grid || !pages.length || fold; paintGbar();
     root.classList.toggle('sx-none', !pages.length); root.classList.toggle('sx-folded', fold && !grid && !!pages.length);
     Pdf.hold('win', [...new Set(pages.filter(p => p.f).map(p => p.f))]);
     if (V.pinArm && (grid || !L.length)) armPin(false);
@@ -654,7 +657,18 @@ service firebase.storage {
   }
   const zoomBy = (k, cx, cy) => { if (V && V.big) setS(V.s * k, cx, cy); };
   const fadeY = e => { if (!e) return; const max = e.scrollHeight - e.clientHeight, a = e.scrollTop; e.classList.toggle('sf-s', max > 2 && a > 2); e.classList.toggle('sf-e', max > 2 && a < max - 2); };
-  const grow = t => { t.style.height = 'auto'; t.style.height = Math.max(t.scrollHeight, 0) + 'px'; };
+  // v9.7.1 ‘왜 좋았나’ — 길면 이만큼만 보이고 안에서 굴림(막대 없음 · 끝 흐림) · [펼쳐 보기]로 전부(작가 12/23 15:43 — [이 장]은 여덟 줄 · [이어진 장면]은 석 줄)
+  const YCAP = { y: 190, rcy: 68 };
+  const capOf = t => (t.classList.contains('sx-y') ? YCAP.y : t.classList.contains('sx-rcy') ? YCAP.rcy : 0);
+  const openY = t => { if (!V) return false; if (t.classList.contains('sx-y')) return !!V.yx; const li = t.closest('.sx-rc'); return !!(li && V.rx && V.rx.has(li.dataset.p)); };
+  const grow = t => {
+    const cap = capOf(t), st = t.scrollTop; t.style.height = 'auto'; const full = Math.max(t.scrollHeight, 0);
+    if (!cap) { t.style.height = full + 'px'; return; }
+    const over = full > cap + 12, open = over && openY(t), b = t.classList.contains('sx-y') ? $('.sx-yx', t.closest('.sx-sec')) : $('.sx-rcx', t.closest('.sx-rc'));
+    t.classList.toggle('cap', over && !open); t.style.height = (over && !open ? cap : full) + 'px';
+    if (b) { b.hidden = !over; b.classList.toggle('on', open); b.setAttribute('aria-expanded', String(open)); const sp = $('span', b); if (sp) sp.textContent = open ? '접기' : '펼쳐 보기'; }
+    if (over && !open) { t.scrollTop = st; fadeY(t); } else t.classList.remove('sf-s', 'sf-e');
+  };
   function paintMemo() {
     const m = $('.sx-memo', V.root), p = curPage(), L = shown(); m.classList.toggle('off', !p || (V.view === 'memo' && !L.length)); if (!p) return;
     if (m.dataset.p !== p.id) {
@@ -662,6 +676,7 @@ service firebase.storage {
       $('.sx-t', m).value = p.t || ''; $('.sx-y', m).value = p.y || ''; $('.sx-u', m).value = p.u || ''; $('.sx-s', m).value = p.s || '';
       $$('textarea', m).forEach(grow); m.scrollTop = 0;
     }
+    { const ir = $('.sx-wt', m), on = imOn(); ir.hidden = !on; if (on) { $$('.sx-wts button', ir).forEach(b => { const n = +b.dataset.i; b.classList.toggle('on', !!p.im && n <= p.im); b.setAttribute('aria-checked', String(p.im === n)); }); $('.sx-wtw', ir).textContent = p.im ? EVN[p.im - 1] : '아직'; ir.classList.toggle('none', !p.im); } }   // v9.7.1 중요도
     { const er = $('.sx-ev', m), on = evOn(); er.hidden = !on; if (on) { $$('.sx-evs button', er).forEach(b => { const n = +b.dataset.e; b.classList.toggle('on', !!p.ev && n <= p.ev); b.setAttribute('aria-checked', String(p.ev === n)); }); $('.sx-evw', er).textContent = p.ev ? EVN[p.ev - 1] : '아직'; er.classList.toggle('none', !p.ev); } }   // v9.6 사건 강도(켜 둔 묶음만)
     paintPinList(m, p); paintRunMemo(m, p); paintPinDoc(m, p);
     fadeY(m);
@@ -682,6 +697,7 @@ service firebase.storage {
     const on = $('.sx-th.on', ths); if (on) { const l = on.offsetLeft - (on.offsetParent === ths ? 0 : ths.offsetLeft), r = l + on.offsetWidth; if (l < ths.scrollLeft + 8 || r > ths.scrollLeft + ths.clientWidth - 8) ths.scrollLeft = Math.max(0, l - ths.clientWidth / 2 + on.offsetWidth / 2); }
     $('.sx-cnt', V.root).innerHTML = `<b>메모한 장 ${fmt(pages.filter(noted).length)}</b>모두 ${fmt(pages.length)}장`;
     { const eb = $('.sx-evt', V.root), eo = evOn(); eb.classList.toggle('on', eo); eb.setAttribute('aria-pressed', String(eo)); }
+    { const ib = $('.sx-wtt', V.root), io = imOn(); ib.classList.toggle('on', io); ib.setAttribute('aria-pressed', String(io)); }
     fadeX(ths);
   }
   // 접은 띠 — 그림 아래 가운데에 작은 그림 줄(지금 장이 가운데) · 흐리게, 마우스를 올리면 진하게
@@ -699,14 +715,31 @@ service firebase.storage {
   function paintGrid() {
     const g = $('.sx-grid', V.root), pages = V.body.pages, L = V.lf ? pages.filter(x => (x.lb || []).includes(V.lf)) : pages;
     const chip = x => (x.lb && x.lb.length && typeof Labels !== 'undefined' ? `<span class="lb">${Labels.chips(x.lb.slice(0, 2))}${x.lb.length > 2 ? `<i>+${x.lb.length - 2}</i>` : ''}</span>` : '');
-    g.classList.toggle('sorting', !V.lf);   // 골라 보는 중에는 차례 바꾸기를 쉼(전부일 때만)
+    const io = imOn(), F = io && V.imf && V.imf.size ? V.imf : null, gather = io && V.imm === 'gather';   // v9.7.1 중요도로 보기 — 흐리게(제자리) · 모아 보기(단계별)
+    g.classList.toggle('sorting', !V.lf && !gather);   // 골라 보는 중 · 모아 보는 중에는 차례 바꾸기를 쉼(전부일 때만)
     const cp = V.fromGrid || V.seen ? curPage() : null;   // v9.4 보던 장 — 넘겨 보기에서 돌아오면 테두리
-    const eo = evOn(), extra = x => { const n = pinsOf(x).length, e = eo && x.ev ? `<i class="ev" title="사건 강도 ${EVN[x.ev - 1]}">${[1, 2, 3, 4, 5].map(n => `<b${n <= x.ev ? ' class="on"' : ''}></b>`).join('')}</i>` : ''; return n || e ? `${n ? `<i class="pn" title="핀 ${n}">${ic('qpin')}${n}</i>` : ''}${e}` : ''; };   // v9.6 핀 수 · 사건 강도
-    g.innerHTML = L.length ? L.map(x => `<button type="button" class="sx-gc${noted(x) ? ' m' : ''}${x.st ? ' st' : ''}${x === cp ? ' cur' : ''}${V.sel.has(x.id) ? ' sel' : ''}" data-p="${esc(x.id)}" title="${V.pick ? '누르면 고르기 · 다시 누르면 빼기' : V.lf ? '누르면 넘겨 보기 · Shift · Ctrl+누르면 고르기' : '누르면 넘겨 보기 · 끌어서 차례 바꾸기(Alt+← →) · Shift · Ctrl+누르면 고르기'}"><span class="im"><img src="${esc(turlOf(V.wid, x))}" alt="" loading="lazy" decoding="async" draggable="false"><span class="ck" aria-hidden="true">${ic('check')}</span></span><span class="no">${pages.indexOf(x) + 1}${extra(x)}</span>${x.t ? `<span class="t">${esc(x.t)}</span>` : ''}${chip(x)}</button>`).join('')
+    const eo = evOn(), extra = x => { const n = pinsOf(x).length, e = eo && x.ev ? `<i class="ev" title="사건 강도 ${EVN[x.ev - 1]}">${[1, 2, 3, 4, 5].map(n => `<b${n <= x.ev ? ' class="on"' : ''}></b>`).join('')}</i>` : ''; const im = io && x.im ? `<i class="imk" title="중요도 ${EVN[x.im - 1]}">${'<b></b>'.repeat(x.im)}</i>` : ''; return n || e || im ? `${n ? `<i class="pn" title="핀 ${n}">${ic('qpin')}${n}</i>` : ''}${im}${e}` : ''; };   // v9.6 핀 수 · 사건 강도 · v9.7.1 중요도(점)
+    const card = x => `<button type="button" class="sx-gc${noted(x) ? ' m' : ''}${x.st ? ' st' : ''}${x === cp ? ' cur' : ''}${V.sel.has(x.id) ? ' sel' : ''}${F && !gather && !F.has(x.im || 0) ? ' dimx' : ''}" data-p="${esc(x.id)}" title="${V.pick ? '누르면 고르기 · 다시 누르면 빼기' : V.lf ? '누르면 넘겨 보기 · Shift · Ctrl+누르면 고르기' : '누르면 넘겨 보기 · 끌어서 차례 바꾸기(Alt+← →) · Shift · Ctrl+누르면 고르기'}"><span class="im"><img src="${esc(turlOf(V.wid, x))}" alt="" loading="lazy" decoding="async" draggable="false"><span class="ck" aria-hidden="true">${ic('check')}</span></span><span class="no">${pages.indexOf(x) + 1}${extra(x)}</span>${x.t ? `<span class="t">${esc(x.t)}</span>` : ''}${chip(x)}</button>`;
+    const secs = gather ? [5, 4, 3, 2, 1, 0].filter(n => !F || F.has(n)).map(n => ({ n, ps: L.filter(x => (x.im || 0) === n) })).filter(o => o.ps.length) : null;
+    g.innerHTML = L.length ? (gather ? (secs.length ? secs.map(o => `<div class="sx-gh" role="heading" aria-level="3">${o.n ? `<i class="imk">${'<b></b>'.repeat(o.n)}</i><b>${EVN[o.n - 1]}</b>` : '<b>안 매긴 장</b>'}<em>${fmt(o.ps.length)}장</em></div>${o.ps.map(card).join('')}`).join('') : `<div class="sx-drop"><b>이 단계로 매긴 장이 없어요</b><span>위의 [전부]를 누르면 모두 보여요</span></div>`) : L.map(card).join(''))
       : pages.length ? `<div class="sx-drop"><b>이 라벨을 붙인 장이 없어요</b><span>머리 줄의 [라벨]에서 ‘전부’를 고르면 모두 보여요</span></div>`
       : `<div class="sx-drop">${ic('shots')}<b>빈 묶음이에요</b><button type="button" class="ibtn primary sx-add2">${ic('plus')}<span>장면 넣기</span></button></div>`;
-    g.classList.toggle('picking', !!V.pick || V.sel.size > 0); markRuns($$('.sx-gc', g), g);
-    fadeY(g);
+    g.classList.toggle('picking', !!V.pick || V.sel.size > 0); if (!gather) markRuns($$('.sx-gc', g), g);   // 모아 보면 이웃이 달라져 흐름 줄은 쉼
+    paintGbar(); fadeY(g);
+  }
+  // v9.7.1 한눈에 위 ‘중요도’ 줄 — 단계 단추(점의 수 = 단계 · 옆은 장 수) · [흐리게 | 모아 보기] · 중요도를 켠 묶음에서만
+  function paintGbar() {
+    const bar = V && $('.sx-gbar', V.root); if (!bar) return; const on = imOn() && V.view === 'grid' && !!V.body && V.body.pages.length > 0; bar.hidden = !on; if (!on) return;
+    const L = V.lf ? V.body.pages.filter(x => (x.lb || []).includes(V.lf)) : V.body.pages, cnt = [0, 0, 0, 0, 0, 0]; L.forEach(x => { cnt[x.im || 0]++; });
+    const gather = V.imm === 'gather';
+    $$('.sx-gbs button', bar).forEach(b => { const n = +b.dataset.i, o = V.imf.has(n); b.classList.toggle('on', o); b.setAttribute('aria-pressed', String(o)); b.classList.toggle('zero', !cnt[n]); $('em', b).textContent = cnt[n] ? fmt(cnt[n]) : ''; b.title = `${EVN[n - 1]} — ${fmt(cnt[n])}장 · 누르면 이 단계만 ${gather ? '모아' : '또렷하게'} · 다시 누르면 풂`; });
+    $$('.sx-gbm button', bar).forEach(b => { const o = b.dataset.m === (gather ? 'gather' : 'dim'); b.classList.toggle('on', o); b.setAttribute('aria-pressed', String(o)); });
+    $('.sx-gball', bar).hidden = !V.imf.size;
+  }
+  // 한눈에 보이는 차례 그대로(모아 보면 단계가 높은 것부터) — Shift로 이어 고르기 · 전부 고르기가 이 차례를 따름
+  function gridList() {
+    const L = V.lf ? V.body.pages.filter(x => (x.lb || []).includes(V.lf)) : V.body.pages; if (!(imOn() && V.imm === 'gather')) return L;
+    const F = V.imf.size ? V.imf : null, out = []; [5, 4, 3, 2, 1, 0].forEach(n => { if (F && !F.has(n)) return; L.forEach(x => { if ((x.im || 0) === n) out.push(x); }); }); return out;
   }
   /* ---------- v9.6 이어진 장면(견본 5) — 여러 쪽을 한 흐름으로 · 흐름 전체에 메모 하나 ---------- */
   const runsOf = b => (b && Array.isArray(b.runs) ? b.runs : []);
@@ -741,7 +774,7 @@ service firebase.storage {
     const sig = r.id + '|' + R.map(x => x.id).join(',');
     if (rm.dataset.r !== sig) {   // v9.7 쪽마다의 메모를 한 줄에 꿰어 이어서(작가 12/23 ‘메모가 이어지는 느낌’) — 여기서 고치면 그 쪽의 메모가 바뀜
       rm.dataset.r = sig; $('.sx-r1', rm).value = r.t || ''; $('.sx-ry', rm).value = r.y || ''; $('.sx-ru', rm).value = r.u || '';
-      $('.sx-rch', rm).innerHTML = R.map(x => { const n = V.body.pages.indexOf(x) + 1, k = pinsOf(x).length; return `<li class="sx-rc" data-p="${esc(x.id)}"><button type="button" class="sx-rcb" title="${n}번째 장 보기" aria-label="${n}번째 장 보기"><img src="${esc(turlOf(V.wid, x))}" alt="" loading="lazy" decoding="async" draggable="false"><i>${n}</i></button><div class="sx-rcm"><input type="text" class="sx-rc1" maxlength="120" placeholder="이 쪽 한 줄" aria-label="${n}번째 장 한 줄" value="${esc(x.t || '')}"><textarea class="sx-rcy" rows="1" placeholder="이 쪽이 왜 좋았나" aria-label="${n}번째 장 — 왜 좋았나">${esc(x.y || '')}</textarea>${k ? `<span class="sx-rcp" title="핀 메모 ${k} — [이 장]에서 봐요">${ic('qpin')}${k}</span>` : ''}</div></li>`; }).join('');
+      $('.sx-rch', rm).innerHTML = R.map(x => { const n = V.body.pages.indexOf(x) + 1, k = pinsOf(x).length; return `<li class="sx-rc" data-p="${esc(x.id)}"><button type="button" class="sx-rcb" title="${n}번째 장 보기" aria-label="${n}번째 장 보기"><img src="${esc(turlOf(V.wid, x))}" alt="" loading="lazy" decoding="async" draggable="false"><i>${n}</i></button><div class="sx-rcm"><input type="text" class="sx-rc1" maxlength="120" placeholder="이 쪽 한 줄" aria-label="${n}번째 장 한 줄" value="${esc(x.t || '')}"><textarea class="sx-rcy" rows="1" placeholder="이 쪽이 왜 좋았나" aria-label="${n}번째 장 — 왜 좋았나">${esc(x.y || '')}</textarea><button type="button" class="sx-rcx" hidden aria-expanded="false" title="이 쪽 메모를 전부 펼쳐 보기 — 다시 누르면 접기">${ic('chevron')}<span>펼쳐 보기</span></button>${k ? `<span class="sx-rcp" title="핀 메모 ${k} — [이 장]에서 봐요">${ic('qpin')}${k}</span>` : ''}</div></li>`; }).join('');
       $$('textarea', rm).forEach(grow); m.scrollTop = 0;
     }
     $('.sx-rmi', rm).textContent = `${rangeText(r)} · ${fmt(R.length)}장`;
@@ -780,7 +813,7 @@ service firebase.storage {
   }
 
   /* ---------- v9.6 고르기 — 띠 · 한눈에서 Shift(이어서) · Ctrl(하나씩) · 한눈에 [고르기] ---------- */
-  const selList = () => (V.view === 'grid' ? (V.lf ? V.body.pages.filter(x => (x.lb || []).includes(V.lf)) : V.body.pages) : shown());
+  const selList = () => (V.view === 'grid' ? gridList() : shown());
   // v9.7 고른 장 쟁반(작가 12/23 ‘고른 장을 처리하는 건 더 시각적 · 직관적으로 — 뭘 하는 건지 · 어디로 보내는 건지 모르겠음’): 왼쪽 = 고른 장 그대로, 오른쪽 = 결과를 그린 카드 넷
   const trayOthers = () => { const sp = M.space(); return Object.values(S.items).filter(w => isShots(w) && w.id !== V.wid).map(w => { const z = S.zones[w.zone], t = z && S.tabs[z.tab], pg = t && S.pages[t.page]; return { w, sp: pg ? M.pageSpace(pg) : '', pg }; }).filter(o => o.pg).sort((a, b) => (a.sp === sp ? 0 : 1) - (b.sp === sp ? 0 : 1) || (b.w.createdAt || 0) - (a.w.createdAt || 0)).slice(0, 12); };
   function paintSel() {
@@ -994,6 +1027,10 @@ service firebase.storage {
 
   /* ---------- v9.6 사건 강도(설렘 온도 대신 — 켜고 끄기 · 기본 끔) ---------- */
   const evOn = () => { const w = V && S.items[V.wid]; return !!(w && w.ev); };
+  // v9.7.1 중요도(작가 12/23 15:43 ‘사건 강도와 비슷한 느낌의 중요도 — 5단계 · 그래프는 필요 없고 한눈에에서 모아 보거나 그 단계만 또렷하게’) — 위젯 im:1 · 장 p.im 1~5
+  const imOn = () => { const w = V && S.items[V.wid]; return !!(w && w.im); };
+  function setImMode(on) { const w = V && S.items[V.wid]; if (!w) return; const nw = Object.assign({}, w); if (on) nw.im = 1; else delete nw.im; Store.write('items', w.id, nw); paintMemo(); paintStrip(); if (V.view === 'grid') paintGrid(); U.toast(on ? '중요도를 켰어요 — 장마다 1~5단계(Shift+숫자) · [한눈에]에서 그 단계만 또렷하게 · 모아서 봐요' : '중요도를 껐어요 — 매긴 값은 그대로 있어요', 3800); }
+  function setIm(n) { const p = curPage(); if (!p || !V) return; if (!n || p.im === n) delete p.im; else p.im = n; p.at = Date.now(); saveSoon(V.wid); paintMemo(); }
   function setEvMode(on) { const w = V && S.items[V.wid]; if (!w) return; const nw = Object.assign({}, w); if (on) nw.ev = 1; else delete nw.ev; Store.write('items', w.id, nw); paintMemo(); paintStrip(); if (V.view === 'grid') paintGrid(); U.toast(on ? '사건 강도를 켰어요 — 장마다 1~5단계(숫자 키) · 띠 아래 굽이' : '사건 강도를 껐어요 — 매긴 값은 그대로 있어요', 3600); }
   function setEv(n) { const p = curPage(); if (!p || !V) return; if (!n || p.ev === n) delete p.ev; else p.ev = n; p.at = Date.now(); saveSoon(V.wid); paintMemo(); paintStrip(); }
   const SVGNS = 'http://www.w3.org/2000/svg';
@@ -1056,7 +1093,7 @@ service firebase.storage {
       const r = runOf(p); if (r && !done.has(r.id)) { done.add(r.id); if (r.t || r.y || r.u || (r.lb && r.lb.length)) { B('h3', `이어진 장면 ${rangeText(r)}${r.t ? ' — ' + r.t : ''}`); if (r.lb && r.lb.length) B('sm2', lbn(r.lb)); lines(r.y).forEach(x => B('p', x)); if (r.u) B('callout', `내 글에 쓴다면 — ${r.u.replace(/\n+/g, ' ')}`); } }
       B('h2', `${P.indexOf(p) + 1}번째 장${p.t ? ' — ' + p.t : ''}`);
       out.push({ id: U.uid('b'), type: 'image', img: turlOf(V.wid, p), w: 24, runs: [{ t: '' }] });   // 작은 그림(자리 잡게 좁게 — 문서 창에서 손잡이로 키울 수 있음)
-      const meta = [p.s || (p.f ? `${String(p.nm || 'PDF').replace(PDFX, '')} · ${p.pn}쪽` : p.nm || ''), lbn(p.lb), eo && p.ev ? `사건 강도 ${EVN[p.ev - 1]}` : ''].filter(Boolean).join(' · '); if (meta) B('sm2', meta);
+      const meta = [p.s || (p.f ? `${String(p.nm || 'PDF').replace(PDFX, '')} · ${p.pn}쪽` : p.nm || ''), lbn(p.lb), eo && p.ev ? `사건 강도 ${EVN[p.ev - 1]}` : '', imOn() && p.im ? `중요도 ${EVN[p.im - 1]}` : ''].filter(Boolean).join(' · '); if (meta) B('sm2', meta);
       lines(p.y).forEach(x => B('p', x));
       pinsOf(p).forEach((q, i) => { if (q.t || q.d) B('bullet', `핀 ${i + 1}${q.t ? ' — ' + q.t : ''}`); if (q.d && Array.isArray(q.d.blocks)) q.d.blocks.forEach(b => out.push(reid(b))); });   // v9.7 핀 문서는 서식 그대로
       if (p.u) B('callout', `내 글에 쓴다면 — ${p.u.replace(/\n+/g, ' ')}`);
@@ -1109,6 +1146,7 @@ service firebase.storage {
     root.classList.toggle('max', !!u.max); sx.classList.toggle('max', !!u.max);
     ['w', 'h'].forEach(k => { if (u[k]) root.style.setProperty('--sx' + k, u[k] + 'px'); else root.style.removeProperty('--sx' + k); });
     if (mw) root.style.setProperty('--sxmw', mw + 'px'); else root.style.removeProperty('--sxmw');
+    { const pw = typeof UI !== 'undefined' && UI.sxPw; if (pw) root.style.setProperty('--sxpw', pw + 'px'); else root.style.removeProperty('--sxpw'); }
     const b = $('.sx-max', root); if (b) { b.classList.toggle('on', !!u.max); b.setAttribute('aria-pressed', String(!!u.max)); b.title = u.max ? '창을 원래 크기로 (머리 줄을 두 번 눌러도)' : '창을 화면 가득 (머리 줄을 두 번 눌러도)'; }
   }
   function winSet(o) { if (typeof UI === 'undefined') return; const u = Object.assign({}, winUI(), o); if (!u.max) delete u.max; UI.sxWin = u; if (typeof saveUI === 'function') saveUI(); if (V) winApply(V.root); }
@@ -1212,7 +1250,7 @@ service firebase.storage {
   function onKey(ev) {
     if (!V || document.querySelector('body > .menu') || $$('.backdrop').some(b => b !== V.root) || (typeof Labels !== 'undefined' && Labels.open)) return;
     const t = ev.target, inEd = !!(t && t.closest && t.closest('.edoc')), typing = !!(t && t.matches && t.matches('input:not([type=range]), textarea')) || inEd || !!(t && t.isContentEditable);   // v9.7 핀 문서(편집기) 안에서도 글 쓰는 중
-    if (V.view === 'grid' && ev.altKey && !V.lf && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) {
+    if (V.view === 'grid' && ev.altKey && !V.lf && !(imOn() && V.imm === 'gather') && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) {
       ev.preventDefault();   // v9.2.1 브라우저의 Alt+← (뒤로 가기)로 새지 않게
       const c = (document.activeElement && document.activeElement.closest && document.activeElement.closest('.sx-gc')) || $(`.sx-gc[data-p="${CSS.escape((curPage() || {}).id || '')}"]`, V.root); if (!c) return;
       const P = V.body.pages, k = P.findIndex(x => x.id === c.dataset.p), d = ev.key === 'ArrowRight' ? 1 : -1, nb = P[k + d];
@@ -1224,6 +1262,7 @@ service firebase.storage {
     if (!typing && (ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey && (ev.key || '').toLowerCase() === 'a' && V.body && V.body.pages.length && !V.big) { ev.preventDefault(); selectAll(); return; }   // v9.6 Ctrl+A = 보이는 장 전부 고르기
     if (typing || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     if (V.view === 'grid') return;
+    if (imOn() && ev.shiftKey && /^Digit[1-5]$/.test(ev.code || '')) { ev.preventDefault(); setIm(+ev.code.slice(5)); return; }   // v9.7.1 중요도 — Shift+숫자(다시 누르면 지움)
     if (evOn() && /^[1-5]$/.test(ev.key)) { ev.preventDefault(); setEv(+ev.key); return; }   // v9.6 사건 강도 — 숫자 키(다시 누르면 지움)
     if (V.big && (ev.key === '+' || ev.key === '=')) { ev.preventDefault(); zoomBy(1.25); return; }
     if (V.big && (ev.key === '-' || ev.key === '_')) { ev.preventDefault(); zoomBy(1 / 1.25); return; }
@@ -1260,6 +1299,13 @@ service firebase.storage {
       { const rc = t.closest('.sx-rcb'); if (rc) { const i = V.body.pages.findIndex(x => x.id === rc.closest('.sx-rc').dataset.p); if (i >= 0) go(i); return; } }
       { const x = t.closest('.sx-rlbs .lbx'); if (x) { runLbToggle(x.closest('.lbc').dataset.l, false); return; } }
       { const a = t.closest('.sx-rlbadd') || t.closest('.sx-rlbs .lbc'); if (a && typeof Labels !== 'undefined') { Labels.pick(a, () => (runOf(curPage()) || {}).lb || [], runLbToggle, null, () => V && $('.sx-rlbadd', V.root)); return; } }
+      if (t.closest('.sx-wtt')) { setImMode(!imOn()); return; }
+      { const ib = t.closest('.sx-wts button'); if (ib) { setIm(+ib.dataset.i); return; } }
+      { const gb = t.closest('.sx-gbs button'); if (gb) { const n = +gb.dataset.i; if (V.imf.has(n)) V.imf.delete(n); else V.imf.add(n); paintGrid(); return; } }
+      if (t.closest('.sx-gball')) { V.imf.clear(); paintGrid(); return; }
+      { const gm = t.closest('.sx-gbm button'); if (gm) { V.imm = gm.dataset.m === 'gather' ? 'gather' : 'dim'; if (typeof UI !== 'undefined') { UI.sxImm = V.imm; if (typeof saveUI === 'function') saveUI(); } paintGrid(); return; } }
+      if (t.closest('.sx-yx')) { V.yx = !V.yx; if (typeof UI !== 'undefined') { UI.sxYx = V.yx ? 1 : 0; if (typeof saveUI === 'function') saveUI(); } const ta = $('.sx-y', V.root); grow(ta); if (!V.yx) ta.scrollTop = 0; return; }
+      { const rx = t.closest('.sx-rcx'); if (rx) { const li = rx.closest('.sx-rc'), id = li && li.dataset.p; if (id) { if (V.rx.has(id)) V.rx.delete(id); else V.rx.add(id); const ta = $('.sx-rcy', li); grow(ta); if (!V.rx.has(id)) ta.scrollTop = 0; } return; } }
       if (t.closest('.sx-evt')) { setEvMode(!evOn()); return; }
       { const eb = t.closest('.sx-evs button'); if (eb) { setEv(+eb.dataset.e); return; } }
       if (t.closest('.sx-pinadd')) { armPin(!V.pinArm); return; }
@@ -1381,14 +1427,15 @@ service firebase.storage {
     // 메모 칸 폭 — 가운데 선을 끌어서(280 ~ 창의 절반)
     $('.sx-mdv', root).addEventListener('pointerdown', ev => {
       if (ev.button !== 0 || !V) return; ev.preventDefault(); const dv = ev.currentTarget, mid = $('.sx-mid', root).getBoundingClientRect(), x0 = ev.clientX, m0 = $('.sx-memo', root).getBoundingClientRect().width; let mw = Math.round(m0);
+      const pd = $('.sx-mid', root).classList.contains('pdw'), cv = pd ? '--sxpw' : '--sxmw', lo = pd ? 360 : 280, hi = pd ? 0.7 : 0.5;   // v9.7.1 핀 문서를 쓰는 동안의 폭은 따로(창의 70%까지 · UI.sxPw)
       try { dv.setPointerCapture(ev.pointerId); } catch (e) { /* */ } root.classList.add('sizing');
-      const mv = e => { mw = Math.round(Math.max(280, Math.min(Math.max(300, mid.width * 0.5), m0 - (e.clientX - x0)))); root.style.setProperty('--sxmw', mw + 'px'); };
-      const up = () => { root.classList.remove('sizing'); dv.removeEventListener('pointermove', mv); dv.removeEventListener('pointerup', up); dv.removeEventListener('pointercancel', up); if (typeof UI !== 'undefined') { UI.sxMw = mw; if (typeof saveUI === 'function') saveUI(); } };
+      const mv = e => { mw = Math.round(Math.max(lo, Math.min(Math.max(lo + 20, mid.width * hi), m0 - (e.clientX - x0)))); root.style.setProperty(cv, mw + 'px'); };
+      const up = () => { root.classList.remove('sizing'); dv.removeEventListener('pointermove', mv); dv.removeEventListener('pointerup', up); dv.removeEventListener('pointercancel', up); if (typeof UI !== 'undefined') { UI[pd ? 'sxPw' : 'sxMw'] = mw; if (typeof saveUI === 'function') saveUI(); } };
       dv.addEventListener('pointermove', mv); dv.addEventListener('pointerup', up); dv.addEventListener('pointercancel', up);
     });
     // 한눈에 — 끌어서 장 차례 바꾸기(전부를 볼 때만 · 손가락은 굴리기 그대로)
     { const g = $('.sx-grid', root); let gd = null;
-      g.addEventListener('pointerdown', ev => { const c = ev.target.closest('.sx-gc'); if (!c || ev.button !== 0 || ev.pointerType === 'touch' || !V || V.lf) return; gd = { c, x0: ev.clientX, y0: ev.clientY, pid: ev.pointerId, on: false }; });
+      g.addEventListener('pointerdown', ev => { const c = ev.target.closest('.sx-gc'); if (!c || ev.button !== 0 || ev.pointerType === 'touch' || !V || V.lf || (imOn() && V.imm === 'gather')) return; gd = { c, x0: ev.clientX, y0: ev.clientY, pid: ev.pointerId, on: false }; });
       g.addEventListener('pointermove', ev => {
         if (!gd) return;
         if (!gd.on) {
@@ -1412,6 +1459,7 @@ service firebase.storage {
     $('.sx-ths', root).addEventListener('scroll', ev => fadeX(ev.currentTarget), { passive: true });
     $('.sx-rt', root).addEventListener('scroll', ev => fadeX(ev.currentTarget), { passive: true });
     [pgEl, $('.sx-memo', root), $('.sx-grid', root)].forEach(e => e.addEventListener('scroll', () => fadeY(e), { passive: true }));
+    $('.sx-memo', root).addEventListener('scroll', ev => { const t = ev.target; if (t && t.classList && t.classList.contains('cap')) fadeY(t); }, { passive: true, capture: true });   // v9.7.1 접어 둔 ‘왜 좋았나’
     pgEl.addEventListener('scroll', () => { const p = V && curPage(); if (p && p.f) pdfPaint(); }, { passive: true });   // 키운 PDF를 굴리면 보이는 곳을 선명하게
     if (typeof ResizeObserver !== 'undefined') { V.ro = new ResizeObserver(() => { if (V && V.body && V.view !== 'grid') { fit(); fadeX($('.sx-ths', root)); paintRail(); } if (V && V.body && (V.sel.size || V.pick)) paintSel(); }); V.ro.observe($('.sx-stage', root)); }
     let dragN = 0;

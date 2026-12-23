@@ -3370,7 +3370,7 @@ body.vb-story .carpage.wbdesk .secband > .lab{z-index:0}
 .sx-pdhost .eend{display:none}
 .sx-pdhost > .bubble{display:none!important}
 .sx .sx-pdhost [contenteditable]:focus-visible{outline:none}
-@media (min-width:861px){.sx-mid.pdw{--sxmw2:max(var(--sxmw,376px),min(520px,50%));grid-template-columns:minmax(0,1fr) var(--sxmw2)}.sx-mid.pdw .sx-mdv{right:calc(var(--sxmw2) - 5px)}}
+@media (min-width:861px){.sx-mid.pdw{--sxmw2:min(70%,var(--sxpw,max(var(--sxmw,376px),min(520px,50%))));grid-template-columns:minmax(0,1fr) var(--sxmw2)}.sx-mid.pdw .sx-mdv{right:calc(var(--sxmw2) - 5px)}}
 @media (max-width:860px){.sx-memo.pinm{height:60vh;max-height:60vh}}
 
 /* v9.7 장면 묶음 위젯 — 라벨 꼬리표(왼쪽 아래)가 있으면 장 수 줄은 오른쪽으로(꼬리표가 ‘8장 · 메모 3’을 덮던 것) */
@@ -3379,4 +3379,107 @@ body.vb-story .carpage.wbdesk .secband > .lab{z-index:0}
 @media (hover:hover) and (pointer:fine){
   html.vb-tagh .wbw > .wlb,html.vb-tagh .wbw .sx-cm:not(.busy),html.vb-tagh .wbw.k-shots > .wbw-h .sd-n{opacity:0;transition:opacity .14s}
   html.vb-tagh .wbw:is(:hover,:focus-within,.sel) > .wlb,html.vb-tagh .wbw:is(:hover,:focus-within,.sel) .sx-cm,html.vb-tagh .wbw.k-shots:is(:hover,:focus-within,.sel) > .wbw-h .sd-n{opacity:1}
+}
+
+/* ==========================================================================
+   v9.7.1 — 작가 12/23 15:43 건의: 창 크기 · ‘왜 좋았나’ 펼쳐 보기 · 중요도 · 페이지 띠도 올릴 때만
+   ========================================================================== */
+/* 창 크기 손잡이(winsize.js) — 장면 묶음 창(.sx-rs)과 같은 문법: 가장자리 6px · 모서리 14px · 오른쪽 아래에 작은 꺾쇠 */
+.vb-rs{position:absolute;z-index:9;display:block;touch-action:none}
+.vb-rs[data-d="e"]{top:14px;bottom:14px;right:0;width:6px;cursor:ew-resize}.vb-rs[data-d="w"]{top:14px;bottom:14px;left:0;width:6px;cursor:ew-resize}
+.vb-rs[data-d="n"]{left:14px;right:14px;top:0;height:6px;cursor:ns-resize}.vb-rs[data-d="s"]{left:14px;right:14px;bottom:0;height:6px;cursor:ns-resize}
+.vb-rs[data-d="ne"],.vb-rs[data-d="sw"],.vb-rs[data-d="nw"],.vb-rs[data-d="se"]{width:14px;height:14px}
+.vb-rs[data-d="ne"]{top:0;right:0;cursor:nesw-resize}.vb-rs[data-d="sw"]{bottom:0;left:0;cursor:nesw-resize}.vb-rs[data-d="nw"]{top:0;left:0;cursor:nwse-resize}
+.vb-rs[data-d="se"]{bottom:0;right:0;width:20px;height:20px;cursor:nwse-resize}
+.vb-rs[data-d="se"]::after{content:'';position:absolute;right:5px;bottom:5px;width:8px;height:8px;border-right:2px solid var(--ink-3);border-bottom:2px solid var(--ink-3);border-radius:0 0 3px 0;opacity:.5;transition:opacity .12s,border-color .12s}
+@media (hover:hover) and (pointer:fine){.vb-rs[data-d="se"]:hover::after{opacity:1;border-color:var(--accent)}}
+html.vb-sizing,html.vb-sizing *{user-select:none!important}
+html.vb-sizing .vb-rs[data-d="se"]::after{opacity:1;border-color:var(--accent)}
+/* 대화창 — 폭 · 길이를 정했으면 그대로(화면을 넘지는 않음) · 몸통이 남는 길이를 채움 */
+.backdrop > .dlg.vb-rsz{position:relative}
+.backdrop.qs-bd > .dlg.qs-dlg.vb-rsz{position:absolute}
+@media (min-width:761px){
+  .backdrop > .dlg.vb-rsz.vb-w{width:min(var(--ww),100%);max-width:100%}
+  .backdrop > .dlg.vb-rsz.vb-h{height:min(var(--wh),calc(100% - 24px))}
+  .backdrop > .dlg.vb-rsz.vb-h > .dlg-b{flex:1 1 auto;min-height:0}
+  /* 메모 고치기 — 글 칸이 창을 채움 */
+  .dlg.vb-memod.vb-h .dlg-f{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
+  .dlg.vb-memod.vb-h .field{min-height:0}
+  .dlg.vb-memod.vb-h .field textarea{flex:1;min-height:64px}
+  /* 문서 창(문서 · 글 · 조각글 · 영감 카드) — 가운데에 둔 채 */
+  #cstage > .doc.popup.vb-rsz.vb-w{width:min(var(--ww),calc(100% - 16px))}
+  #cstage > .doc.popup.vb-rsz.vb-h{height:min(var(--wh),calc(100% - 16px));top:calc((100% - min(var(--wh),100% - 16px)) / 2);bottom:auto}
+}
+@media (max-width:760px){.vb-rs{display:none}}
+.dlg.vb-memod .field textarea{resize:none}
+
+/* ‘왜 좋았나’ — 길면 접어 두고 안에서 굴림(막대 없음 · 끝 흐림) · [펼쳐 보기] */
+.sx-memo textarea.cap{overflow-y:auto;scrollbar-width:none}
+.sx-memo textarea.cap::-webkit-scrollbar{display:none}
+.sx-ysec .sx-cap::after{order:1}
+.sx-yx,.sx-rcx{display:inline-flex;align-items:center;gap:2px;height:22px;padding:0 8px 0 5px;border:0;border-radius:999px;background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink-2);font:600 11.5px/1 var(--font-body);white-space:nowrap;cursor:pointer}
+.sx-yx[hidden],.sx-rcx[hidden]{display:none}
+.sx-cap .sx-yx{order:2;margin-left:2px}
+.sx-yx .ic,.sx-rcx .ic{width:12px;height:12px;color:inherit;transform:rotate(90deg);transition:transform .14s}
+.sx-yx.on .ic,.sx-rcx.on .ic{transform:rotate(-90deg)}
+.sx-rcx{margin-top:4px;height:20px;font-size:11px}
+@media (hover:hover) and (pointer:fine){.sx-yx:hover,.sx-rcx:hover{background:color-mix(in srgb,var(--ink) 11%,transparent);color:var(--ink)}}
+.sx-yx:focus-visible,.sx-rcx:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+/* 중요도 — 점 다섯(사건 강도는 오르는 막대 · 포인트 색 / 중요도는 같은 크기의 점 · 먹색) */
+.sx-wt{display:flex;align-items:center;gap:10px;margin:8px 0 0;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--ink) 3.5%,var(--sheet));box-shadow:inset 0 0 0 1px var(--line)}
+.sx-wt[hidden]{display:none}
+.sx-ev:not([hidden]) + .sx-wt{margin-top:6px}
+.sx-wts{display:flex;align-items:center;gap:3px;height:22px}
+.sx-wts button{display:grid;place-items:center;width:17px;height:22px;padding:0;border:0;background:none;cursor:pointer}
+.sx-wts button i{display:block;width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line-2);transition:background .12s,box-shadow .12s}
+.sx-wts button.on i{background:var(--ink);box-shadow:none}
+@media (hover:hover) and (pointer:fine){.sx-wts button:not(.on):hover i,.sx-wts button:not(.on):has(~ button:hover) i{background:color-mix(in srgb,var(--ink) 30%,var(--line-2));box-shadow:none}}   /* 올려 보는 중 — 이미 매긴 점(진한 먹)은 그대로, 더해질 점만 옅게 */
+.sx-wts button:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-radius:4px}
+.sx-wtw{margin-left:auto;font:600 12px/1 var(--font-body);color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sx-wt.none .sx-wtw{color:var(--ink-3);font-weight:500}
+.sx-wtt{flex:none;align-self:center;display:flex;align-items:center;gap:6px;height:34px;padding:0 13px 0 10px;border:1px solid var(--line-2);border-radius:999px;background:var(--sheet);color:var(--ink-2);font:600 12.5px/1 var(--font-body);white-space:nowrap;cursor:pointer}
+.sx-wtt .ic{width:16px;height:16px}
+.sx-wtt.on{border-color:color-mix(in srgb,var(--ink) 40%,transparent);background:color-mix(in srgb,var(--ink) 7%,var(--sheet));color:var(--ink)}
+@media (hover:hover) and (pointer:fine){.sx-wtt:hover{border-color:var(--ink-3);color:var(--ink)}}
+.sx-strip .sx-evt + .sx-wtt{margin-left:-6px}
+/* 점 표(.imk) — 한눈에 카드의 번호 줄 · 중요도 줄 단추 · 모아 보기 머리 */
+.imk{display:inline-flex;align-items:center;gap:2px;font-style:normal}
+.imk b{display:block;width:5px;height:5px;border-radius:50%;background:var(--ink)}
+.sx-gc .no .imk b{background:var(--ink-2)}
+/* 한눈에 위 ‘중요도’ 줄 */
+.sx-gbar{flex:none;display:flex;align-items:center;gap:10px;height:46px;padding:0 24px;border-bottom:1px solid var(--line);background:var(--sheet)}
+.sx-gbar[hidden]{display:none}
+.sx-gbl{display:inline-flex;align-items:center;gap:6px;font:600 12.5px/1 var(--font-body);color:var(--ink-2);white-space:nowrap}
+.sx-gbl .ic{width:16px;height:16px}
+.sx-gbs{display:flex;align-items:center;gap:5px}
+.sx-gbs button{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--line-2);border-radius:999px;background:var(--sheet);color:var(--ink-2);cursor:pointer}
+.sx-gbs button em{font:600 11.5px/1 var(--font-body);font-style:normal;font-variant-numeric:tabular-nums;color:var(--ink-3)}
+.sx-gbs button em:empty{display:none}
+.sx-gbs button .imk b{background:var(--ink-2)}
+.sx-gbs button.zero{border-style:dashed}.sx-gbs button.zero .imk b{background:var(--line-2)}
+.sx-gbs button.on{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+.sx-gbs button.on .imk b{background:var(--paper)}.sx-gbs button.on em{color:color-mix(in srgb,var(--paper) 72%,transparent)}
+@media (hover:hover) and (pointer:fine){.sx-gbs button:not(.on):hover{border-color:var(--ink-3)}}
+.sx-gbs button:focus-visible,.sx-gball:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.sx-gball{height:28px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--ink-2);font:600 12px/1 var(--font-body);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.sx-gball[hidden]{display:none}
+.sx-gbar .seg button{font:600 12px/1 var(--font-body);padding:6px 11px;cursor:pointer}
+/* 흐리게 — 고른 단계가 아닌 장은 제자리에서 물러남(그림은 빛바래고 글은 옅게) */
+.sx-gc.dimx{opacity:.26;transition:opacity .16s}
+.sx-gc.dimx .im img{filter:grayscale(1)}
+@media (hover:hover) and (pointer:fine){.sx-gc.dimx:hover{opacity:.7}}
+.sx-gc.dimx.sel,.sx-gc.dimx.cur{opacity:.6}
+/* 모아 보기 — 단계마다 머리 한 줄 */
+.sx-grid > .sx-gh{grid-column:1 / -1;display:flex;align-items:center;gap:9px;margin:6px 0 -6px;padding-bottom:9px;border-bottom:1px solid var(--line);font:400 15px/1 var(--font-title);color:var(--ink)}
+.sx-grid > .sx-gh:first-child{margin-top:0}
+.sx-gh b{font-weight:inherit}
+.sx-gh .imk b{width:7px;height:7px}
+.sx-gh em{margin-left:auto;font:600 11.5px/1 var(--font-body);font-style:normal;color:var(--ink-3);font-variant-numeric:tabular-nums}
+@media (max-width:860px){.sx-gbar{padding:0 14px;gap:7px;overflow-x:auto;scrollbar-width:none}.sx-gbl span{display:none}.sx-gbs button{padding:0 8px}.sx-wtt span{display:none}.sx-wtt{padding:0 10px}}
+
+/* 페이지 띠(무드보드 · 메모 보드 · 키워드 · 체크리스트 · 퀘스트 아래 줄)도 ‘마우스를 올릴 때만’ — 자리는 그대로 두고 띠만 숨김(판이 들썩이지 않게) */
+@media (hover:hover) and (pointer:fine){
+  html.vb-tagh :is(.wbw,.sd-w) .mb-pgs{opacity:0;border-top-color:transparent;transition:opacity .14s,border-color .14s}
+  html.vb-tagh :is(.wbw,.sd-w):is(:hover,:focus-within,.sel) .mb-pgs{opacity:1;border-top-color:color-mix(in srgb,var(--line) 70%,transparent)}
 }

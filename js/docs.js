@@ -420,6 +420,7 @@ const Docs = (() => {
       <div class="dbody" id="st-dbody"><div class="ehost"></div></div></div></aside>`);
     const scrim = el('<div class="scrim vb-dscrim" title="누르면 문서 창 닫기"></div>'); scrim.addEventListener('click', () => close());   // 작가 앱 ‘창으로 보기’의 어두운 바탕(.scrim) — 집중모드일 때만(.on), 누르면 닫힘
     cst.appendChild(scrim); cst.appendChild(p);
+    if (typeof WinSize !== 'undefined') WinSize.attach(p, 'doc', { min: [420, 320], max: () => [cst.clientWidth - 16, cst.clientHeight - 16], off: WinSize.narrow });   // v9.7.1 창 크기 — 가장자리 · 모서리를 끌어서(이 기기에 기억 · 문서 · 글 · 조각글 · 영감 카드 창이 함께 씀)
     const focusBtn = $('[data-a="focus"]', p);
     const paintFocus = () => { const on = UI.dfocus !== false; scrim.classList.toggle('on', on); focusBtn.classList.toggle('on', on); focusBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); };
     focusBtn.addEventListener('click', () => { UI.dfocus = UI.dfocus === false; saveUI(); paintFocus(); U.toast(UI.dfocus ? '집중모드 켬 — 뒤가 어두워져요' : '집중모드 끔 — 판을 보면서 써요', 1800); });

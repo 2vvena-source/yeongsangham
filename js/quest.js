@@ -283,8 +283,9 @@ const Quest = (() => {
       let side = '', w = 0, x = 0;
       if (r && vw > 760) {
         const rt = vw - DOCK.pad - r.right - DOCK.gap, lt = r.left - DOCK.gap - DOCK.pad;
-        if (rt >= DOCK.min) { side = 'r'; w = Math.min(DOCK.w, rt); x = r.right + DOCK.gap; }
-        else if (lt >= DOCK.min) { side = 'l'; w = Math.min(DOCK.w, lt); x = r.left - DOCK.gap - w; }
+        const uw = Math.max(DOCK.min, (typeof WinSize !== 'undefined' && WinSize.wOf(d, 'quest')) || DOCK.w);   // v9.7.1 끌어서 정한 폭(없으면 480)
+        if (rt >= DOCK.min) { side = 'r'; w = Math.min(uw, rt); x = r.right + DOCK.gap; }
+        else if (lt >= DOCK.min) { side = 'l'; w = Math.min(uw, lt); x = r.left - DOCK.gap - w; }
       }
       bd.classList.toggle('see', !!side); bd.classList.toggle('qs-bd', !!side);
       if (!side) { delete d.dataset.side; d.style.left = d.style.top = d.style.width = ''; return; }
@@ -292,7 +293,7 @@ const Quest = (() => {
       d.style.top = Math.round(Math.max(DOCK.pad, Math.min(r.top, vh - d.offsetHeight - DOCK.pad))) + 'px';
     };
     let t = 0; const later = () => { clearTimeout(t); t = setTimeout(go, 120); };
-    go(); addEventListener('resize', later);
+    go(); addEventListener('resize', later); d.addEventListener('vb-winsize', go);
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(go) : null; if (ro) ro.observe(d);
     return () => { clearTimeout(t); removeEventListener('resize', later); if (ro) ro.disconnect(); };
   }

@@ -112,7 +112,7 @@ const Pick = (() => {
     const extra = [], top = M.topZ(r.zone);
     tx(null, put => ws.forEach((w, i) => {
       const p = Canvas.freeSpot(r.zone, w.w || 300, w.h || 180, extra); extra.push({ x: p.x, y: p.y, w: w.w || 300, h: w.h || 180 });
-      const nw = Object.assign({}, w, { zone: r.zone, x: p.x, y: p.y, z: top + 1 + i }); delete nw.group; put('items', w.id, nw);
+      const nw = Object.assign({}, w, { zone: r.zone, x: p.x, y: p.y, z: top + 1 + i }); delete nw.group; if (typeof Story !== 'undefined') Story.onPlace(nw, r.zone); put('items', w.id, nw);
     }), { quiet: true });
     P = null; paint();
     const z = S.zones[r.zone], tb = S.tabs[z.tab];

@@ -4,7 +4,7 @@
 #   ③ 이어지는 메모 — [이어진 장면] = 쪽마다의 한 줄 · 왜 좋았나가 한 줄에 꿰여 이어짐 · 거기서 바로 고침(쪽 메모와 같은 글) · 줄에 들어가면 그림도 그 쪽 · 흐름의 대사 없음
 #   ④ 고른 장 쟁반 — 왼쪽 고른 장 · 그림 카드 넷(한 흐름 · 새 묶음 · 문서 · 다른 묶음) · 어디에 생기는지 한 줄 · 미리 보기(사이의 쪽도) · 다른 묶음은 표지로 고름 · Esc 한 겹씩
 #   ⑤ 사건 강도 이름 = 1단계 ~ 5단계
-#   ⑥ 톱니 › 라벨 · 장 수 표시 — 늘 보이기 / 마우스를 올릴 때만(이 기기 · 위젯의 라벨 꼬리표 · 장면 묶음 장 수)
+#   ⑥ 톱니 › 라벨 · 페이지 표시 — 늘 보이기 / 마우스를 올릴 때만(이 기기 · 위젯의 라벨 꼬리표 · 장면 묶음 장 수)
 #   ⑦ 영감 카드 — 어느 존이든(＋ 위젯 · 상자 줄 놓기 · 보기 창 영감의 놓을 곳 = ‘어느 존’ 넷)
 #   ⑧ 그 밖 — 한눈에 그림 윗선 맞춤 · 묶음 글 칸이 넘치기 전에 알림 · 안내
 import os, sys, json
@@ -282,7 +282,7 @@ with sync_playwright() as pw:
     check('⑧ 줄이면 다시 저장됨', W(f"{BODY}('{sid}').pages[1].pins[0].d.chars") < 100 and W(f"{BODY}('{sid}').pages[0].t || ''") == '', [W(f"{BODY}('{sid}').pages[0].t"), W(TOAST)])
     W(HIDE); W("Shots.close()"); page.wait_for_timeout(400)
 
-    # ---------- ⑥ 라벨 · 장 수 표시 ----------
+    # ---------- ⑥ 라벨 · 페이지 표시 ----------
     W("Labels.seed()"); lid = W("Labels.all()[0].id"); W(f"Labels.setW('{sid}', '{lid}', true)"); page.wait_for_timeout(500)
     sel = f'#st-inner .wbw[data-wb="{sid}"]'
     page.mouse.move(5, 5); page.wait_for_timeout(300)
@@ -292,9 +292,9 @@ with sync_playwright() as pw:
     check('⑥ 꼬리표가 있는 묶음 — 장 수 글이 꼬리표에 덮이지 않고 오른쪽에(크기 손잡이도 피함)', ov == [True, True], ov)
     page.click('#gear'); page.wait_for_timeout(300)
     gm = W("[...document.querySelectorAll('body > .menu button')].map(b => b.innerText.replace(/\\s+/g, ' ').trim())")
-    gi = [i for i, s in enumerate(gm) if s.startswith('라벨 · 장 수 표시')]
-    check('⑥ 톱니 메뉴 — ‘라벨 · 장 수 표시 · 늘 보임’(포인트 색 다음)', len(gi) == 1 and '늘 보임' in gm[gi[0]] and gm[gi[0] - 1].startswith('포인트 색'), gm)
-    page.click('body > .menu button:has-text("라벨 · 장 수 표시")'); page.wait_for_timeout(300)
+    gi = [i for i, s in enumerate(gm) if s.startswith('라벨 · 페이지 표시')]
+    check('⑥ 톱니 메뉴 — ‘라벨 · 페이지 표시 · 늘 보임’(포인트 색 다음)', len(gi) == 1 and '늘 보임' in gm[gi[0]] and gm[gi[0] - 1].startswith('포인트 색'), gm)
+    page.click('body > .menu button:has-text("라벨 · 페이지 표시")'); page.wait_for_timeout(300)
     sub = W("[...document.querySelectorAll('.menu.msub button')].map(b => [b.innerText.trim(), b.classList.contains('on')])")
     check('⑥ 작은 메뉴 — 늘 보이기(지금) · 마우스를 올릴 때만', sub == [['늘 보이기', True], ['마우스를 올릴 때만', False]], sub)
     page.click('.menu.msub button:has-text("마우스를 올릴 때만")'); page.wait_for_timeout(400)
@@ -311,8 +311,8 @@ with sync_playwright() as pw:
     W(f"Canvas.select('{sid}', false)"); page.wait_for_timeout(350)
     check('⑥ 고른 위젯은 마우스 없이도 보임', W(f"getComputedStyle(document.querySelector('{sel} > .wlb')).opacity") == '1'); W("Canvas.select(null)")
     page.click('#gear'); page.wait_for_timeout(300)
-    gh = [x for x in W("[...document.querySelectorAll('body > .menu button')].map(b => b.innerText.replace(/\\s+/g, ' ').trim())") if x.startswith('라벨 · 장 수 표시')]
-    page.click('body > .menu button:has-text("라벨 · 장 수 표시")'); page.wait_for_timeout(300)
+    gh = [x for x in W("[...document.querySelectorAll('body > .menu button')].map(b => b.innerText.replace(/\\s+/g, ' ').trim())") if x.startswith('라벨 · 페이지 표시')]
+    page.click('body > .menu button:has-text("라벨 · 페이지 표시")'); page.wait_for_timeout(300)
     check('⑥ 톱니 줄 끝 = ‘올릴 때만’ · 작은 메뉴 표시가 옮겨 감', gh and '올릴 때만' in gh[0] and W("[...document.querySelectorAll('.menu.msub button')].map(b => b.classList.contains('on'))") == [False, True], gh)
     page.click('.menu.msub button:has-text("늘 보이기")'); page.wait_for_timeout(400)
     check('⑥ 늘 보이기로 되돌림', W("[UI.tags, document.documentElement.classList.contains('vb-tagh')]") == ['on', False]); W(HIDE)
@@ -361,14 +361,14 @@ with sync_playwright() as pw:
     W("[...document.querySelectorAll('#toast .tact')].find(b => b.textContent === '가서 보기').click()"); page.wait_for_timeout(1300)
     check('⑦ 가서 보기 → 인풋존 · 그 카드', W("[M.space(), !!(Canvas.V.sel && S.items[Canvas.V.sel] && S.items[Canvas.V.sel].seed)]") == ['input', True])
     W(HIDE); page.keyboard.press('Escape'); page.wait_for_timeout(300)
-    # 보통 옮기기 창에는 ‘어느 존’ 줄이 없음
+    # v9.7.1 보통 옮기기 창에도 ‘어느 존’ 줄(작가 12/23 15:43 ‘옮기기류 UI에 어느 존 넷도’) — 자세한 것은 v971.py
     W(f"void MovePick.open({{ from: '{ZI}', w: S.items['{sid}'] }})"); page.wait_for_timeout(600)
-    check('⑦ 보통 ‘다른 구역으로 옮기기’ 창에는 ‘어느 존’ 줄이 없음(같은 존 안에서만 — 그대로)', W("[!!document.querySelector('.vb-mvd'), !!document.querySelector('.vb-mvsp')]") == [True, False])
+    check('⑦ 보통 ‘다른 구역으로 옮기기’ 창에도 ‘어느 존’ 줄(지금 존이 골라져 있음)', W("[!!document.querySelector('.vb-mvd'), [...document.querySelectorAll('.vb-mvsp button')].map(b => b.classList.contains('on'))]") == [True, [False, False, False, True]])
     page.keyboard.press('Escape'); page.wait_for_timeout(300)
 
     # ---------- ⑨ 안내 ----------
-    gd = W("(() => { Guide.open(true); const t = document.body.innerText; Guide.open(false); return ['핀 문서', '쟁반', '한 흐름으로', '이어지는 메모', '1~5단계', '라벨 · 장 수 표시', '영상함 · 스크랩존 · 이야기존 · 인풋존 어디든'].map(k => t.includes(k)).concat([!t.includes('대사 옮겨 적기')]); })()")
-    check('⑨ 안내 — 핀 문서 · 쟁반 · 한 흐름으로 · 이어지는 메모 · 1~5단계 · 라벨 · 장 수 표시 · 영감 카드 어느 존이든(대사 옮겨 적기는 없음)', all(gd), gd)
+    gd = W("(() => { Guide.open(true); const t = document.body.innerText; Guide.open(false); return ['핀 문서', '쟁반', '한 흐름으로', '이어지는 메모', '1~5단계', '라벨 · 페이지 표시', '영상함 · 스크랩존 · 이야기존 · 인풋존 어디든'].map(k => t.includes(k)).concat([!t.includes('대사 옮겨 적기')]); })()")
+    check('⑨ 안내 — 핀 문서 · 쟁반 · 한 흐름으로 · 이어지는 메모 · 1~5단계 · 라벨 · 페이지 표시 · 영감 카드 어느 존이든(대사 옮겨 적기는 없음)', all(gd), gd)
     check('오류 없음', not errs, errs[:4])
     # 새로고침 뒤에도 — 이 기기 설정
     W("UI.tags = 'hover'; saveUI()"); page.reload(); page.wait_for_timeout(1800)

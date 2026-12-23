@@ -483,7 +483,7 @@ const Box = (() => {
       const cur = S.box[id]; if (cur) tx('제목', put => put('box', id, Object.assign({}, cur, img ? { name: v || '그림' } : { title: v })), { quiet: true }); render();
     }
     else if (r === 'edit') {
-      const v = await U.dialog({ title: k === 'seed' ? '영감 카드 고치기' : '메모 고치기', fields: [{ id: 'v', type: 'textarea', rows: 8, value: b.body || '' }], ok: '고치기' }); if (!v) return;
+      const v = await U.dialog({ title: k === 'seed' ? '영감 카드 고치기' : '메모 고치기', cls: 'vb-memod', fields: [{ id: 'v', type: 'textarea', rows: 8, value: b.body || '' }], ok: '고치기' }); if (!v) return;
       const body = String(v.v || '').replace(/\r\n/g, '\n').trim(); const cur = S.box[id]; if ((!body && !(k === 'seed' && cur && cur.sv)) || !cur) return;
       tx('메모 고치기', put => put('box', id, Object.assign({}, cur, { body: body.slice(0, 20000) })), { quiet: true }); render();
     }
