@@ -301,8 +301,10 @@ const Scrap = (() => {
   const questRefs = w => (!w || w.trashed || w.kind !== 'quest' || !Array.isArray(w.pages) ? [] : [...new Set(w.pages.flatMap(p => (p && Array.isArray(p.qs) ? p.qs : []).filter(q => q && q.img).map(q => 'b:' + q.img)))]);
   // v9.0 장면 묶음 — 그 묶음의 파일 전부 + 본문(장 목록 · 메모)을 한 거리로(s:위젯 id → Shots.purge)
   const shotsRef = w => (!w || w.trashed || w.kind !== 'shots' || !w.id) ? null : 's:' + w.id;
-  const refsOf = w => [refOf(w), memoRef(w), shotsRef(w), ...moodRefs(w), ...questRefs(w)].filter(Boolean);
-  const goneKey = (id, r, w) => (r.startsWith('d:') && w && /^(link|image|file)$/.test(w.kind || '') ? id + '~m' : w && (w.kind === 'mood' || w.kind === 'quest') && r.startsWith('b:') ? id + '~' + r.slice(2) : id);   // v8.2 무드보드는 그림마다 따로 · v8.5 퀘스트의 배너 그림도
+  // v9.9 책 — 본문(bodies/위젯 id) + 직접 넣은 그림(w.bl — 본문을 저장할 때 맞춰 둠 · 담아 온 장면의 그림은 그 묶음의 것)
+  const bookRefs = w => (!w || w.trashed || w.kind !== 'book' || !w.id ? [] : ['d:' + w.id, ...(Array.isArray(w.bl) ? w.bl.filter(Boolean).map(b => 'b:' + b) : [])]);
+  const refsOf = w => [refOf(w), memoRef(w), shotsRef(w), ...moodRefs(w), ...questRefs(w), ...bookRefs(w)].filter(Boolean);
+  const goneKey = (id, r, w) => (r.startsWith('d:') && w && /^(link|image|file)$/.test(w.kind || '') ? id + '~m' : w && (w.kind === 'mood' || w.kind === 'quest' || w.kind === 'book') && r.startsWith('b:') ? id + '~' + r.slice(2) : id);   // v8.2 무드보드는 그림마다 따로 · v8.5 퀘스트의 배너 그림도
   function onItemWrite(id, prev, body) {
     if (prev && prev.kind === 'file' && !body && ups.has(id)) { const c = ups.get(id).ctl; if (c && c.cancel) c.cancel(); }
     const A = refsOf(prev), B = refsOf(body);

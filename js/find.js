@@ -54,6 +54,7 @@ const Find = (() => {
     if (K === 'chk') return { names: [i.name || '체크리스트'], aliases: [...(i.pages || []).flatMap(p => (p && p.items) || []).map(x => (x && x.t) || ''), ...br] };   // v8.3 체크리스트 항목
     if (K === 'quest') return { names: [i.name || '퀘스트'], aliases: [...(i.pages || []).flatMap(p => (p && p.qs) || []).map(q => (q && [q.t, q.b, q.td, q.n, q.r, q.p].filter(Boolean).join(' ')) || ''), ...br] };   // v8.3 퀘스트 — 제목 · 내용 · 보상 · 패널티
     if (K === 'snip') return { names: [i.name || '메모 보드'], aliases: [...(i.pages || []).flatMap(p => (p && p.rows) || []).map(r => (r && [r.t, r.n].filter(Boolean).join(' ')) || ''), ...br] };   // v8.2 메모 보드 — 줄 · 곁말
+    if (K === 'book') return { names: [i.name || '책'], aliases: [...(i.cv || []).map(c => (c && [c.h, c.l].filter(Boolean).join(' ')) || ''), ...br] };   // v9.9 책 — 표지에 보이는 표제 · 한 줄
     if (K === 'text') return { names: [i.name || first(i.body)], aliases: [i.body || '', ...br] };   // 글 위젯 · 텍스트 · 메모 장(이름이 없으면 첫 줄이 이름)
     return { names: [Canvas.title(i)], aliases: [] };
   }

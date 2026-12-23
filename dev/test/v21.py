@@ -41,7 +41,7 @@ with sync_playwright() as pw:
     page.click('#nav-fwd'); page.wait_for_timeout(250)
     check('앞으로 → 나 · 앞으로 꺼짐', page.evaluate("S.pages[UI.page].name") == '나' and page.evaluate("document.getElementById('nav-fwd').disabled"))
     # 안내도 줄에
-    page.click('#tabsx .ttab[data-t="guide"]'); page.wait_for_timeout(300); page.click('#nav-back'); page.wait_for_timeout(300)
+    page.click('#gear'); page.wait_for_timeout(250); page.click("body > .menu button:has-text('안내 —')"); page.wait_for_timeout(300); page.click('#nav-back'); page.wait_for_timeout(300)
     check('안내 → 뒤로 → 나', page.evaluate("!UI.guide && S.pages[UI.page].name === '나'"))
     # 앞 · 다음 소분류(머리 단추)
     page.click('#st-inner .carhead .carnav:first-child'); page.wait_for_timeout(250)

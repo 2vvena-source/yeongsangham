@@ -8,7 +8,7 @@ with sync_playwright() as pw:
     _serve(); b = pw.chromium.launch(); ctx = b.new_context(viewport={'width':1200,'height':900}, device_scale_factor=1.2); ctx.grant_permissions(['clipboard-read','clipboard-write']); install_routes(ctx)
     page = ctx.new_page(); errs=[]; page.on('pageerror', lambda e: errs.append(str(e)))
     page.goto(URL); page.wait_for_timeout(800)
-    page.click('#tabsx .ttab[data-t="guide"]'); page.wait_for_timeout(400); page.screenshot(path=SHOTS+'/v11_guide.png', full_page=False)
+    page.click('#gear'); page.wait_for_timeout(250); page.click("body > .menu button:has-text('안내 —')"); page.wait_for_timeout(400); page.screenshot(path=SHOTS+'/v11_guide.png', full_page=False)
     page.click('[data-code]'); page.wait_for_timeout(400); page.screenshot(path=SHOTS+'/v11_code.png')
     print('selected', page.evaluate("(() => { const t = document.querySelector('.vb-code textarea'); return t.selectionEnd - t.selectionStart; })()"), 'len', page.evaluate("YTL.BOOKMARKLET.length"))
     page.click('.vb-code [data-copy]'); page.wait_for_timeout(300)

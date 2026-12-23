@@ -29,8 +29,8 @@ with sync_playwright() as pw:
     check('라벨 준비 — 일곱 갈래 + 설렘 포인트', all(ids.values()), ids)
 
     # ---------- ① 차례 ‘공용’ ----------
-    tiles = W("(() => { const t = [...document.querySelectorAll('#toc .tb')]; const k = t.findIndex(b => b.hasAttribute('data-guide')); return t.slice(k).map(b => b.querySelector('.nm').textContent); })()")
-    check('① 차례 ‘공용’ — 안내 · 타임라인 · 사전 · 돌아보기 · 휴지통', tiles == ['안내', '타임라인', '사전', '돌아보기', '휴지통'], tiles)
+    tiles = W("(() => { const t = [...document.querySelectorAll('#toc .tb')]; const k = t.findIndex(b => b.hasAttribute('data-tl')); return t.slice(k).map(b => b.querySelector('.nm').textContent); })()")
+    check('① 차례 ‘공용’ — 타임라인 · 사전 · 돌아보기 · 휴지통(안내는 v9.9부터 톱니로)', tiles == ['타임라인', '사전', '돌아보기', '휴지통'], tiles)
     page.click('#toc [data-dict=dict]'); page.wait_for_timeout(600)
     e0 = [W("!!document.querySelector('.dx')"), W(L_PG).get('h1'), W("document.querySelector('.dx-pg.l .dx-none b').textContent"), W("document.querySelector('.dx-tabs').querySelectorAll('button:not([disabled])').length")]
     check('① 아직 라벨을 붙인 장면이 없으면 — 빈 사전(어떻게 채우는지 한 줄 · 색인은 전부 흐림)', e0 == [True, None, '아직 라벨을 붙인 장면이 없어요', 0], e0)
@@ -178,7 +178,7 @@ with sync_playwright() as pw:
     page.click('.sx-th[data-p]:nth-child(1)'); page.wait_for_timeout(200)
     page.click('.sx-th[data-p]:nth-child(2)', modifiers=['Control']); page.wait_for_timeout(400)
     cards = W("[...document.querySelectorAll('.sx-tray .sx-act')].map(b => [b.dataset.a, b.disabled, b.querySelector('b').textContent, b.querySelector('em').textContent])")
-    check('⑦ 쟁반 — 카드 다섯: 한 흐름 · 새 묶음 · 문서 · 다른 묶음 · 내 작품으로(이야기존 작품에 영감 카드)', [c[0] for c in cards] == ['run', 'new', 'doc', 'to', 'mine'] and cards[4][1:] == [False, '내 작품으로', '이야기존 작품에 영감 카드'], cards)
+    check('⑦ 쟁반 — 카드 여섯(v9.9 책에 담기까지): 한 흐름 · 새 묶음 · 문서 · 다른 묶음 · 내 작품으로(이야기존 작품에 영감 카드) · 책에 담기', [c[0] for c in cards] == ['run', 'new', 'doc', 'to', 'mine', 'book'] and cards[4][1:] == [False, '내 작품으로', '이야기존 작품에 영감 카드'] and cards[5][1:] == [False, '책에 담기', '새 책을 만들어 담아요'], cards)
     fit = W("(() => { const t = document.querySelector('.sx-tray').getBoundingClientRect(), s = document.querySelector('.sx').getBoundingClientRect(), a = [...document.querySelectorAll('.sx-tray .sx-act')].map(b => b.getBoundingClientRect()); return [t.left >= s.left && t.right <= s.right, a.every(r => r.width > 120), a[4].right <= t.right, !!document.querySelector('.sx-act[data-a=mine] .p-mine .sd svg')]; })()")
     check('⑦ 다섯 카드가 쟁반에 넘치지 않고 나란히 · 다섯째 그림은 고른 장 → 반짝 머리 카드', fit == [True, True, True, True], fit)
     page.click('.sx-act[data-a=mine]'); page.wait_for_timeout(800)

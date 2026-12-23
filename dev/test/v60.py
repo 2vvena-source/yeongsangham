@@ -71,7 +71,7 @@ with sync_playwright() as pw:
     T = W("(() => { const T = window.__T, k = n => T.dk(+T.day(n)); return { today: k(0), y1: k(1), d2: k(2), d3: k(3), d5: k(5), d9: k(9), d16: k(16), d40: k(40), d119: k(119), sun0: T.sun(Date.now()), sun16: T.sun(+T.day(16)), sun119: T.sun(+T.day(119)) }; })()")
 
     # ① 여는 곳
-    check('① 차례 공용에 타임라인 타일(안내 다음 · 휴지통 앞)', W("(() => { const a = [...document.querySelectorAll('#toc .tb')].map(x => x.dataset.guide != null ? 'g' : x.dataset.tl != null ? 'tl' : x.dataset.trash != null ? 'tr' : x.dataset.dict != null ? 'dx' : ''); const i = a.indexOf('tl'); return i > 0 && a[i - 1] === 'g' && a.slice(i + 1).filter(k => k !== 'dx')[0] === 'tr' && a[a.length - 1] === 'tr'; })()"))   # v9.8 사이에 사전 · 돌아보기 타일
+    check('① 차례 공용에 타임라인 타일(공용의 첫 타일 — v9.9부터 안내는 톱니로 · 휴지통 앞)', W("(() => { const a = [...document.querySelectorAll('#toc .tb')].map(x => x.dataset.guide != null ? 'g' : x.dataset.tl != null ? 'tl' : x.dataset.trash != null ? 'tr' : x.dataset.dict != null ? 'dx' : ''); const i = a.indexOf('tl'); return i > 0 && !a.includes('g') && a.slice(i + 1).filter(k => k !== 'dx')[0] === 'tr' && a[a.length - 1] === 'tr'; })()"))   # v9.8 사이에 사전 · 돌아보기 타일
     page.click('#toc [data-tl]'); page.wait_for_timeout(900)
     check('① 누르면 타임라인(UI.tl) — 판 자리에', W("UI.tl === true && !document.getElementById('vbtl').hidden && getComputedStyle(document.querySelector('#cstage > .canvas')).display === 'none'"))
     check('① 차례는 그대로 보이고 타임라인 타일이 켜짐 · 소분류 타일은 꺼짐', W("(() => { const on = [...document.querySelectorAll('#toc .tb.on')]; return on.length === 1 && on[0].dataset.tl != null && document.getElementById('toc').offsetWidth > 40; })()"))
@@ -204,11 +204,11 @@ with sync_playwright() as pw:
     W("Canvas.V.sel = 'v2'"); page.keyboard.press('Delete'); page.wait_for_timeout(400)
     check('⑧ Delete는 쉼(지우지 않음)', W("!!S.items.v2"))
     W("Canvas.V.sel = null")
-    page.click('#toc [data-guide]'); page.wait_for_timeout(600)
-    check('⑧ 안내를 열면 안내 · 타임라인 타일은 꺼짐', W("UI.guide === true && document.querySelector('#toc [data-guide]').classList.contains('on') && !document.querySelector('#toc [data-tl]').classList.contains('on')"))
+    page.click('#gear'); page.wait_for_timeout(250); page.click("body > .menu button:has-text('안내 —')"); page.wait_for_timeout(600)
+    check('⑧ 안내(v9.9부터 톱니 › 안내)를 열면 타임라인 타일은 꺼짐 · 차례에 안내 타일은 없음', W("UI.guide === true && !document.querySelector('#toc [data-guide]') && !document.querySelector('#toc [data-tl]').classList.contains('on')"))
     page.click('#tabsx .ttab[data-t="main"]'); page.wait_for_timeout(700)
     check('⑧ 안내에서 위 띠 ‘영상함’ = 안내 닫고 보던 타임라인으로', W("UI.guide === false && UI.tl === true && !document.getElementById('vbtl').hidden && document.getElementById('guide').hidden"))
-    page.click('#toc [data-guide]'); page.wait_for_timeout(500); W("Timeline.open(true)"); page.wait_for_timeout(700)
+    page.click('#gear'); page.wait_for_timeout(250); page.click("body > .menu button:has-text('안내 —')"); page.wait_for_timeout(500); W("Timeline.open(true)"); page.wait_for_timeout(700)
     check('⑧ 안내 중에 타임라인을 열면(뒤로 · 앞으로 등) 안내가 닫힘', W("UI.guide === false && UI.tl === true && !document.getElementById('vbtl').hidden && document.getElementById('guide').hidden"))
     page.reload(); page.wait_for_timeout(1800); W(HELP)
     check('⑧ 새로고침해도 타임라인 그대로', W("UI.tl === true && !document.getElementById('vbtl').hidden && document.querySelectorAll('.tl-day').length > 3"))

@@ -195,7 +195,7 @@ with sync_playwright() as pw:
 
     # ⑥ 골라 모으기 — 새 묶음
     gm = W("[...document.querySelectorAll('.sx-act')].map(b => [b.dataset.a, b.disabled, b.querySelector('b').textContent, b.querySelector(':scope > em').textContent])")
-    check('⑥ 쟁반의 그림 카드 넷 — 한 흐름으로 · 새 묶음 · 문서 · 다른 묶음(없으면 흐림) · 카드마다 어디에 생기는지', gm == [['run', False, '한 흐름으로 묶기', '이 묶음 안에서 · 2–9쪽'], ['new', False, '새 묶음 만들기', '‘기본’ 구역에 새 위젯'], ['doc', False, '문서로 만들기', '‘기본’ 구역에 새 문서'], ['to', True, '다른 묶음에 넣기', '다른 묶음이 없어요'], ['mine', False, '내 작품으로', '이야기존 작품에 영감 카드']], gm)   # v9.8 다섯째 카드
+    check('⑥ 쟁반의 그림 카드 — 한 흐름으로 · 새 묶음 · 문서 · 다른 묶음(없으면 흐림) · 카드마다 어디에 생기는지', gm == [['run', False, '한 흐름으로 묶기', '이 묶음 안에서 · 2–9쪽'], ['new', False, '새 묶음 만들기', '‘기본’ 구역에 새 위젯'], ['doc', False, '문서로 만들기', '‘기본’ 구역에 새 문서'], ['to', True, '다른 묶음에 넣기', '다른 묶음이 없어요'], ['mine', False, '내 작품으로', '이야기존 작품에 영감 카드'], ['book', False, '책에 담기', '새 책을 만들어 담아요']], gm)   # v9.8 다섯째 카드 · v9.9 여섯째
     tp = W("[document.querySelectorAll('.sx-trp .pg img').length, document.querySelectorAll('.sx-act[data-a=new] .wg .pg img').length, !!document.querySelector('body > .menu')]")
     check('⑥ 쟁반 왼쪽 = 고른 장 그대로(작은 그림 3) · 카드 그림에도 고른 장 · 메뉴는 안 뜸', tp == [3, 3, False], tp)
     page.click('.sx-act[data-a=new]'); page.wait_for_timeout(900)

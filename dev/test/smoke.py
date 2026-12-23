@@ -57,7 +57,7 @@ with sync_playwright() as pw:
     print('reload items', page.evaluate("Object.keys(S.items).length"), 'box', page.evaluate("Object.keys(S.box).length"))
     page.screenshot(path=SHOTS+'/v1_d.png')
     # 안내
-    page.click('#tabsx .ttab[data-t="guide"]'); page.wait_for_timeout(400); page.screenshot(path=SHOTS+'/v1_e.png')
+    page.click('#gear'); page.wait_for_timeout(250); page.click("body > .menu button:has-text('안내 —')"); page.wait_for_timeout(400); page.screenshot(path=SHOTS+'/v1_e.png')
     print('bm len', page.evaluate("YTL.BOOKMARKLET.length"))
     print('\n'.join(errs) if errs else 'no console errors')
     b.close()

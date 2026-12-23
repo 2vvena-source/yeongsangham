@@ -125,6 +125,7 @@ const Layers = (() => {
     if (w.kind === 'chk') return `<span class="kd">${ic('checks')}</span>`;   // v8.3 체크리스트
     if (w.kind === 'quest') return `<span class="kd">${ic('quest')}</span>`;   // v8.3 퀘스트
     if (w.kind === 'shots') return `<span class="kd">${ic('shots')}</span>`;   // v9.0 장면 묶음
+    if (w.kind === 'book') return `<span class="kd">${ic('bookw')}</span>`;   // v9.9 책
     if (w.kind === 'text' && w.ms) return `<span class="kd">${Icons.svg('book', 'ic')}</span>`;   // v8.2 원고 본문
     return `<span class="kd">${ic('type')}</span>`;
   };

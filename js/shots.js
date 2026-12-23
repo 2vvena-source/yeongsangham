@@ -440,7 +440,7 @@ const Shots = (() => {
     const fit = wfit(); $$('.sx-wfit button', V.root).forEach(b => { const on = b.dataset.f === fit; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     $('.sx-wfit', V.root).hidden = !n || V.view === 'grid'; $('.sx-ord', V.root).hidden = !n || V.view !== 'grid' || n < 2;
     { const pk = $('.sx-pick', V.root); pk.hidden = !n || V.view !== 'grid'; pk.classList.toggle('on', !!V.pick); pk.setAttribute('aria-pressed', String(!!V.pick)); }   // v9.6 한눈에서 여러 장 고르기
-    { const db = $('.sx-dback', V.root), lab = typeof Dict !== 'undefined' && Dict.backLabel ? Dict.backLabel() : ''; db.hidden = !lab; if (lab) { if (db.dataset.m !== lab) { db.dataset.m = lab; $('.sx-dbi', db).innerHTML = ic(lab === '사전' ? 'dict' : 'again'); } $('span', db).textContent = lab; db.title = `보던 ${lab}${lab === '사전' ? '으' : ''}로 돌아가기 — 그 자리 그대로`; } }   // v9.8.1 사전 · 돌아보기에서 그림을 눌러 왔으면 돌아가는 길(작가 12/23 20:12)
+    { const db = $('.sx-dback', V.root), lab = (typeof Dict !== 'undefined' && Dict.backLabel ? Dict.backLabel() : '') || (typeof Book !== 'undefined' && Book.backLabel ? Book.backLabel() : ''); db.hidden = !lab; if (lab) { if (db.dataset.m !== lab) { db.dataset.m = lab; $('.sx-dbi', db).innerHTML = ic(lab === '사전' ? 'dict' : lab === '책' ? 'bookw' : 'again'); } $('span', db).textContent = lab; db.title = `보던 ${lab}${lab === '돌아보기' ? '' : '으'}로 돌아가기 — 그 자리 그대로`; } }   // v9.8.1 사전 · 돌아보기에서 그림을 눌러 왔으면 돌아가는 길(작가 12/23 20:12)
     $('.sx-back', V.root).hidden = !(V.fromGrid && n && V.view !== 'grid');   // v9.4 한눈에서 눌러 들어온 장 — 돌아가는 길(작가 12/19 17:39)   // v9.2.1 [차례]는 한눈에 보기에서만
     const lf = V.lf && typeof Labels !== 'undefined' ? Labels.byId(V.lf) : null, lb = $('.sx-lbf', V.root); if (V.lf && !lf) V.lf = null;
     $('em', lb).textContent = lf ? '#' + lf.n : ''; lb.classList.toggle('on', !!lf); lb.hidden = !n; lb.title = lf ? `#${lf.n}의 장만 보는 중 — 눌러서 바꾸기 · 전부 보기` : '라벨로 골라 보기';
@@ -850,8 +850,8 @@ service firebase.storage {
   function paintTray(tray, L) {
     const P = V.body.pages, n = L.length, others = trayOthers(), zn = hereName();
     tray.classList.toggle('to', !!V.trTo); $('.sx-trto', tray).hidden = !V.trTo;
-    const md = mineDest(), mp = md ? zonePath(md) : '';
-    const sig = JSON.stringify([L.map(p => p.id), others.map(o => [o.w.id, o.w.name, o.w.n, (o.w.cv || []).map(c => c.id)]), zn, mp]);
+    const md = mineDest(), mp = md ? zonePath(md) : '', bkn = typeof Book !== 'undefined' ? Book.books().length : 0;
+    const sig = JSON.stringify([L.map(p => p.id), others.map(o => [o.w.id, o.w.name, o.w.n, (o.w.cv || []).map(c => c.id)]), zn, mp, bkn]);
     if (tray.dataset.sig === sig) return; tray.dataset.sig = sig;
     const pg = u => `<i class="pg"><img src="${esc(u)}" alt="" loading="lazy" decoding="async" draggable="false"></i>`, th = p => pg(turlOf(V.wid, p));
     const cvOf = (ow, k) => (Array.isArray(ow.cv) ? ow.cv.slice(0, k) : []).map(c => pg(Store.fileUrl(`shots/${c.o || ow.id}/${c.id}.t.jpg`, c.tk))).join('');
@@ -862,7 +862,8 @@ service firebase.storage {
       new: `<span class="pic p-new"><span class="wg"><i class="hd"></i><span class="cv">${L.slice(0, 3).map(th).join('')}</span></span></span>`,
       doc: `<span class="pic p-doc"><span class="pp">${L[0] ? th(L[0]) : ''}<span class="ln"><u></u><u></u><u class="s"></u><u></u></span></span></span>`,
       to: `<span class="pic p-to">${L[0] ? th(L[0]) : ''}<i class="ar"></i><span class="wg"><i class="hd"></i><span class="cv">${(others[0] && cvOf(others[0].w, 1)) || ic('shots')}</span></span></span>`,
-      mine: `<span class="pic p-mine">${L[0] ? th(L[0]) : ''}<i class="ar"></i><span class="sd"><i class="hd">${Icons.svg('three', 'ic')}</i><span class="ln"><u></u><u class="s"></u></span></span></span>` };   // v9.8 내 작품으로 — 고른 장 → 영감 카드(반짝 머리)
+      mine: `<span class="pic p-mine">${L[0] ? th(L[0]) : ''}<i class="ar"></i><span class="sd"><i class="hd">${Icons.svg('three', 'ic')}</i><span class="ln"><u></u><u class="s"></u></span></span></span>`,
+      book: `<span class="pic p-book">${L[0] ? th(L[0]) : ''}<i class="ar"></i><span class="bkp"><i><u class="h"></u><u></u><u></u></i><i><s></s><u></u></i></span></span>` };   // v9.9 책에 담기 — 고른 장 → 책 두 쪽   // v9.8 내 작품으로 — 고른 장 → 영감 카드(반짝 머리)
     const card = (k, t, sub, off, tip) => `<button type="button" class="sx-act" data-a="${k}"${off ? ' disabled' : ''} title="${esc(tip)}">${pics[k]}<b>${t}</b><em>${esc(sub)}</em></button>`;
     const one = others.length === 1 ? others[0].w : null;
     $('.sx-acts', tray).innerHTML =
@@ -870,12 +871,14 @@ service firebase.storage {
       + card('new', '새 묶음 만들기', zn ? `‘${zn}’ 구역에 새 위젯` : '지금 구역에 새 위젯', !n, '고른 장만 담은 새 묶음을 지금 구역에 — 메모 · 라벨 · 핀도 함께(파일은 새로 올리지 않아요)')
       + card('doc', '문서로 만들기', zn ? `‘${zn}’ 구역에 새 문서` : '지금 구역에 새 문서', !n, '고른 장의 그림 · 메모 · 핀을 문서 한 편으로 — 지금 구역에 문서 위젯이 생겨요')
       + card('to', '다른 묶음에 넣기', !others.length ? '다른 묶음이 없어요' : one ? `‘${one.name || '장면 묶음'}’ 끝에` : `묶음 ${fmt(others.length)}개 중에 골라요`, !n || !others.length, '이미 있는 다른 묶음의 끝에 넣어요')
-      + card('mine', '내 작품으로', mp ? `‘${mp.length > 16 ? mp.slice(0, 15) + '…' : mp}’ · 영감 카드` : '이야기존 작품에 영감 카드', !n, '고른 장의 그림 · 메모를 이야기존 작품의 영감 카드로 — 어느 화에 놓을지 고르고, 그 장에는 ‘쓴 곳’이 남아요');
+      + card('mine', '내 작품으로', mp ? `‘${mp.length > 16 ? mp.slice(0, 15) + '…' : mp}’ · 영감 카드` : '이야기존 작품에 영감 카드', !n, '고른 장의 그림 · 메모를 이야기존 작품의 영감 카드로 — 어느 화에 놓을지 고르고, 그 장에는 ‘쓴 곳’이 남아요')
+      + (typeof Book !== 'undefined' ? card('book', '책에 담기', bkn ? `책 ${fmt(bkn)}권 중에 골라요` : '새 책을 만들어 담아요', !n, '고른 장의 그림 · 메모를 책(사전 · 잡지 · 인물 잡지 …)의 한 장으로 — 글은 베껴 담고 그림은 이 묶음의 것을 함께 써요') : '');   // v9.9
     $('.sx-tgts', tray).innerHTML = others.map(o => `<button type="button" class="sx-tgt" data-w="${esc(o.w.id)}" title="‘${esc(o.w.name || '장면 묶음')}’ 끝에 넣기"><span class="pic"><span class="wg"><i class="hd"></i><span class="cv">${cvOf(o.w, 3) || ic('shots')}</span></span></span><b>${esc(o.w.name || '장면 묶음')}</b><em>${o.w.n ? fmt(o.w.n) + '장 · ' : ''}${esc(M.SPN[o.sp] || '')}</em></button>`).join('');
   }
   function trayAct(k) {
     if (!V) return;
     if (k === 'run') makeRun(); else if (k === 'new') gatherNew(); else if (k === 'doc') gatherDoc(); else if (k === 'mine') { commit(); sendMine(V.wid, selPages().map(p => p.id)); }
+    else if (k === 'book' && typeof Book !== 'undefined') { commit(); const wid = V.wid; Book.takeShots(wid, selPages().map(p => p.id)).then(r => { if (r && V && V.wid === wid) clearSel(); }); }   // v9.9 책에 담기
     else if (k === 'to') { const o = trayOthers(); if (o.length === 1) gatherTo(o[0].w.id); else if (o.length) { V.trTo = true; paintSel(); const f = $('.sx-tgt', V.root); if (f) f.focus({ preventScroll: true }); } }
   }
   // ‘한 흐름으로 묶기’에 손을 올리면 — 묶일 쪽(처음부터 끝까지 · 사이의 쪽도)을 띠 · 한눈에서 미리 보여 줌
@@ -1063,6 +1066,7 @@ service firebase.storage {
   async function usedElsewhere(rel, except) {
     const mm = /^shots\/([^/]+)\//.exec(rel); if (!mm) return false; const owner = mm[1];
     for (const id of [owner, ...borrowersOf(owner)]) { if (id === except || !S.items[id]) continue; const b = await load(id); if (b && b.pages.some(p => relOf(id, p) === rel || trelOf(id, p) === rel)) return true; }
+    if (typeof Book !== 'undefined' && Book.usesFile && await Book.usesFile(rel, owner)) return true;   // v9.9 책에 담아 간 장의 작은 그림
     return false;
   }
   // 장을 뺀 뒤 — 다른 묶음이 안 쓰는 파일만 정리 표에(되돌렸으면 안 올림)
@@ -1333,7 +1337,7 @@ service firebase.storage {
     root.addEventListener('click', ev => {
       const t = ev.target; if (!V) return;
       if (t.closest('.sx-x')) { close(); return; }
-      if (t.closest('.sx-dback')) { if (typeof Dict !== 'undefined' && Dict.back) Dict.back(); return; }
+      if (t.closest('.sx-dback')) { if (typeof Dict !== 'undefined' && Dict.backLabel && Dict.backLabel()) Dict.back(); else if (typeof Book !== 'undefined' && Book.back) Book.back(); return; }   // v9.9 책에서 왔으면 책으로
       if (t.closest('.sx-back')) { backToGrid(); return; }
       if (t.closest('.sx-max')) { winSet({ max: !winUI().max }); return; }
       { const fb = t.closest('.sx-wfit button'); if (fb) { const w = S.items[V.wid]; if (w && (fb.dataset.f === 'width') !== (w.fit === 'width')) { const nw = Object.assign({}, w); if (fb.dataset.f === 'width') nw.fit = 'width'; else delete nw.fit; Store.write('items', w.id, nw); } paintTop(); paintStage(); $('.sx-pg', V.root).scrollTop = 0; return; } }

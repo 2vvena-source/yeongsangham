@@ -176,7 +176,7 @@ with sync_playwright() as pw:
 
     # ---------- ⑥ 창 크기 견본 ----------
     pg0 = W("UI.page"); c0 = W(CNT)
-    page.click('#toc [data-guide]'); page.wait_for_timeout(600)
+    page.click('#gear'); page.wait_for_timeout(250); page.click("body > .menu button:has-text('안내 —')"); page.wait_for_timeout(600)
     gb = W("(() => { const b = document.querySelector('#guide [data-sample]'); return b ? [b.textContent.trim(), b.closest('li').querySelector('b').textContent] : null; })()")
     check('⑥ 안내 ‘창 크기’ 줄에 [견본으로 한 번에 확인]', gb == ['견본으로 한 번에 확인', '창 크기'], gb)
     page.click('#guide [data-sample]'); page.wait_for_timeout(900)
@@ -220,7 +220,7 @@ with sync_playwright() as pw:
     W("App.goPage(Sample.pageOf().id)"); page.wait_for_timeout(500)
     check('⑥ 견본 소분류에 다시 오면 띠가 다시 뜸(본 표시는 그대로)', W("[!!document.querySelector('.vb-smp'), document.querySelectorAll('.vb-smp-c.ok').length]") == [True, 9])
     W(f"App.goPage('{pg0}')"); page.wait_for_timeout(400)
-    page.click('#toc [data-guide]'); page.wait_for_timeout(500); page.click('#guide [data-sample]'); page.wait_for_timeout(900)
+    page.click('#gear'); page.wait_for_timeout(250); page.click("body > .menu button:has-text('안내 —')"); page.wait_for_timeout(500); page.click('#guide [data-sample]'); page.wait_for_timeout(900)
     check('⑥ 안내의 단추를 다시 눌러도 견본은 한 벌(새로 만들지 않음)', W("Object.values(S.pages).filter(p => p.sample === 'win').length") == 1 and W("!!document.querySelector('.vb-smp')"))
     c1 = W(CNT)
     check('⑥ 견본이 더한 것 = 위젯 7 · 소분류 1 · 대분류 1 · 구역 1 · 탭 1', [c1[i] - c0[i] for i in range(5)] == [7, 1, 1, 1, 1], [c0, c1])
@@ -232,7 +232,7 @@ with sync_playwright() as pw:
     W("Sample.wipe(false)"); page.wait_for_timeout(600)
     check('⑥ 다시 치움 — 처음 수로', W(CNT) == c0, [W(CNT), c0])
     # 위젯을 손으로 지운 뒤 알약 — 다시 한 벌
-    page.click('#toc [data-guide]'); page.wait_for_timeout(500); page.click('#guide [data-sample]'); page.wait_for_timeout(900)
+    page.click('#gear'); page.wait_for_timeout(250); page.click("body > .menu button:has-text('안내 —')"); page.wait_for_timeout(500); page.click('#guide [data-sample]'); page.wait_for_timeout(900)
     W("(() => { const q = Object.values(S.items).find(w => w.sk === 'quest'); tx(null, (put, del) => del('items', q.id), { quiet: true }); App.render(); })()"); page.wait_for_timeout(400)
     page.click('.vb-smp-c[data-k=quest]'); page.wait_for_timeout(900)
     check('⑥ 견본 위젯이 지워져 있으면 — 한 벌을 다시 놓고 알림(창은 한 번 더 눌러서)', W("Object.values(S.pages).filter(p => p.sample === 'win').length") == 1 and W("Object.values(S.items).filter(w => w.sk).length") == 7 and '다시 놓았어요' in (W("(document.querySelector('#toast.on') || {}).textContent") or ''), W("(document.querySelector('#toast.on') || {}).textContent"))

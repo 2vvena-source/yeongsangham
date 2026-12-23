@@ -22,12 +22,12 @@ const Side = (() => {
   const COL_W = 970, FREE_W = 1224, GUT = 28;
 
   /* ---------- 곁에 오는 것 ---------- */
-  const kindOf = w => (!w || w.trashed ? null : w.kind === 'mood' ? 'mood' : w.kind === 'snip' ? 'snip' : w.kind === 'kw' ? 'kw' : w.kind === 'chk' ? 'chk' : w.kind === 'quest' ? 'quest' : w.kind === 'shots' && typeof Shots !== 'undefined' ? 'shots' : typeof Story !== 'undefined' && Story.isPiece(w) ? 'piece' : null);   // v9.0.1 장면 묶음도 곁에
+  const kindOf = w => (!w || w.trashed ? null : w.kind === 'mood' ? 'mood' : w.kind === 'snip' ? 'snip' : w.kind === 'kw' ? 'kw' : w.kind === 'chk' ? 'chk' : w.kind === 'quest' ? 'quest' : w.kind === 'shots' && typeof Shots !== 'undefined' ? 'shots' : w.kind === 'book' && typeof Book !== 'undefined' ? 'book' : typeof Story !== 'undefined' && Story.isPiece(w) ? 'piece' : null);   // v9.0.1 장면 묶음도 곁에 · v9.9 책도
   const isSide = w => !!kindOf(w);
-  const KN = { piece: '조각글', mood: '무드보드', snip: '메모 보드', kw: '키워드 보관함', chk: '체크리스트', quest: '퀘스트', shots: '장면 묶음' };
-  const icOf = k => (k === 'piece' ? sv('pen') : k === 'mood' ? ic('palette') : k === 'kw' ? ic('tag') : k === 'chk' ? ic('checks') : k === 'quest' ? ic('quest') : k === 'shots' ? ic('shots') : ic('board'));
-  const countText = w => { const k = kindOf(w); if (k === 'piece') return fmt(Story.countOf(w)) + '자'; if (k === 'shots') return Shots.countText(w); if (k === 'mood') { const n = Mood.count(w); return n ? `${n}칸` : ''; } if (k === 'snip') { const n = Snip.count(w); return n ? `${n}줄` : ''; } if (k === 'kw') return Kw.countText(w); if (k === 'chk') return Chk.countText(w); if (k === 'quest') return Quest.countText(w); return ''; };
-  const FILL = { mood: (e, w) => Mood.fill(e, w), snip: (e, w) => Snip.fill(e, w), kw: (e, w) => Kw.fill(e, w), chk: (e, w) => Chk.fill(e, w), quest: (e, w) => Quest.fill(e, w), shots: (e, w) => Shots.fill(e, w) }, PAINT = { mood: (e, w) => Mood.paint(e, w), snip: (e, w) => Snip.paint(e, w), kw: (e, w) => Kw.paint(e, w), chk: (e, w) => Chk.paint(e, w), quest: (e, w) => Quest.paint(e, w), shots: (e, w) => Shots.paint(e, w) };
+  const KN = { piece: '조각글', mood: '무드보드', snip: '메모 보드', kw: '키워드 보관함', chk: '체크리스트', quest: '퀘스트', shots: '장면 묶음', book: '책' };
+  const icOf = k => (k === 'piece' ? sv('pen') : k === 'mood' ? ic('palette') : k === 'kw' ? ic('tag') : k === 'chk' ? ic('checks') : k === 'quest' ? ic('quest') : k === 'shots' ? ic('shots') : k === 'book' ? ic('bookw') : ic('board'));
+  const countText = w => { const k = kindOf(w); if (k === 'piece') return fmt(Story.countOf(w)) + '자'; if (k === 'shots') return Shots.countText(w); if (k === 'book') return Book.countText(w); if (k === 'mood') { const n = Mood.count(w); return n ? `${n}칸` : ''; } if (k === 'snip') { const n = Snip.count(w); return n ? `${n}줄` : ''; } if (k === 'kw') return Kw.countText(w); if (k === 'chk') return Chk.countText(w); if (k === 'quest') return Quest.countText(w); return ''; };
+  const FILL = { mood: (e, w) => Mood.fill(e, w), snip: (e, w) => Snip.fill(e, w), kw: (e, w) => Kw.fill(e, w), chk: (e, w) => Chk.fill(e, w), quest: (e, w) => Quest.fill(e, w), shots: (e, w) => Shots.fill(e, w), book: (e, w) => Book.fill(e, w) }, PAINT = { mood: (e, w) => Mood.paint(e, w), snip: (e, w) => Snip.paint(e, w), kw: (e, w) => Kw.paint(e, w), chk: (e, w) => Chk.paint(e, w), quest: (e, w) => Quest.paint(e, w), shots: (e, w) => Shots.paint(e, w), book: (e, w) => Book.paint(e, w) };
   const FLK = ['mood', 'snip', 'kw', 'chk', 'quest'];   // v8.3 창으로 띄울 수 있는 것
   // 그 화(구역)의 곁 — 판 차례(화 보드 차례 ho)대로 · 작품 내내(핀)는 빼고
   const hereOf = zid => (typeof Story !== 'undefined' ? Story.cardsOf(zid) : M.itemsOf(zid).filter(w => !w.hidden)).filter(w => isSide(w) && !w.pin);
@@ -282,8 +282,8 @@ const Side = (() => {
   // ＋ 붙이기 — 지금 화에
   async function addMenu(x, y) {
     const z = last && last.cur && S.zones[last.cur]; if (!z) { U.toast('붙일 화가 없어요 — 화를 먼저 만들어 주세요', 2600); return; }
-    const r = await U.menu([{ header: `${Story.hwaName(z.id)} 곁에 붙이기` }, { id: 'piece', label: '조각글', svg: 'pen', hint: `메모 — ${M.ms()}에 넣기` }, { id: 'mood', label: '무드보드', icon: 'palette', hint: '그림 · 색 · 무늬' }, { id: 'kw', label: '키워드 보관함', icon: 'tag', hint: '분위기 · 써야 할 것' }, { id: 'chk', label: '체크리스트', icon: 'checks', hint: '할 일 · 순서 바꾸기' }, { id: 'quest', label: '퀘스트', icon: 'quest', hint: '기한 · 보상 · Lv' }, { id: 'snip', label: '메모 보드', icon: 'board', hint: '복붙 줄' }, { id: 'shots', label: '장면 묶음', icon: 'shots', hint: '여러 장 · PDF · 폴더 · zip' }], x, y);
-    if (r === 'shots' && typeof Shots !== 'undefined') Shots.create(z.id); else if (r) Story.attach(r, z.id);   // v9.0.1
+    const r = await U.menu([{ header: `${Story.hwaName(z.id)} 곁에 붙이기` }, { id: 'piece', label: '조각글', svg: 'pen', hint: `메모 — ${M.ms()}에 넣기` }, { id: 'mood', label: '무드보드', icon: 'palette', hint: '그림 · 색 · 무늬' }, { id: 'kw', label: '키워드 보관함', icon: 'tag', hint: '분위기 · 써야 할 것' }, { id: 'chk', label: '체크리스트', icon: 'checks', hint: '할 일 · 순서 바꾸기' }, { id: 'quest', label: '퀘스트', icon: 'quest', hint: '기한 · 보상 · Lv' }, { id: 'snip', label: '메모 보드', icon: 'board', hint: '복붙 줄' }, { id: 'shots', label: '장면 묶음', icon: 'shots', hint: '여러 장 · PDF · 폴더 · zip' }, { id: 'book', label: '책', icon: 'bookw', hint: '사전 · 잡지 · 도감' }], x, y);
+    if (r === 'shots' && typeof Shots !== 'undefined') Shots.create(z.id); else if (r === 'book' && typeof Book !== 'undefined') Book.add(z.id); else if (r) Story.attach(r, z.id);   // v9.0.1 · v9.9 책
   }
   // 곁의 그 카드를 보이게(서랍이면 열고) · edit = 조각글이면 바로 씀
   function show(id, edit) {
@@ -484,7 +484,7 @@ const Side = (() => {
     let u = $('.sd-u', h); const us = k === 'piece' && w.used ? `✓ ${usedText(w)}` : '';
     if (us && !u) { u = el(`<span class="sd-u" title="${M.ms()}에 넣은 조각글"></span>`); n.before(u); } else if (!us && u) { u.remove(); u = null; }
     if (u && u.textContent !== us) u.textContent = us;
-    let p = $('.sd-pn', h); const pw = M.storyLike() && (k === 'mood' || k === 'snip' || k === 'kw' || k === 'chk' || k === 'quest' || k === 'shots' || (k === 'piece' && !!w.pin));   // v8.3 핀(원고의 곁)은 이야기존에서만 — 영상함 · 스크랩존의 체크리스트 · 퀘스트에는 없음
+    let p = $('.sd-pn', h); const pw = M.storyLike() && (k === 'mood' || k === 'snip' || k === 'kw' || k === 'chk' || k === 'quest' || k === 'shots' || k === 'book' || (k === 'piece' && !!w.pin));   // v8.3 핀(원고의 곁)은 이야기존에서만 — 영상함 · 스크랩존의 체크리스트 · 퀘스트에는 없음
     if (pw && !p) { p = el(`<button type="button" class="sd-pn fbtn">${ic('pin')}</button>`); p.addEventListener('pointerdown', ev => ev.stopPropagation()); p.addEventListener('click', ev => { ev.stopPropagation(); togglePin(e.dataset.wb); }); const x = $('.wbw-x', h); if (x) x.before(p); else h.appendChild(p); }
     else if (!pw && p) { p.remove(); p = null; }
     if (p) { const on = !!w.pin; p.classList.toggle('on', on); p.setAttribute('aria-pressed', String(on)); p.title = on ? '작품 내내 곁에 — 누르면 이 화 곁에만' : `${M.ms()}의 곁 — 이 화에만 · 누르면 작품 내내(모든 화)`; p.setAttribute('aria-label', p.title); }

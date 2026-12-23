@@ -97,7 +97,7 @@ const Dict = (() => {
         <aside><h6>내 글에 쓴다면</h6><textarea class="dx-u" rows="2" placeholder="내 작품의 어느 장면에, 어떻게" aria-label="내 글에 쓴다면">${esc(o.u || '')}</textarea></aside></div>`
       : `<h2 class="dx-wt">${esc(lineOf(e) || KN[e.w.kind] || '')}</h2>${whyOf(e) ? `<p class="dx-wp">${esc(String(whyOf(e)).slice(0, 600))}</p>` : ''}`}
       ${pins.length ? `<h6 class="dx-cap">핀 메모<em>그림 위에 짚어 둔 자리</em></h6><ol class="dx-pins">${pins.map((q, i) => { const d = Shots.pinText(q); return `<li><b>${i + 1}</b><span>${esc(q.t || '')}${d ? `<i>${esc(d.slice(0, 220))}${d.length > 220 ? '…' : ''}</i>` : ''}</span></li>`; }).join('')}</ol>` : ''}
-      <div class="dx-ft">${us.length ? `<span class="dx-usl">${Icons.svg('three', 'ic')}내 작품에 보냄</span>${us.map(u => `<button type="button" class="dx-usb" data-w="${esc(u.w)}" title="그 영감 카드로 가기">${esc(Shots.usedPath(u.w))}</button>`).join('')}` : ''}<span class="dx-sp"></span>${e.k === 'p' ? `<button type="button" class="dx-mine" title="이 장을 이야기존 작품의 영감 카드로 — 어느 화에 놓을지 골라요">${Icons.svg('three', 'ic')}<span>내 작품으로</span></button>` : ''}</div>`;
+      <div class="dx-ft">${us.length ? `<span class="dx-usl">${Icons.svg('three', 'ic')}내 작품에 보냄</span>${us.map(u => `<button type="button" class="dx-usb" data-w="${esc(u.w)}" title="그 영감 카드로 가기">${esc(Shots.usedPath(u.w))}</button>`).join('')}` : ''}<span class="dx-sp"></span>${e.k === 'p' && typeof Book !== 'undefined' ? `<button type="button" class="dx-bkin" title="이 장을 책(사전 · 잡지 · 인물 잡지 …)의 한 장으로 — 글은 베껴 담고, 온 곳으로 가는 길이 남아요">${ic('bookw')}<span>책에 담기</span></button>` : ''}${e.k === 'p' ? `<button type="button" class="dx-mine" title="이 장을 이야기존 작품의 영감 카드로 — 어느 화에 놓을지 골라요">${Icons.svg('three', 'ic')}<span>내 작품으로</span></button>` : ''}</div>`;
     $$('textarea', pg).forEach(grow); pg.scrollTop = 0; fadeY(pg);
   }
   function paintDict() {
@@ -269,6 +269,7 @@ const Dict = (() => {
       if (t.closest('[data-go]')) { go(cur()); return; }
       { const ub = t.closest('.dx-usb'); if (ub) { const id = ub.dataset.w; if (S.items[id]) { commit(); leave(); Canvas.goTo(id); } return; } }
       if (t.closest('.dx-mine')) { const e = cur(); if (e && e.k === 'p') { commit(); Shots.sendMine(e.w.id, [e.p.id]); } return; }
+      if (t.closest('.dx-bkin')) { const e = cur(); if (e && e.k === 'p' && typeof Book !== 'undefined') { commit(); Book.takeShots(e.w.id, [e.p.id]); } return; }   // v9.9 책에 담기
     });
     root.addEventListener('input', ev => { const t = ev.target; if (t.tagName === 'TEXTAREA') { grow(t); fadeY(t.closest('.dx-pg')); } if (t.matches && t.matches('.dx-t, .dx-y, .dx-u, .dx-df')) later(); });
     root.addEventListener('focusout', ev => {

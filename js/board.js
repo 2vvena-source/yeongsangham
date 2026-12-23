@@ -180,6 +180,7 @@ const Board = (() => {
     if (w.kind === 'doc') return `문서 · ${(w.chars || 0).toLocaleString('ko-KR')}자`;
     if (w.kind === 'tarae' && typeof Tarae !== 'undefined') return `타래 · ${Tarae.countOf(w.id) || '0장'}`;
     if (w.kind === 'shots' && typeof Shots !== 'undefined') return `장면 묶음 · ${Shots.subText(w)}`;   // v9.0.1
+    if (w.kind === 'book' && typeof Book !== 'undefined') return `${Book.TPL[w.tpl] ? Book.TPL[w.tpl].n : '책'} · ${Book.subText(w)}`;   // v9.9
     return w.prev || '';
   }
   function thOf(w) {
