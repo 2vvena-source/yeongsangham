@@ -21,12 +21,15 @@ const FB = (() => {
   // 다른 기기가 쓴 것처럼(시험용) — 이 화면의 Store를 거치지 않고 저장소에 바로 쓰고 알림
   window.__fbRemote = (c, id, body) => { if (!store[c]) store[c] = {}; if (body) store[c][id] = JSON.parse(JSON.stringify(body)); else delete store[c][id]; persist(); emit(c); demit(c + '/' + id); };
   window.__fbWatchers = () => Object.fromEntries(Object.entries(dsubs).filter(([, v]) => v.length).map(([k, v]) => [k, v.length]));
+  const nestedArr = v => (Array.isArray(v) ? v.some(x => Array.isArray(x) || nestedArr(x)) : (v && typeof v === 'object' ? Object.values(v).some(nestedArr) : false));
   async function open() {
     resolve(); await new Promise(r => setTimeout(r, 60));
     const db = {
       collection: c => ({ onSnapshot: (cb, err) => { (subs[c] = subs[c] || []).push(cb); setTimeout(() => emit(c), 30); return () => {}; } }),
       doc: path => { const [c, id] = path.split('/'); return {
-        set: async body => { await new Promise(r => setTimeout(r, 20)); if (window.__fbFail) { const e = new Error('fail'); e.code = window.__fbFail; throw e; } (store[c] = store[c] || {})[id] = JSON.parse(JSON.stringify(body)); persist(); emit(c); demit(path); },
+        set: async body => { await new Promise(r => setTimeout(r, 20)); if (window.__fbFail) { const e = new Error('fail'); e.code = window.__fbFail; throw e; }
+          if (nestedArr(body)) { window.__fbNested = (window.__fbNested || []).concat(path); const e = new Error('Function setDoc() called with invalid data. Nested arrays are not supported'); e.code = 'invalid-argument'; throw e; }   // v9.9 진짜 저장소(Firestore)처럼 — 배열 안의 배열은 거절(책의 표 칸이 [[이름, 값]] 꼴이라 진짜 사이트에서만 저장이 안 되던 것)
+          (store[c] = store[c] || {})[id] = JSON.parse(JSON.stringify(body)); persist(); emit(c); demit(path); },
         delete: async () => { await new Promise(r => setTimeout(r, 20)); if (window.__fbFail) { const e = new Error('fail'); e.code = window.__fbFail; throw e; } if (store[c]) delete store[c][id]; persist(); emit(c); demit(path); },
         get: async () => { await new Promise(r => setTimeout(r, 20)); window.__fbGets = (window.__fbGets || 0) + 1; if (window.__fbGetFail) { const e = new Error('fail'); e.code = window.__fbGetFail; throw e; } const d = store[c] && store[c][id]; return d ? JSON.parse(JSON.stringify(d)) : null; },
         watch: cb => { (dsubs[path] = dsubs[path] || []).push(cb); setTimeout(() => { if ((dsubs[path] || []).includes(cb)) { const d = store[c] && store[c][id]; cb(d ? JSON.parse(JSON.stringify(d)) : null, { fromCache: false, pending: false }); } }, 30); return () => { dsubs[path] = (dsubs[path] || []).filter(x => x !== cb); }; } }; }

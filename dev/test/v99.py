@@ -191,11 +191,11 @@ with sync_playwright() as pw:
     typ(page, '.dx-pg.l textarea.bk-qt', '먼저 가지.')
     page.click('.dx-rh'); saved(page)
     f = W(BODY, pw_)['ents'][0]['f']
-    check('⑥ 표 = 이름–값 줄(빈 줄도 차례 그대로) · 한마디', f == {'prof': [['나이', '스물일곱'], ['하는 일', ''], ['겉모습', ''], ['말버릇', '먼저 가지.'], ['손버릇', '']], 'say': '먼저 가지.'}, f)
+    check('⑥ 표 = 이름–값 줄(빈 줄도 차례 그대로 · 저장소가 받는 꼴 [{ k, v }] — 배열 안의 배열 아님) · 한마디', f == {'prof': [{'k': '나이', 'v': '스물일곱'}, {'k': '하는 일', 'v': ''}, {'k': '겉모습', 'v': ''}, {'k': '말버릇', 'v': '먼저 가지.'}, {'k': '손버릇', 'v': ''}], 'say': '먼저 가지.'}, f)
     page.hover('.dx-pg.l .k-table'); page.click('.dx-pg.l .bk-tradd'); page.wait_for_timeout(150); page.keyboard.type('좋아하는 것'); page.keyboard.press('Enter'); page.keyboard.type('눈 오는 날'); page.keyboard.press('Enter')
     page.hover('.dx-pg.l .bk-tr:nth-child(2)'); page.click('.dx-pg.l .bk-tr:nth-child(2) .x'); saved(page)
     f = W(BODY, pw_)['ents'][0]['f']['prof']
-    check('⑥ 표 [＋ 줄] · 줄 빼기', [r[0] for r in f] == ['나이', '겉모습', '말버릇', '손버릇', '좋아하는 것'] and f[-1][1] == '눈 오는 날', f)
+    check('⑥ 표 [＋ 줄] · 줄 빼기', [r['k'] for r in f] == ['나이', '겉모습', '말버릇', '손버릇', '좋아하는 것'] and f[-1]['v'] == '눈 오는 날', f)
     W(DROP, ['.dx-pg.l .bk-cv', ['face.jpg']]); page.wait_for_timeout(1100)
     check('⑥ 얼굴 자리에 끌어 놓기 = 대표 그림', W("!!document.querySelector('.bk-cv.face img[src^=\"data:image\"]')") and W("!!Book.view.body.ents[0].c.b"))
     page.keyboard.press('Escape'); page.wait_for_timeout(600)
@@ -483,6 +483,7 @@ with sync_playwright() as pw:
     check('⑭ [열어 보기] → 새 책이 그 꼭지에서 펼쳐짐', W2("!Shots.view && !!Book.view && document.querySelector('.dx-pos').textContent") == '창가의 두 사람 ① / ①' and W2("document.querySelector('.dx-pg.l .dx-h1').textContent") == '창가의 두 사람', W2("!!Book.view && document.querySelector('.dx-pos').textContent"))
     ctx2.close()
 
+    check('저장소가 거절한 쓰기 없음(배열 안의 배열 — 진짜 저장소는 받지 않음)', not W("window.__fbNested || null"), W("window.__fbNested || null"))
     check('콘솔 오류 없음', not errs, errs[:6])
     b.close()
 print('ALL PASS' if ok else 'SOME FAIL'); sys.exit(0 if ok else 1)

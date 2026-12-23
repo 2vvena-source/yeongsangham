@@ -63,11 +63,13 @@ const Book = (() => {
   /* ---------- 본문 ---------- */
   const cache = new Map(), saveT = new Map(), warned = new Set(), fullAt = new Map(), seenAt = new Map();   // seenAt = 이 화면이 그 본문을 마지막으로 읽거나 쓴 때
   const CFG = { renew: 60000 };   // 이만큼 손대지 않은 책은 펼칠 때 저장소 것을 다시 읽음(다른 기기에서 고친 것)
+  // 표 칸의 값 = [{ k, v }] — 저장소(Firestore)는 배열 안의 배열을 받지 않는다([[이름, 값]] 꼴로 쓰면 저장이 통째로 거절됨). 옛 꼴 · 견본의 짧은 꼴은 여기서 바꿈
+  const tf = f => { Object.keys(f || {}).forEach(k => { const v = f[k]; if (Array.isArray(v) && v.some(Array.isArray)) f[k] = v.map(r => (Array.isArray(r) ? { k: String(r[0] == null ? '' : r[0]), v: String(r[1] == null ? '' : r[1]) } : r)); }); return f; };
   function norm(b, tpl) {
     const ok = Array.isArray, id = b && TPL[b.tpl] ? b.tpl : (TPL[tpl] ? tpl : 'free'), T = TPL[id];
     const fd = a => (ok(a) ? a.filter(f => f && f.id && KINDS[f.k]).map(f => Object.assign({}, f)) : null);
     const ents = b && ok(b.ents) ? b.ents.filter(e => e && e.id) : [];
-    ents.forEach(e => { e.f = e.f && typeof e.f === 'object' ? e.f : {}; e.its = ok(e.its) ? e.its.filter(i => i && i.id) : []; e.its.forEach(i => { i.f = i.f && typeof i.f === 'object' ? i.f : {}; }); });
+    ents.forEach(e => { e.f = tf(e.f && typeof e.f === 'object' ? e.f : {}); e.its = ok(e.its) ? e.its.filter(i => i && i.id) : []; e.its.forEach(i => { i.f = tf(i.f && typeof i.f === 'object' ? i.f : {}); }); });
     return { tpl: id, L: fd(b && b.L) || jc(T.L), R: fd(b && b.R) || jc(T.R), X: fd(b && b.X) || [], ents };
   }
   async function load(wid) {
@@ -237,7 +239,7 @@ const Book = (() => {
     if (d.k === 'lead') return `<div class="bk-fd k-lead" data-f="${id}">${capHtml(d)}<textarea class="dx-df" data-v rows="1" maxlength="400" placeholder="${ph}" aria-label="${nm}">${esc(v || '')}</textarea></div>`;
     if (d.k === 'quote') return `<div class="bk-fd k-quote" data-f="${id}">${capHtml(d)}<div class="bk-q"><textarea class="bk-qt" data-v rows="1" maxlength="300" placeholder="${ph}" aria-label="${nm}">${esc(v || '')}</textarea></div></div>`;
     if (d.k === 'side') return `<aside class="bk-fd k-side" data-f="${id}">${capHtml(d, 'h6', 'bk-sh')}<textarea class="dx-u" data-v rows="2" placeholder="${ph}" aria-label="${nm}">${esc(v || '')}</textarea></aside>`;
-    if (d.k === 'table') { const rows = Array.isArray(v) && v.length ? v : (d.rows || ['']).map(k => [k, '']); return `<div class="bk-fd k-table" data-f="${id}">${capHtml(d)}<div class="bk-tb${d.hz ? ' hz' : ''}">${rows.map(r => tbRow(r[0], r[1])).join('')}</div><button type="button" class="bk-tradd">${ic('plus')}<span>줄</span></button></div>`; }
+    if (d.k === 'table') { const rows = Array.isArray(v) && v.length ? v.map(r => (Array.isArray(r) ? { k: r[0], v: r[1] } : r || {})) : (d.rows || ['']).map(k => ({ k, v: '' })); return `<div class="bk-fd k-table" data-f="${id}">${capHtml(d)}<div class="bk-tb${d.hz ? ' hz' : ''}">${rows.map(r => tbRow(r.k, r.v)).join('')}</div><button type="button" class="bk-tradd">${ic('plus')}<span>줄</span></button></div>`; }
     if (d.k === 'check') { const L = Array.isArray(v) ? v.filter(c => c && c.id) : [], dn = L.filter(c => c.d).length; return `<div class="bk-fd k-check" data-f="${id}">${capHtml(d)}<i class="bk-ckn">${L.length ? `${dn} / ${L.length}` : ''}</i><div class="bk-ckbar"${L.length ? '' : ' hidden'}><i style="width:${L.length ? Math.round(dn / L.length * 100) : 0}%"></i></div><ul class="bk-ck">${L.map(ckRow).join('')}</ul><input class="bk-cknew" maxlength="200" placeholder="${ph || '할 일을 쓰고 Enter'}" aria-label="새 할 일"></div>`; }
     if (d.cols === 2) return `<div class="bk-fd k-text c2" data-f="${id}">${capHtml(d)}<div class="dx-y bk-ce" data-v contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-multiline="true" aria-label="${nm}" data-ph="${ph}">${esc(v || '')}</div></div>`;
     return `<div class="bk-fd k-text${d.tone ? ' tone-' + esc(d.tone) : ''}" data-f="${id}">${capHtml(d)}<textarea class="dx-y" data-v rows="2" placeholder="${ph}" aria-label="${nm}">${esc(v || '')}</textarea></div>`;
@@ -302,7 +304,7 @@ const Book = (() => {
       ${T.list === 'strip' ? stripHtml(e, ii, T) : ''}
       <textarea class="dx-t" data-t rows="1" maxlength="160" placeholder="${esc(T.tph)}" aria-label="한 줄">${esc(it.t || '')}</textarea>
       ${fieldsHtml(b.R, it)}${addfHtml('r')}
-      <div class="dx-ft"><button type="button" class="bk-itmore" title="이 ${T.it} — 차례 · 다른 ${T.ent}로 · 지우기">${ic('more')}<span>이 ${T.it}</span></button><span class="dx-sp"></span><button type="button" class="bk-itst${it.st ? ' on' : ''}" aria-pressed="${it.st ? 'true' : 'false'}" title="별표">${ic('star')}<span>별표</span></button></div>`;
+      <div class="dx-ft"><button type="button" class="bk-itmore" title="이 ${T.it} — 차례 · 다른 ${T.ent}${ro(T.ent)} · 지우기">${ic('more')}<span>이 ${T.it}</span></button><span class="dx-sp"></span><button type="button" class="bk-itst${it.st ? ' on' : ''}" aria-pressed="${it.st ? 'true' : 'false'}" title="별표">${ic('star')}<span>별표</span></button></div>`;
     $$('textarea', R).forEach(grow); hydrate(R); R.scrollTop = 0; fadeY(R);
   }
   function paintTabs(c) {
@@ -315,7 +317,7 @@ const Book = (() => {
   function paintTurn(c) {
     const { T, O, e, ei, ii } = c, r = V.root, pos = $('.dx-pos', r), hint = $('.dx-hint', r), pv = $('.dx-prev', r), nx = $('.dx-next', r), n = e ? e.its.length : 0, ne = O[ei + 1];
     pos.textContent = e ? `${one(e.h) || T.ent}${n ? ` ${num(ii)} / ${num(n - 1)}` : ''}` : '';
-    hint.textContent = !e ? '' : ne ? `← →로 넘기고, 다 넘기면 다음 ${T.ent} ‘${one(ne.h) || '이름 없음'}’${ro(one(ne.h) || '이름 없음')}` : `← →로 넘겨요 — 마지막 ${T.ent}예요`;
+    hint.textContent = !e ? '' : ne ? `← →로 넘기고, 다 넘기면 다음 ${T.ent} ‘${one(ne.h) || '이름 없음'}’${ro(one(ne.h) || '이름 없음')}` : `← →로 넘겨요 — 마지막 ${T.ent}${eulOf(T.ent) === '을' ? '이에요' : '예요'}`;
     pv.disabled = !e || (ei === 0 && ii <= 0); nx.disabled = !e || (!ne && ii >= n - 1);
   }
   function paintAll() { if (!V || !V.body) return; V.busy = true; try { const c = cur(); paintBar(); paintL(c); paintR(c); paintTabs(c); paintTurn(c); } finally { V.busy = false; } }
@@ -325,7 +327,7 @@ const Book = (() => {
     let ch = false; if (!pg || !o) return false; o.f = o.f || {};
     defs.forEach(d => {
       const box = $(`.bk-fd[data-f="${CSS.escape(d.id)}"]`, pg); if (!box) return; let v = null;
-      if (d.k === 'table') { v = $$('.bk-tr', box).map(r => [one($('.k', r).value), one($('.v', r).value)]).filter(x => x[0] || x[1]); if (!v.some(x => x[1]) && JSON.stringify(v.map(x => x[0])) === JSON.stringify(d.rows || [])) v = null; else if (!v.length) v = null; }
+      if (d.k === 'table') { v = $$('.bk-tr', box).map(r => ({ k: one($('.k', r).value), v: one($('.v', r).value) })).filter(x => x.k || x.v); if (!v.some(x => x.v) && JSON.stringify(v.map(x => x.k)) === JSON.stringify(d.rows || [])) v = null; else if (!v.length) v = null; }
       else if (d.k === 'check') { v = $$('.bk-ck li', box).map(li => ({ id: li.dataset.c, t: one($('.t', li).value), d: li.classList.contains('on') ? 1 : 0 })).filter(x => x.t); if (!v.length) v = null; }
       else { const t = $('[data-v]', box); if (!t) return; v = t.matches('textarea, input') ? t.value : t.textContent; v = d.k === 'lead' || d.k === 'quote' ? one(v) : tail(v); if (!v.trim()) v = null; }
       if (JSON.stringify(o.f[d.id] == null ? null : o.f[d.id]) === JSON.stringify(v)) return;
@@ -620,7 +622,7 @@ const Book = (() => {
 
   /* ---------- 견본 — 틀마다 ‘이렇게 써요’ 예시 · 여섯 권을 한 번에 ---------- */
   const G = { night: ['#1F2A44', '#93A4C4', 165], snow: ['#C9D3DF', '#F3F1EA', 170], glove: ['#5B4B3A', '#D8C3A5', 150], lamp: ['#B8793A', '#F0DDB8', 140], green: ['#2F5A46', '#B9D3BF', 160], rose: ['#8E3B46', '#E9C7C2', 150], ink: ['#2B2A28', '#8D877C', 180] };
-  const E = (h, k, f, its, x) => Object.assign({ id: U.uid(), h, k, f, its: (its || []).map(i => Object.assign({ id: U.uid(), f: {}, at: Date.now() }, i)), at: Date.now() }, x || {});
+  const E = (h, k, f, its, x) => Object.assign({ id: U.uid(), h, k, f: tf(f), its: (its || []).map(i => Object.assign({ id: U.uid(), f: {}, at: Date.now() }, i)), at: Date.now() }, x || {});
   const CK = (t, d) => ({ id: U.uid(), t, d: d ? 1 : 0 });
   const SAMPLE = {
     dict: () => [
