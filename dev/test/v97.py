@@ -194,7 +194,7 @@ with sync_playwright() as pw:
     W(HIDE)
 
     # ---------- ② 대사 옮겨 적기 뺌 · 예전 대사는 ‘왜 좋았나’로 ----------
-    check('② 대사 칸 없음 · 메모 칸 차례', W("[!!document.querySelector('.sx-dl, .sx-dls, .sx-dlc, .sx-rdls'), [...document.querySelectorAll('.sx-memo > *')].map(e => e.className.split(' ')[0]).slice(0, 10).join(' ')]") == [False, 'sx-rsw sx-mh sx-t sx-lbs sx-ev sx-sec sx-use sx-pinsec sx-src sx-mf'])
+    check('② 대사 칸 없음 · 메모 칸 차례', W("[!!document.querySelector('.sx-dl, .sx-dls, .sx-dlc, .sx-rdls'), [...document.querySelectorAll('.sx-memo > *')].map(e => e.className.split(' ')[0]).filter(c => c !== 'sx-wt' && c !== 'sx-used').slice(0, 10).join(' ')]") == [False, 'sx-rsw sx-mh sx-t sx-lbs sx-ev sx-sec sx-use sx-pinsec sx-src sx-mf'])   # v9.7.1 중요도 줄 · v9.8 쓴 곳 줄은 제 시험에서
     W("""(sid) => { const b = JSON.parse(JSON.stringify(Shots.view.body)); b.pages = b.pages.slice(0, 3); b.pages.forEach(p => { p.o = sid; delete p.pins; }); b.pages[0].y = '원래 적어 둔 메모'; b.pages[0].dl = '세린: 장갑, 두고 갔어요\\n카일: …고마워'; b.pages[1].dl = '세린: 잘 가요'; delete b.runs; window.__fbStore.bodies.wmig = b;
       const w = Object.assign({}, S.items[sid], { name: '예전 묶음', x: 900, y: 420, n: 3, from: [sid], sz: 0, cv: (S.items[sid].cv || []).slice(0, 3).map(c => Object.assign({}, c, { o: sid })) }); delete w.id; delete w.lb; delete w.lbs; tx(null, put => put('items', 'wmig', w), { quiet: true, raw: true }); }""", sid)
     page.wait_for_timeout(400); W("Shots.close()"); page.wait_for_timeout(400); W("Shots.open('wmig')"); page.wait_for_timeout(900)

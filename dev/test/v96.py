@@ -47,6 +47,7 @@ with sync_playwright() as pw:
     nf0 = W("(wid) => window.__sf(wid).length", sid)
     check('묶음 12장 · 파일 24개(원본 + 작은 그림)', W(f"S.items['{sid}'].n") == 12 and nf0 == 24, [W(f"S.items['{sid}'].n"), nf0])
     mem = W("[...document.querySelectorAll('.sx-memo > *')].map(e => e.className.split(' ')[0])")
+    mem = [c for c in mem if c not in ('sx-wt', 'sx-used')]   # v9.7.1 중요도 줄 · v9.8 쓴 곳 줄은 제 시험에서(v971.py · v98.py)
     check('메모 칸 차례 — 한 줄 · 라벨 · (사건 강도) · 왜 좋았나 · 내 글에 쓴다면 · 핀 메모 · 출처(v9.7 대사 칸 없음)', mem[:10] == ['sx-rsw', 'sx-mh', 'sx-t', 'sx-lbs', 'sx-ev', 'sx-sec', 'sx-use', 'sx-pinsec', 'sx-src', 'sx-mf'], mem)
 
     # ① 핀 메모
