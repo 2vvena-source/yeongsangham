@@ -5,6 +5,32 @@
 - 그림 1 원고 가(오른쪽 곁 칸 — 이 화 · 작품 내내(핀) · 곁 단추) · 2 원고 나(양쪽 바깥 자유 — 문단 옆 점선) · 3 조각글(원고에 넣기 · 끌어 넣기 파란 줄 · 넣음 표시) · 4 무드보드(작업대 넓게 · 칸 넷 · ‘＋ 칸’ 메뉴 · 무늬 갈래) · 5 메모 보드(줄 = 복사 · 넣기 · 복사함 · 여럿 · 접기) · 6 작업대(원고 카드 + 위젯 · 영감 카드는 그대로) · 7 화 보드(화마다 원고 카드 + 곁).
 - 다음 판(작가가 고른 뒤): 원고 본문 = 화마다 글 하나(구역의 원고 글 위젯) · 곁 = 그 화 구역의 위젯 + 핀(작품 내내) · 새 위젯 둘(무드보드 · 메모 보드) · 조각글 상태 칩은 화로.
 
+## v9.7 (12/23 — 몰아서 검수(작가 12/23 11:43) 반영: 핀 문서 · 대사 옮겨 적기 뺌 · 이어지는 메모 · 고른 장 쟁반 · 사건 강도 1~5단계 · 라벨 · 장 수 표시 설정 · 영감 카드 어느 존이든)
+- 핀 문서: 핀 q.d { blocks, chars }(편집기 블록 — 비우면 d를 지움) · 한 줄 q.t는 그대로. 줄 .sx-pr = 번호 · [한 줄 + 글 첫머리 .sx-pdv] · 문서 단추 .sx-pdo(글자 수) · ×.
+  여는 길 = 줄의 문서 단추 · 글 첫머리 · 그림의 핀을 두 번 누르기 → openPinDoc(V.mv = 'pin' · V.pd { pid, qid, ed, host, mo, wait }) · 메모 칸 .sx-memo.pinm(다른 칸 숨김) + .sx-pdoc
+  (← 이 장의 메모 · 글자 수 · 핀 번호 + 한 줄(.sx-pd1) · 서식 줄 .sx-pdbar.ebar(보기 창 메모와 같은 도구 13 — PBAR) · 글 .sx-pded > .sx-pdhost.edoc). 편집기는 문서 위젯과 같은 것 —
+  처음 쓸 때 Docs.ready()로 불러옴(그동안 ‘여는 중…’). 쓰는 동안 .sx-mid.pdw = 메모 칸 520px 이상(서식 줄이 한 줄에 · 글 종류 단추는 한 폭 90px — 이름이 길어져도 줄이 들썩이지 않게). 빈 글 = 글자 · 그림 · 표 · 구분선이 없음(emptyDoc — 빈 목록 줄뿐이어도). / 메뉴 · @ 찾기는 body로 올림(lift — .slash.vb-lift).
+  닫기 = ← 단추 · Esc(칸에서 나오기 → 닫기) · 장 넘기기 · 보기 바꾸기 · 창 닫기 — 닫을 때 편집기가 남은 글을 저장(destroy). noted = q.t || q.d. 문서로 모으면 핀 한 줄 아래 블록 그대로(새 id — reid).
+  묶음 글 칸은 저장소 문서 한 장(1MB) — flush가 크기를 재서 70%에 한 번 알리고, 95만 바이트를 넘으면 쓰지 않고 까닭을 알림(BODY_WARN · BODY_MAX).
+- 대사 옮겨 적기 뺌(.sx-dls · .sx-dl · .sx-dlc · 흐름의 대사 .sx-rdls 전부). 예전 p.dl은 load에서 p.y 끝으로 옮기고(줄 바꿈 한 번) 1.5초 뒤 저장 — 문서 · 글로 복사에도 dlg 블록 없음.
+- 이어지는 메모: [이어진 장면] 칸 .sx-rm = 흐름 이름 .sx-r1 · 라벨 · 줄 .sx-rch > li.sx-rc[data-p](작은 그림 단추 .sx-rcb + 쪽 번호 · 한 줄 .sx-rc1 · 왜 좋았나 .sx-rcy · 핀 수 .sx-rcp) ·
+  이어서 보니 .sx-ry(= r.y) · 내 글에 .sx-ru. 줄의 글 = 그 쪽의 p.t · p.y 바로 그것(commitRun이 씀 — V.mv === 'run'이면 commit은 숨은 [이 장] 칸을 읽지 않음 · 서로 덮어쓰지 않음).
+  줄에 들어가면(focusin) 그 쪽으로 go · 지금 쪽 .on · 나머지 줄은 빈 둘째 칸을 숨김. 꿰는 줄 = .sx-rch::before.
+- 고른 장 쟁반 .sx-tray(막대 .sx-selbar · 골라 모으기 메뉴를 갈음): 머리 줄(고른 n장 .sx-trn · 범위 .sx-trr · 전부 고르기 .sx-sall · 글로 복사 .sx-trcopy · ✕ .sx-sx) +
+  왼쪽 고른 장 .sx-trp(작은 그림 다섯까지) → 그림 카드 넷 .sx-act[data-a=run|new|doc|to](그림 .pic — 고른 장의 진짜 작은 그림 · 제목 · 어디에 생기는지 한 줄 — hereName()).
+  ‘한 흐름으로’에 손을 올리면 preRun(.pre — 사이의 쪽도). 다른 묶음: 하나면 카드에 그 이름 · 바로 넣음 / 여럿이면 .sx-tray.to(.sx-trto — 표지 카드 .sx-tgt[data-w] · ← .sx-trback · V.trTo).
+  Esc 한 겹씩: 칸 → 핀 꽂기 → 핀 문서 → 묶음 고르기 → 고르기 → 크게 보기 → 창. 알림에도 구역 이름(hereText). 크게 보기에서는 아래쪽(띠가 안 보이므로).
+- 사건 강도 이름 EVN = 1단계 ~ 5단계.
+- 한눈에: .sx-grid > .sx-gc{align-self:start}(메모가 있는 칸과 없는 칸의 그림 윗선 맞춤 — 단추가 늘어나 속이 가운데로 가던 것).
+- 라벨 · 장 수 표시: 톱니 › ‘라벨 · 장 수 표시’ › 늘 보이기 / 마우스를 올릴 때만 — UI.tags('hover') · html.vb-tagh(app.js applyTheme) · vbox.css 끝(hover · pointer fine에서만:
+  .wbw > .wlb · .sx-cm(올리는 중 .busy는 빼고) · 장면 묶음 머리 줄의 .sd-n opacity 0 → .wbw:hover · :focus-within · .sel에서 1).
+  꼬리표가 붙은 장면 묶음은 장 수 줄을 오른쪽으로(.wbw.k-shots:has(> .wlb:not(.tiny)) .sx-cm — 꼬리표가 ‘8장 · 메모 3’을 덮던 것).
+- 영감 카드 어느 존이든: story.js zoneOk(아무 구역) · firstSeedZone(이야기존 → 인풋존 → 지금 구역) · pickSeedDest가 MovePick.open({ spaces: 넷 }) · pathOf는 존 이름부터 ·
+  이야기존이 비어도 상자로 보내지 않고 고르는 창. movepick.js spaces = 맨 위 ‘어느 존’ 줄(.seg.vb-mvsp — 위 띠 탭 그림 · ← →) · st.sp. box.js canIn(영감 줄은 어느 판에나).
+  app.js ＋ 위젯 › 영감 카드 — 스크랩존 · 영상함에도. 보기 창 영감 단추 귀띔 · 안내 고침.
+- 시험: dev/test/v97.py(새 — 102) · v96.py · v80.py는 새 모습에 맞춤. 그림: dev/fig/rep97.py(10장).
+- 다음(v9.8): 훑어보기(견본 8 사전) · 다시 만나기 · 내 작품으로. ‘2차 다듬기 — 고르고 정리하는 화면을 그림으로’(보관 용량 · 라벨 정리 · 장 넣기/빼기)는 설계서에 계획만.
+
 ## v9.6 (12/20 밤 — 핀 메모 · 이어진 장면 · 사건 강도 · 대사 옮겨 적기 · 골라 모으기 · 조각글 머리 줄. 작가 12/20 22:00 ‘이어서 진행 · 검수는 한 번에 몰아서’ · 설계서 1절 — 12/18 인풋존에서 정한 것 · 견본 5 · 7)
 - 장면 묶음 본문 칸(bodies/{위젯 id})에 더한 것: 장 p.pins [{ id, x, y(그림 안 0~1 — 핀 끝 자리), t }] · p.dl(대사 — 한 줄에 한 말풍선) · p.ev(사건 강도 1~5) · p.o(골라 모은 장 — 파일 임자 묶음 id) ·
   본문 runs [{ id, ps[장 id — 보일 때는 장 차례대로], t · y · u · lb · at }](이어진 장면 — 비면 저장하지 않음). 위젯: ev:1(사건 강도 켬 — 묶음마다 · 기본 끔) · from[임자 묶음들] · cv[{ id, tk, o? }] ·
@@ -1131,7 +1157,7 @@
 - 담기 단추(북마클릿) 코드에는 % · # 를 쓰지 않는다 — 즐겨찾기 주소는 %XX를 글자로 풀어 버려(s%3600 → s600) 문법이 깨진다(v1.2에서 작가가 붙여 준 코드로 확인). dev/test/bm.py가 검사하고, 진짜 javascript: 주소(앵커 클릭)로도 돌려 본다.
 - PC · 폰 앱 설치: PWA(beforeinstallprompt). 주소창의 설치 아이콘으로도 된다.
 
-## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py && python3 v27.py && python3 v28.py && python3 v29.py && python3 v210.py && python3 v3.py && python3 v31.py && python3 v32.py && python3 v33.py && python3 v34.py && python3 v4.py && python3 v41.py && python3 v42.py && python3 v43.py && python3 v44.py && python3 v45.py && python3 v46.py && python3 v47.py && python3 v48.py && python3 v49.py && python3 v410.py && python3 v411.py && python3 v412.py && python3 v50.py && python3 v51.py && python3 v52.py && python3 v521.py && python3 v60.py && python3 v601.py && python3 v602.py && python3 v603.py && python3 v61.py && python3 v62.py && python3 v63.py && python3 v64.py && python3 v641.py && python3 v70.py && python3 v71.py && python3 v72.py && python3 v73.py && python3 v80.py && python3 v81.py && python3 v82.py && python3 v83.py && python3 v84.py && python3 v85.py && python3 v86.py && python3 v87.py && python3 v90.py && python3 v901.py && python3 v91.py && python3 v92.py && python3 v921.py && python3 v93.py && python3 v94.py && python3 v95.py && python3 v96.py` — 두 줄로 나눠 돌리려면 dev/test/runlane.sh)
+## 시험(발행 전 전부 — `cd dev/test && python3 web.py && python3 smoke.py && python3 phone.py && python3 guide.py && python3 bm.py && python3 v21.py && python3 v22.py && python3 v23.py && python3 v24.py && python3 v25.py && python3 v26.py && python3 v27.py && python3 v28.py && python3 v29.py && python3 v210.py && python3 v3.py && python3 v31.py && python3 v32.py && python3 v33.py && python3 v34.py && python3 v4.py && python3 v41.py && python3 v42.py && python3 v43.py && python3 v44.py && python3 v45.py && python3 v46.py && python3 v47.py && python3 v48.py && python3 v49.py && python3 v410.py && python3 v411.py && python3 v412.py && python3 v50.py && python3 v51.py && python3 v52.py && python3 v521.py && python3 v60.py && python3 v601.py && python3 v602.py && python3 v603.py && python3 v61.py && python3 v62.py && python3 v63.py && python3 v64.py && python3 v641.py && python3 v70.py && python3 v71.py && python3 v72.py && python3 v73.py && python3 v80.py && python3 v81.py && python3 v82.py && python3 v83.py && python3 v84.py && python3 v85.py && python3 v86.py && python3 v87.py && python3 v90.py && python3 v901.py && python3 v91.py && python3 v92.py && python3 v921.py && python3 v93.py && python3 v94.py && python3 v95.py && python3 v96.py && python3 v97.py` — 두 줄로 나눠 돌리려면 dev/test/runlane.sh)
 - dev/test/harness.py — 저장소 폴더를 127.0.0.1:8765로 내고, js/fb.js를 mockfb.js(메모리 + localStorage '__mockfb')로, googleapis.com/youtube/v3를 가짜 응답(VIDEOS · PLAYLISTS)으로, i.ytimg.com을 작은 PNG로 바꾼다. 진짜 Firestore · 유튜브는 이 환경에서 닿지 않으므로 발행 뒤 작가 크롬에서 확인한다.
 - dev/test/v33.py — v3.3: 표(열면 쥠 · 닫으면 지움 · 사본 · 백업에 없음) · 비춤(점선 · 상태 · 읽기만 · 그쪽 저장 → 새 글로 · 판의 문서 위젯도) · 넘겨받기(넘겨줌을 받으면 바로 · 없으면 1.5초) · 넘겨주기(친 글 저장 · 비춤 · 표는 그대로) · 잠들었다 깸(다른 곳이 가져감 → 안 씀 · 비었는데 본문이 바뀜 → 그 글로 · 화면이 다시 보임 · 아무도 안 고침 → 저장 · 막 깬 뒤 늦게 온 저장) · 표를 쥔 쪽이 이김 · 고치던 쪽이 닫음 → 이어받음 · 판의 글 위젯(쥠 · 점선 · 누르면 넘겨받음 · 넘겨주기 · 그쪽 글로) · 새로고침(지난 표 치움).
 - dev/test/v412.py — v4.12 같은 영상 알림: Ctrl+V 같은 구역 · 다른 소분류 · 타래의 장(M.findVid) · 두 곳 이상(외 n곳) · 섞어 붙이기 · 다 이미 있던 것 · 처음 보는 것(전과 같음) · ‘영상 링크 붙여넣기’ 창 · 상자 담기(판에 있으면 담고 알림 · 상자에 있으면 안 담음 · 가서 보기 = 줄 반짝) · 상자에서 놓기(알림 · 되돌리기 한 번에 위젯 · 줄 둘 다) · 스크랩존(공간마다 따로) · 가서 보기(있던 것 고름 · 소분류 · 타래 창) · 안내 글.

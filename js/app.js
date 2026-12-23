@@ -1,7 +1,7 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일 · 공용: 안내 · 휴지통) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v9.6';
+const VERSION = 'v9.7';
 // v2.8 색 고르기 창(Picker)은 작가 앱 picker.js 그대로(js/ed/picker.js — index.html에서 먼저) — util.js 대화상자 · 편집기가 함께 씀
 // v2.9 ↗(새 탭으로 열기) — 작가 12/8 ‘X 옆 박스 아이콘을 써 주신 화살표로(영상함도 전부)’. icons.js는 그대로 두고 영상함이 그림 하나를 더 얹는다
 Icons.UI.out = '<path d="M7 17 17 7"/><path d="M9.5 7H17v7.5"/>';
@@ -51,6 +51,7 @@ const App = (() => {
     if (UI.guide) Guide.open(true);
   }
   function applyTheme() { const r = document.documentElement; if (UI.theme === 'dark' || UI.theme === 'light') r.dataset.theme = UI.theme; else delete r.dataset.theme;
+    r.classList.toggle('vb-tagh', UI.tags === 'hover');   // v9.7 위젯의 라벨 꼬리표 · 장 수 — 마우스를 올릴 때만(이 기기)
     // v6.2 포인트 색(작가 12/13 12:02 ‘본앱처럼 드래그 색은 포인트 색상으로’ — 본앱 설정 › 포인트 색 A · B · C 그대로: app.js r.setProperty('--accent', var(--acc-?))) · 이 기기만
     if (UI.acc === 'b' || UI.acc === 'c') r.style.setProperty('--accent', `var(--acc-${UI.acc})`); else r.style.removeProperty('--accent'); }
   const ACC = [['a', 'A 잉크 남색'], ['b', 'B 테라코타'], ['c', 'C 깊은 초록']];
@@ -81,13 +82,14 @@ const App = (() => {
     $('#brand').addEventListener('click', () => { Guide.open(false); const p = M.pages()[0]; if (p) goPage(p.id); });
     $('#gear').addEventListener('click', async ev => {
       const r = ev.currentTarget.getBoundingClientRect();
-      const items = [{ id: 'link', label: '이 영상함 링크 복사 — 다른 기기 · 다른 사람', icon: 'copy', dim: typeof FB === 'undefined' }, { id: 'share', label: '폰에서 바로 담기 — 유튜브 공유', icon: 'phone', dim: typeof Share === 'undefined' }, { id: 'theme', label: '테마', icon: 'palette', hint: { light: '밝게', dark: '어둡게' }[UI.theme] || '자동', kids: [{ id: 'theme-auto', label: '자동', on: UI.theme !== 'light' && UI.theme !== 'dark' }, { id: 'theme-light', label: '밝게', on: UI.theme === 'light' }, { id: 'theme-dark', label: '어둡게', on: UI.theme === 'dark' }] }, { id: 'acc', label: '포인트 색', ihtml: accSw(accNow()), hint: ACC.find(a => a[0] === accNow())[1].slice(2), kids: ACC.map(([k, nm]) => ({ id: 'acc-' + k, label: nm, ihtml: accSw(k), on: accNow() === k })) }, { id: 'guide', label: '안내 — 쓰는 법 · 링크 · 폰 · 앱', icon: 'help' }];
+      const items = [{ id: 'link', label: '이 영상함 링크 복사 — 다른 기기 · 다른 사람', icon: 'copy', dim: typeof FB === 'undefined' }, { id: 'share', label: '폰에서 바로 담기 — 유튜브 공유', icon: 'phone', dim: typeof Share === 'undefined' }, { id: 'theme', label: '테마', icon: 'palette', hint: { light: '밝게', dark: '어둡게' }[UI.theme] || '자동', kids: [{ id: 'theme-auto', label: '자동', on: UI.theme !== 'light' && UI.theme !== 'dark' }, { id: 'theme-light', label: '밝게', on: UI.theme === 'light' }, { id: 'theme-dark', label: '어둡게', on: UI.theme === 'dark' }] }, { id: 'acc', label: '포인트 색', ihtml: accSw(accNow()), hint: ACC.find(a => a[0] === accNow())[1].slice(2), kids: ACC.map(([k, nm]) => ({ id: 'acc-' + k, label: nm, ihtml: accSw(k), on: accNow() === k })) }, { id: 'tags', label: '라벨 · 장 수 표시', svg: 'tag', hint: UI.tags === 'hover' ? '올릴 때만' : '늘 보임', kids: [{ id: 'tags-on', label: '늘 보이기', on: UI.tags !== 'hover' }, { id: 'tags-hover', label: '마우스를 올릴 때만', on: UI.tags === 'hover' }] }, { id: 'guide', label: '안내 — 쓰는 법 · 링크 · 폰 · 앱', icon: 'help' }];
       if (desk.prompt) items.push({ id: 'install', label: narrow() ? '홈 화면에 앱으로 설치' : 'PC 앱으로 설치 — 제 창 · 아이콘', icon: 'download' });
       items.unshift(...['video', 'scrap', 'story', 'input'].filter(k => k !== M.space()).map(k => ({ id: 'sp:' + k, label: `${M.SPN[k]}으로`, ...(k === 'video' ? { svg: 'drawer' } : k === 'story' ? { svg: 'book' } : k === 'input' ? { svg: 'seeds' } : { icon: 'bookmark' }), hint: '위 띠 탭' })), 'sep');   // v2.6 폰(위 띠 탭이 숨는 폭)에서도 분야를 바꿀 수 있게 · v8.0 셋
       items.push('sep', { id: 'export', label: '내보내기(백업 파일)', icon: 'download' }, { id: 'import', label: '가져오기(백업 파일)', icon: 'upload' }, { id: 'trash', label: '휴지통', icon: 'trash', hint: typeof Trash !== 'undefined' && Trash.count() ? `${Trash.count()}개` : '', dim: typeof Trash === 'undefined' }, { id: 'usage', label: '보관 용량', icon: 'layers', hint: typeof Usage !== 'undefined' ? Usage.sizeText(Usage.total()) : '', dim: typeof Usage === 'undefined' }, 'sep', { id: 'undo', label: '되돌리기', icon: 'restore', hint: 'Ctrl+Z', dim: !Undo.stack.length }, { id: 'redo', label: '다시 하기', icon: 'redo', hint: 'Ctrl+Shift+Z', dim: !Undo.redo.length });   // v3.4
       const pick = await U.menu(items, r.right - 220, r.bottom + 6);
       if (pick && pick.startsWith('theme-')) { UI.theme = pick.slice(6); saveUI(); applyTheme(); }
       else if (pick && pick.startsWith('acc-')) { UI.acc = pick.slice(4); saveUI(); applyTheme(); }   // v6.2 포인트 색
+      else if (pick && pick.startsWith('tags-')) { UI.tags = pick.slice(5); saveUI(); applyTheme(); U.toast(UI.tags === 'hover' ? '위젯의 라벨 · 장 수는 이제 마우스를 올릴 때만 보여요(이 기기)' : '위젯의 라벨 · 장 수를 늘 보여요', 3200); }   // v9.7 작가 12/23 ‘라벨, 페이지류는 설정으로 on/off — 마우스 올려야 보이게’
       else if (pick && pick.startsWith('sp:')) setSpace(pick.slice(3));
       else if (pick === 'guide') Guide.open(true);
       else if (pick === 'undo') undo();
@@ -143,12 +145,14 @@ const App = (() => {
         return;
       }
       if (M.space() === 'scrap') {   // v2.6 스크랩존: 링크 · 글 · 그림 · v2.7 파일
-        const pk = await U.menu([{ header: z ? `‘${z.name}’ 구역에` : '구역이 없어요' }, { id: 'link', label: '링크 넣기…', icon: 'clip', dim: !z, hint: 'Ctrl+V' }, { id: 'btext', label: '텍스트', icon: 'ttext', dim: !z, hint: '테 없이 글자만' }, { id: 'text', label: '글 위젯(메모)', icon: 'type', dim: !z }, { id: 'image', label: '그림 올리기…', icon: 'image', dim: !z }, { id: 'file', label: '파일 올리기…', icon: 'upload', dim: !z, hint: '100MB 미만' }, { id: 'shots', label: '장면 묶음', icon: 'shots', dim: !z, hint: '여러 장 · PDF · 폴더 · zip' }, { id: 'doc', label: '문서', svg: 'doc', dim: !z, hint: '서식 · 문서 창' }, 'sep', { id: 'chk', label: '체크리스트', icon: 'checks', dim: !z, hint: '할 일 · 순서 바꾸기' }, { id: 'quest', label: '퀘스트', icon: 'quest', dim: !z, hint: '기한 · 보상 · Lv' }, 'sep', { id: 'group', label: '그룹', icon: 'frame', dim: !z, hint: '위젯을 묶는 상자' }], r.left, r.bottom + 6);   // v3 그룹
+        const pk = await U.menu([{ header: z ? `‘${z.name}’ 구역에` : '구역이 없어요' }, { id: 'link', label: '링크 넣기…', icon: 'clip', dim: !z, hint: 'Ctrl+V' }, { id: 'btext', label: '텍스트', icon: 'ttext', dim: !z, hint: '테 없이 글자만' }, { id: 'text', label: '글 위젯(메모)', icon: 'type', dim: !z }, { id: 'seed', label: '영감 카드', svg: 'three', dim: !z, hint: '떠오른 것 한 줄' }, { id: 'image', label: '그림 올리기…', icon: 'image', dim: !z }, { id: 'file', label: '파일 올리기…', icon: 'upload', dim: !z, hint: '100MB 미만' }, { id: 'shots', label: '장면 묶음', icon: 'shots', dim: !z, hint: '여러 장 · PDF · 폴더 · zip' }, { id: 'doc', label: '문서', svg: 'doc', dim: !z, hint: '서식 · 문서 창' }, 'sep', { id: 'chk', label: '체크리스트', icon: 'checks', dim: !z, hint: '할 일 · 순서 바꾸기' }, { id: 'quest', label: '퀘스트', icon: 'quest', dim: !z, hint: '기한 · 보상 · Lv' }, 'sep', { id: 'group', label: '그룹', icon: 'frame', dim: !z, hint: '위젯을 묶는 상자' }], r.left, r.bottom + 6);   // v3 그룹
         if (pk === 'link' && z) linkDialog(z.id); else if (pk === 'text' && z) Canvas.addText(z.id); else if (pk === 'btext' && z) Canvas.addText(z.id, null, null, { bare: true }); else if (pk === 'image' && z) Canvas.pickImages(z.id); else if (pk === 'file' && z) Canvas.pickFiles(z.id); else if (pk === 'shots' && z) Shots.create(z.id); else if (pk === 'doc' && z) Docs.create(z.id); else if (pk === 'group' && z) Groups.create(z.id); else if ((pk === 'chk' || pk === 'quest') && z) Story.attach(pk, z.id);   // v8.3 체크리스트 · 퀘스트 — 모든 존
+        else if (pk === 'seed' && z) Story.addSeedText(z.id);   // v9.7 영감 카드 — 모든 존(작가 12/23)
         return;
       }
-      const pick = await U.menu([{ header: z ? `‘${z.name}’ 구역에` : '구역이 없어요' }, { id: 'btext', label: '텍스트', icon: 'ttext', dim: !z, hint: '테 없이 글자만' }, { id: 'text', label: '글 위젯', icon: 'type', dim: !z }, { id: 'paste', label: '영상 링크 붙여넣기…', icon: 'clip', dim: !z }, 'sep', { id: 'chk', label: '체크리스트', icon: 'checks', dim: !z, hint: '할 일 · 순서 바꾸기' }, { id: 'quest', label: '퀘스트', icon: 'quest', dim: !z, hint: '기한 · 보상 · Lv' }, 'sep', { id: 'group', label: '그룹', icon: 'frame', dim: !z, hint: '위젯을 묶는 상자' }, 'sep', { id: 'box', label: '상자 열기', svg: 'drawer', hint: String(M.boxRows().length || '') }], r.left, r.bottom + 6);   // v3 그룹
+      const pick = await U.menu([{ header: z ? `‘${z.name}’ 구역에` : '구역이 없어요' }, { id: 'btext', label: '텍스트', icon: 'ttext', dim: !z, hint: '테 없이 글자만' }, { id: 'text', label: '글 위젯', icon: 'type', dim: !z }, { id: 'seed', label: '영감 카드', svg: 'three', dim: !z, hint: '떠오른 것 한 줄' }, { id: 'paste', label: '영상 링크 붙여넣기…', icon: 'clip', dim: !z }, 'sep', { id: 'chk', label: '체크리스트', icon: 'checks', dim: !z, hint: '할 일 · 순서 바꾸기' }, { id: 'quest', label: '퀘스트', icon: 'quest', dim: !z, hint: '기한 · 보상 · Lv' }, 'sep', { id: 'group', label: '그룹', icon: 'frame', dim: !z, hint: '위젯을 묶는 상자' }, 'sep', { id: 'box', label: '상자 열기', svg: 'drawer', hint: String(M.boxRows().length || '') }], r.left, r.bottom + 6);   // v3 그룹
       if (pick === 'text' && z) Canvas.addText(z.id);
+      else if (pick === 'seed' && z) Story.addSeedText(z.id);   // v9.7 영감 카드 — 영상함에도
       else if ((pick === 'chk' || pick === 'quest') && z) Story.attach(pick, z.id);   // v8.3 체크리스트 · 퀘스트
       else if (pick === 'btext' && z) Canvas.addText(z.id, null, null, { bare: true });   // v4.2 텍스트
       else if (pick === 'group' && z) Groups.create(z.id);

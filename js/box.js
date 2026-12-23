@@ -52,8 +52,8 @@ const Box = (() => {
   const tally = rows => { const n = {}; rows.forEach(b => { const k = typeOf(b); n[k] = (n[k] || 0) + 1; }); return ['video', 'link', 'text', 'image', 'seed'].filter(k => n[k]).map(k => `${KLAB[k]} ${n[k]}개`).join(' · '); };
   // 그 구역에 놓을 수 있나 — 영상함 판은 영상 · 글만 · 스크랩존 판(· 나중 이야기존)은 다
   const zoneSpace = zid => { const z = S.zones[zid], t = z && S.tabs[z.tab], p = t && S.pages[t.page]; return p ? M.pageSpace(p) : M.space(); };
-  const canIn = (b, zid) => { const k = typeOf(b), sp = zoneSpace(zid); return k === 'seed' ? M.storyLike(sp) : k === 'video' || k === 'text' || M.wide(sp); };   // v8.0 영감 카드는 이야기존 판에만 · 링크 · 그림은 넓은 판(스크랩존 · 이야기존)
-  const onlyIn = rows => { const s = rows.filter(b => typeOf(b) === 'seed'), o = rows.filter(b => typeOf(b) !== 'seed'); return [o.length ? `${tally(o)}는 스크랩존 · 이야기존 판에만 놓여요` : '', s.length ? `${tally(s)}는 이야기존 판에만 놓여요` : ''].filter(Boolean).join(' · ') + ' — 상자에 그대로 둠'; };
+  const canIn = (b, zid) => { const k = typeOf(b), sp = zoneSpace(zid); return k === 'seed' || k === 'video' || k === 'text' || M.wide(sp); };   // 링크 · 그림은 넓은 판(스크랩존 · 이야기존) · v9.7 영감 카드는 어느 판에나(작가 12/23 — 예전에는 이야기존만)
+  const onlyIn = rows => { const s = rows.filter(b => typeOf(b) === 'seed'), o = rows.filter(b => typeOf(b) !== 'seed'); return [o.length ? `${tally(o)}는 스크랩존 · 이야기존 판에만 놓여요` : '', s.length ? `${tally(s)}는 여기에 놓지 못했어요` : ''].filter(Boolean).join(' · ') + ' — 상자에 그대로 둠'; };
   const siteLinks = t => (typeof Scrap !== 'undefined' ? Scrap.readText(t, '', '').links : []);
 
   function build() {
@@ -468,7 +468,7 @@ const Box = (() => {
   }
   async function rowMenu(id, x, y) {
     const b = S.box[id]; if (!b) return; const z = destOf().z, k = typeOf(b), can = !!z && canIn(b, z.id);   // v7.3 정해 둔 곳
-    const items = [{ header: nameOf(b) }, { id: 'put', label: z ? `‘${Story.zName(z.id)}’에 놓기` : '구역에 놓기', icon: 'move', dim: !can, hint: z && !can ? (k === 'seed' ? '이야기존 판에만' : '스크랩존 · 이야기존 판에만') : '' }];
+    const items = [{ header: nameOf(b) }, { id: 'put', label: z ? `‘${Story.zName(z.id)}’에 놓기` : '구역에 놓기', icon: 'move', dim: !can, hint: z && !can ? '스크랩존 · 이야기존 판에만' : '' }];
     if (k === 'link') items.push({ id: 'open', label: '열기(새 탭)', icon: 'out' });
     if (k === 'seed' && b.sv) items.push({ id: 'yt', label: `유튜브에서 ${tFmt(b.st)}부터`, icon: 'out' });
     items.push(k === 'text' || k === 'seed' ? { id: 'edit', label: '글 고치기', icon: 'edit' } : k === 'image' ? { id: 'title', label: '이름 바꾸기', icon: 'edit' } : { id: 'title', label: '제목 적기', icon: 'edit' });

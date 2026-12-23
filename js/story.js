@@ -145,9 +145,14 @@ const Story = (() => {
   }
 
   /* ---------- 영감 카드 ---------- */
-  const zoneOk = z => { const t = z && S.tabs[z.tab], p = t && S.pages[t.page]; return !!p && M.pageSpace(p) === 'story'; };
-  function firstStoryZone() {
-    for (const p of M.pagesIn('story')) for (const t of M.tabsOf(p.id)) { const z = M.zonesOf(t.id)[0]; if (z) return z; }
+  // v9.7 어느 존이든(작가 12/23 ‘인풋존을 포함한 다른 모든 존에 다’) — 예전에는 이야기존만
+  const zoneOk = z => { const t = z && S.tabs[z.tab], p = t && S.pages[t.page]; return !!p; };
+  const zoneSp = z => { const t = z && S.tabs[z.tab], p = t && S.pages[t.page]; return p ? M.pageSpace(p) : M.space(); };
+  // 처음 고를 때 펼쳐 둘 곳 — 이야기존의 첫 구역(영감은 대개 내 작품으로 가므로) · 없으면 인풋존 · 지금 보는 구역
+  function firstSeedZone() {
+    for (const sp of ['story', 'input']) for (const p of M.pagesIn(sp)) for (const t of M.tabsOf(p.id)) { const z = M.zonesOf(t.id)[0]; if (z) return z; }
+    const c = typeof Canvas !== 'undefined' ? Canvas.curZone() : null; if (c) return c;
+    for (const sp of ['scrap', 'video']) for (const p of M.pagesIn(sp)) for (const t of M.tabsOf(p.id)) { const z = M.zonesOf(t.id)[0]; if (z) return z; }
     return null;
   }
   // 정해 둔 영감 자리(이 기기) — 그 구역이 없어지면 그 탭의 맨 앞 구역 · 그것도 없으면 null(다시 고름)
@@ -157,12 +162,12 @@ const Story = (() => {
     if (!z && d && d.tab && S.tabs[d.tab]) { const f = M.zonesOf(d.tab)[0]; if (zoneOk(f)) z = f; }
     return z;
   }
-  const pathOf = z => { const t = S.tabs[z.tab], p = t && S.pages[t.page]; return [p && p.name, t && t.name, zName(z.id)].filter(Boolean).join(' › '); };
+  const pathOf = z => { const t = S.tabs[z.tab], p = t && S.pages[t.page]; return [M.SPN[zoneSp(z)], p && p.name, t && t.name, zName(z.id)].filter(Boolean).join(' › '); };   // v9.7 어느 존인지부터
   async function pickSeedDest() {
-    const cur = seedDest(), start = cur || firstStoryZone();
-    if (!start) { U.toast('이야기존에 아직 작품이 없어요 — 위 띠의 ‘이야기존’에서 소분류를 하나 만들어 주세요', 5000); return null; }
-    const v = await MovePick.open({ sp: 'story', seed: true, start: start.id, mark: cur ? cur.id : null, title: '영감 카드 — 놓을 곳',
-      text: '보기 창의 ‘영감’을 누르면 여기에 바로 놓여요. 고른 곳은 이 기기에 기억해요 — 바꾸려면 ‘영감’ 옆 ▾.', ok: '여기로 정하기', toLabel: '놓을 곳' });
+    const cur = seedDest(), start = cur || firstSeedZone();
+    if (!start) { U.toast('놓을 구역이 아직 없어요 — 소분류를 하나 만들어 주세요', 5000); return null; }
+    const v = await MovePick.open({ sp: zoneSp(start), spaces: ['video', 'scrap', 'story', 'input'], seed: true, start: start.id, mark: cur ? cur.id : null, title: '영감 카드 — 놓을 곳',
+      text: '보기 창의 ‘영감’을 누르면 여기에 바로 놓여요. 어느 존이든 고를 수 있어요 — 고른 곳은 이 기기에 기억해요(바꾸려면 ‘영감’ 옆 ▾).', ok: '여기로 정하기', toLabel: '놓을 곳' });
     if (!v || !v.zone || !S.zones[v.zone]) return null;
     UI.seedTo = { zone: v.zone, tab: v.tab || S.zones[v.zone].tab }; saveUI();
     return S.zones[v.zone];
@@ -178,10 +183,7 @@ const Story = (() => {
     const toBox = () => { if (typeof Box === 'undefined') return null; return Box.addSeed('', { sv: w.vid, st: sec, title: w.title || '', channel: w.channel || '', url: w.url || '', dur: w.dur || '' }); };
     if (o.box) { toBox(); return null; }
     let z = seedDest();
-    if (!z) {
-      if (!firstStoryZone()) { toBox(); U.toast(`이야기존에 아직 작품이 없어 상자에 담았어요 · ▶ ${tFmt(sec)} — 이야기존에 소분류를 만들고 끌어다 놓으세요`, 6000); return null; }
-      z = await pickSeedDest(); if (!z) return null;
-    }
+    if (!z) { z = await pickSeedDest(); if (!z) return null; }   // 처음 한 번 고름(v9.7 어느 존이든 — 이야기존이 비어 있어도)
     const doc = newSeedDoc(w, z, sec); onPlace(doc, z.id); const id = U.uid('w');
     tx(null, put => put('items', id, doc), { quiet: true });
     const acts = [{ label: '가서 보기', fn: () => goTo(id) }, { label: '되돌리기', fn: undo }];

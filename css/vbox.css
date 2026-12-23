@@ -474,6 +474,14 @@ body.vb-dragging,body.vb-dragging *{cursor:grabbing!important;user-select:none;-
 .vb-mvd .dpk-doc.vb-mvg:not(.dpk-ghost){border-color:var(--fh);color:var(--fh);background:color-mix(in srgb,var(--fh) 8%,var(--paper))}
 .vb-mvd .dpk-here.vb-mvoff{color:var(--ink-3)}
 .vb-mvnone{font-size:12.5px;color:var(--ink-3);padding:8px 4px}
+/* v9.7 어느 존 — 위 띠 탭과 같은 그림의 나눔 단추(영감 카드 놓을 곳은 존을 건너 고름) */
+.vb-mvspw{display:flex;flex-direction:column;gap:7px;margin-bottom:14px}
+.seg.vb-mvsp{display:flex;width:100%;padding:3px}
+.seg.vb-mvsp button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 8px;font:600 12.5px/1 var(--font-body);cursor:pointer}
+.seg.vb-mvsp button .ic{width:15px;height:15px;flex:none}
+.seg.vb-mvsp button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media (hover:hover) and (pointer:fine){.seg.vb-mvsp button:not(.on):hover{background:var(--paper-2);color:var(--ink)}}
+@media (max-width:560px){.seg.vb-mvsp button{padding:0 4px;gap:4px;font-size:11.5px}}
 @media (max-width:640px){.vb-mv{grid-template-columns:minmax(0,1fr);gap:10px}.vb-mvr.toc{width:auto;max-height:180px}}
 
 /* ---------- v3.2 잘라내기 · 복사 · 붙여넣기(clip.js) — 잘라 둔 것은 그 자리에 옅게 · 점선(붙여넣을 때 옮겨짐) · 클립 막대는 작가 앱 아래 막대(.bselbar) 그대로 ---------- */
@@ -3161,24 +3169,7 @@ svg.ic.fill{fill:currentColor}
 .sx-pick[hidden]{display:none}
 @media (max-width:860px){.sx-top .sx-pick span{display:none}}
 
-/* 고른 장 — 먹 알약 막대(넘겨 보기는 띠 바로 위 · 한눈에는 아래 가운데) */
-.sx-selbar{position:absolute;left:50%;bottom:18px;z-index:7;transform:translateX(-50%);display:flex;align-items:center;gap:3px;max-width:calc(100% - 28px);padding:5px 5px 5px 14px;border-radius:14px;background:var(--ink);color:var(--paper);box-shadow:0 18px 40px -16px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.18);font-family:var(--font-body)}
-.sx-selbar[hidden]{display:none}
-.sx-sn{display:flex;flex-direction:column;gap:4px;min-width:0;margin-right:10px;white-space:nowrap}
-.sx-sn b{font:600 13.5px/1 var(--font-body)}
-.sx-sn i{font:500 11px/1 var(--font-body);font-style:normal;opacity:.64;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
-.sx-selbar button{flex:none;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px 0 9px;border:0;border-radius:9px;background:transparent;color:inherit;font:600 12.5px/1 var(--font-body);white-space:nowrap;cursor:pointer}
-.sx-selbar button .ic{width:15px;height:15px}
-.sx-selbar .sx-sgo{background:var(--paper);color:var(--ink)}
-.sx-selbar .sx-sgo .ic:last-child{width:13px;height:13px;margin:0 -3px 0 -1px;transform:rotate(-90deg)}
-.sx-selbar .sx-sall{padding:0 11px;opacity:.86}
-.sx-selbar .sx-sall[hidden]{display:none}
-.sx-selbar .sx-sx{width:34px;padding:0;justify-content:center}
-.sx-selbar button:disabled{opacity:.36;cursor:default}
-@media (hover:hover) and (pointer:fine){.sx-selbar button:not(:disabled):not(.sx-sgo):hover{background:color-mix(in srgb,var(--paper) 14%,transparent)}.sx-selbar .sx-sgo:not(:disabled):hover{background:var(--sheet)}}
-@media (max-width:860px){.sx-selbar{padding-left:10px}.sx-sn i,.sx-selbar .sx-sall{display:none}.sx-selbar .sx-srun span{display:none}}
-
-/* 메모 칸 — [이 장 | 이어진 장면] · 사건 강도 · 대사 · 핀 메모 */
+/* 메모 칸 — [이 장 | 이어진 장면] · 사건 강도 · 핀 메모 */
 .sx-rsw{margin:-4px 0 13px}
 .sx-rsw[hidden]{display:none}
 .sx-rsw .seg{display:flex;width:100%}
@@ -3199,56 +3190,193 @@ svg.ic.fill{fill:currentColor}
 @media (hover:hover) and (pointer:fine){.sx-evs button:hover i,.sx-evs button:has(~ button:hover) i{background:color-mix(in srgb,var(--accent) 58%,var(--line-2))}}
 .sx-evw{margin-left:auto;font:600 12px/1 var(--font-body);color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
 .sx-ev.none .sx-evw{color:var(--ink-3);font-weight:500}
-.sx-dls,.sx-pinsec,.sx-rdls{margin-top:18px}
-.sx-dls .sx-cap::after,.sx-pinsec .sx-cap::after,.sx-rdls .sx-cap::after{order:1}
-.sx-cap .sx-dlc,.sx-cap .sx-pinadd{order:2;margin-left:2px}
-.sx-dlc{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px 0 6px;border:0;border-radius:7px;background:transparent;color:var(--ink-3);font:600 11.5px/1 var(--font-body);cursor:pointer}
-.sx-dlc .ic{width:13px;height:13px}
-.sx-dlc:disabled{opacity:.4;cursor:default}
-@media (hover:hover) and (pointer:fine){.sx-dlc:not(:disabled):hover{background:var(--paper-2);color:var(--ink)}}
-.sx-memo .sx-dl{min-height:52px;padding:0 0 0 12px;border-left:2px solid var(--line-2);font:500 13px/1.85 var(--font-body);background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(1.85em - 1px),var(--line) calc(1.85em - 1px),var(--line) 1.85em);background-attachment:local}
-.sx-memo .sx-dl:focus{border-left-color:var(--ink-2)}
+.sx-pinsec{margin-top:18px}
+.sx-pinsec .sx-cap::after{order:1}
+.sx-cap .sx-pinadd{order:2;margin-left:2px}
 .sx-cap em.sx-pinn{font:600 12px/1 var(--font-body);font-style:normal;color:var(--accent);font-variant-numeric:tabular-nums}
 .sx-pinadd{display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 10px 0 7px;border:1px solid var(--line-2);border-radius:999px;background:var(--sheet);color:var(--ink);font:600 12px/1 var(--font-body);cursor:pointer}
 .sx-pinadd .ic{width:13px;height:13px}
 .sx-pinadd.on{border-color:var(--accent);background:var(--accent);color:#fff}
 @media (hover:hover) and (pointer:fine){.sx-pinadd:not(.on):hover{border-color:var(--ink-3)}}
 .sx-pinl{list-style:none;margin:0;padding:0}
-.sx-pr{display:flex;align-items:center;gap:9px;padding:6px 0;border-top:1px solid var(--line)}
+.sx-pr{display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-top:1px solid var(--line)}
 .sx-pr:first-child{border-top:0}
-.sx-pb{flex:none;display:grid;place-items:center;width:19px;height:19px;padding:0;border:0;border-radius:50% 50% 50% 2px;transform:rotate(-45deg);background:var(--accent);color:#fff;font:700 10px/1 var(--font-body);cursor:pointer}
-.sx-pb b{transform:rotate(45deg);font-variant-numeric:tabular-nums}
+.sx-pb,.sx-pdn{flex:none;display:grid;place-items:center;width:19px;height:19px;margin-top:4px;padding:0;border:0;border-radius:50% 50% 50% 2px;transform:rotate(-45deg);background:var(--accent);color:#fff;font:700 10px/1 var(--font-body);cursor:pointer}
+.sx-pb b,.sx-pdn b{transform:rotate(45deg);font-variant-numeric:tabular-nums}
 .sx-pr:focus-within .sx-pb{background:var(--ink)}
 .sx-memo .sx-pt{flex:1;min-width:0;padding:3px 0;font:500 13px/1.5 var(--font-body)}
-.sx-px{flex:none;display:grid;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--ink-3);cursor:pointer;opacity:0}
+.sx-px{flex:none;display:grid;place-items:center;width:22px;height:22px;margin-top:2px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--ink-3);cursor:pointer;opacity:0}
 .sx-px .ic{width:12px;height:12px}
 .sx-pr:hover .sx-px,.sx-pr:focus-within .sx-px{opacity:1}
 @media (hover:none){.sx-px{opacity:1}}
 @media (hover:hover) and (pointer:fine){.sx-px:hover{background:var(--paper-2);color:var(--ink)}}
 .sx-pine{margin:0;font:500 12px/1.6 var(--font-body);color:var(--ink-3);word-break:keep-all}
 .sx-pine[hidden]{display:none}
-/* 이어진 장면의 메모(견본 5 ③) */
+/* 이어진 장면의 메모(견본 5 ③ · v9.7 이어지는 메모는 아래 v9.7 칸) */
 .sx-rmi{font:500 12px/1 var(--font-body);color:var(--ink-3);font-variant-numeric:tabular-nums}
 .sx-runx{flex:none;padding:5px 9px 5px 6px;font-size:12px;color:var(--ink-2)}
 .sx-runx .ic{width:13px;height:13px}
-.sx-rmini{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 14px}
-.sx-rmc{flex:none;width:34px;height:48px;padding:0;border:0;border-radius:2px;background:var(--paper-3);cursor:pointer}
-.sx-rmc img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 18%;border-radius:2px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 12%,transparent);pointer-events:none}
-.sx-rmc.on{outline:2px solid var(--ink);outline-offset:1px}
 .sx-memo .sx-r1{padding:2px 0 9px;border-bottom:1px solid var(--line-2);font:400 18px/1.35 var(--font-title)}
 .sx-memo .sx-r1:focus{border-bottom-color:var(--ink)}
 .sx-rlbs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:11px 0 2px}
 .sx-rlbadd{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 6px;border:1px dashed var(--line-2);border-radius:999px;background:transparent;color:var(--ink-3);font:600 12px/1 var(--font-body);cursor:pointer}
 .sx-rlbadd .ic{width:13px;height:13px}.sx-rlbadd.none{padding:0 10px 0 7px}
 @media (hover:hover) and (pointer:fine){.sx-rlbadd:hover{border-color:var(--ink-3);color:var(--ink)}}
-.sx-memo .sx-ry{min-height:72px;font:500 13.5px/1.75 var(--font-body)}
+.sx-memo .sx-ry{min-height:44px;font:500 13.5px/1.75 var(--font-body)}
 .sx-memo .sx-ru{min-height:44px;font:500 13px/1.7 var(--font-body)}
-.sx-rdls[hidden]{display:none}
-.sx-rdl{display:flex;flex-direction:column;gap:6px}
-.sx-rdg{display:grid;grid-template-columns:24px 1fr;gap:6px;align-items:start}
-.sx-rdg > span{font:600 11px/1.85 var(--font-body);color:var(--ink-3);font-variant-numeric:tabular-nums}
-.sx-rdg p{margin:0;font:500 13px/1.85 var(--font-body);color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
-.sx-rnote{margin:auto 0 0;padding-top:14px;font:500 11.5px/1.5 var(--font-body);color:var(--ink-3)}
 
 /* v9.6 이야기존 · 인풋존 작업대 — 구역 이름표가 위젯 밑으로(위젯을 맨 위로 끌어 올려도 이름표 글자가 위젯 머리와 겹치지 않게 — ‘기본조각글’) */
 body.vb-story .carpage.wbdesk .secband > .lab{z-index:0}
+
+/* ============================================================
+   v9.7 장면 묶음 — 고른 장 쟁반 · 이어지는 메모 · 핀 문서 / 꼬리표를 마우스 올릴 때만(설정)
+   ============================================================ */
+/* 고른 장 쟁반 — 왼쪽: 고른 장 그대로 · 오른쪽: 결과를 그린 카드 넷(글을 읽지 않아도 무엇이 어디에 생기는지 보이게 — 작가 12/23) */
+.sx-tray{position:absolute;left:50%;bottom:16px;z-index:7;transform:translateX(-50%);width:min(900px,calc(100% - 28px));padding:8px 14px 14px 16px;border:1px solid var(--line-2);border-radius:18px;background:var(--sheet);box-shadow:0 28px 64px -24px rgba(28,24,16,.55),0 3px 10px rgba(28,24,16,.1);font-family:var(--font-body);animation:sx-trup .2s cubic-bezier(.2,.8,.2,1)}
+.sx-tray[hidden]{display:none}
+@keyframes sx-trup{from{opacity:0;transform:translate(-50%,12px)}}
+@media (prefers-reduced-motion:reduce){.sx-tray{animation:none}}
+.sx-trh{display:flex;align-items:center;gap:6px;height:36px}
+.sx-trn{font:400 17px/1 var(--font-title);color:var(--ink);white-space:nowrap}
+.sx-trr{min-width:0;margin-left:4px;font:500 12px/1 var(--font-body);font-style:normal;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sx-trh button{flex:none;display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px 0 8px;border:1px solid transparent;border-radius:999px;background:transparent;color:var(--ink-2);font:600 12px/1 var(--font-body);white-space:nowrap;cursor:pointer}
+.sx-trh button .ic{width:14px;height:14px}
+.sx-trh .sx-sall{padding:0 11px;border-color:var(--line-2)}
+.sx-trh .sx-sall[hidden]{display:none}
+.sx-trh .sx-sx{width:28px;padding:0;justify-content:center;color:var(--ink-3)}
+.sx-trh button:disabled{opacity:.4;cursor:default}
+@media (hover:hover) and (pointer:fine){.sx-trh button:not(:disabled):hover{background:var(--paper-2);color:var(--ink)}}
+.sx-trb{display:flex;align-items:stretch;gap:10px;margin-top:4px}
+.sx-tray.to .sx-trb{display:none}
+.sx-trp{flex:none;display:flex;align-items:center;justify-content:center;min-width:108px;padding:0 2px 0 26px}
+.sx-trp .pg{flex:none;width:48px;height:68px;margin-left:-24px;border-radius:3px;overflow:hidden;background:var(--paper-3);box-shadow:0 0 0 2px var(--sheet),0 3px 8px -2px rgba(28,24,16,.35)}
+.sx-trp .pg:nth-child(odd){transform:rotate(-3deg)}
+.sx-trp .pg:nth-child(even){transform:rotate(2.5deg) translateY(2px)}
+.sx-trp .pg:only-child{transform:none}
+.sx-trp img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 18%}
+.sx-trp em{flex:none;margin-left:7px;font:700 11.5px/1 var(--font-body);font-style:normal;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.sx-trp .none{display:grid;place-items:center;width:48px;height:68px;margin-left:-24px;border:1.5px dashed var(--line-2);border-radius:3px;color:var(--ink-3)}
+.sx-trp .none .ic{width:18px;height:18px}
+.sx-tra{flex:none;align-self:center;display:grid;place-items:center;width:20px;color:var(--ink-3)}
+.sx-tra .ic{width:18px;height:18px}
+.sx-acts{flex:1;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.sx-act,.sx-tgt{display:flex;flex-direction:column;align-items:stretch;min-width:0;padding:7px 7px 10px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font-family:var(--font-body);text-align:left;cursor:pointer;transition:border-color .12s,box-shadow .12s,transform .12s}
+.sx-act .pic,.sx-tgt .pic{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;height:78px;margin-bottom:9px;border-radius:7px;background:color-mix(in srgb,var(--ink) 5%,var(--paper));overflow:hidden}
+.sx-act b,.sx-tgt b{padding:0 4px;font:600 13.5px/1.25 var(--font-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sx-act em,.sx-tgt em{margin-top:4px;padding:0 4px;font:500 11.5px/1.3 var(--font-body);font-style:normal;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sx-act:disabled{cursor:default}
+.sx-act:disabled .pic{opacity:.35;filter:grayscale(1)}
+.sx-act:disabled b{color:var(--ink-3)}
+@media (hover:hover) and (pointer:fine){.sx-act:not(:disabled):hover,.sx-tgt:hover{border-color:var(--ink);box-shadow:0 8px 18px -10px rgba(28,24,16,.45);transform:translateY(-1px)}}
+.sx-act:not(:disabled):active,.sx-tgt:active{transform:none}
+.sx-act:focus-visible,.sx-tgt:focus-visible,.sx-trh button:focus-visible,.sx-trback:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+/* 카드 속 작은 그림 — 고른 장의 진짜 작은 그림으로 */
+.sx-tray .pic .pg{display:block;flex:none;width:31px;height:44px;border-radius:2px;overflow:hidden;background:var(--paper-3);box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 16%,transparent)}
+.sx-tray .pic .pg img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 18%}
+.sx-tray .pic > em{margin:0;padding:0;font:700 11px/1 var(--font-body);color:var(--ink-2)}
+.sx-tray .p-run .rn{position:relative;display:flex;gap:3px;padding-top:9px}   /* 한 흐름 — 띠 위 먹 한 줄 + 이름표 */
+.sx-tray .p-run .bar{position:absolute;left:0;right:0;top:1px;height:3px;border-radius:2px;background:var(--ink)}
+.sx-tray .p-run .bar::before{content:'';position:absolute;left:0;top:-5px;width:26px;height:6px;border-radius:3px 3px 0 0;background:var(--ink)}
+.sx-tray .pic .wg{position:relative;display:flex;flex-direction:column;flex:none;width:76px;height:60px;border-radius:7px;background:var(--sheet);box-shadow:0 0 0 1px var(--line-2),0 6px 12px -6px rgba(28,24,16,.4);overflow:hidden}   /* 새 묶음 — 판에 생길 위젯의 작은 모습 */
+.sx-tray .pic .wg .hd{flex:none;height:10px;background:var(--paper-3);border-bottom:1px solid var(--line)}
+.sx-tray .pic .wg .cv{flex:1;display:flex;align-items:center;justify-content:center;color:var(--ink-3)}
+.sx-tray .pic .wg .cv .ic{width:20px;height:20px}
+.sx-tray .pic .wg .pg{width:22px;height:31px;margin-left:-7px;box-shadow:0 0 0 1.5px var(--sheet),0 1px 3px rgba(28,24,16,.3)}
+.sx-tray .pic .wg .pg:first-child{margin-left:0;transform:rotate(-6deg)}
+.sx-tray .pic .wg .pg:nth-child(3){transform:rotate(6deg)}
+.sx-tray .pic .wg .pg:only-child{transform:none}
+.sx-tray .p-new::after{content:'';position:absolute;left:calc(50% + 29px);top:2px;width:17px;height:17px;border-radius:50%;background:linear-gradient(#fff,#fff) center/9px 1.8px no-repeat,linear-gradient(#fff,#fff) center/1.8px 9px no-repeat,var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--ink) 5%,var(--paper))}
+.sx-tray .p-doc{align-items:flex-end}   /* 문서 — 종이에 작은 그림과 글줄 */
+.sx-tray .p-doc .pp{display:flex;gap:6px;align-items:flex-start;width:80px;height:66px;padding:8px 8px 0;border-radius:3px 3px 0 0;background:var(--sheet);box-shadow:0 0 0 1px var(--line-2),0 6px 12px -6px rgba(28,24,16,.4)}
+.sx-tray .p-doc .pp .pg{width:22px;height:31px}
+.sx-tray .p-doc .ln{flex:1;display:flex;flex-direction:column;gap:5px;padding-top:2px}
+.sx-tray .p-doc u{display:block;height:2.5px;border-radius:2px;background:var(--ink-2);opacity:.5;text-decoration:none}
+.sx-tray .p-doc u:first-child{height:4px;width:80%;opacity:.85}
+.sx-tray .p-doc u.s{width:62%}
+.sx-tray .p-to .ar{position:relative;flex:none;width:15px;height:2px;border-radius:1px;background:var(--ink-2)}   /* 다른 묶음 — 고른 장 → 그 묶음 */
+.sx-tray .p-to .ar::after{content:'';position:absolute;right:0;top:-3px;width:6px;height:6px;border-top:2px solid var(--ink-2);border-right:2px solid var(--ink-2);transform:rotate(45deg)}
+.sx-tray .p-to .wg{width:56px;height:52px}
+.sx-tray .p-to .wg .pg{width:24px;height:33px}
+/* 어느 묶음에 — 표지로 고름 */
+.sx-trto{margin-top:2px}
+.sx-trto[hidden]{display:none}
+.sx-trtoh{display:flex;align-items:center;gap:9px;height:32px;margin-bottom:6px}
+.sx-trtoh b{font:600 13.5px/1 var(--font-body)}
+.sx-trtoh i{font:500 12px/1 var(--font-body);font-style:normal;color:var(--ink-3)}
+.sx-trback{flex:none;display:grid;place-items:center;width:28px;height:28px;padding:0;border:1px solid var(--line-2);border-radius:50%;background:var(--sheet);color:var(--ink);cursor:pointer}
+.sx-trback .ic{width:14px;height:14px}
+.sx-tgts{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 30px 4px 2px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 30px),transparent)}
+.sx-tgts::-webkit-scrollbar{display:none}
+.sx-tgt{flex:none;width:156px}
+.sx-grid > .sx-gc{align-self:start}   /* 메모가 있는 칸(제목 한 줄 더)과 없는 칸의 그림 윗선을 맞춤 — 단추는 늘어나면 속을 가운데로 보내서 어긋나 있었음 */
+.sx.selon .sx-grid{padding-bottom:236px}   /* 쟁반이 떠 있는 동안 — 맨 아래 줄도 쟁반 위로 굴려 올릴 수 있게 */
+.sx-th.pre img{box-shadow:0 0 0 2px var(--sheet),0 0 0 4px var(--ink)}   /* ‘한 흐름으로’에 손을 올리면 — 묶일 쪽(사이의 쪽도) */
+.sx-gc.pre .im{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--ink),0 4px 12px rgba(40,34,20,.14)}
+@media (max-width:860px){.sx-tray{width:calc(100% - 16px);padding:6px 10px 10px}.sx-trp{min-width:0;padding-left:22px}.sx-trp .pg{width:38px;height:54px;margin-left:-22px}.sx-trp .pg:nth-child(n+3),.sx-trp em,.sx-tra{display:none}.sx-acts{display:flex;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 24px),transparent);padding-right:24px}.sx-acts::-webkit-scrollbar{display:none}.sx-act{flex:none;width:128px}.sx-trcopy span,.sx-trr,.sx-trtoh i{display:none}}
+
+/* 이어진 장면 — 쪽마다의 메모가 한 줄에 꿰여 이어짐(작가 12/23 ‘메모가 이어지는 느낌’). 줄 = 먹 · 지금 보는 쪽 = 포인트 색 */
+.sx-rch{position:relative;list-style:none;margin:16px 0 6px;padding:0}
+.sx-rch::before{content:'';position:absolute;left:20px;top:10px;bottom:10px;width:2px;margin-left:-1px;border-radius:1px;background:var(--ink)}
+.sx-rc{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr);gap:13px;padding:8px 0}
+.sx-rcb{position:relative;align-self:start;width:40px;height:57px;padding:0;border:0;border-radius:3px;background:var(--paper-3);box-shadow:0 0 0 3px var(--sheet);cursor:pointer}
+.sx-rcb img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 18%;border-radius:3px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 12%,transparent);pointer-events:none}
+.sx-rcb i{position:absolute;left:-7px;top:-7px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--ink);color:var(--paper);box-shadow:0 0 0 2px var(--sheet);font:700 10px/18px var(--font-body);font-style:normal;text-align:center;font-variant-numeric:tabular-nums}
+.sx-rc.on .sx-rcb{box-shadow:0 0 0 3px var(--sheet),0 0 0 5px var(--accent)}
+.sx-rc.on .sx-rcb i{background:var(--accent);color:#fff}
+.sx-rcm{min-width:0;padding-top:1px}
+.sx-memo .sx-rc1{padding:1px 0 2px;font:600 13.5px/1.45 var(--font-body)}
+.sx-memo .sx-rcy{min-height:22px;font:500 13px/1.7 var(--font-body);color:var(--ink-2)}
+.sx-rc.on .sx-rcy{color:var(--ink)}
+.sx-rc:not(.on):not(:focus-within) .sx-rcy:placeholder-shown{display:none}   /* 지금 보는 쪽만 둘째 칸까지 — 나머지는 적어 둔 것만(줄이 조용하게) */
+.sx-rc:not(.on):not(:focus-within) .sx-rc1::placeholder{color:color-mix(in srgb,var(--ink-3) 62%,transparent)}
+.sx-rcp{display:inline-flex;align-items:center;gap:1px;margin-top:3px;font:700 11px/1 var(--font-body);color:var(--accent);font-variant-numeric:tabular-nums}
+.sx-rcp .ic{width:11px;height:11px}
+.sx-rall{margin-top:12px}
+
+/* 핀 줄 — 한 줄 + 문서 단추(글이 있으면 글자 수 · 첫머리) */
+.sx-prm{flex:1;min-width:0;display:flex;flex-direction:column}
+.sx-pdv{display:block;max-width:100%;margin:0;padding:0 0 1px;border:0;background:none;color:var(--ink-3);font:500 12px/1.5 var(--font-body);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.sx-pdv[hidden]{display:none}
+.sx-pdo{flex:none;display:inline-flex;align-items:center;gap:3px;height:24px;margin-top:1px;padding:0 5px;border:0;border-radius:6px;background:transparent;color:var(--ink-3);font:600 11px/1 var(--font-body);font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer}
+.sx-pdo .ic{width:14px;height:14px}
+.sx-pdo em{font-style:normal}
+.sx-pdo em:empty{display:none}
+.sx-pr.has .sx-pdo{color:var(--accent)}
+@media (hover:hover) and (pointer:fine){.sx-pdo:hover{background:var(--paper-2);color:var(--ink)}.sx-pdv:hover{color:var(--ink-2)}}
+/* 핀 문서 — 메모 칸이 그 핀의 글 한 편으로(머리 · 서식 줄은 제자리, 글만 굴림) */
+.sx-memo.pinm{overflow:hidden}
+.sx-memo.pinm > :not(.sx-pdoc){display:none}
+.sx-pdoc{flex:1;min-height:0;display:flex;flex-direction:column}
+.sx-pdoc[hidden]{display:none}
+.sx-pdh{flex:none;display:flex;align-items:center;gap:8px;height:28px;margin:-4px 0 14px}
+.sx-pdback{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 11px 0 7px;border:1px solid var(--line-2);border-radius:999px;background:var(--sheet);color:var(--ink-2);font:600 12px/1 var(--font-body);cursor:pointer}
+.sx-pdback .ic{width:14px;height:14px}
+@media (hover:hover) and (pointer:fine){.sx-pdback:hover{border-color:var(--ink-3);color:var(--ink)}}
+.sx-pdst{font:500 11.5px/1 var(--font-body);color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sx-pdst[data-st="err"]{color:var(--danger)}
+.sx-pdt{flex:none;display:flex;align-items:flex-start;gap:10px;padding-bottom:9px;border-bottom:1px solid var(--line-2)}
+.sx-pdt:focus-within{border-bottom-color:var(--ink)}
+.sx-pdn{width:22px;height:22px;margin-top:3px;font-size:11px}
+.sx-memo .sx-pd1{flex:1;min-width:0;font:400 18px/1.35 var(--font-title)}
+.sx-pdbar{flex:none;container:ebar / inline-size;margin:0 -6px}
+.sx-pdbar .wr-bar{height:38px;padding:0 2px;background:transparent;border-bottom:1px solid var(--line)}
+.sx-pdbar .wr-toolsw{margin-right:0}
+.sx-pdbar .wr-tt{padding:0 6px;min-width:28px}
+.sx-pdbar .wr-tt[data-tool="type"]{flex:none;width:90px;min-width:0}   /* 글 종류 이름이 길어져도(불릿 목록 · 작은 글 1) 줄이 들썩이지 않게 한 폭으로 */
+.sx-pdbar .wr-sep{margin:0 2px}
+.sx-pded{flex:1;min-height:0;overflow:hidden auto;scrollbar-width:none;margin:0 -8px 0 -18px;padding:14px 8px 28px 26px;cursor:text;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 12px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(to bottom,transparent 0,#000 12px,#000 calc(100% - 24px),transparent)}
+.sx-pded::-webkit-scrollbar{display:none}
+.sx-pdhost.edoc{max-width:none;padding-bottom:0;--fs-doc:14px;--lp:24px;font-size:14px;line-height:24px;white-space:normal}
+.sx-pdhost .eend{display:none}
+.sx-pdhost > .bubble{display:none!important}
+.sx .sx-pdhost [contenteditable]:focus-visible{outline:none}
+@media (min-width:861px){.sx-mid.pdw{--sxmw2:max(var(--sxmw,376px),min(520px,50%));grid-template-columns:minmax(0,1fr) var(--sxmw2)}.sx-mid.pdw .sx-mdv{right:calc(var(--sxmw2) - 5px)}}
+@media (max-width:860px){.sx-memo.pinm{height:60vh;max-height:60vh}}
+
+/* v9.7 장면 묶음 위젯 — 라벨 꼬리표(왼쪽 아래)가 있으면 장 수 줄은 오른쪽으로(꼬리표가 ‘8장 · 메모 3’을 덮던 것) */
+.wbw.k-shots:has(> .wlb:not(.tiny)) .sx-cm{justify-content:flex-end;padding-right:26px}
+/* v9.7 꼬리표 · 쪽 수 — 설정에서 ‘마우스를 올릴 때만’이면 숨겨 두었다가 그 위젯에 손을 올릴 때(고른 위젯도 · 손가락 기기는 늘 보임): 라벨 꼬리표 · 장면 묶음의 장 수(머리 줄 · 아래 줄) */
+@media (hover:hover) and (pointer:fine){
+  html.vb-tagh .wbw > .wlb,html.vb-tagh .wbw .sx-cm:not(.busy),html.vb-tagh .wbw.k-shots > .wbw-h .sd-n{opacity:0;transition:opacity .14s}
+  html.vb-tagh .wbw:is(:hover,:focus-within,.sel) > .wlb,html.vb-tagh .wbw:is(:hover,:focus-within,.sel) .sx-cm,html.vb-tagh .wbw.k-shots:is(:hover,:focus-within,.sel) > .wbw-h .sd-n{opacity:1}
+}

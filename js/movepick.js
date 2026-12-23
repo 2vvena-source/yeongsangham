@@ -11,6 +11,7 @@
      v7.3 상자 모드 — MovePick.open({ box: 상자 줄 수, start: 처음 고른 구역, mark: ‘지금 놓는 곳’ 표를 달 구역, ok, toLabel, extra: [{ id, label }] })
      v8.0 seed: true = 영감 카드 놓을 곳(상자 모드처럼 · 반짝 그림) · sp = 차례를 그 공간 것으로(영상함에서 이야기존 고르기)
        빼 둘 구역(from)이 없어 어느 구역이든 고를 수 있음 · 점선 자리는 상자 그림 · extra 단추를 누르면 { extra: id }
+     v9.7 spaces: ['video', 'scrap', 'story', 'input'] = 맨 위에 ‘어느 존’ 줄(위 띠 탭과 같은 그림) — 존을 건너 고름(영감 카드 놓을 곳 — 작가 12/23 ‘모든 존에 다’)
    ============================================================ */
 const MovePick = (() => {
   const { $, $$, esc } = U;
@@ -47,17 +48,21 @@ const MovePick = (() => {
     const zoneOk = z => !!z && z.id !== from;
     const firstZone = tab => (M.zonesOf(tab).find(zoneOk) || { id: '' }).id;
     const tabOk = t => M.zonesOf(t.id).some(zoneOk);
-    const st = { page: p0.id, tab: t0.id, zone: '' };
+    const st = { page: p0.id, tab: t0.id, zone: '', sp: o.sp || M.pageSpace(p0) };
+    const SPS = Array.isArray(o.spaces) && o.spaces.length > 1 ? o.spaces.filter(k => M.SPN[k]) : null;
+    const SPI = { video: () => Icons.svg('drawer', 'ic'), scrap: () => ic('bookmark'), story: () => Icons.svg('book', 'ic'), input: () => Icons.svg('seeds', 'ic') };   // 위 띠 탭의 그림 그대로
     st.zone = o.start && zoneOk(z0) ? z0.id : firstZone(st.tab);
     const pick1 = pid => { const ts = M.tabsOf(pid); const t = (pid === p0.id && tabOk(t0) ? t0 : null) || ts.find(tabOk) || ts[0] || null; st.page = pid; st.tab = t ? t.id : ''; st.zone = t ? firstZone(t.id) : ''; };
     let D = null;
     const paintRail = () => {
-      const sp = o.sp || M.space(), cats = M.catsIn(sp), pages = M.pagesIn(sp), byCat = {}; pages.forEach(p => { (byCat[p.cat] = byCat[p.cat] || []).push(p); });   // v8.0 sp = 다른 공간의 차례(영상함에서 이야기존 고르기)
+      const sp = SPS ? st.sp : o.sp || M.space(), cats = M.catsIn(sp), pages = M.pagesIn(sp), byCat = {}; pages.forEach(p => { (byCat[p.cat] = byCat[p.cat] || []).push(p); });   // v8.0 sp = 다른 공간의 차례(영상함에서 이야기존 고르기)
       const tile = p => { const on = p.id === st.page, none = !M.tabsOf(p.id).some(t => M.zonesOf(t.id).length); return `<button type="button" class="tb vb-mvp${on ? ' on' : ''}" data-page="${esc(p.id)}" data-k="${esc(p.id)}" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}"${none ? ' aria-disabled="true"' : ''} title="${esc(p.name)}${p.id === p0.id ? ' — 지금 소분류' : ''}"><span class="tile">${Icons.svg(p.icon || 'guide', 'ic')}</span><span class="nm">${esc(p.name)}</span></button>`; };
       let h = ''; cats.forEach(c => { const ps = byCat[c.id] || []; delete byCat[c.id]; h += `<div class="tsep" role="separator"><span>${esc(c.name)}</span></div>`; ps.forEach(p => { h += tile(p); }); });
       Object.keys(byCat).forEach(k => byCat[k].forEach(p => { h += tile(p); }));
-      $('.vb-mvr', D).innerHTML = h;
+      $('.vb-mvr', D).innerHTML = h || '<span class="vb-mvnone">아직 소분류가 없어요</span>';
     };
+    const paintSp = () => { const e = SPS && $('.vb-mvsp', D); if (!e) return; e.innerHTML = SPS.map(k => { const on = k === st.sp; return `<button type="button" class="${on ? 'on' : ''}" data-sp="${k}" data-k="${k}" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}">${(SPI[k] || SPI.video)()}<span>${esc(M.SPN[k])}</span></button>`; }).join(''); };
+    const pickSp = sp => { if (!SPS || sp === st.sp || !SPS.includes(sp)) return; st.sp = sp; const ps = M.pagesIn(sp), f = ps.find(p => p.id === p0.id) || ps.find(p => M.tabsOf(p.id).some(tabOk)) || ps[0]; if (f) pick1(f.id); else { st.page = ''; st.tab = ''; st.zone = ''; } paintAll(); };
     const paintTabs = () => {
       const ts = M.tabsOf(st.page);
       $('.vb-mvtabs', D).innerHTML = ts.length ? ts.map(t => { const on = t.id === st.tab, ok = tabOk(t); return `<button type="button" class="${on ? 'on' : ''}" data-tab="${esc(t.id)}" data-k="${esc(t.id)}" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}"${ok ? '' : ' aria-disabled="true"'} title="${esc(t.name)} — 구역 ${M.zonesOf(t.id).length}">${esc(t.name)}<span class="n">${M.countTab(t.id)}</span></button>`; }).join('') : '<span class="vb-mvnone">탭이 없어요</span>';
@@ -72,15 +77,15 @@ const MovePick = (() => {
     };
     const paintTo = () => {
       const z = S.zones[st.zone], t = z && S.tabs[z.tab], p = t && S.pages[t.page], c = p && S.cats[p.cat]; const okb = $('.dlg-ft .ibtn.primary', D);
-      $('.dpk-to', D).innerHTML = z ? `<span class="dpk-tol">${esc(o.toLabel || '가는 곳')}</span>${[c && c.name, p.name, t.name, z.name].filter(Boolean).map((x, i, a) => `<span class="dpk-seg${i === a.length - 1 ? ' last' : ''}">${esc(x)}</span>`).join('<i aria-hidden="true">›</i>')}`
+      $('.dpk-to', D).innerHTML = z ? `<span class="dpk-tol">${esc(o.toLabel || '가는 곳')}</span>${[SPS ? M.SPN[M.pageSpace(p)] : '', c && c.name, p.name, t.name, z.name].filter(Boolean).map((x, i, a) => `<span class="dpk-seg${i === a.length - 1 ? ' last' : ''}">${esc(x)}</span>`).join('<i aria-hidden="true">›</i>')}`
         : `<span class="dpk-tol">${esc(o.toLabel || '가는 곳')}</span><span class="dpk-seg dpk-none">${box ? '구역을' : '다른 구역을'} 골라 주세요</span>`;
       if (okb) okb.disabled = !z;
     };
-    const paintAll = () => { paintRail(); paintTabs(); paintSecs(); paintTo(); };
+    const paintAll = () => { paintSp(); paintRail(); paintTabs(); paintSecs(); paintTo(); };
     const pickPage = pid => { if (pid === st.page) return; const p = S.pages[pid]; if (!p) return; pick1(pid); paintAll(); };
     const pickTab = tid => { if (tid === st.tab || !S.tabs[tid]) return; st.tab = tid; st.zone = firstZone(tid); paintTabs(); paintSecs(); paintTo(); };
     const pickZone = zid => { if (zid === st.zone || zid === from || !S.zones[zid]) return; st.zone = zid; paintSecs(); paintTo(); };
-    const html = `<div class="vb-mv"><div class="vb-mvl"><div class="dpk-lab" id="vb-mvl1">어느 소분류</div><nav class="toc vb-mvr" role="radiogroup" aria-labelledby="vb-mvl1"></nav></div>
+    const html = `${SPS ? '<div class="vb-mvspw"><div class="dpk-lab" id="vb-mvl0">어느 존</div><div class="seg vb-mvsp" role="radiogroup" aria-labelledby="vb-mvl0"></div></div>' : ''}<div class="vb-mv"><div class="vb-mvl"><div class="dpk-lab" id="vb-mvl1">어느 소분류</div><nav class="toc vb-mvr" role="radiogroup" aria-labelledby="vb-mvl1"></nav></div>
       <div class="vb-mvm"><div class="dpk-lab" id="vb-mvl2">어느 탭</div><div class="wbnav wbn-a vb-mvtabs" role="radiogroup" aria-labelledby="vb-mvl2"></div>
       <div class="dpk-lab" id="vb-mvl3">어느 구역</div><div class="dpk-secs vb-mvsecs" role="radiogroup" aria-labelledby="vb-mvl3"></div></div></div>`;
     const v = await U.dialog({ title: o.title || '다른 구역으로 옮기기', text: o.text || '고른 구역의 빈 자리로 가요. 판에서 이름 줄을 끌어 다른 구역에 놓아도 돼요.', cls: 'dpk-dlg vb-mvd',
@@ -91,6 +96,7 @@ const MovePick = (() => {
         rail.addEventListener('click', e => { const b = e.target.closest('.tb[data-page]'); if (b && b.getAttribute('aria-disabled') !== 'true') pickPage(b.dataset.page); });
         tabs.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b && b.getAttribute('aria-disabled') !== 'true') pickTab(b.dataset.tab); });
         secs.addEventListener('click', e => { const b = e.target.closest('.dpk-sec'); if (b && b.getAttribute('aria-disabled') !== 'true') pickZone(b.dataset.zone); });
+        { const spe = $('.vb-mvsp', d); if (spe) { spe.addEventListener('click', e => { const b = e.target.closest('[data-sp]'); if (!b) return; pickSp(b.dataset.sp); const on = $('.on', spe); if (on) on.focus({ preventScroll: true }); /* 다시 그려도 커서는 그 단추에(← → 로 이어서) */ }); arrows(spe, '[data-sp]', n => pickSp(n.dataset.sp)); } }
         arrows(rail, '.tb[data-page]', n => pickPage(n.dataset.page)); arrows(tabs, '[data-tab]', n => pickTab(n.dataset.tab)); arrows(secs, '.dpk-sec', n => pickZone(n.dataset.zone));
         d.addEventListener('keydown', e => { if (e.key === 'Enter' && !st.zone && !(e.target && e.target.closest && e.target.closest('textarea, [contenteditable]'))) e.stopPropagation(); });   // 갈 곳이 없으면 Enter로 닫지 않음(작가 destpick v1.30)
         requestAnimationFrame(() => { const on = $('.tb.on', rail); if (on) on.scrollIntoView({ block: 'nearest' }); });
