@@ -126,11 +126,11 @@ with sync_playwright() as pw:
     page.click('.sx-th:nth-child(2)'); page.wait_for_timeout(250)
     page.click('.sx-th:nth-child(2)', modifiers=['Control']); page.wait_for_timeout(200)
     one = W("(() => { const t = document.querySelector('.sx-tray'); return [t.hidden, t.querySelector('.sx-trn').textContent, t.querySelector('.sx-trr').textContent, [...t.querySelectorAll('.sx-act')].map(b => [b.dataset.a, b.disabled, b.querySelector(':scope > em').textContent])]; })()")
-    check('④ 한 장만 고르면 — ‘한 흐름으로’는 흐림(두 장부터 묶어요) · 나머지는 켜짐', one[:3] == [False, '고른 1장', '2쪽'] and one[3][0] == ['run', True, '두 장부터 묶어요'] and [x[1] for x in one[3][1:]] == [False, False, False], one)
+    check('④ 한 장만 고르면 — ‘한 흐름으로’는 흐림(두 장부터 묶어요) · 나머지는 켜짐', one[:3] == [False, '고른 1장', '2쪽'] and one[3][0] == ['run', True, '두 장부터 묶어요'] and [x[1] for x in one[3][1:]] == [False, False, False, False], one)   # v9.8 다섯째 카드 ‘내 작품으로’(자세한 것은 v98.py)
     page.click('.sx-th:nth-child(5)', modifiers=['Control']); page.wait_for_timeout(250)
     tr = W("(() => { const t = document.querySelector('.sx-tray'); return [t.querySelector('.sx-trn').textContent, t.querySelector('.sx-trr').textContent, t.querySelectorAll('.sx-trp .pg img').length, [...t.querySelectorAll('.sx-act')].map(b => [b.dataset.a, b.disabled, b.querySelector('b').textContent, b.querySelector(':scope > em').textContent, b.querySelectorAll('.pic img').length])]; })()")
     check('④ 2쪽 · 5쪽 — 왼쪽에 고른 장 그대로(작은 그림 둘) · 카드 넷(무엇을 → 어디로: 이 묶음 안에서 · ‘기본’ 구역에 새 위젯 · 새 문서 · 그 묶음 끝에)',
-          tr[:3] == ['고른 2장', '2–5쪽 사이 흩어진 쪽', 2] and tr[3] == [['run', False, '한 흐름으로 묶기', '이 묶음 안에서 · 2–5쪽', 3], ['new', False, '새 묶음 만들기', '‘기본’ 구역에 새 위젯', 2], ['doc', False, '문서로 만들기', '‘기본’ 구역에 새 문서', 1], ['to', False, '다른 묶음에 넣기', '‘고백 장면 모음’ 끝에', 2]], tr)
+          tr[:3] == ['고른 2장', '2–5쪽 사이 흩어진 쪽', 2] and tr[3] == [['run', False, '한 흐름으로 묶기', '이 묶음 안에서 · 2–5쪽', 3], ['new', False, '새 묶음 만들기', '‘기본’ 구역에 새 위젯', 2], ['doc', False, '문서로 만들기', '‘기본’ 구역에 새 문서', 1], ['to', False, '다른 묶음에 넣기', '‘고백 장면 모음’ 끝에', 2], ['mine', False, '내 작품으로', '이야기존 작품에 영감 카드', 1]], tr)   # v9.8 다섯째 카드
     check('④ ‘한 흐름으로’ 그림 — 사이의 쪽까지(앞의 셋 + ‘+1’)', W("document.querySelector('.sx-act[data-a=run] .pic > em').textContent") == '+1')
     page.hover('.sx-act[data-a=run]'); page.wait_for_timeout(250)
     pre = W("[...document.querySelectorAll('.sx-th.pre')].map(b => [...b.parentElement.children].filter(x => x.classList.contains('sx-th')).indexOf(b) + 1)")

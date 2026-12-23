@@ -359,7 +359,7 @@ const Shots = (() => {
     $('span', up).textContent = job.total ? `올리는 중 ${fmt(job.done + job.fail)} / ${fmt(job.total)}${job.pdfp != null ? ` · PDF 원본 ${Math.round(job.pdfp * 100)}%` : ''}` : '그림을 세는 중…';
     $('i', up).style.setProperty('--p', job.total ? ((job.done + job.fail) / job.total * 100).toFixed(1) + '%' : '0%');
   }
-  async function open(wid) {
+  async function open(wid, pid) {
     const w = S.items[wid]; if (!isShots(w)) return; if (V) { if (V.wid === wid) return; close(); }
     const root = el(`<div class="backdrop sx-bd"><div class="sx" role="dialog" aria-label="장면 묶음" tabindex="-1">
       <header class="sx-top"><button type="button" class="sx-back" hidden title="한눈에로 돌아가기 — 보던 자리 그대로 (Esc)">${ic('back')}<span>한눈에</span></button><span class="sx-ic">${ic('shots')}</span><b class="sx-name" title="두 번 누르면 이름 바꾸기"></b><span class="sx-sub"></span><span class="sx-sp"></span>
@@ -383,6 +383,7 @@ const Shots = (() => {
           <div class="sx-wt" hidden><span class="sx-evl">중요도</span><span class="sx-wts" role="radiogroup" aria-label="중요도">${EVN.map((w, i) => `<button type="button" role="radio" aria-checked="false" data-i="${i + 1}" aria-label="${w}" title="${w} — Shift+숫자 ${i + 1} · 다시 누르면 지움"><i></i></button>`).join('')}</span><b class="sx-wtw"></b></div>
           <div class="sx-sec sx-ysec"><h4 class="sx-cap">${ic('lines')}<span>왜 좋았나</span><button type="button" class="sx-yx" hidden aria-expanded="false" title="길게 적은 것을 전부 펼쳐 보기 — 다시 누르면 접기">${ic('chevron')}<span>펼쳐 보기</span></button></h4><textarea class="sx-y" rows="3" placeholder="무엇이 마음을 움직였는지, 구체적으로" aria-label="왜 좋았나"></textarea></div>
           <div class="sx-use"><h5>내 글에 쓴다면</h5><textarea class="sx-u" rows="2" placeholder="내 작품의 어느 장면에, 어떻게" aria-label="내 글에 쓴다면"></textarea></div>
+          <div class="sx-used" hidden aria-label="내 작품에 보낸 곳"></div>
           <div class="sx-pinsec"><h4 class="sx-cap">${ic('qpin')}<span>핀 메모</span><em class="sx-pinn"></em><button type="button" class="sx-pinadd" aria-pressed="false" title="그림 위에 핀 꽂기 — 누른 뒤 그림을 짚어요(그림 우클릭으로도)">${ic('plus')}<span>꽂기</span></button></h4><ol class="sx-pinl"></ol><p class="sx-pine">짚고 싶은 자리(한 칸 · 표정 · 대사)에 핀을 꽂고 한 줄 — 길게 쓰고 싶으면 그 줄의 문서 단추</p></div>
           <label class="sx-src"><span>출처</span><input type="text" class="sx-s" maxlength="160" placeholder="작품 · 권 · 쪽 / 화 · 시각"></label>
           <div class="sx-mf"><span class="sx-meta"></span><span class="sx-sp"></span><button type="button" class="ibtn sx-open" title="원본 파일을 새 탭에서 열기">${ic('out')}<span>원본</span></button><button type="button" class="ibtn sx-del" aria-label="이 장 빼기" title="이 장을 묶음에서 빼기">${ic('trash')}</button></div>
@@ -416,6 +417,7 @@ const Shots = (() => {
     winApply(root);
     document.body.appendChild(root); wire(root); $('.sx', root).focus({ preventScroll: true });
     paintTop(); V.body = await load(wid); if (!V || V.wid !== wid) return;
+    if (pid) { const k = V.body.pages.findIndex(p => p.id === pid); if (k >= 0) V.i = k; }   // v9.8 그 장부터
     syncDoc(wid); paintAll(); paintUp(wid);
   }
   function close() {
@@ -684,7 +686,8 @@ service firebase.storage {
     lbs.innerHTML = has + `<button type="button" class="sx-lbadd${has ? '' : ' none'}" aria-label="라벨 붙이기" title="라벨 붙이기 — 함 전체에서 같이 써요">${ic('plus')}${has ? '' : '<span>라벨</span>'}</button>`;
     $('.sx-mi', m).textContent = `${fmt(V.body.pages.indexOf(p) + 1)}번째 장`;
     const st = $('.sx-st', m); st.classList.toggle('on', !!p.st); st.setAttribute('aria-pressed', String(!!p.st));
-    const meta = $('.sx-meta', m); meta.textContent = [p.at ? `${dayText(p.at)} 적음` : '', p.nm || '', p.f ? `${fmt(p.pn)}쪽` : p.w && p.h ? `${p.w}×${p.h}` : '', p.f ? (p.fb ? 'PDF ' + sizeText(p.fb) : '') : p.b ? sizeText(p.b) : ''].filter(Boolean).join(' · '); meta.title = [p.d, p.nm].filter(Boolean).join(' / ');
+    { const ub = $('.sx-used', m), us = usedOf(p); ub.hidden = !us.length; ub.innerHTML = us.length ? `<span class="sx-usl">${Icons.svg('three', 'ic')}내 작품에 보냄</span>${us.map(u => `<button type="button" class="sx-usb" data-w="${esc(u.w)}" title="그 영감 카드로 가기 — ${esc(dayText(u.at))}에 보냄">${esc(usedPath(u.w))}</button>`).join('')}` : ''; }   // v9.8 쓴 곳
+    const meta = $('.sx-meta', m); meta.textContent = [p.at ? `${dayText(p.at)} 적음` : '', p.sn ? `${dayText(p.sn)} 다시 봄${p.sc > 1 ? ` · ${fmt(p.sc)}번째` : ''}` : '', p.nm || '', p.f ? `${fmt(p.pn)}쪽` : p.w && p.h ? `${p.w}×${p.h}` : '', p.f ? (p.fb ? 'PDF ' + sizeText(p.fb) : '') : p.b ? sizeText(p.b) : ''].filter(Boolean).join(' · '); meta.title = [p.d, p.nm].filter(Boolean).join(' / ');
     $('.sx-s', m).placeholder = p.f ? `${String(p.nm || 'PDF').replace(PDFX, '')} · ${p.pn}쪽` : p.d ? `${p.d} — 쪽 / 화 · 시각` : '작품 · 권 · 쪽 / 화 · 시각';
     $('.sx-open', m).title = p.f ? '원본 PDF를 새 탭에서 — 이 쪽부터' : '원본 파일을 새 탭에서 열기';
   }
@@ -718,7 +721,7 @@ service firebase.storage {
     const io = imOn(), F = io && V.imf && V.imf.size ? V.imf : null, gather = io && V.imm === 'gather';   // v9.7.1 중요도로 보기 — 흐리게(제자리) · 모아 보기(단계별)
     g.classList.toggle('sorting', !V.lf && !gather);   // 골라 보는 중 · 모아 보는 중에는 차례 바꾸기를 쉼(전부일 때만)
     const cp = V.fromGrid || V.seen ? curPage() : null;   // v9.4 보던 장 — 넘겨 보기에서 돌아오면 테두리
-    const eo = evOn(), extra = x => { const n = pinsOf(x).length, e = eo && x.ev ? `<i class="ev" title="사건 강도 ${EVN[x.ev - 1]}">${[1, 2, 3, 4, 5].map(n => `<b${n <= x.ev ? ' class="on"' : ''}></b>`).join('')}</i>` : ''; const im = io && x.im ? `<i class="imk" title="중요도 ${EVN[x.im - 1]}">${'<b></b>'.repeat(x.im)}</i>` : ''; return n || e || im ? `${n ? `<i class="pn" title="핀 ${n}">${ic('qpin')}${n}</i>` : ''}${im}${e}` : ''; };   // v9.6 핀 수 · 사건 강도 · v9.7.1 중요도(점)
+    const eo = evOn(), extra = x => { const n = pinsOf(x).length, e = eo && x.ev ? `<i class="ev" title="사건 강도 ${EVN[x.ev - 1]}">${[1, 2, 3, 4, 5].map(n => `<b${n <= x.ev ? ' class="on"' : ''}></b>`).join('')}</i>` : ''; const im = io && x.im ? `<i class="imk" title="중요도 ${EVN[x.im - 1]}">${'<b></b>'.repeat(x.im)}</i>` : '', us = usedOf(x).length ? `<i class="us" title="내 작품에 보냄">${Icons.svg('three', 'ic')}</i>` : ''; return n || e || im || us ? `${n ? `<i class="pn" title="핀 ${n}">${ic('qpin')}${n}</i>` : ''}${us}${im}${e}` : ''; };   // v9.6 핀 수 · 사건 강도 · v9.7.1 중요도(점)
     const card = x => `<button type="button" class="sx-gc${noted(x) ? ' m' : ''}${x.st ? ' st' : ''}${x === cp ? ' cur' : ''}${V.sel.has(x.id) ? ' sel' : ''}${F && !gather && !F.has(x.im || 0) ? ' dimx' : ''}" data-p="${esc(x.id)}" title="${V.pick ? '누르면 고르기 · 다시 누르면 빼기' : V.lf ? '누르면 넘겨 보기 · Shift · Ctrl+누르면 고르기' : '누르면 넘겨 보기 · 끌어서 차례 바꾸기(Alt+← →) · Shift · Ctrl+누르면 고르기'}"><span class="im"><img src="${esc(turlOf(V.wid, x))}" alt="" loading="lazy" decoding="async" draggable="false"><span class="ck" aria-hidden="true">${ic('check')}</span></span><span class="no">${pages.indexOf(x) + 1}${extra(x)}</span>${x.t ? `<span class="t">${esc(x.t)}</span>` : ''}${chip(x)}</button>`;
     const secs = gather ? [5, 4, 3, 2, 1, 0].filter(n => !F || F.has(n)).map(n => ({ n, ps: L.filter(x => (x.im || 0) === n) })).filter(o => o.ps.length) : null;
     g.innerHTML = L.length ? (gather ? (secs.length ? secs.map(o => `<div class="sx-gh" role="heading" aria-level="3">${o.n ? `<i class="imk">${'<b></b>'.repeat(o.n)}</i><b>${EVN[o.n - 1]}</b>` : '<b>안 매긴 장</b>'}<em>${fmt(o.ps.length)}장</em></div>${o.ps.map(card).join('')}`).join('') : `<div class="sx-drop"><b>이 단계로 매긴 장이 없어요</b><span>위의 [전부]를 누르면 모두 보여요</span></div>`) : L.map(card).join(''))
@@ -842,7 +845,8 @@ service firebase.storage {
   function paintTray(tray, L) {
     const P = V.body.pages, n = L.length, others = trayOthers(), zn = hereName();
     tray.classList.toggle('to', !!V.trTo); $('.sx-trto', tray).hidden = !V.trTo;
-    const sig = JSON.stringify([L.map(p => p.id), others.map(o => [o.w.id, o.w.name, o.w.n, (o.w.cv || []).map(c => c.id)]), zn]);
+    const md = mineDest(), mp = md ? zonePath(md) : '';
+    const sig = JSON.stringify([L.map(p => p.id), others.map(o => [o.w.id, o.w.name, o.w.n, (o.w.cv || []).map(c => c.id)]), zn, mp]);
     if (tray.dataset.sig === sig) return; tray.dataset.sig = sig;
     const pg = u => `<i class="pg"><img src="${esc(u)}" alt="" loading="lazy" decoding="async" draggable="false"></i>`, th = p => pg(turlOf(V.wid, p));
     const cvOf = (ow, k) => (Array.isArray(ow.cv) ? ow.cv.slice(0, k) : []).map(c => pg(Store.fileUrl(`shots/${c.o || ow.id}/${c.id}.t.jpg`, c.tk))).join('');
@@ -852,19 +856,21 @@ service firebase.storage {
       run: `<span class="pic p-run"><span class="rn"><i class="bar"></i>${R.slice(0, 3).map(th).join('')}</span>${R.length > 3 ? `<em>+${fmt(R.length - 3)}</em>` : ''}</span>`,
       new: `<span class="pic p-new"><span class="wg"><i class="hd"></i><span class="cv">${L.slice(0, 3).map(th).join('')}</span></span></span>`,
       doc: `<span class="pic p-doc"><span class="pp">${L[0] ? th(L[0]) : ''}<span class="ln"><u></u><u></u><u class="s"></u><u></u></span></span></span>`,
-      to: `<span class="pic p-to">${L[0] ? th(L[0]) : ''}<i class="ar"></i><span class="wg"><i class="hd"></i><span class="cv">${(others[0] && cvOf(others[0].w, 1)) || ic('shots')}</span></span></span>` };
+      to: `<span class="pic p-to">${L[0] ? th(L[0]) : ''}<i class="ar"></i><span class="wg"><i class="hd"></i><span class="cv">${(others[0] && cvOf(others[0].w, 1)) || ic('shots')}</span></span></span>`,
+      mine: `<span class="pic p-mine">${L[0] ? th(L[0]) : ''}<i class="ar"></i><span class="sd"><i class="hd">${Icons.svg('three', 'ic')}</i><span class="ln"><u></u><u class="s"></u></span></span></span>` };   // v9.8 내 작품으로 — 고른 장 → 영감 카드(반짝 머리)
     const card = (k, t, sub, off, tip) => `<button type="button" class="sx-act" data-a="${k}"${off ? ' disabled' : ''} title="${esc(tip)}">${pics[k]}<b>${t}</b><em>${esc(sub)}</em></button>`;
     const one = others.length === 1 ? others[0].w : null;
     $('.sx-acts', tray).innerHTML =
       card('run', '한 흐름으로 묶기', n < 2 ? '두 장부터 묶어요' : `이 묶음 안에서 · ${rangeOf(R.map(p => p.id))}`, n < 2, '고른 처음부터 끝까지를 한 흐름으로 — 쪽은 그대로 있고, 쪽마다의 메모가 이어져 보여요')
       + card('new', '새 묶음 만들기', zn ? `‘${zn}’ 구역에 새 위젯` : '지금 구역에 새 위젯', !n, '고른 장만 담은 새 묶음을 지금 구역에 — 메모 · 라벨 · 핀도 함께(파일은 새로 올리지 않아요)')
       + card('doc', '문서로 만들기', zn ? `‘${zn}’ 구역에 새 문서` : '지금 구역에 새 문서', !n, '고른 장의 그림 · 메모 · 핀을 문서 한 편으로 — 지금 구역에 문서 위젯이 생겨요')
-      + card('to', '다른 묶음에 넣기', !others.length ? '다른 묶음이 없어요' : one ? `‘${one.name || '장면 묶음'}’ 끝에` : `묶음 ${fmt(others.length)}개 중에 골라요`, !n || !others.length, '이미 있는 다른 묶음의 끝에 넣어요');
+      + card('to', '다른 묶음에 넣기', !others.length ? '다른 묶음이 없어요' : one ? `‘${one.name || '장면 묶음'}’ 끝에` : `묶음 ${fmt(others.length)}개 중에 골라요`, !n || !others.length, '이미 있는 다른 묶음의 끝에 넣어요')
+      + card('mine', '내 작품으로', mp ? `‘${mp.length > 16 ? mp.slice(0, 15) + '…' : mp}’ · 영감 카드` : '이야기존 작품에 영감 카드', !n, '고른 장의 그림 · 메모를 이야기존 작품의 영감 카드로 — 어느 화에 놓을지 고르고, 그 장에는 ‘쓴 곳’이 남아요');
     $('.sx-tgts', tray).innerHTML = others.map(o => `<button type="button" class="sx-tgt" data-w="${esc(o.w.id)}" title="‘${esc(o.w.name || '장면 묶음')}’ 끝에 넣기"><span class="pic"><span class="wg"><i class="hd"></i><span class="cv">${cvOf(o.w, 3) || ic('shots')}</span></span></span><b>${esc(o.w.name || '장면 묶음')}</b><em>${o.w.n ? fmt(o.w.n) + '장 · ' : ''}${esc(M.SPN[o.sp] || '')}</em></button>`).join('');
   }
   function trayAct(k) {
     if (!V) return;
-    if (k === 'run') makeRun(); else if (k === 'new') gatherNew(); else if (k === 'doc') gatherDoc();
+    if (k === 'run') makeRun(); else if (k === 'new') gatherNew(); else if (k === 'doc') gatherDoc(); else if (k === 'mine') { commit(); sendMine(V.wid, selPages().map(p => p.id)); }
     else if (k === 'to') { const o = trayOthers(); if (o.length === 1) gatherTo(o[0].w.id); else if (o.length) { V.trTo = true; paintSel(); const f = $('.sx-tgt', V.root); if (f) f.focus({ preventScroll: true }); } }
   }
   // ‘한 흐름으로 묶기’에 손을 올리면 — 묶일 쪽(처음부터 끝까지 · 사이의 쪽도)을 띠 · 한눈에서 미리 보여 줌
@@ -1111,6 +1117,48 @@ service firebase.storage {
     Docs.seed(id, v); Store.putBody(id, v).catch(() => U.toast('문서 본문을 저장소에 쓰지 못했어요 — 이 화면에는 남아 있어요', 4000));
     const here = hereText(); clearSel(); U.toast(`문서 ‘${name}’을 ${here}에 만들었어요 — ${fmt(L.length)}장의 그림 · 메모 · 핀`, 6000, { label: '열어 보기', fn: () => { close(); Docs.open(id); } });
   }
+  // v9.8 내 작품으로(쟁반의 다섯째 카드 · 사전 · 돌아보기) — 고른 장을 이야기존 작품의 영감 카드(글 · 반짝 머리)로 보내고, 장에는 ‘쓴 곳’을 남김(p.us = [{ w: 카드 id, at }] — 지운 카드는 안 보임)
+  const usedOf = p => (p && Array.isArray(p.us) ? p.us.filter(u => u && u.w && S.items[u.w] && !S.items[u.w].trashed) : []);
+  const usedPath = wid => { const w = S.items[wid], z = w && S.zones[w.zone], t = z && S.tabs[z.tab], pg = t && S.pages[t.page]; return pg ? `${pg.name} › ${typeof Story !== 'undefined' && Story.zName ? Story.zName(z.id) : z.name}` : ''; };
+  const zonePath = z => { const t = z && S.tabs[z.tab], pg = t && S.pages[t.page]; return pg ? `${pg.name} › ${typeof Story !== 'undefined' && Story.zName ? Story.zName(z.id) : z.name}` : ''; };
+  const mineDest = () => { const d = typeof UI !== 'undefined' && UI.mineTo, z = d && S.zones[d.zone], t = z && S.tabs[z.tab], pg = t && S.pages[t.page]; return pg && M.pageSpace(pg) === 'story' ? z : null; };
+  const firstStoryZone = () => { for (const pg of M.pagesIn('story')) for (const t of M.tabsOf(pg.id)) { const z = M.zonesOf(t.id)[0]; if (z) return z; } return null; };
+  function mineBlocks(w, b, L) {
+    const P = b.pages, out = [], B = (type, t, x) => out.push(Object.assign({ id: U.uid('b'), type, runs: [{ t: String(t || '') }] }, x || {}));
+    const lbn = ids => (ids || []).map(id => (typeof Labels !== 'undefined' && Labels.byId(id) ? '#' + Labels.byId(id).n : '')).filter(Boolean).join(' ');
+    L.forEach(p => {
+      B('h3', p.t || `${P.indexOf(p) + 1}번째 장`);
+      out.push({ id: U.uid('b'), type: 'image', img: turlOf(w.id, p), w: 30, runs: [{ t: '' }] });
+      B('sm2', [`「${w.name || '장면 묶음'}」 ${P.indexOf(p) + 1}번째 장`, p.s || '', lbn(p.lb)].filter(Boolean).join(' · '));
+      lines(p.y).forEach(x => B('p', x));
+      pinsOf(p).forEach((q, i) => { if (q.t) B('bullet', `핀 ${i + 1} — ${q.t}`); });
+      if (p.u) B('callout', `내 글에 쓴다면 — ${p.u.replace(/\n+/g, ' ')}`);
+      B('hr', '');
+    });
+    if (out.length && out[out.length - 1].type === 'hr') out.pop();
+    return out;
+  }
+  async function sendMine(wid, pids) {
+    const w = S.items[wid], b = await load(wid); if (!w || !b || typeof Docs === 'undefined' || typeof MovePick === 'undefined') return null;
+    const L = b.pages.filter(p => (pids || []).includes(p.id)); if (!L.length) return null;
+    const md = mineDest(), start = md || firstStoryZone();
+    if (!start) { U.toast('이야기존에 작품이 아직 없어요 — 위 띠의 [이야기존]에서 작품(소분류)을 먼저 만들어 주세요', 6000); return null; }
+    const v = await MovePick.open({ sp: 'story', spaces: false, seed: true, start: start.id, mark: md ? md.id : null, title: `내 작품으로 — 고른 ${fmt(L.length)}장`, text: '이야기존의 어느 작품 · 어느 화(구역)에 영감 카드로 놓을지 골라요. 고른 곳은 이 기기에 기억해 두고 다음에 먼저 보여 줘요.', ok: '여기에 영감 카드로', toLabel: '놓을 곳' });
+    if (!v || !v.zone || !S.zones[v.zone]) return null;
+    const z = S.zones[v.zone]; if (typeof UI !== 'undefined') { UI.mineTo = { zone: z.id, tab: z.tab }; if (typeof saveUI === 'function') saveUI(); }
+    const blocks = mineBlocks(w, b, L), txt = blocksText(blocks), at = Date.now(), id = U.uid('w'), pos = Canvas.freeSpot(z.id, 320, 240);
+    const name = (L.length === 1 ? (L[0].t || `${w.name || '장면 묶음'}의 한 장`) : `${w.name || '장면 묶음'} — ${fmt(L.length)}장`).slice(0, 80);
+    const doc = { kind: 'text', seed: 1, zone: z.id, x: pos.x, y: pos.y, w: 320, h: 240, z: M.topZ(z.id) + 1, hidden: false, name, body: txt.slice(0, 20000), chars: txt.replace(/\s/g, '').length, at, createdAt: at, by: Store.uid || null, sxf: { w: wid, ps: L.map(p => p.id) } };
+    if (typeof Story !== 'undefined') Story.onPlace(doc, z.id);
+    tx('내 작품으로 — 영감 카드', put => put('items', id, doc), { quiet: true });
+    const bv = { blocks, chars: doc.chars, at }; Docs.seed(id, bv); Store.putBody(id, bv).catch(() => U.toast('영감 카드의 글을 저장소에 쓰지 못했어요 — 이 화면에는 남아 있어요', 4000));
+    L.forEach(p => { p.us = usedOf(p).concat({ w: id, at }).slice(-8); }); saveSoon(wid);
+    const unmark = () => { const bb = cache.get(wid); if (!bb) return; bb.pages.forEach(p => { if (p.us) { p.us = p.us.filter(u => u.w !== id); if (!p.us.length) delete p.us; } }); saveSoon(wid); if (V && V.wid === wid) { paintMemo(); if (V.view === 'grid') paintGrid(); } document.dispatchEvent(new CustomEvent('shots-mine', { detail: { wid } })); };
+    U.toast(`영감 카드를 ‘${usedPath(id)}’에 놓았어요 — ${fmt(L.length)}장 · 그 장에 ‘쓴 곳’이 남아요`, 7000, [{ label: '가서 보기', fn: () => { if (V) close(); if (typeof Dict !== 'undefined') Dict.close(); Canvas.goTo(id); } }, { label: '되돌리기', fn: () => { undo(); unmark(); } }]);
+    if (V && V.wid === wid) { clearSel(true); paintAll(); }
+    document.dispatchEvent(new CustomEvent('shots-mine', { detail: { wid } }));
+    return id;
+  }
   async function gatherCopy() {
     const L = selPages(); if (!L.length) return; commit(); const txt = blocksText(gatherBlocks(L));
     try { await navigator.clipboard.writeText(txt); U.toast(`고른 ${fmt(L.length)}장의 메모를 글로 복사했어요 — 붙여 넣기만 하면 돼요`, 3600); }
@@ -1299,6 +1347,7 @@ service firebase.storage {
       { const rc = t.closest('.sx-rcb'); if (rc) { const i = V.body.pages.findIndex(x => x.id === rc.closest('.sx-rc').dataset.p); if (i >= 0) go(i); return; } }
       { const x = t.closest('.sx-rlbs .lbx'); if (x) { runLbToggle(x.closest('.lbc').dataset.l, false); return; } }
       { const a = t.closest('.sx-rlbadd') || t.closest('.sx-rlbs .lbc'); if (a && typeof Labels !== 'undefined') { Labels.pick(a, () => (runOf(curPage()) || {}).lb || [], runLbToggle, null, () => V && $('.sx-rlbadd', V.root)); return; } }
+      { const ub = t.closest('.sx-usb'); if (ub) { const id = ub.dataset.w; if (S.items[id]) { close(); Canvas.goTo(id); } return; } }
       if (t.closest('.sx-wtt')) { setImMode(!imOn()); return; }
       { const ib = t.closest('.sx-wts button'); if (ib) { setIm(+ib.dataset.i); return; } }
       { const gb = t.closest('.sx-gbs button'); if (gb) { const n = +gb.dataset.i; if (V.imf.has(n)) V.imf.delete(n); else V.imf.add(n); paintGrid(); return; } }
@@ -1480,5 +1529,5 @@ service firebase.storage {
   window.addEventListener('pagehide', () => { if (V) { commit(); flush(V.wid); } });
   window.addEventListener('beforeunload', ev => { if (jobs.size) { ev.preventDefault(); ev.returnValue = ''; } });   // 올리는 중에 닫으려 하면 브라우저가 한 번 물음
 
-  return { create, fill, paint, open, close, addFiles, addDirs, addPdfs, dirsOf, purge, countText, subText, coverUrl, mini, isShots, isPdf, takesPdf, guide, Zip, get uploading() { return jobs.size; }, get view() { return V; }, load };
+  return { create, fill, paint, open, close, addFiles, addDirs, addPdfs, dirsOf, purge, countText, subText, coverUrl, mini, isShots, isPdf, takesPdf, guide, Zip, get uploading() { return jobs.size; }, get view() { return V; }, load, save: saveSoon, turl: turlOf, url: urlOf, noted, pinsOf, pinText: pinDocText, sendMine, usedOf, usedPath, dayText };
 })();
