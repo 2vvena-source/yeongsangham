@@ -362,7 +362,7 @@ const Shots = (() => {
   async function open(wid, pid) {
     const w = S.items[wid]; if (!isShots(w)) return; if (V) { if (V.wid === wid) return; close(); }
     const root = el(`<div class="backdrop sx-bd"><div class="sx" role="dialog" aria-label="장면 묶음" tabindex="-1">
-      <header class="sx-top"><button type="button" class="sx-back" hidden title="한눈에로 돌아가기 — 보던 자리 그대로 (Esc)">${ic('back')}<span>한눈에</span></button><span class="sx-ic">${ic('shots')}</span><b class="sx-name" title="두 번 누르면 이름 바꾸기"></b><span class="sx-sub"></span><span class="sx-sp"></span>
+      <header class="sx-top"><button type="button" class="sx-dback" hidden title="보던 사전으로 돌아가기 — 그 표제어 · 그 장면 그대로">${ic('back')}<i class="sx-dbi" aria-hidden="true"></i><span>사전</span></button><button type="button" class="sx-back" hidden title="한눈에로 돌아가기 — 보던 자리 그대로 (Esc)">${ic('back')}<span>한눈에</span></button><span class="sx-ic">${ic('shots')}</span><b class="sx-name" title="두 번 누르면 이름 바꾸기"></b><span class="sx-sub"></span><span class="sx-sp"></span>
         <span class="seg sx-view" role="group" aria-label="보기"><button type="button" data-v="flip" title="한 장씩 크게 넘겨 보기">넘겨 보기</button><button type="button" data-v="grid" title="전부를 작게 한눈에">한눈에</button><button type="button" data-v="memo" title="메모한 장만 넘겨 보기">메모만</button></span>
         <span class="sx-sp"></span><span class="seg sx-wfit" role="group" aria-label="창에서 맞추기"><button type="button" data-f="page" title="전체가 다 보이게">전체</button><button type="button" data-f="width" title="폭에 맞춰 — 아래로 굴려 읽기(끝에서 더 굴리면 다음 장)">폭</button></span><button type="button" class="ibtn sx-ord" title="장 차례 — 이름 · 쪽 순으로 다시 놓기 · 끌어서 옮긴 것은 Ctrl+Z로 되돌려요">${ic('swap')}<span>차례</span></button><button type="button" class="ibtn sx-pick" aria-pressed="false" title="여러 장 고르기 — 눌러서 고른 뒤 골라 모으기 · 이어진 장면으로 (Shift · Ctrl+누르기로도)">${ic('pick')}<span>고르기</span></button><button type="button" class="ibtn sx-lbf" title="라벨로 골라 보기">${ic('tag')}<span>라벨</span><em></em></button><span class="sx-no"></span><button type="button" class="ibtn sx-add" title="그림 여러 장 · 폴더째 · zip — 끌어다 놓아도 돼요">${ic('plus')}<span>장면 넣기</span></button><button type="button" class="ibtn sx-max" aria-label="창 크게" title="창을 화면 가득 — 다시 누르면 원래 크기(머리 줄을 두 번 눌러도)">${ic('full')}</button><button type="button" class="ibtn sx-x" aria-label="닫기" title="닫기 (Esc)">${ic('x')}</button></header>
       <div class="sx-up" hidden><span></span><i></i><button type="button" class="ibtn sx-stop">멈춤</button></div>
@@ -440,6 +440,7 @@ const Shots = (() => {
     const fit = wfit(); $$('.sx-wfit button', V.root).forEach(b => { const on = b.dataset.f === fit; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     $('.sx-wfit', V.root).hidden = !n || V.view === 'grid'; $('.sx-ord', V.root).hidden = !n || V.view !== 'grid' || n < 2;
     { const pk = $('.sx-pick', V.root); pk.hidden = !n || V.view !== 'grid'; pk.classList.toggle('on', !!V.pick); pk.setAttribute('aria-pressed', String(!!V.pick)); }   // v9.6 한눈에서 여러 장 고르기
+    { const db = $('.sx-dback', V.root), lab = typeof Dict !== 'undefined' && Dict.backLabel ? Dict.backLabel() : ''; db.hidden = !lab; if (lab) { if (db.dataset.m !== lab) { db.dataset.m = lab; $('.sx-dbi', db).innerHTML = ic(lab === '사전' ? 'dict' : 'again'); } $('span', db).textContent = lab; db.title = `보던 ${lab}${lab === '사전' ? '으' : ''}로 돌아가기 — 그 자리 그대로`; } }   // v9.8.1 사전 · 돌아보기에서 그림을 눌러 왔으면 돌아가는 길(작가 12/23 20:12)
     $('.sx-back', V.root).hidden = !(V.fromGrid && n && V.view !== 'grid');   // v9.4 한눈에서 눌러 들어온 장 — 돌아가는 길(작가 12/19 17:39)   // v9.2.1 [차례]는 한눈에 보기에서만
     const lf = V.lf && typeof Labels !== 'undefined' ? Labels.byId(V.lf) : null, lb = $('.sx-lbf', V.root); if (V.lf && !lf) V.lf = null;
     $('em', lb).textContent = lf ? '#' + lf.n : ''; lb.classList.toggle('on', !!lf); lb.hidden = !n; lb.title = lf ? `#${lf.n}의 장만 보는 중 — 눌러서 바꾸기 · 전부 보기` : '라벨로 골라 보기';
@@ -673,14 +674,18 @@ service firebase.storage {
   };
   function paintMemo() {
     const m = $('.sx-memo', V.root), p = curPage(), L = shown(); m.classList.toggle('off', !p || (V.view === 'memo' && !L.length)); if (!p) return;
-    if (m.dataset.p !== p.id) {
+    const fresh = m.dataset.p !== p.id;
+    if (fresh) {
       m.dataset.p = p.id;
       $('.sx-t', m).value = p.t || ''; $('.sx-y', m).value = p.y || ''; $('.sx-u', m).value = p.u || ''; $('.sx-s', m).value = p.s || '';
-      $$('textarea', m).forEach(grow); m.scrollTop = 0;
+      m.scrollTop = 0;
     }
     { const ir = $('.sx-wt', m), on = imOn(); ir.hidden = !on; if (on) { $$('.sx-wts button', ir).forEach(b => { const n = +b.dataset.i; b.classList.toggle('on', !!p.im && n <= p.im); b.setAttribute('aria-checked', String(p.im === n)); }); $('.sx-wtw', ir).textContent = p.im ? EVN[p.im - 1] : '아직'; ir.classList.toggle('none', !p.im); } }   // v9.7.1 중요도
     { const er = $('.sx-ev', m), on = evOn(); er.hidden = !on; if (on) { $$('.sx-evs button', er).forEach(b => { const n = +b.dataset.e; b.classList.toggle('on', !!p.ev && n <= p.ev); b.setAttribute('aria-checked', String(p.ev === n)); }); $('.sx-evw', er).textContent = p.ev ? EVN[p.ev - 1] : '아직'; er.classList.toggle('none', !p.ev); } }   // v9.6 사건 강도(켜 둔 묶음만)
     paintPinList(m, p); paintRunMemo(m, p); paintPinDoc(m, p);
+    // v9.8.1 글 칸 높이는 보이는 칸만, 그리고 [이 장] ↔ [이어진 장면]을 바꾸거나 메모 칸이 다시 보일 때마다 다시 잼 — 숨은 채 재면 높이가 0이라
+    //   ‘왜 좋았나’가 석 줄에서 잘리고 [펼쳐 보기]도 굴리기도 안 됐음(작가 12/23 20:12 ‘이 장 모드에서 펼쳐 보기가 적용이 안 됨 · 접혀 있을 때도 굴릴 수 있게’)
+    { const gk = p.id + '|' + V.mv + '|' + (m.offsetParent ? 1 : 0); if (fresh || m.dataset.gk !== gk) { m.dataset.gk = gk; $$('textarea', m).forEach(t => { if (t.offsetParent) grow(t); }); } }
     fadeY(m);
     const lbs = $('.sx-lbs', m), has = typeof Labels !== 'undefined' ? Labels.chips(p.lb, { x: true }) : '';
     lbs.innerHTML = has + `<button type="button" class="sx-lbadd${has ? '' : ' none'}" aria-label="라벨 붙이기" title="라벨 붙이기 — 함 전체에서 같이 써요">${ic('plus')}${has ? '' : '<span>라벨</span>'}</button>`;
@@ -1154,7 +1159,7 @@ service firebase.storage {
     const bv = { blocks, chars: doc.chars, at }; Docs.seed(id, bv); Store.putBody(id, bv).catch(() => U.toast('영감 카드의 글을 저장소에 쓰지 못했어요 — 이 화면에는 남아 있어요', 4000));
     L.forEach(p => { p.us = usedOf(p).concat({ w: id, at }).slice(-8); }); saveSoon(wid);
     const unmark = () => { const bb = cache.get(wid); if (!bb) return; bb.pages.forEach(p => { if (p.us) { p.us = p.us.filter(u => u.w !== id); if (!p.us.length) delete p.us; } }); saveSoon(wid); if (V && V.wid === wid) { paintMemo(); if (V.view === 'grid') paintGrid(); } document.dispatchEvent(new CustomEvent('shots-mine', { detail: { wid } })); };
-    U.toast(`영감 카드를 ‘${usedPath(id)}’에 놓았어요 — ${fmt(L.length)}장 · 그 장에 ‘쓴 곳’이 남아요`, 7000, [{ label: '가서 보기', fn: () => { if (V) close(); if (typeof Dict !== 'undefined') Dict.close(); Canvas.goTo(id); } }, { label: '되돌리기', fn: () => { undo(); unmark(); } }]);
+    U.toast(`영감 카드를 ‘${usedPath(id)}’에 놓았어요 — ${fmt(L.length)}장 · 그 장에 ‘쓴 곳’이 남아요`, 7000, [{ label: '가서 보기', fn: () => { if (V) close(); if (typeof Dict !== 'undefined') { if (Dict.leave) Dict.leave(); else Dict.close(); } Canvas.goTo(id); } }, { label: '되돌리기', fn: () => { undo(); unmark(); } }]);
     if (V && V.wid === wid) { clearSel(true); paintAll(); }
     document.dispatchEvent(new CustomEvent('shots-mine', { detail: { wid } }));
     return id;
@@ -1328,6 +1333,7 @@ service firebase.storage {
     root.addEventListener('click', ev => {
       const t = ev.target; if (!V) return;
       if (t.closest('.sx-x')) { close(); return; }
+      if (t.closest('.sx-dback')) { if (typeof Dict !== 'undefined' && Dict.back) Dict.back(); return; }
       if (t.closest('.sx-back')) { backToGrid(); return; }
       if (t.closest('.sx-max')) { winSet({ max: !winUI().max }); return; }
       { const fb = t.closest('.sx-wfit button'); if (fb) { const w = S.items[V.wid]; if (w && (fb.dataset.f === 'width') !== (w.fit === 'width')) { const nw = Object.assign({}, w); if (fb.dataset.f === 'width') nw.fit = 'width'; else delete nw.fit; Store.write('items', w.id, nw); } paintTop(); paintStage(); $('.sx-pg', V.root).scrollTop = 0; return; } }

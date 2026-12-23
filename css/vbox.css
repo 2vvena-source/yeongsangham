@@ -3468,7 +3468,7 @@ html.vb-sizing .vb-rs[data-d="se"]::after{opacity:1;border-color:var(--accent)}
 .sx-gbar .seg button{font:600 12px/1 var(--font-body);padding:6px 11px;cursor:pointer}
 /* 흐리게 — 고른 단계가 아닌 장은 제자리에서 물러남(그림은 빛바래고 글은 옅게) */
 .sx-gc.dimx{opacity:.26;transition:opacity .16s}
-.sx-gc.dimx .im img{filter:grayscale(1)}
+.sx-gc.dimx .im img{filter:saturate(.55)}   /* v9.8.1 완전 흑백 → 색이 살짝 남게(작가 12/23 20:12 ‘채도 0은 싫다’) */
 @media (hover:hover) and (pointer:fine){.sx-gc.dimx:hover{opacity:.7}}
 .sx-gc.dimx.sel,.sx-gc.dimx.cur{opacity:.6}
 /* 모아 보기 — 단계마다 머리 한 줄 */
@@ -3615,3 +3615,55 @@ p.dx-df{margin:16px 0 0;word-break:keep-all}
 .sx-used{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:10px}
 .sx-used[hidden]{display:none}
 .sx-gc .no .us{display:inline-flex}.sx-gc .no .us .ic{width:12px;height:12px;color:var(--accent)}
+
+/* ============================================================
+   v9.8.1 (12/23) — 작가 20:12 검수 반영
+   ① 사전 · 돌아보기로 돌아가는 길: 묶음 창 윗줄 [← 사전](.sx-dback — [← 한눈에]와 같은 알약, 바깥 길이라 앞) · 판 위 알약(.dx-ret — 알림보다 위에, 창이 뜨면 그 아래)
+   ② 창 크기 견본 띠(.vb-smp — 주소 줄 바로 아래 한 줄 · js/sample.js): 열어 볼 창 아홉 가지 = 알약 단추, 열어 본 것은 ✓
+   ============================================================ */
+.sx-top .sx-dback{flex:none;display:flex;align-items:center;gap:4px;height:32px;margin-left:-8px;padding:0 12px 0 7px;border:1px solid var(--line-2);border-radius:999px;background:var(--sheet);font:600 12.5px/1 var(--font-body);color:var(--ink);cursor:pointer}
+.sx-top .sx-dback[hidden]{display:none}
+.sx-top .sx-dback .ic{width:15px;height:15px}
+.sx-top .sx-dbi{display:grid;place-items:center;margin-left:-1px;color:var(--ink-2)}
+.sx-top .sx-dback:not([hidden]) + .sx-back{margin-left:0}
+.sx-top .sx-dback:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media (hover:hover) and (pointer:fine){.sx-top .sx-dback:hover{border-color:var(--ink-2)}}
+.dx-ret{position:fixed;left:0;right:0;bottom:74px;z-index:62;margin:0 auto;width:-webkit-fit-content;width:fit-content;max-width:calc(100% - 24px);display:flex;align-items:center;gap:2px;padding:4px;border:1px solid var(--line-2);border-radius:999px;background:var(--paper);box-shadow:var(--shadow-2);font-family:var(--font-body)}
+.dx-retb{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px 0 10px;border:0;border-radius:999px;background:var(--ink);color:var(--paper);font:600 13px/1 var(--font-body);white-space:nowrap;cursor:pointer}
+.dx-retb .ic{width:16px;height:16px}
+.dx-retx{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:999px;background:transparent;color:var(--ink-3);cursor:pointer}
+.dx-retx .ic{width:15px;height:15px}
+.dx-retb:focus-visible,.dx-retx:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (hover:hover) and (pointer:fine){.dx-retb:hover{opacity:.9}.dx-retx:hover{background:var(--paper-2);color:var(--ink)}}
+.vb-smp{flex:none;display:flex;align-items:center;gap:12px;padding:8px 12px 8px 16px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--accent) 6%,var(--paper));font-family:var(--font-body);color:var(--ink-2)}
+.vb-smp-h{flex:none;display:flex;flex-direction:column;gap:3px;max-width:200px}
+.vb-smp-h b{font:700 13px/1.2 var(--font-body);color:var(--ink)}
+.vb-smp-h span{font:500 11.5px/1.3 var(--font-body);color:var(--ink-3)}
+.vb-smp-l{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:6px}
+.vb-smp-c{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px 0 8px;border:1px solid var(--line-2);border-radius:999px;background:var(--paper);font:600 12.5px/1 var(--font-body);color:var(--ink);white-space:nowrap;cursor:pointer}
+.vb-smp-d{flex:none;display:grid;place-items:center;width:15px;height:15px;border:1.5px solid var(--line-2);border-radius:50%;box-sizing:border-box}
+.vb-smp-d .ic{width:11px;height:11px;stroke-width:2.6;color:var(--on-accent);opacity:0}
+.vb-smp-c.ok{border-color:color-mix(in srgb,var(--accent) 60%,var(--line-2));background:color-mix(in srgb,var(--accent) 9%,var(--paper))}
+.vb-smp-c.ok .vb-smp-d{border-color:var(--accent);background:var(--accent)}
+.vb-smp-c.ok .vb-smp-d .ic{opacity:1}
+.vb-smp-n{flex:none;font:500 11.5px/1 var(--font-body);font-style:normal;font-variant-numeric:tabular-nums;color:var(--ink-3);white-space:nowrap}
+.vb-smp-rm{flex:none;display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px 0 9px;border:1px solid var(--line-2);border-radius:999px;background:transparent;font:600 12.5px/1 var(--font-body);color:var(--ink-2);white-space:nowrap;cursor:pointer}
+.vb-smp-rm .ic{width:15px;height:15px}
+.vb-smp-x{flex:none;display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:999px;background:transparent;color:var(--ink-3);cursor:pointer}
+.vb-smp-x .ic{width:15px;height:15px}
+.vb-smp button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media (hover:hover) and (pointer:fine){.vb-smp-c:hover{border-color:var(--ink-2)}.vb-smp-rm:hover{border-color:var(--danger);color:var(--danger)}.vb-smp-x:hover{background:var(--paper-2);color:var(--ink)}}
+@media (max-width:1100px){.vb-smp-h span{display:none}}
+
+@media (max-width:1100px){.sx-top:has(.sx-dback:not([hidden])) .sx-sub{display:none}}   /* [← 사전]이 있는 동안 좁은 화면에서는 ‘몇 장 · 크기’를 접어 묶음 이름이 잘리지 않게 */
+/* 폰(폭 480 아래) — 묶음 창 윗줄이 화면보다 길어 × 가 밀려 나가던 것: 줄을 조이고, 그래도 넘치면 옆으로 굴리되 × 는 늘 오른쪽 끝에 붙어 있음 */
+@media (max-width:480px){
+  .sx-top{gap:6px;padding:0 4px 0 8px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  .sx-top::-webkit-scrollbar{display:none}
+  .sx-top .sx-ic,.sx-top .sx-name{display:none}
+  .sx-top .sx-view button{padding-left:6px;padding-right:6px}
+  .sx-top:has(.sx-dback:not([hidden])) .sx-no{display:none}   /* [← 사전]이 있는 동안은 ‘몇 / 몇’을 접어 한 줄에(아래 띠에 장 번호가 있음) */
+  .sx-top .sx-dback{margin-left:0;padding:0 9px 0 5px}.sx-top .sx-dback span{display:none}
+  .sx-top .sx-back{margin-left:0}
+  .sx-top .sx-x{position:sticky;right:0;z-index:1;background:var(--sheet);box-shadow:-10px 0 8px -4px var(--sheet)}
+}

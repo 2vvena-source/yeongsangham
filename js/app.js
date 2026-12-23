@@ -1,7 +1,7 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일 · 공용: 안내 · 휴지통) · 작업대 · 상자 · 레이어 창 · 안내
    ============================================================ */
-const VERSION = 'v9.8';
+const VERSION = 'v9.8.1';
 // v2.8 색 고르기 창(Picker)은 작가 앱 picker.js 그대로(js/ed/picker.js — index.html에서 먼저) — util.js 대화상자 · 편집기가 함께 씀
 // v2.9 ↗(새 탭으로 열기) — 작가 12/8 ‘X 옆 박스 아이콘을 써 주신 화살표로(영상함도 전부)’. icons.js는 그대로 두고 영상함이 그림 하나를 더 얹는다
 Icons.UI.out = '<path d="M7 17 17 7"/><path d="M9.5 7H17v7.5"/>';
@@ -73,7 +73,9 @@ const App = (() => {
     }, { quiet: true });
     Undo.stack.length = 0; Undo.redo.length = 0; UI.page = p; UI.tab = t; saveUI();
   }
-  function afterSync() { ensureDefaults(); render(); if (typeof Scrap !== 'undefined' && Scrap.startSweep) Scrap.startSweep(); if (typeof Trash !== 'undefined') Trash.start(); const sh = typeof Share !== 'undefined' && (Share.has() || Share.wantsSetup); if (Store.fresh && !sh) U.toast('새 영상함을 열었어요 — 톱니 › ‘링크 복사’로 주소를 간직하세요. 그 주소가 열쇠예요', 6000); if (sh) Share.arrive(); }   // v4.7 공유받은 것은 다 읽은 뒤 상자에(새 함이면 어느 함에 담을지 먼저 물음) · QR로 왔으면 이어 놓는 법
+  let sampled = false;
+  function afterSync() { ensureDefaults(); render(); if (!sampled && typeof Sample !== 'undefined') { sampled = true; Sample.fromUrl(); }   // v9.8.1 주소 끝 ?sample=win = 창 크기 견본
+    if (typeof Scrap !== 'undefined' && Scrap.startSweep) Scrap.startSweep(); if (typeof Trash !== 'undefined') Trash.start(); const sh = typeof Share !== 'undefined' && (Share.has() || Share.wantsSetup); if (Store.fresh && !sh) U.toast('새 영상함을 열었어요 — 톱니 › ‘링크 복사’로 주소를 간직하세요. 그 주소가 열쇠예요', 6000); if (sh) Share.arrive(); }   // v4.7 공유받은 것은 다 읽은 뒤 상자에(새 함이면 어느 함에 담을지 먼저 물음) · QR로 왔으면 이어 놓는 법
 
   /* ---------- 틀 ---------- */
   function wireShell() {
@@ -403,6 +405,7 @@ const App = (() => {
     if (typeof Watch !== 'undefined') run('보기 창', () => Watch.render());
     if (typeof Timeline !== 'undefined') run('타임라인', () => Timeline.render());
     run('뒤로 · 앞으로', () => { Nav.note(); Nav.paint(); });
+    if (typeof Sample !== 'undefined') run('창 크기 견본 띠', () => Sample.sync());   // v9.8.1
   }
   return { boot, render, afterSync, addPage, goPage, setSpace, pasteDialog, linkDialog, renderPath, applyTheme, copyLink, exportData, importData, Nav, install, get canInstall() { return !!desk.prompt; }, get standalone() { return desk.standalone; } };
 })();

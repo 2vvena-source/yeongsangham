@@ -7,7 +7,9 @@
            색인 = ㄱㄴㄷ(라벨이 없는 글자는 흐림) · ☞ 함께 붙인 라벨 · 넘기기(← → · 다 넘기면 다음 표제어) · 표제어 찾기 · 아무 데나 펴기 · 별표한 것만.
            그 자리에서 고침: 표제어(라벨 이름) · 뜻 · 장의 한 줄 · 왜 좋았나 · 내 글에 쓴다면(이어진 장면도) — 묶음 본문에 바로 저장(Shots.save).
      돌아보기: 메모해 둔 장 전부에서 오래 안 본 것부터(같은 주 안에서는 섞어서) 열 장 — 넘기면 그 장에 ‘다시 본 날’(p.sn · p.sc)이 남아 다음에는 뒤로 감.
-     Dict.open({ mode: 'dict' | 'again', label }) · Dict.close()
+     v9.8.1 돌아가는 길(작가 12/23 20:12 ‘장면 묶음 등으로 이동했을 때 원래 있던 사전으로 돌아가는 버튼’): 그림 · 쓴 곳 · 그 자리로 · 가서 보기로 사전을 떠나면 자리를 기억(BK — 표제어 · 장면 · 갈래 · 별표 / 돌아보기는 뽑아 둔 열 장과 본 표시까지)
+       → 묶음 창 윗줄 [← 사전](shots.js .sx-dback) · 판 위 아래쪽 알약 [← 사전으로 돌아가기 ×](.dx-ret). 차례에서 새로 열면 잊음.
+     Dict.open({ mode: 'dict' | 'again', label }) · Dict.close() · Dict.leave() · Dict.back() · Dict.backLabel()
    ============================================================ */
 Icons.UI.dict = '<path d="M12 6.6C10.2 5.2 7.9 4.8 4.5 5v13.2c3.4-.2 5.7.2 7.5 1.6 1.8-1.4 4.1-1.8 7.5-1.6V5c-3.4-.2-5.7.2-7.5 1.6zM12 6.6v13.2"/><path d="M7.2 9.4h2.2M7.2 12.4h2.2"/>';   // 사전(펼친 책)
 Icons.UI.again = '<path d="M4.6 12a7.4 7.4 0 1 0 2.3-5.4"/><path d="M4.4 4.6v4h4"/><path d="M12 8.6V12l2.4 1.6"/>';   // 돌아보기(되감는 시계)
@@ -23,6 +25,7 @@ const Dict = (() => {
   const DAY = 864e5, SESS = 10;
   const KN = { video: '영상', link: '링크', image: '그림', file: '파일', doc: '문서', text: '글', tarae: '타래', shots: '장면 묶음' };
   let V = null;   // { root, mode, pack, star, heads, hi, ents, ei, pool, sess, si, seen:Set, end, t }
+  let BK = null, pill = null;   // v9.8.1 돌아갈 자리 · 판 위의 알약
 
   /* ---------- 자료 ---------- */
   const isShots = w => typeof Shots !== 'undefined' && Shots.isShots(w);
@@ -84,7 +87,7 @@ const Dict = (() => {
   }
   function sheet(e, head, n, total) {   // 오른쪽 — 도판과 풀이
     const pg = $('.dx-pg.r', V.root);
-    if (!e) { pg.innerHTML = `<div class="dx-rh"><i>도판과 풀이</i><span></span></div><div class="dx-none">${ic('dict')}<b>${V.mode === 'again' ? '돌아볼 장면이 아직 없어요' : '아직 펼칠 장면이 없어요'}</b><span>장면 묶음에서 장마다 메모를 적고 라벨을 붙이면 여기에 사전처럼 모여요</span></div>`; return; }
+    if (!e) { pg.innerHTML = `<div class="dx-rh"><i>도판과 풀이</i><span></span></div><div class="dx-none">${ic('dict')}<b>${V.mode === 'again' ? '돌아볼 장면이 아직 없어요' : '아직 펼칠 장면이 없어요'}</b><span>${V.mode === 'again' ? '메모를 적어 둔 장면이 생기면, 그 그림과 메모가 이 쪽에 펼쳐져요' : '장면 묶음에서 장마다 메모를 적고 라벨을 붙이면 여기에 사전처럼 모여요'}</span></div>`; return; }
     const o = e.k === 'p' ? e.p : e.k === 'r' ? e.r : null, pins = e.k === 'p' ? Shots.pinsOf(e.p).filter(q => q && (q.t || q.d)) : [], us = e.k === 'p' ? Shots.usedOf(e.p) : [];
     const seen = e.k === 'p' && e.p.sn ? ` · ${Shots.dayText(e.p.sn)} 다시 봄` : '';
     pg.innerHTML = `<div class="dx-rh"><i>도판과 풀이</i><span>${esc(head)}</span></div>${plateOf(e)}
@@ -165,7 +168,9 @@ const Dict = (() => {
     let H = headsOf(); if (V.star) { H = await starHeads(); if (!V || V.tk !== tk) return; }
     V.heads = H; const k = id ? H.findIndex(h => h.l.id === id) : -1; V.hi = k >= 0 ? k : 0;
     const h = H[V.hi]; V.ents = h ? await entsOf(h.l.id) : []; if (!V || V.tk !== tk) return;
-    V.ei = keep ? Math.max(0, Math.min(V.ents.length - 1, V.ei || 0)) : 0; paintBar(); paintDict();
+    V.ei = keep ? Math.max(0, Math.min(V.ents.length - 1, V.ei || 0)) : 0;
+    if (V.wantE) { const k2 = V.ents.findIndex(e => eid(e) === V.wantE); if (k2 >= 0) V.ei = k2; V.wantE = null; }
+    paintBar(); paintDict();
   }
   async function goHead(hi, ei) {
     commit(); const H = V.heads; hi = Math.max(0, Math.min(H.length - 1, hi)); const h = H[hi], tk = ++V.tk; if (!h) return;
@@ -196,8 +201,8 @@ const Dict = (() => {
   }
   function go(e) {
     if (!e) return; commit(); const w = e.w;
-    if (e.k === 'w') { close(); if (typeof Canvas !== 'undefined') Canvas.goTo(w.id); return; }
-    const pid = e.k === 'p' ? e.p.id : (runPages(e)[0] || {}).id; close(); Shots.open(w.id, pid);
+    if (e.k === 'w') { leave(); if (typeof Canvas !== 'undefined') Canvas.goTo(w.id); return; }
+    const pid = e.k === 'p' ? e.p.id : (runPages(e)[0] || {}).id; leave(); Shots.open(w.id, pid);
   }
 
   /* ---------- 여닫기 ---------- */
@@ -210,8 +215,29 @@ const Dict = (() => {
     if (ev.key === 'ArrowRight' || ev.key === ' ' || ev.key === 'PageDown') { ev.preventDefault(); turn(1); }
     else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') { ev.preventDefault(); turn(-1); }
   }
+  // v9.8.1 돌아가는 길 — 떠날 때 자리를 적어 두고(leave), 돌아오면 그 자리에서 다시 펼침(back)
+  function leave() {
+    if (!V) return; commit(); const e = cur();
+    BK = { mode: V.mode, pack: V.pack, star: V.star, lid: V.mode === 'dict' && V.heads[V.hi] ? V.heads[V.hi].l.id : null, eid: eid(e), pool: V.pool, sess: V.sess, si: V.si, seen: V.seen, end: V.end };
+    close(); showPill();
+  }
+  const backLabel = () => (BK ? (BK.mode === 'again' ? '돌아보기' : '사전') : '');
+  function hidePill() { if (pill) { pill.remove(); pill = null; } }
+  function showPill() {
+    hidePill(); if (!BK) return; const lab = backLabel();
+    pill = el(`<div class="dx-ret" role="status"><button type="button" class="dx-retb" title="보던 ${lab}${lab === '사전' ? '으' : ''}로 — 그 자리 그대로">${ic('back')}<span>${lab}${lab === '사전' ? '으' : ''}로 돌아가기</span></button><button type="button" class="dx-retx" aria-label="돌아갈 자리 잊기" title="닫기 — 돌아갈 자리를 잊어요">${ic('x')}</button></div>`);
+    pill.addEventListener('click', ev => { if (ev.target.closest('.dx-retx')) { BK = null; hidePill(); } else if (ev.target.closest('.dx-retb')) back(); });
+    document.body.appendChild(pill);
+  }
+  function back() {
+    if (!BK) return; const b = BK; BK = null; hidePill();
+    if (typeof Docs !== 'undefined' && Docs.win && Docs.win()) { try { Docs.close(); } catch (e) { /* */ } }   // 영감 카드 창을 보고 있었으면 닫고
+    if (typeof Shots !== 'undefined' && Shots.view) Shots.close();
+    open({ restore: b });
+  }
   function open(o = {}) {
     if (typeof Shots === 'undefined' || typeof Labels === 'undefined') return; if (V) close();
+    const rs = o.restore || null; if (!rs) { BK = null; hidePill(); }
     const root = el(`<div class="backdrop dx-bd"><div class="dx" role="dialog" aria-label="훑어보기 — 사전" tabindex="-1">
       <header class="dx-bar"><b class="dx-ti">훑어보기</b><span class="dx-sub"></span><span class="dx-sp"></span>
         <span class="seg dx-mode" role="group" aria-label="무엇을 볼까"><button type="button" data-m="dict" title="라벨을 낱말 삼아 — 내가 모은 장면으로 엮은 사전">${ic('dict')}<span>사전</span></button><button type="button" data-m="again" title="예전에 메모해 둔 장면을 오래 안 본 것부터 한 장씩 다시">${ic('again')}<span>돌아보기</span></button></span>
@@ -225,7 +251,8 @@ const Dict = (() => {
       <footer class="dx-turn"><button type="button" class="dx-prev" aria-label="앞으로 넘기기" title="앞 (←)">${ic('back')}</button><i class="dx-pos"></i><button type="button" class="dx-next" aria-label="다음으로 넘기기" title="다음 (→ · 스페이스)">${ic('fwd')}</button><em class="dx-hint"></em></footer>
     </div></div>`);
     document.body.appendChild(root);
-    V = { root, mode: o.mode === 'again' ? 'again' : 'dict', pack: null, star: false, heads: [], hi: 0, ents: [], ei: 0, pool: [], sess: [], si: 0, seen: new Set(), end: false, t: 0, tk: 0, want: o.label || null };
+    V = { root, mode: o.mode === 'again' ? 'again' : 'dict', pack: null, star: false, heads: [], hi: 0, ents: [], ei: 0, pool: [], sess: [], si: 0, seen: new Set(), end: false, t: 0, tk: 0, want: o.label || null, wantE: null };
+    if (rs) Object.assign(V, { mode: rs.mode, pack: rs.pack, star: rs.star, want: rs.lid, wantE: rs.eid });
     root.addEventListener('pointerdown', ev => { if (ev.target === root) close(); });
     root.addEventListener('click', ev => {
       const t = ev.target; if (!V) return;
@@ -240,7 +267,7 @@ const Dict = (() => {
       { const li = t.closest('.dx-ol button'); if (li) { commit(); const i = +li.dataset.i; if (V.mode === 'again') { V.end = false; V.si = i; paintAgain(); } else { V.ei = i; paintDict(); } return; } }
       { const sb = t.closest('.dx-see button[data-l]'); if (sb) { let k = V.heads.findIndex(h => h.l.id === sb.dataset.l); if (k < 0 && V.pack) { commit(); V.pack = null; V.want = sb.dataset.l; refresh(false); } else if (k >= 0) goHead(k, 0); return; } }
       if (t.closest('[data-go]')) { go(cur()); return; }
-      { const ub = t.closest('.dx-usb'); if (ub) { const id = ub.dataset.w; if (S.items[id]) { commit(); close(); Canvas.goTo(id); } return; } }
+      { const ub = t.closest('.dx-usb'); if (ub) { const id = ub.dataset.w; if (S.items[id]) { commit(); leave(); Canvas.goTo(id); } return; } }
       if (t.closest('.dx-mine')) { const e = cur(); if (e && e.k === 'p') { commit(); Shots.sendMine(e.w.id, [e.p.id]); } return; }
     });
     root.addEventListener('input', ev => { const t = ev.target; if (t.tagName === 'TEXTAREA') { grow(t); fadeY(t.closest('.dx-pg')); } if (t.matches && t.matches('.dx-t, .dx-y, .dx-u, .dx-df')) later(); });
@@ -251,9 +278,11 @@ const Dict = (() => {
     });
     $$('.dx-pg', root).forEach(p => p.addEventListener('scroll', () => fadeY(p), { passive: true }));
     document.addEventListener('keydown', onKey, true);
-    $('.dx', root).focus({ preventScroll: true }); paintBar(); refresh(false);
+    $('.dx', root).focus({ preventScroll: true }); paintBar();
+    if (rs && rs.mode === 'again' && rs.sess && rs.sess.length) { Object.assign(V, { pool: rs.pool || [], sess: rs.sess, si: Math.max(0, Math.min(rs.sess.length - 1, rs.si || 0)), seen: rs.seen || new Set(), end: !!rs.end }); paintAgain(); }   // 돌아보기 — 뽑아 둔 열 장과 본 표시 그대로
+    else refresh(false);
   }
   function close() { if (!V) return; commit(); document.removeEventListener('keydown', onKey, true); V.root.remove(); V = null; if (typeof App !== 'undefined' && App.render) { /* 판의 묶음 위젯 수 · 꼬리표는 저장되면 스스로 다시 그려짐 */ } }
   document.addEventListener('shots-mine', () => { if (V) { if (V.mode === 'again') paintAgain(); else paintDict(); } });
-  return { open, close, get view() { return V; } };
+  return { open, close, leave, back, backLabel, get view() { return V; } };
 })();
