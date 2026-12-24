@@ -36,8 +36,8 @@ const Canvas = (() => {
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- 지금 보는 곳 ---------- */
-  function curPage() { let p = S.pages[UI.page]; if (!p || M.pageSpace(p) !== M.space()) { p = M.pages()[0] || null; UI.page = p ? p.id : null; } return p; }
-  function curTab(page) { if (!page) return null; const tabs = M.tabsOf(page.id); let t = S.tabs[UI.tab]; if (!t || t.page !== page.id) { t = tabs[0] || null; UI.tab = t ? t.id : null; } return t; }
+  function curPage() { let p = S.pages[UI.page]; if (!p || M.pageSpace(p) !== M.space() || M.hid('page', p)) { p = M.pages()[0] || null; UI.page = p ? p.id : null; } return p; }
+  function curTab(page) { if (!page) return null; const tabs = M.tabsOf(page.id); let t = S.tabs[UI.tab]; if (!t || t.page !== page.id || M.hid('tab', t)) { t = tabs[0] || null; UI.tab = t ? t.id : null; } return t; }
   function curZone() { const p = curPage(), t = curTab(p); if (!t) return null; const zs = M.zonesOf(t.id); let z = S.zones[UI.zone[t.id]]; if (!z || z.tab !== t.id) z = zs[0] || null; return z; }   // v3 꺼 둔 구역도 지금 구역일 수 있음(탭 보기는 그대로 보이고 · 이어보기 · 전체에서 거기에 놓으면 함께 켬)
   function setZone(zoneId) { const z = S.zones[zoneId]; if (!z) return; if (view() === 'stream' && z.tab !== UI.tab) adoptTab(z.tab); UI.zone[z.tab] = z.id; saveUI(); paintLabs(); if (typeof Layers !== 'undefined') Layers.render(); }
 
@@ -82,19 +82,20 @@ const Canvas = (() => {
     if (!nav) { nav = el('<div class="wbnav wbn-a" role="tablist" aria-label="탭"></div>'); head.after(nav); }
     nav.hidden = !UI.tabrow || mode === 'all';
     if (!nav.classList.contains('sorting')) {   // 탭 끌어 차례 중에는 다시 그리지 않는다
-    nav.innerHTML = tabs.map(t => `<button type="button" role="tab" class="${tab && t.id === tab.id ? 'on' : ''}" data-tab="${esc(t.id)}" data-id="${esc(t.id)}" title="${mode === 'stream' ? '누르면 그 탭으로 굴러가요 · ' : ''}두 번 누르면 이름 바꾸기 · 우클릭 메뉴 · 끌어서 차례">${typeof Story !== 'undefined' && Story.isHwa(t) ? `<span class="vb-hwt" title="${M.ms()} 탭(챕터) — 구역 = 화">${ic('book')}</span>` : ''}${esc(t.name)}<span class="n">${M.countTab(t.id)}</span></button>`).join('') + `<button type="button" class="add" title="탭 더하기">${ic('plus')}</button>`;
+    const fz = typeof Lock !== 'undefined' && Lock.frozen(), lkO = typeof Lock !== 'undefined' && M.space() === Lock.SP && !fz;   // v9.10 작업존 — 잠긴 채면 보이는 탭만 · [＋] 자리에 자물쇠 / 열려 있으면 누구나 보는 탭에 눈 표시
+    nav.innerHTML = tabs.map(t => `<button type="button" role="tab" class="${tab && t.id === tab.id ? 'on' : ''}" data-tab="${esc(t.id)}" data-id="${esc(t.id)}" title="${lkO && Lock.pubTab(t) ? '누구나 보는 탭 · ' : ''}${mode === 'stream' ? '누르면 그 탭으로 굴러가요 · ' : ''}두 번 누르면 이름 바꾸기 · 우클릭 메뉴 · 끌어서 차례">${lkO && Lock.pubTab(t) ? `<span class="vb-pubt" aria-hidden="true">${ic('eye')}</span>` : ''}${typeof Story !== 'undefined' && Story.isHwa(t) ? `<span class="vb-hwt" title="${M.ms()} 탭(챕터) — 구역 = 화">${ic('book')}</span>` : ''}${esc(t.name)}<span class="n">${M.countTab(t.id)}</span></button>`).join('') + (fz ? `<button type="button" class="add vb-lkb" title="다른 탭은 잠겨 있어요 — 누르면 비밀번호로 열기">${ic('lock')}</button>` : `<button type="button" class="add" title="탭 더하기">${ic('plus')}</button>`);
     $$('[data-tab]', nav).forEach(b => {
       b.addEventListener('click', () => pickTab(b.dataset.tab));
       b.addEventListener('dblclick', () => renameTab(b.dataset.tab));
       b.addEventListener('contextmenu', ev => { ev.preventDefault(); tabMenu(b.dataset.tab, ev.clientX, ev.clientY); });
       U.longPress(b, ev => tabMenu(b.dataset.tab, ev.clientX, ev.clientY));
       // v2.1 탭 끌어 차례(마우스 · 펜 — 손가락은 탭 줄을 굴리는 데 씀) · v2.2 잡은 탭이 손을 따라오고 다른 탭이 미끄러져 비켜 줌(sort.js VSort — 작가 건의 ‘매끄럽지 않음’)
-      VSort.attach(b, { axis: 'x', box: nav, scroller: () => nav, units: () => $$('[data-tab]', nav).map(x => [x]), onDrop: () => {
+      if (!fz) VSort.attach(b, { axis: 'x', box: nav, scroller: () => nav, units: () => $$('[data-tab]', nav).map(x => [x]), onDrop: () => {
         const ids = $$('[data-tab]', nav).map(x => x.dataset.tab); const cur = M.tabsOf(page.id).map(t => t.id);
         if (ids.join() !== cur.join()) tx('탭 차례를 바꿨어요', put => ids.forEach((id, i) => put('tabs', id, Object.assign({}, S.tabs[id], { order: (i + 1) * 1024 }))));
       } });
     });
-    $('.add', nav).addEventListener('click', () => addTab());
+    $('.add', nav).addEventListener('click', () => { if (fz) Lock.ask(); else addTab(); });
     }
     // 몸 — 보기마다
     if (mode === 'all') { syncBands(cb, []); $$(':scope > .vb-tsec', cb).forEach(x => x.remove()); if (typeof Story !== 'undefined') Story.render(cb, page, tab, nav, mode); renderAll(cb, page); }
@@ -284,6 +285,7 @@ const Canvas = (() => {
     { const pg = wNow(id); if (pg && Tarae.isPage(pg)) { const tid = pg.tarae; if (!wNow(tid)) return; goTo(tid); requestAnimationFrame(() => requestAnimationFrame(() => Tarae.open(tid, id))); return; } }   // v4 타래의 장 — 그 타래 자리로 가서 창의 그 장
     const g = !wNow(id) && gNow(id) ? gNow(id) : null;   // v3.1 그룹 상자도(옮기기 창 ‘가서 보기’)
     const w = g || wNow(id); if (!w) return; const z = S.zones[w.zone]; const t = z && S.tabs[z.tab]; if (!t) return;
+    if (M.hid('tab', t)) { Lock.ask().then(ok => { if (ok) goTo(id); }); return; }   // v9.10 잠긴 곳의 것 — 번호부터
     { const sp = M.pageSpace(S.pages[t.page]); if (sp !== M.space() && typeof App !== 'undefined') App.setSpace(sp); }   // v8.0 다른 공간의 것(영감 카드 ‘가서 보기’)
     UI.tl = false;   // v6.0 타임라인에서 왔으면 판으로
     { const cur = view(); UI.view = cur === 'all' ? (UI.view0 === 'stream' ? 'stream' : 'tab') : cur; }   // v6.0.3 전체에서 왔을 때만 ‘전체 전 보기’로 — 이어보기 · 탭은 그대로(전에는 타임라인 · 찾기에서 와도 옛 기억 view0를 따라 이어보기 → 탭으로 바뀔 수 있었음)
@@ -323,8 +325,9 @@ const Canvas = (() => {
   }
   function emptyPage() {
     const sp = M.space();   // v7.2 스크랩존이 비었을 때도 ‘영상함’이라 적히던 것 · v8.0 이야기존
-    const say = sp === 'input' ? `작품(또는 주제) 하나 = 소분류 하나. 장면 묶음 · 영상 · 링크 · 조각글을 모으고, 주소 줄 [화 보드] · [문서]를 누르면 탭 = 챕터 · 구역 하나가 한 화예요 — 왜 좋은지 문서로 적어요.` : sp === 'story' ? `작품 하나 = 소분류 하나. 조각글을 쓰고, 주소 줄 [화 보드] · [${M.ms()}]를 누르면 탭 = 챕터 · 구역 하나가 한 화예요.` : sp === 'scrap' ? '링크 · 그림 · 파일 · 글은 판에 Ctrl+V로 바로 — 상자에 모아 둔 것도 끌어다 놓아요.' : '유튜브 링크는 어디서나 Ctrl+V — 상자에 쌓이고, 끌어다 놓으면 영상 위젯이 돼요.';
+    const say = sp === 'input' ? `작품(또는 주제) 하나 = 소분류 하나. 장면 묶음 · 영상 · 링크 · 조각글을 모으고, 주소 줄 [화 보드] · [문서]를 누르면 탭 = 챕터 · 구역 하나가 한 화예요 — 왜 좋은지 문서로 적어요.` : sp === 'story' ? `작품 하나 = 소분류 하나. 조각글을 쓰고, 주소 줄 [화 보드] · [${M.ms()}]를 누르면 탭 = 챕터 · 구역 하나가 한 화예요.` : sp === 'work' ? 'AI로 만드는 것 · 만든 것의 링크와 메모 · 문서를 모아요. 링크 · 그림 · 글은 판에 Ctrl+V로 바로.' : sp === 'scrap' ? '링크 · 그림 · 파일 · 글은 판에 Ctrl+V로 바로 — 상자에 모아 둔 것도 끌어다 놓아요.' : '유튜브 링크는 어디서나 Ctrl+V — 상자에 쌓이고, 끌어다 놓으면 영상 위젯이 돼요.';
     const e = el(`<div class="vb-nopage"><div class="vb-nopage-in"><h2>${M.SPN[sp]}</h2><p>왼쪽 차례에서 소분류를 하나 만들면 작업대가 열려요.<br>${say}</p><button type="button" class="ibtn primary">${ic('plus')}<span>첫 소분류 만들기</span></button></div></div>`);
+    if (typeof Lock !== 'undefined' && Lock.frozen()) { $('p', e).innerHTML = '이 존은 잠겨 있어요.<br>비밀번호를 넣으면 차례 · 탭이 보여요.'; $('button', e).innerHTML = `${ic('lock')}<span>비밀번호로 열기</span>`; $('button', e).addEventListener('click', () => Lock.ask()); return e; }   // v9.10
     $('button', e).addEventListener('click', () => App.addPage());
     return e;
   }
@@ -1054,14 +1057,16 @@ const Canvas = (() => {
   }
 
   /* ---------- 탭 · 구역 · 소분류 손질 ---------- */
+  const fzStop = () => { if (typeof Lock !== 'undefined' && Lock.frozen()) { Lock.ask(); return true; } return false; };   // v9.10
   function pickTab(id) {
     const t = S.tabs[id]; if (!t) return;
+    if (M.hid('tab', t)) { Lock.ask().then(ok => { if (ok) pickTab(id); }); return; }
     const wasTl = !!UI.tl; UI.tl = false;   // v6.0 타임라인에서 ‘위로’ 등 — 판으로
     if (!wasTl && view() === 'stream' && t.page === UI.page && $(`#st-inner .vb-tsec[data-tsec="${CSS.escape(id)}"]`)) { select(null); adoptTab(id); V.streamTab = id; jump(id, true); return; }   // 이어보기: 그 탭 자리로 굴러감
     UI.tab = id; UI.page = t.page; saveUI(); select(null); App.render();
   }
   async function addTab() {
-    const page = curPage(); if (!page) return;
+    const page = curPage(); if (!page || fzStop()) return;
     const name = await U.prompt('새 탭', '이름', ''); if (!name) return;
     const tid = uid('t'), zid = uid('z');
     tx('탭 더하기', put => { put('tabs', tid, Object.assign({ page: page.id, name, order: M.nextOrder(M.tabsOf(page.id)), createdAt: Date.now() }, typeof Story !== 'undefined' ? Story.newTabExtra(page) : {})); put('zones', zid, { tab: tid, name: '기본', order: 1024, createdAt: Date.now() }); }, { quiet: true });
@@ -1069,13 +1074,14 @@ const Canvas = (() => {
     pickTab(tid);
   }
   function stepPage(d) { const list = M.pagesInToc(), page = curPage(); const i = list.findIndex(p => page && p.id === page.id); const n = list[i + d]; if (n) App.goPage(n.id); }
-  async function renameTab(id) { const t = S.tabs[id]; if (!t) return; const v = await U.prompt('탭 이름', '이름', t.name); if (!v) return; tx('탭 이름', put => put('tabs', id, Object.assign({}, S.tabs[id], { name: v })), { quiet: true }); }
+  async function renameTab(id) { const t = S.tabs[id]; if (!t || fzStop()) return; const v = await U.prompt('탭 이름', '이름', t.name); if (!v) return; tx('탭 이름', put => put('tabs', id, Object.assign({}, S.tabs[id], { name: v })), { quiet: true }); }
   async function tabMenu(id, x, y) {
-    const t = S.tabs[id]; if (!t) return; const empty = M.zonesOf(id).every(z => M.zoneEmpty(z.id));   // v3 그룹 상자도 셈
+    const t = S.tabs[id]; if (!t || fzStop()) return; const pr = typeof Lock !== 'undefined' ? Lock.pubRow('tabs', t) : null; const empty = M.zonesOf(id).every(z => M.zoneEmpty(z.id));   // v3 그룹 상자도 셈
     const cp = M.zonesOf(id).length ? Clip.menuRow('이 탭에 붙여넣기') : null;   // v3.2 — 그 탭의 지금 구역(없으면 첫 구역)
     const hw = typeof Story !== 'undefined' ? Story.tabItem(t) : null;   // v8.0 이야기존 — 화 보드로 · 작업대로
-    const r = await U.menu([{ header: t.name }, ...(cp ? [cp, 'sep'] : []), ...(hw ? [hw] : []), { id: 'rename', label: '이름 바꾸기', icon: 'edit' }, { id: 'del', label: empty ? '탭 지우기' : '탭 지우기 — 비어 있을 때만', icon: 'trash', danger: empty, dim: !empty }], x, y);
+    const r = await U.menu([{ header: t.name }, ...(cp ? [cp, 'sep'] : []), ...(hw ? [hw] : []), { id: 'rename', label: '이름 바꾸기', icon: 'edit' }, ...(pr ? [pr] : []), { id: 'del', label: empty ? '탭 지우기' : '탭 지우기 — 비어 있을 때만', icon: 'trash', danger: empty, dim: !empty }], x, y);
     if (hw && Story.onTabMenu(id, r)) return;
+    if (r === 'pub') { Lock.togglePub('tabs', id); return; }   // v9.10
     if (r === 'cpaste') Clip.pasteHere({ tab: id });
     else if (r === 'rename') renameTab(id);
     else if (r === 'del' && empty) { const zs = M.zonesOf(id); tx(`‘${t.name}’ 탭을 지웠어요`, (put, del) => { zs.forEach(z => del('zones', z.id)); del('tabs', id); }); if (UI.tab === id) { UI.tab = null; } App.render(); }
@@ -1109,7 +1115,7 @@ const Canvas = (() => {
     else if (r === 'paste') App.pasteDialog(zoneId);
     else if (r === 'box') Box.open(true);
   }
-  async function renamePage() { const p = curPage(); if (!p) return; const v = await U.prompt('소분류 이름', '이름', p.name); if (!v) return; tx('소분류 이름', put => put('pages', p.id, Object.assign({}, S.pages[p.id], { name: v })), { quiet: true }); }
+  async function renamePage() { const p = curPage(); if (!p || fzStop()) return; const v = await U.prompt('소분류 이름', '이름', p.name); if (!v) return; tx('소분류 이름', put => put('pages', p.id, Object.assign({}, S.pages[p.id], { name: v })), { quiet: true }); }
   async function pageMenu(x, y) { const r = await U.menu([{ id: 'rename', label: '이름 바꾸기', icon: 'edit' }], x, y); if (r === 'rename') renamePage(); }
 
   // v6.0 타임라인(timeline.js)이 쓰는 카드 — 전체 보기 카드 그대로(썸네일 누르기 · 우클릭 메뉴 · 길게 누르기 같음)

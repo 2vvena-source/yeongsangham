@@ -47,7 +47,7 @@ with sync_playwright() as pw:
     _serve()
     # ── 짧은 원고(두 줄씩) ──
     b, page, W, errs = boot(pw, 1400, 900, 0)
-    check('판 표시 = 지금 판(v8.7 이상)', W("document.getElementById('ver').textContent") == W("VERSION") and W("VERSION") >= 'v8.7')
+    check('판 표시 = 지금 판(v8.7 이상)', W("document.getElementById('ver').textContent") == W("VERSION") and [int(x) for x in W("VERSION")[1:].split('.')] >= [int(x) for x in 'v8.7'[1:].split('.')])
     g = W(G)
     check('① 처음엔 화면 크기 — 짧은 원고는 화면이 굴러가지 않음', g['cvMax'] <= 1, g)
     check('① 곁 칸은 막대 아래 ~ 화면 바닥 사이에 꼭 맞음(바닥에서 14px 안쪽)', g['col'][0] >= g['barB'] and g['cvB'] - 14 <= g['col'][1] <= g['cvB'], g)

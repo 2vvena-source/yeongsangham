@@ -823,7 +823,7 @@ service firebase.storage {
   /* ---------- v9.6 고르기 — 띠 · 한눈에서 Shift(이어서) · Ctrl(하나씩) · 한눈에 [고르기] ---------- */
   const selList = () => (V.view === 'grid' ? gridList() : shown());
   // v9.7 고른 장 쟁반(작가 12/23 ‘고른 장을 처리하는 건 더 시각적 · 직관적으로 — 뭘 하는 건지 · 어디로 보내는 건지 모르겠음’): 왼쪽 = 고른 장 그대로, 오른쪽 = 결과를 그린 카드 넷
-  const trayOthers = () => { const sp = M.space(); return Object.values(S.items).filter(w => isShots(w) && w.id !== V.wid).map(w => { const z = S.zones[w.zone], t = z && S.tabs[z.tab], pg = t && S.pages[t.page]; return { w, sp: pg ? M.pageSpace(pg) : '', pg }; }).filter(o => o.pg).sort((a, b) => (a.sp === sp ? 0 : 1) - (b.sp === sp ? 0 : 1) || (b.w.createdAt || 0) - (a.w.createdAt || 0)).slice(0, 12); };
+  const trayOthers = () => { const sp = M.space(); return Object.values(S.items).filter(w => isShots(w) && w.id !== V.wid && M.seen(w)).map(w => { const z = S.zones[w.zone], t = z && S.tabs[z.tab], pg = t && S.pages[t.page]; return { w, sp: pg ? M.pageSpace(pg) : '', pg }; }).filter(o => o.pg).sort((a, b) => (a.sp === sp ? 0 : 1) - (b.sp === sp ? 0 : 1) || (b.w.createdAt || 0) - (a.w.createdAt || 0)).slice(0, 12); };
   function paintSel() {
     if (!V || !V.body) return; const n = V.sel.size, tray = $('.sx-tray', V.root), sx = $('.sx', V.root);
     $$('.sx-th, .sx-gc', V.root).forEach(b => b.classList.toggle('sel', V.sel.has(b.dataset.p)));

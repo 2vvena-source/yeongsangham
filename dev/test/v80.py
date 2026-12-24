@@ -45,7 +45,7 @@ with sync_playwright() as pw:
     check('⑦ 보기 창 — ‘@ 지금 시각’ 옆 영감 단추(영상이 뜨면 켜짐)', ib == [False, False, '영감'], ib)
     page.click('#vw .vw-insp'); page.wait_for_timeout(900)
     d0 = W("(() => { const d = document.querySelector('.vb-mvd'); return d ? [[...d.querySelectorAll('.vb-mvsp button')].map(b => [b.textContent, b.classList.contains('on')]), [...d.querySelectorAll('.vb-mvp .nm')].map(x => x.textContent), !!d.querySelector('.vb-mvseed')] : null; })()")
-    check('⑦ v9.7 이야기존이 비었어도 고르는 창 — ‘어느 존’ 넷 · 지금 존(영상함)부터 · 반짝 자리', d0 and [x[0] for x in d0[0]] == ['영상함', '스크랩존', '이야기존', '인풋존'] and [x[1] for x in d0[0]] == [True, False, False, False] and len(d0[1]) >= 1 and d0[2], d0)
+    check('⑦ v9.7 이야기존이 비었어도 고르는 창 — ‘어느 존’ 다섯(v9.10 작업존) · 지금 존(영상함)부터 · 반짝 자리', d0 and [x[0] for x in d0[0]] == ['영상함', '스크랩존', '이야기존', '인풋존', '작업존'] and [x[1] for x in d0[0]] == [True, False, False, False, False] and len(d0[1]) >= 1 and d0[2], d0)
     page.keyboard.press('Escape'); page.wait_for_timeout(400)
     check('⑦ 닫으면 아무것도 안 생김 · 놓을 곳도 안 정해짐', not W("!!document.querySelector('.vb-mvd')") and W("Object.values(S.items).filter(w => w.seed).length") == 0 and not W("UI.seedTo"))
     page.click('#vw .vw-inspm'); page.wait_for_timeout(350); menu_pick(page, '이번만 상자에'); page.wait_for_timeout(500)
@@ -56,7 +56,7 @@ with sync_playwright() as pw:
 
     # ① 위 띠 셋째 탭 · 처음 열면 기본 소분류
     tabs = W("[...document.querySelectorAll('#tabsx .ttab')].map(b => b.dataset.t)")
-    check('① 위 띠 탭 — 영상함 · 스크랩존 · 이야기존 · (v9.5 인풋존) — 안내는 v9.9부터 톱니로', tabs == ['main', 'scrap', 'story', 'input'], tabs)
+    check('① 위 띠 탭 — 영상함 · 스크랩존 · 이야기존 · (v9.5 인풋존) — 안내는 v9.9부터 톱니로', tabs == ['main', 'scrap', 'story', 'input', 'work'], tabs)   # v9.10 작업존
     page.click('#tabsx [data-t="story"]'); page.wait_for_timeout(900)
     st = W("[M.space(), document.querySelector('#psegs [data-home]').textContent, M.pages().map(p => [S.cats[p.cat].name, p.name, p.icon]), document.querySelector('#tabsx [data-t=\"story\"]').classList.contains('on'), document.body.classList.contains('vb-story')]")
     check('① 처음 열면 ‘작품 › 첫 작품’(책) · 주소 줄 ‘이야기존’ · 탭 켜짐', st == ['story', '이야기존', [['작품', '첫 작품', 'book']], True, True], st)

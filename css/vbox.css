@@ -3969,3 +3969,19 @@ aside.bk-fd.k-side{margin-top:16px;padding:2px 0 4px 13px;border-left:1.5px soli
 @media (hover:hover) and (pointer:fine){.dx-bkin:hover{border-color:var(--ink-3)}}
 @media (max-width:980px){.bk .dx-bar .dx-sub{display:none}.bk-name{max-width:30%}.bk-top{grid-template-columns:minmax(90px,30%) minmax(0,1fr);gap:16px}.bk-t-people .dx-h1{font-size:38px}.bk-t-mag .dx-h1{font-size:34px}.bk-t-idea .dx-h1{font-size:27px}.k-text.c2 .bk-ce{column-count:1}.bk-half{grid-template-columns:minmax(0,1fr)}.bk-edbar{margin:0 12px 8px}}
 @media (max-width:760px){.bk-tps{grid-template-columns:repeat(2,minmax(0,1fr))}.bk-tk{flex-direction:column;align-items:stretch}.bk-tkl{width:auto}.bk-tka{align-self:center;transform:rotate(90deg);margin:6px 0}.bk-name{max-width:none;flex:1}.bk-tplb span{display:none}}
+
+/* ---------- v9.10 작업존 잠금(lock.js) — 차례의 [잠금] 타일 · 누구나 보는 화면 눈 표시 · 탭 줄 자물쇠 · 번호 묻는 창 ---------- */
+.tb .tile{position:relative}
+.tb .vb-pubm{position:absolute;right:-6px;bottom:-6px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:var(--paper);border:1px solid var(--line-2);color:var(--ink-2)}
+.tb .vb-pubm svg{width:11px;height:11px}
+.tb.vb-lkt{margin-top:6px;color:var(--ink-3)}
+.tb.vb-lkt .tile{background:transparent}
+.tb.vb-lkt.lk{color:var(--ink)}
+.tb.vb-lkt.lk .tile{border-color:var(--ink);background:var(--paper)}
+.tb.vb-lkt.unset{color:var(--accent)}
+.tb.vb-lkt.unset .tile{border-style:dashed;border-color:var(--accent)}
+.wbnav .vb-pubt{display:inline-flex;margin-right:4px;color:var(--ink-3);vertical-align:-2px}
+.wbnav .vb-pubt svg{width:13px;height:13px}
+.wbnav .add.vb-lkb{color:var(--ink-2)}
+.dlg.vb-lkd{max-width:420px}
+.dlg.vb-lkd .field input{letter-spacing:.18em}

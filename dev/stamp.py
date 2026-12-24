@@ -12,6 +12,16 @@ def stamp(write=True):
     out, n = pat.subn(lambda m: f'{m.group(1)}{m.group(2)}?v={v}{m.group(4)}', s)
     if write and out != s: open(p, 'w', encoding='utf-8').write(out)
     return v, n, out
+def stamp_lab(write=True):   # v9.10 견본 쪽(lab/*.html)도 같은 판으로 — ../css · ../js 와 제 폴더의 css · js(바깥 주소는 건드리지 않음)
+    v = version(); n = 0; d = os.path.join(ROOT, 'lab')
+    if not os.path.isdir(d): return v, 0
+    pat = re.compile(r'((?:href|src)=")((?:\.\./(?:css|js)/)?[\w./-]+\.(?:css|js))(\?v=[^"]*)?(")')
+    for f in sorted(os.listdir(d)):
+        if not f.endswith('.html'): continue
+        p = os.path.join(d, f); s = open(p, encoding='utf-8').read()
+        out, k = pat.subn(lambda m: f'{m.group(1)}{m.group(2)}?v={v}{m.group(4)}', s); n += k
+        if write and out != s: open(p, 'w', encoding='utf-8').write(out)
+    return v, n
 def check():
     v = version(); s = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
     tags = re.findall(r'(?:href|src)="((?:css|js)/[\w./-]+\.(?:css|js))(\?v=[^"]*)?"', s)
@@ -21,3 +31,4 @@ if __name__ == '__main__':
     if len(sys.argv) > 1 and sys.argv[1] == 'check':
         v, n, bad = check(); print(f'{v} · 태그 {n} · 어긋남 {bad}'); sys.exit(1 if bad else 0)
     v, n, _ = stamp(); print(f'index.html에 ?v={v} 찍음 — 태그 {n}개')
+    v, k = stamp_lab(); print(f'lab/*.html에 ?v={v} 찍음 — 태그 {k}개')

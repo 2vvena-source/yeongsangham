@@ -33,7 +33,7 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda e: errs.append('pc: ' + str(e))); page.on('console', lambda m: m.type == 'error' and errs.append('pc: ' + m.text))
     W = page.evaluate; page.set_default_timeout(8000)
     page.goto(URL); page.wait_for_timeout(1800)
-    check('판 표시 = 지금 판(v8.5 이상)', W("document.getElementById('ver').textContent") == W("VERSION") and W("VERSION") >= 'v8.5')
+    check('판 표시 = 지금 판(v8.5 이상)', W("document.getElementById('ver').textContent") == W("VERSION") and [int(x) for x in W("VERSION")[1:].split('.')] >= [int(x) for x in 'v8.5'[1:].split('.')])
     PS = W(SEED); page.wait_for_timeout(800); W(HIDE)
     page.click('#stview [data-sv="desk"]'); page.wait_for_timeout(700)
     QS = W("() => Story.attach('quest', Canvas.curZone().id)"); page.wait_for_timeout(600)

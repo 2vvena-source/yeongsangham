@@ -26,7 +26,7 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda e: errs.append('pc: ' + str(e))); page.on('console', lambda m: m.type == 'error' and errs.append('pc: ' + m.text))
     W = page.evaluate; page.set_default_timeout(10000)
     page.goto(URL); page.wait_for_timeout(1800); W(HELP)
-    check('판 표시 = 지금 판(v9.7 이상)', W("document.getElementById('ver').textContent") == W("VERSION") and W("VERSION") >= 'v9.7', W("VERSION"))
+    check('판 표시 = 지금 판(v9.7 이상)', W("document.getElementById('ver').textContent") == W("VERSION") and [int(x) for x in W("VERSION")[1:].split('.')] >= [int(x) for x in 'v9.7'[1:].split('.')], W("VERSION"))
     ZV = W("Canvas.curZone().id")
 
     page.click('#tabsx .ttab[data-t=input]'); page.wait_for_timeout(800); W(HIDE)
@@ -348,12 +348,12 @@ with sync_playwright() as pw:
     check('⑦ 보기 창 영감 단추 귀띔 — ‘어느 존이든’', '어느 존이든' in W("document.querySelector('#vw .vw-insp').title") and '이야기존에' not in W("document.querySelector('#vw .vw-insp').title"))
     page.click('#vw .vw-insp'); page.wait_for_timeout(900)
     dl = W("(() => { const d = document.querySelector('.vb-mvd'); return d ? [d.querySelector('h3').textContent, [...d.querySelectorAll('.vb-mvsp button')].map(b => [b.textContent, b.classList.contains('on'), !!b.querySelector('svg')]), [...d.querySelectorAll('.vb-mvp .nm')].map(x => x.textContent), d.querySelector('.dpk-to').textContent.replace(/\\s+/g, '')] : null; })()")
-    check('⑦ 처음 = 고르는 창 — ‘어느 존’ 넷(위 띠 탭 그림 · 이야기존부터) · 놓을 곳 줄이 존 이름부터', dl and dl[0].startswith('영감 카드') and dl[1] == [['영상함', False, True], ['스크랩존', False, True], ['이야기존', True, True], ['인풋존', False, True]] and dl[2] == ['첫 작품'] and dl[3].startswith('놓을곳이야기존›'), dl)
+    check('⑦ 처음 = 고르는 창 — ‘어느 존’ 넷(위 띠 탭 그림 · 이야기존부터) · 놓을 곳 줄이 존 이름부터', dl and dl[0].startswith('영감 카드') and dl[1] == [['영상함', False, True], ['스크랩존', False, True], ['이야기존', True, True], ['인풋존', False, True], ['작업존', False, True]] and dl[2] == ['첫 작품'] and dl[3].startswith('놓을곳이야기존›'), dl)
     page.click('.vb-mvsp [data-sp=input]'); page.wait_for_timeout(350)
     d2 = W("(() => { const d = document.querySelector('.vb-mvd'); return [[...d.querySelectorAll('.vb-mvsp button')].map(b => b.classList.contains('on')), [...d.querySelectorAll('.vb-mvp .nm')].map(x => x.textContent), d.querySelector('.dpk-to').textContent.replace(/\\s+/g, ''), d.querySelector('.dlg-ft .ibtn.primary').disabled]; })()")
-    check('⑦ ‘인풋존’을 누르면 — 그 존의 차례 · 탭 · 구역으로(놓을 곳 인풋존 › …)', d2[0] == [False, False, False, True] and d2[1] == ['첫 인풋'] and d2[2].startswith('놓을곳인풋존›인풋›첫인풋') and d2[3] is False, d2)
+    check('⑦ ‘인풋존’을 누르면 — 그 존의 차례 · 탭 · 구역으로(놓을 곳 인풋존 › …)', d2[0] == [False, False, False, True, False] and d2[1] == ['첫 인풋'] and d2[2].startswith('놓을곳인풋존›인풋›첫인풋') and d2[3] is False, d2)
     page.keyboard.press('ArrowLeft'); page.wait_for_timeout(300)
-    check('⑦ ← → 로도 존을 바꿈(이야기존)', W("[...document.querySelectorAll('.vb-mvsp button')].map(b => b.classList.contains('on'))") == [False, False, True, False])
+    check('⑦ ← → 로도 존을 바꿈(이야기존)', W("[...document.querySelectorAll('.vb-mvsp button')].map(b => b.classList.contains('on'))") == [False, False, True, False, False])
     page.click('.vb-mvsp [data-sp=input]'); page.wait_for_timeout(300)
     page.click('.vb-mvd .dlg-ft .ibtn.primary'); page.wait_for_timeout(900)
     vs = W("Object.values(S.items).filter(w => w.seed && w.kind === 'video').map(w => [w.t, w.vid, M.itemSpace(w), w.zone])")
@@ -363,7 +363,7 @@ with sync_playwright() as pw:
     W(HIDE); page.keyboard.press('Escape'); page.wait_for_timeout(300)
     # v9.7.1 보통 옮기기 창에도 ‘어느 존’ 줄(작가 12/23 15:43 ‘옮기기류 UI에 어느 존 넷도’) — 자세한 것은 v971.py
     W(f"void MovePick.open({{ from: '{ZI}', w: S.items['{sid}'] }})"); page.wait_for_timeout(600)
-    check('⑦ 보통 ‘다른 구역으로 옮기기’ 창에도 ‘어느 존’ 줄(지금 존이 골라져 있음)', W("[!!document.querySelector('.vb-mvd'), [...document.querySelectorAll('.vb-mvsp button')].map(b => b.classList.contains('on'))]") == [True, [False, False, False, True]])
+    check('⑦ 보통 ‘다른 구역으로 옮기기’ 창에도 ‘어느 존’ 줄(지금 존이 골라져 있음)', W("[!!document.querySelector('.vb-mvd'), [...document.querySelectorAll('.vb-mvsp button')].map(b => b.classList.contains('on'))]") == [True, [False, False, False, True, False]])
     page.keyboard.press('Escape'); page.wait_for_timeout(300)
 
     # ---------- ⑨ 안내 ----------

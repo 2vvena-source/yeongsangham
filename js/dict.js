@@ -29,7 +29,7 @@ const Dict = (() => {
 
   /* ---------- 자료 ---------- */
   const isShots = w => typeof Shots !== 'undefined' && Shots.isShots(w);
-  const liveW = () => Object.values(S.items).filter(w => w && w.kind && !w.trashed && S.zones[w.zone]);
+  const liveW = () => Object.values(S.items).filter(w => w && w.kind && !w.trashed && S.zones[w.zone] && M.seen(w));   // v9.10 잠긴 곳의 것은 빠짐
   const whereW = w => { const z = S.zones[w.zone], t = z && S.tabs[z.tab], pg = t && S.pages[t.page]; return pg ? `${M.SPN[M.pageSpace(pg)]} › ${pg.name}` : ''; };
   const packName = l => { const g = Labels.groupOf(l); return g === 'mine' ? '내 라벨' : (Labels.packList().find(p => p.id === g) || { n: '내 라벨' }).n; };
   // 표제어 — 붙인 것이 있는 라벨(장 · 흐름은 묶음의 lbs, 위젯은 lb)

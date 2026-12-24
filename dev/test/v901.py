@@ -20,7 +20,7 @@ with sync_playwright() as pw:
     W = page.evaluate; page.set_default_timeout(8000)
     page.goto(URL); page.wait_for_timeout(1800); W(HELP)
     W("App.setSpace('scrap')"); page.wait_for_timeout(600); W(HIDE)
-    check('판 표시 = 지금 판(v9.0.1 이상)', W("document.getElementById('ver').textContent") == W("VERSION") and W("VERSION") >= 'v9.0.1', W("VERSION"))
+    check('판 표시 = 지금 판(v9.0.1 이상)', W("document.getElementById('ver').textContent") == W("VERSION") and [int(x) for x in W("VERSION")[1:].split('.')] >= [int(x) for x in 'v9.0.1'[1:].split('.')], W("VERSION"))
     wid = W("Shots.create(Canvas.curZone().id, null, { name: '겨울 온실' })"); page.wait_for_timeout(600)
     mk(page, W, wid, 8); W(HIDE)
 

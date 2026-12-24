@@ -14,7 +14,7 @@ const Trash = (() => {
   const DAY = 24 * 60 * 60 * 1000, DAYS = 30;
   const T = () => S.trash || {};
   // 새로 지운 것부터. 판에 같은 id의 위젯이 살아 있으면(백업을 가져와 돌아왔거나, 다른 기기의 지우기 · 되살리기가 반만 도착한 잠깐) 그 줄은 보이지 않는다 — 지우지는 않음(30일 뒤 저절로)
-  const list = () => Object.values(T()).filter(e => e && e.id && e.w && e.w.kind && !(S.items[e.id] && S.items[e.id].kind)).sort((a, b) => (b.at || 0) - (a.at || 0) || String(a.id).localeCompare(String(b.id)));
+  const list = () => Object.values(T()).filter(e => e && e.id && e.w && e.w.kind && !(S.items[e.id] && S.items[e.id].kind) && M.seen(e.w)).sort((a, b) => (b.at || 0) - (a.at || 0) || String(a.id).localeCompare(String(b.id)));
   const count = () => list().length;
   const docsOf = e => [e.w].concat(Array.isArray(e.pages) ? e.pages : []).filter(d => d && d.id);
   const spName = sp => M.SPN[M.spOk(sp)];   // v8.0 이야기존도

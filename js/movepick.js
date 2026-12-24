@@ -50,9 +50,9 @@ const MovePick = (() => {
     const firstZone = tab => (M.zonesOf(tab).find(zoneOk) || { id: '' }).id;
     const tabOk = t => M.zonesOf(t.id).some(zoneOk);
     const st = { page: p0.id, tab: t0.id, zone: '', sp: o.sp || M.pageSpace(p0) };
-    const SPS0 = Array.isArray(o.spaces) ? o.spaces : (!box && o.spaces !== false ? ['video', 'scrap', 'story', 'input'] : null);   // v9.7.1 보통 옮기기(위젯 · 고른 여러 개 · 그룹)도 어느 존이든(작가 12/23 15:43 ‘옮기기류 UI에 어느 존 넷도’) — 상자의 ‘전부 놓을 곳’만 그 존 안에서(존마다 따로 기억하는 값)
+    const SPS0 = Array.isArray(o.spaces) ? o.spaces : (!box && o.spaces !== false ? M.SPS.slice() : null);   // v9.7.1 보통 옮기기(위젯 · 고른 여러 개 · 그룹)도 어느 존이든(작가 12/23 15:43 ‘옮기기류 UI에 어느 존 넷도’) — 상자의 ‘전부 놓을 곳’만 그 존 안에서(존마다 따로 기억하는 값)
     const SPS = SPS0 && SPS0.length > 1 ? SPS0.filter(k => M.SPN[k]) : null;
-    const SPI = { video: () => Icons.svg('drawer', 'ic'), scrap: () => ic('bookmark'), story: () => Icons.svg('book', 'ic'), input: () => Icons.svg('seeds', 'ic') };   // 위 띠 탭의 그림 그대로
+    const SPI = { video: () => Icons.svg('drawer', 'ic'), scrap: () => ic('bookmark'), story: () => Icons.svg('book', 'ic'), input: () => Icons.svg('seeds', 'ic'), work: () => ic('tools') };   // 위 띠 탭의 그림 그대로
     st.zone = o.start && zoneOk(z0) ? z0.id : firstZone(st.tab);
     const pick1 = pid => { const ts = M.tabsOf(pid); const t = (pid === p0.id && tabOk(t0) ? t0 : null) || ts.find(tabOk) || ts[0] || null; st.page = pid; st.tab = t ? t.id : ''; st.zone = t ? firstZone(t.id) : ''; };
     let D = null;

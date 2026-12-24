@@ -25,7 +25,7 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda e: errs.append('pc: ' + str(e))); page.on('console', lambda m: m.type == 'error' and errs.append('pc: ' + m.text))
     W = page.evaluate; page.set_default_timeout(10000)
     page.goto(URL); page.wait_for_timeout(1800); W(HELP)
-    check('판 표시 = 지금 판(v9.6 이상)', W("document.getElementById('ver').textContent") == W("VERSION") and W("VERSION") >= 'v9.6', W("VERSION"))
+    check('판 표시 = 지금 판(v9.6 이상)', W("document.getElementById('ver').textContent") == W("VERSION") and [int(x) for x in W("VERSION")[1:].split('.')] >= [int(x) for x in 'v9.6'[1:].split('.')], W("VERSION"))
 
     # ⓪ 조각글 머리 줄 — 구역 이름표가 위젯 밑으로
     page.click('#tabsx .ttab[data-t=input]'); page.wait_for_timeout(800); W(HIDE)

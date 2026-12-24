@@ -31,7 +31,7 @@ with sync_playwright() as pw:
     W = page.evaluate; page.set_default_timeout(10000)
     page.goto(URL); page.wait_for_timeout(1800); W(HELP)
     W("App.setSpace('scrap')"); page.wait_for_timeout(600); W(HIDE)
-    check('판 표시 = 지금 판(v9.1 이상)', W("document.getElementById('ver').textContent") == W("VERSION") and W("VERSION") >= 'v9.1', W("VERSION"))
+    check('판 표시 = 지금 판(v9.1 이상)', W("document.getElementById('ver').textContent") == W("VERSION") and [int(x) for x in W("VERSION")[1:].split('.')] >= [int(x) for x in 'v9.1'[1:].split('.')], W("VERSION"))
 
     # ③ PDF 넣기
     wid = W("Shots.create(Canvas.curZone().id, null, { name: 'PDF 시험' })"); page.wait_for_timeout(600)

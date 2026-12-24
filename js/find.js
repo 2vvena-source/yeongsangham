@@ -26,12 +26,12 @@ const Find = (() => {
       if (!i || i.trashed || !i.kind) continue;
       const page = Tarae.isPage(i), host = page ? S.items[i.tarae] : i;
       if (!host || host.trashed || !host.zone) continue;
-      const pl = placeOf(host); if (!pl) continue;
+      const pl = placeOf(host); if (!pl || M.hid('tab', pl.t)) continue;   // v9.10 잠긴 곳의 것은 찾기 · 타임라인에 안 나옴
       out.push(Object.assign({ id: i.id, i, host, page, at: i.createdAt || i.at || 0 }, pl));
     }
     for (const g of Object.values(S.groups || {})) {
       if (!g || g.trashed || !String(g.name || '').trim()) continue;
-      const pl = placeOf(g); if (!pl) continue;
+      const pl = placeOf(g); if (!pl || M.hid('tab', pl.t)) continue;
       out.push(Object.assign({ id: g.id, g, at: g.createdAt || 0 }, pl));
     }
     for (const b of M.boxRows()) out.push({ id: b.id, b, box: true, at: b.at || 0 });

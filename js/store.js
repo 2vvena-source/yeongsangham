@@ -169,25 +169,33 @@ function redo() {
 const M = {
   byOrder: (a, b) => (a.order || 0) - (b.order || 0) || (a.createdAt || 0) - (b.createdAt || 0),
   // v2.6 분야(위 띠 탭): 'video' = 영상함 · 'scrap' = 스크랩존 · v8.0 'story' = 이야기존. 대분류 · 소분류에 space를 적고(없으면 영상함), 차례 · 고르기는 지금 분야의 것만
-  SPN: { video: '영상함', scrap: '스크랩존', story: '이야기존', input: '인풋존' },
-  spOk: s => (s === 'scrap' || s === 'story' || s === 'input' ? s : 'video'),
+  //   v9.10 'work' = 작업존(작가 12/24 12:18 ‘새 존 — AI로 작업하는 것 목록 · 링크 · 메모 · 문서 · 다른 탭처럼 기능 다 · 기본 화면 말고는 비밀번호’) — 스크랩존 틀(scrapLike) + 잠금(lock.js)
+  SPS: ['video', 'scrap', 'story', 'input', 'work'],   // 위 띠 탭 차례
+  SPN: { video: '영상함', scrap: '스크랩존', story: '이야기존', input: '인풋존', work: '작업존' },
+  spOk: s => (s === 'scrap' || s === 'story' || s === 'input' || s === 'work' ? s : 'video'),
+  scrapLike: sp => { sp = sp || M.space(); return sp === 'scrap' || sp === 'work'; },   // v9.10 스크랩존 틀을 쓰는 존(＋ 위젯 메뉴 · 타임라인 종류)
   // v9.5 인풋존(작가 12/18 23:34 ‘이야기존 기능 전부 — 원고 대신 문서’ · 12/19 19:31 ‘다음 작업도 함께’) — 이야기존 틀을 그대로 씀(storyLike) · 원고 자리 이름만 ‘문서’
   storyLike: sp => { sp = sp || M.space(); return sp === 'story' || sp === 'input'; },
   ms: sp => ((sp || M.space()) === 'input' ? '문서' : '원고'),
   space: () => M.spOk(UI.space),
   wide: sp => (sp || M.space()) !== 'video',   // v8.0 넓은 판(스크랩존 · 이야기존) — 링크 · 그림 · 파일 · 문서도 놓임(영상함 판은 영상 · 글)
   catSpace: c => M.spOk(c && c.space),
-  pageSpace: p => (!p ? 'video' : p.space === 'scrap' || p.space === 'video' || p.space === 'story' || p.space === 'input' ? p.space : M.catSpace(S.cats[p.cat])),
+  pageSpace: p => (!p ? 'video' : p.space === 'scrap' || p.space === 'video' || p.space === 'story' || p.space === 'input' || p.space === 'work' ? p.space : M.catSpace(S.cats[p.cat])),
   itemSpace: it => { const z = it && S.zones[it.zone]; const t = z && S.tabs[z.tab]; return M.pageSpace(t && S.pages[t.page]); },
-  catsAll: () => Object.values(S.cats).sort(M.byOrder),
-  pagesAll: () => Object.values(S.pages).sort(M.byOrder),
+  // v9.10 잠금(lock.js) — 잠겨 있는 동안 가려지는 것(작업존의 잠긴 소분류 · 탭 · 그 안의 것)은 ‘보이는 목록’에서 빠진다: 차례 · 탭 줄 · 옮기기 창 · 찾기 · 타임라인 · 휴지통 · 사전 …
+  //   자료(S)는 그대로 — 정리(sweep) · 쓰는 곳 세기 · 내보내기처럼 전부를 봐야 하는 일은 S를 바로 읽는다. hid(k, x): k = 'cat' | 'page' | 'tab' | 'zone' | 'item'
+  hid: (k, x) => typeof Lock !== 'undefined' && Lock.hid(k, x),
+  seen: it => !(typeof Lock !== 'undefined' && Lock.hid('item', it)),
+  catsAll: () => Object.values(S.cats).filter(c => !M.hid('cat', c)).sort(M.byOrder),
+  pagesAll: () => Object.values(S.pages).filter(p => !M.hid('page', p)).sort(M.byOrder),
+  pagesRawIn: sp => Object.values(S.pages).filter(p => M.pageSpace(p) === sp),   // 가려진 것까지(기본 소분류를 만들지 정할 때)
   catsIn: sp => M.catsAll().filter(c => M.catSpace(c) === sp),   // v8.0 다른 공간의 차례(영감 카드 놓을 곳 — 옮기기 창)
   pagesIn: sp => M.pagesAll().filter(p => M.pageSpace(p) === sp),
   cats: () => M.catsIn(M.space()),
   pages: () => M.pagesIn(M.space()),
-  pagesOf: cat => Object.values(S.pages).filter(p => p.cat === cat).sort(M.byOrder),
+  pagesOf: cat => Object.values(S.pages).filter(p => p.cat === cat && !M.hid('page', p)).sort(M.byOrder),
   pagesInToc: () => { const out = []; const seen = new Set(); M.cats().forEach(c => M.pagesOf(c.id).forEach(p => { out.push(p); seen.add(p.id); })); M.pages().forEach(p => { if (!seen.has(p.id)) out.push(p); }); return out; },   // 차례에 보이는 차례대로(대분류 › 소분류, 대분류 없는 것은 뒤에)
-  tabsOf: page => Object.values(S.tabs).filter(t => t.page === page).sort(M.byOrder),
+  tabsOf: page => Object.values(S.tabs).filter(t => t.page === page && !M.hid('tab', t)).sort(M.byOrder),
   zonesOf: tab => Object.values(S.zones).filter(z => z.tab === tab).sort(M.byOrder),
   itemsOf: zone => Object.values(S.items).filter(i => i.kind && i.zone && i.zone === zone && !i.trashed),
   liveOf: zone => M.itemsOf(zone).filter(i => !i.hidden),
@@ -211,14 +219,14 @@ const M = {
     for (const i of Object.values(S.items)) {
       if (!i || !i.kind || i.trashed || i.vid !== vid) continue;
       const host = i.zone ? i : i.tarae ? S.items[i.tarae] : null;
-      if (!host || !host.zone || host.trashed || M.itemSpace(host) !== sp) continue;
+      if (!host || !host.zone || host.trashed || M.itemSpace(host) !== sp || !M.seen(host)) continue;
       out.push(i);
     }
     const rank = i => (i.zone ? (i.hidden ? 1 : 0) : 2);
     return out.sort((a, b) => rank(a) - rank(b) || (a.createdAt || 0) - (b.createdAt || 0));
   },
-  findUrl: url => Object.values(S.items).find(i => i.kind === 'link' && i.url === url && !i.trashed && M.itemSpace(i) === M.space()) || null,
-  findFile: (name, size) => Object.values(S.items).find(i => i.kind === 'file' && i.name === name && i.size === size && !i.trashed && M.itemSpace(i) === M.space()) || null,   // v2.7 같은 이름 · 같은 크기 = 같은 파일
+  findUrl: url => Object.values(S.items).find(i => i.kind === 'link' && i.url === url && !i.trashed && M.itemSpace(i) === M.space() && M.seen(i)) || null,
+  findFile: (name, size) => Object.values(S.items).find(i => i.kind === 'file' && i.name === name && i.size === size && !i.trashed && M.itemSpace(i) === M.space() && M.seen(i)) || null,   // v2.7 같은 이름 · 같은 크기 = 같은 파일
   boxVid: vid => Object.values(S.box).find(b => b.vid === vid) || null,
   boxVids: () => Object.values(S.box).filter(b => b.vid).sort((a, b) => (b.at || 0) - (a.at || 0)),   // v7.2 상자의 영상 줄만(링크 · 글 · 그림 줄은 vid가 없음)
   pageOfTab: tab => { const t = S.tabs[tab]; return t ? S.pages[t.page] : null; },

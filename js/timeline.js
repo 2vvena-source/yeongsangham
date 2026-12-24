@@ -37,7 +37,7 @@ const Timeline = (() => {
 
   /* ---------- 모음 — 찾기(find.js pool)와 같은 모음에서 지금 공간의 것 ---------- */
   function entries() {
-    const sp = M.space(), kinds = M.storyLike(sp) ? ['text', 'video', 'link', 'image', 'file', 'doc', 'shots'] : sp === 'scrap' ? KORDER : ['video'], out = [];
+    const sp = M.space(), kinds = M.storyLike(sp) ? ['text', 'video', 'link', 'image', 'file', 'doc', 'shots'] : M.scrapLike(sp) ? KORDER : ['video'], out = [];
     for (const r of Find.pool()) {
       if (r.g) continue;
       if (r.box) { if (sp === 'video' ? !!r.b.vid : M.storyLike(sp) ? r.b.kind === 'seed' : (!r.b.vid && r.b.kind !== 'seed' && kinds.includes(r.b.kind))) out.push(r); continue; }   // v7.2 스크랩존은 상자의 링크 · 그림 줄 · v8.0 이야기존은 상자의 영감 줄
@@ -225,7 +225,7 @@ const Timeline = (() => {
     $('.tl-more', host).hidden = n >= st.days.length;
     const em = $('.tl-empty', host);
     em.hidden = !!st.days.length;
-    if (!st.days.length) em.innerHTML = M.storyLike() ? '아직 쓴 것이 없어요.<br>조각글을 쓰거나 영감 카드를 담으면 그날 여기에 쌓여요.' : M.space() === 'scrap' ? '아직 담은 것이 없어요.<br>링크 · 그림 · 파일을 붙여넣거나(Ctrl+V) 끌어 놓으면 그날 여기에 쌓여요.' : '아직 담은 영상이 없어요.<br>유튜브 링크를 Ctrl+V로 담으면 그날 여기에 쌓여요.';
+    if (!st.days.length) em.innerHTML = M.storyLike() ? '아직 쓴 것이 없어요.<br>조각글을 쓰거나 영감 카드를 담으면 그날 여기에 쌓여요.' : M.scrapLike() ? '아직 담은 것이 없어요.<br>링크 · 그림 · 파일을 붙여넣거나(Ctrl+V) 끌어 놓으면 그날 여기에 쌓여요.' : '아직 담은 영상이 없어요.<br>유튜브 링크를 Ctrl+V로 담으면 그날 여기에 쌓여요.';
     fitEnd();
   }
   // 끝 여백 — 다 그렸으면 맨 끝 날도 달력 바로 밑까지 올라올 만큼만(내용이 한 화면에 들면 없음)

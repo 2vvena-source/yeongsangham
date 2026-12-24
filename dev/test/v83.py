@@ -25,7 +25,7 @@ with sync_playwright() as pw:
     W = page.evaluate; page.set_default_timeout(8000)
     page.goto(URL); page.wait_for_timeout(1800)
     PS = W(SEED); page.wait_for_timeout(700); W(HIDE)
-    check('판 표시 = 지금 판(v8.3 이상)', W("document.getElementById('ver').textContent") == W("VERSION") and W("VERSION") >= 'v8.3')
+    check('판 표시 = 지금 판(v8.3 이상)', W("document.getElementById('ver').textContent") == W("VERSION") and [int(x) for x in W("VERSION")[1:].split('.')] >= [int(x) for x in 'v8.3'[1:].split('.')])
 
     # ① 원고 — 파란 배경 없음
     page.click('#stview [data-sv="ms"]'); page.wait_for_timeout(900)

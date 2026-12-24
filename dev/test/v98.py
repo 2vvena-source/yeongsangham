@@ -23,7 +23,7 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda e: errs.append('pc: ' + str(e))); page.on('console', lambda m: m.type == 'error' and errs.append('pc: ' + m.text))
     W = page.evaluate; page.set_default_timeout(10000)
     page.goto(URL); page.wait_for_timeout(1800); W(HELP)
-    check('판 표시 = 지금 판(v9.8 이상)', W("document.getElementById('ver').textContent") == W("VERSION") and W("VERSION") >= 'v9.8', W("VERSION"))
+    check('판 표시 = 지금 판(v9.8 이상)', W("document.getElementById('ver').textContent") == W("VERSION") and [int(x) for x in W("VERSION")[1:].split('.')] >= [int(x) for x in 'v9.8'[1:].split('.')], W("VERSION"))
     W("Labels.seed(); Labels.addPack('flutter')"); page.wait_for_timeout(300)
     ids = {n: W(LID, n) for n in ('관계성', '장면', '전개', '손끝', '눈맞춤')}
     check('라벨 준비 — 일곱 갈래 + 설렘 포인트', all(ids.values()), ids)

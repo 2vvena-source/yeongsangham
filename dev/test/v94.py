@@ -36,7 +36,7 @@ with sync_playwright() as pw:
     W = page.evaluate; page.set_default_timeout(10000)
     page.goto(URL); page.wait_for_timeout(1800); W(HELP)
     W("App.setSpace('scrap')"); page.wait_for_timeout(600); W(HIDE)
-    check('판 표시 = 지금 판(v9.4 이상)', W("document.getElementById('ver').textContent") == W("VERSION") and W("VERSION") >= 'v9.4', W("VERSION"))
+    check('판 표시 = 지금 판(v9.4 이상)', W("document.getElementById('ver').textContent") == W("VERSION") and [int(x) for x in W("VERSION")[1:].split('.')] >= [int(x) for x in 'v9.4'[1:].split('.')], W("VERSION"))
     wid = W("Shots.create(Canvas.curZone().id, null, { name: '묶음 시험' })"); page.wait_for_timeout(600)
     W("async (a) => { const fs = []; for (let i = 1; i <= 40; i++) fs.push(await window.__mk(`p${String(i).padStart(2, '0')}.jpg`, 400, 560, i * 29)); Shots.addFiles(a, fs); }", wid); wait_up(page, W); W(HIDE)
 

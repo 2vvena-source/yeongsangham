@@ -33,6 +33,7 @@ const Sample = (() => {
     return { L, blocks, chars: txt.replace(/\s/g, '').length };
   }
   function make() {
+    if (typeof Lock !== 'undefined' && Lock.frozen()) { Lock.ask(); return; }   // v9.10
     const had = pageOf(), hz = zoneOf(had); if (had && hz && ['doc', 'text', 'seed', 'quest', 'tarae', 'kw', 'mood'].every(k => itemsOf(hz).some(w => w.sk === k))) return had;
     if (had) wipe(true);   // 일부가 지워졌으면 새로 한 벌
     const SP = M.space(), now = Date.now(), pid = uid('p'), tid = uid('t'), zid = uid('z'), W = widgets(zid, now), cat = M.catsIn(SP).find(c => c.name === '견본') || null;   // 지금 보고 있는 존에 — 치우면 보던 소분류로 돌아가게

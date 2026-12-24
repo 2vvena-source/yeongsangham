@@ -308,7 +308,7 @@ const Box = (() => {
     links.forEach(l => {
       if (fresh.some(f => f.url === l.url)) return;
       const bx = Object.values(S.box).find(b => b.kind === 'link' && b.url === l.url); if (bx) { if (!dupBox.includes(bx.id)) dupBox.push(bx.id); return; }
-      const ex = Object.values(S.items).find(i => i.kind === 'link' && i.url === l.url && !i.trashed && i.zone); if (ex) { if (!dupBoard.includes(ex.id)) dupBoard.push(ex.id); return; }
+      const ex = Object.values(S.items).find(i => i.kind === 'link' && i.url === l.url && !i.trashed && i.zone && M.seen(i)); if (ex) { if (!dupBoard.includes(ex.id)) dupBoard.push(ex.id); return; }
       fresh.push(l);
     });
     return { fresh, dupBox, dupBoard };

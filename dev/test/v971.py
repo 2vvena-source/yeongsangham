@@ -21,7 +21,7 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda e: errs.append('pc: ' + str(e))); page.on('console', lambda m: m.type == 'error' and errs.append('pc: ' + m.text))
     W = page.evaluate; page.set_default_timeout(10000)
     page.goto(URL); page.wait_for_timeout(1800); W(HELP)
-    check('판 표시 = 지금 판(v9.7.1 이상)', W("document.getElementById('ver').textContent") == W("VERSION") and W("VERSION") >= 'v9.7.1', W("VERSION"))
+    check('판 표시 = 지금 판(v9.7.1 이상)', W("document.getElementById('ver').textContent") == W("VERSION") and [int(x) for x in W("VERSION")[1:].split('.')] >= [int(x) for x in 'v9.7.1'[1:].split('.')], W("VERSION"))
     page.click('#tabsx .ttab[data-t=story]'); page.wait_for_timeout(800); W(HIDE)
     ZS = W("Canvas.curZone().id")
     W("""(() => { const Z = Canvas.curZone(); tx(null, put => {
@@ -91,7 +91,7 @@ with sync_playwright() as pw:
     # ---------- ④ 옮기기 창 — 어느 존 ----------
     W("void Canvas.moveWidget('MB')"); page.wait_for_timeout(800)
     mv = W("(() => { const d = document.querySelector('.dlg.vb-mvd'); return d ? [[...d.querySelectorAll('.vb-mvsp button')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')), d.querySelector('.dlg-h p').textContent.includes('다른 존으로도'), d.querySelector('.dlg-ft .ibtn.primary').disabled, !!d.querySelector('.dpk-sec.here')] : null; })()")
-    check('④ 위젯 ‘다른 구역으로…’ 창 — 맨 위 ‘어느 존’ 넷(지금 존이 골라짐) · 지금 있는 곳 표시 · 갈 곳이 없으면 ‘옮기기’ 흐림', mv == [['영상함', '스크랩존', '이야기존*', '인풋존'], True, True, True], mv)
+    check('④ 위젯 ‘다른 구역으로…’ 창 — 맨 위 ‘어느 존’ 넷(지금 존이 골라짐) · 지금 있는 곳 표시 · 갈 곳이 없으면 ‘옮기기’ 흐림', mv == [['영상함', '스크랩존', '이야기존*', '인풋존', '작업존'], True, True, True], mv)
     page.click('.vb-mvsp [data-sp=video]'); page.wait_for_timeout(350)
     to = W("document.querySelector('.dlg.vb-mvd .dpk-to').textContent.replace(/\\s+/g, '')")
     check('④ 영상함을 고르면 — 차례 · 탭 · 구역이 그 존 것으로 · 가는 곳 줄이 ‘영상함 › …’', to.startswith('가는곳영상함›') and W("document.querySelector('.dlg.vb-mvd .dlg-ft .ibtn.primary').disabled") is False, to)
@@ -105,7 +105,7 @@ with sync_playwright() as pw:
     page.click('#tabsx .ttab[data-t=story]'); page.wait_for_timeout(700); W(HIDE)
     gid = W("(async () => { const z = Canvas.curZone(), id = U.uid('g'); tx(null, put => put('groups', id, { zone: z.id, x: 420, y: 560, w: 360, h: 200, z: 2, name: '묶음', hue: 0, createdAt: Date.now() }), { quiet: true }); App.render(); return id; })()"); page.wait_for_timeout(500)
     W(f"void MovePick.open({{ title: '그룹 옮기기', from: '{ZS}', g: S.groups['{gid}'] }})"); page.wait_for_timeout(600)
-    check('④ 그룹 옮기기 창에도 ‘어느 존’', W("document.querySelectorAll('.dlg.vb-mvd .vb-mvsp button').length") == 4); page.keyboard.press('Escape'); page.wait_for_timeout(300)
+    check('④ 그룹 옮기기 창에도 ‘어느 존’', W("document.querySelectorAll('.dlg.vb-mvd .vb-mvsp button').length") == 5); page.keyboard.press('Escape'); page.wait_for_timeout(300)
     W(f"void MovePick.open({{ box: 2, start: '{ZS}', title: '상자 — 전부 놓을 곳' }})"); page.wait_for_timeout(600)
     check('④ 상자의 ‘전부 놓을 곳’ 창은 그 존 안에서(어느 존 줄 없음 — 존마다 따로 기억하는 값)', W("[!!document.querySelector('.dlg.vb-mvd'), document.querySelectorAll('.vb-mvsp button').length]") == [True, 0]); page.keyboard.press('Escape'); page.wait_for_timeout(300)
 

@@ -58,7 +58,8 @@ const Book = (() => {
   const ORDER = ['dict', 'people', 'mag', 'quest', 'idea', 'free'];
   const tplOf = w => TPL[w && w.tpl] || TPL.free;
   const isBook = w => !!w && w.kind === 'book' && !w.trashed;
-  const books = () => Object.values(S.items).filter(w => isBook(w) && S.zones[w.zone]);
+  const booksAll = () => Object.values(S.items).filter(w => isBook(w) && S.zones[w.zone]);
+  const books = () => booksAll().filter(M.seen);   // v9.10 고르는 목록에는 잠긴 곳의 책이 빠짐(쓰는 곳 세기는 booksAll)
 
   /* ---------- 본문 ---------- */
   const cache = new Map(), saveT = new Map(), warned = new Set(), fullAt = new Map(), seenAt = new Map();   // seenAt = 이 화면이 그 본문을 마지막으로 읽거나 쓴 때
@@ -126,7 +127,7 @@ const Book = (() => {
   const textOf = w => [w.name || tplOf(w).n].concat((w.cv || []).map(c => [c.h, c.l].filter(Boolean).join(' — '))).filter(Boolean).join('\n');
   // 담아 온 장면의 작은 그림을 이 책들이 아직 쓰나(shots.js usedElsewhere가 물음 — 쓰는 동안은 저장소에서 지우지 않음)
   async function usesFile(rel, owner) {
-    for (const w of books()) { if (!Array.isArray(w.from) || !w.from.includes(owner)) continue; const b = await load(w.id); if (b && b.ents.some(e => [e.c].concat(e.its.map(i => i.im)).some(p => p && p.sw && `shots/${p.sw}/${p.id}.t.jpg` === rel))) return true; }
+    for (const w of booksAll()) { if (!Array.isArray(w.from) || !w.from.includes(owner)) continue; const b = await load(w.id); if (b && b.ents.some(e => [e.c].concat(e.its.map(i => i.im)).some(p => p && p.sw && `shots/${p.sw}/${p.id}.t.jpg` === rel))) return true; }
     return false;
   }
 
@@ -716,6 +717,7 @@ const Book = (() => {
     if (!bar && shut !== p.id) smpShow();
   }
   function sample() {
+    if (typeof Lock !== 'undefined' && Lock.frozen()) { Lock.ask(); return; }   // v9.10 잠긴 작업존에는 견본 소분류를 만들지 않음
     if (!Store.canWrite) { U.toast('아직 함을 읽는 중이에요 — 잠시 뒤에 다시 눌러 주세요', 3200); return; }
     const had = smpPage(); if (UI.page && !(had && had.id === UI.page)) from = UI.page;
     if (UI.guide && typeof Guide !== 'undefined') Guide.open(false);

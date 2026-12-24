@@ -20,10 +20,10 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda e: errs.append('pc: ' + str(e))); page.on('console', lambda m: m.type == 'error' and errs.append('pc: ' + m.text))
     W = page.evaluate; page.set_default_timeout(10000)
     page.goto(URL); page.wait_for_timeout(1800); W(HELP)
-    check('판 표시 = 지금 판(v9.5 이상)', W("document.getElementById('ver').textContent") == W("VERSION") and W("VERSION") >= 'v9.5', W("VERSION"))
+    check('판 표시 = 지금 판(v9.5 이상)', W("document.getElementById('ver').textContent") == W("VERSION") and [int(x) for x in W("VERSION")[1:].split('.')] >= [int(x) for x in 'v9.5'[1:].split('.')], W("VERSION"))
 
     # ① 인풋존 탭
-    check('① 위 띠 탭 — 영상함 · 스크랩존 · 이야기존 · 인풋존(안내는 v9.9부터 톱니로)', W(TABS) == ['영상함', '스크랩존', '이야기존', '인풋존'], W(TABS))
+    check('① 위 띠 탭 — 영상함 · 스크랩존 · 이야기존 · 인풋존 · 작업존(안내는 v9.9부터 톱니로 · 작업존은 v9.10)', W(TABS) == ['영상함', '스크랩존', '이야기존', '인풋존', '작업존'], W(TABS))
     page.click('#tabsx .ttab[data-t=input]'); page.wait_for_timeout(800); W(HIDE)
     st = W("[M.space(), M.cats().map(c => c.name), M.pages().map(p => [p.name, p.icon]), document.body.classList.contains('vb-story'), document.body.classList.contains('vb-input'), document.querySelector('#tabsx .ttab.on').dataset.t, document.querySelector('#psegs .pseg').textContent]")
     check('① 처음 열면 ‘인풋 › 첫 인풋’(씨앗 그림) · 이야기존 모양(vb-story) · 주소 줄 맨 앞 ‘인풋존’', st == ['input', ['인풋'], [['첫 인풋', 'seeds']], True, True, 'input', '인풋존'], st)
@@ -101,7 +101,7 @@ with sync_playwright() as pw:
     # ③ 좁은 창에도 탭 다섯
     page.set_viewport_size({'width': 1040, 'height': 800}); page.wait_for_timeout(500)
     fit = W("(() => { const ts = [...document.querySelectorAll('#tabsx .ttab')], g = document.querySelector('#gear').getBoundingClientRect(); const last = ts[ts.length - 1].getBoundingClientRect(); return [ts.every(t => t.getBoundingClientRect().width >= 110), last.right <= g.left, ts.length]; })()")
-    check('③ 1040px 창 — 탭 넷이 다 보임(톱니와 안 겹침 · 안내 탭은 v9.9부터 톱니로)', fit == [True, True, 4], fit)
+    check('③ 1040px 창 — 탭이 다 보임(톱니와 안 겹침 · 안내 탭은 v9.9부터 톱니로 · v9.10부터 다섯)', fit == [True, True, 5], fit)
     check('콘솔 오류 없음', not errs, errs[:6])
     b.close()
 print('ALL PASS' if ok else 'SOME FAIL'); sys.exit(0 if ok else 1)

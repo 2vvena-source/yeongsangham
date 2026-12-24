@@ -140,6 +140,7 @@ const Preview = (() => {
   }
   // 끌어서 차례 — 탭 줄과 같은 길(VSort · 같은 tx 이름). 마우스 · 펜만(손가락은 칸 굴리기)
   function sortable(pageId) {
+    if (typeof Lock !== 'undefined' && Lock.frozen()) return;   // v9.10 잠긴 채로는 탭 차례를 못 바꿈
     $$('[data-pt]', P).forEach(b => VSort.attach(b, { axis: 'y', box: P, scroller: () => P, units: () => $$('[data-pt]', P).map(x => [x]), onDrop: () => {
       const ids = $$('[data-pt]', P).map(x => x.dataset.pt), cur = M.tabsOf(pageId).map(t => t.id);
       if (ids.join() !== cur.join()) tx('탭 차례를 바꿨어요', put => ids.forEach((id, i) => put('tabs', id, Object.assign({}, S.tabs[id], { order: (i + 1) * 1024 }))));

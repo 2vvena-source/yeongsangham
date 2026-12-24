@@ -152,7 +152,7 @@ const Story = (() => {
   function firstSeedZone() {
     for (const sp of ['story', 'input']) for (const p of M.pagesIn(sp)) for (const t of M.tabsOf(p.id)) { const z = M.zonesOf(t.id)[0]; if (z) return z; }
     const c = typeof Canvas !== 'undefined' ? Canvas.curZone() : null; if (c) return c;
-    for (const sp of ['scrap', 'video']) for (const p of M.pagesIn(sp)) for (const t of M.tabsOf(p.id)) { const z = M.zonesOf(t.id)[0]; if (z) return z; }
+    for (const sp of ['scrap', 'video', 'work']) for (const p of M.pagesIn(sp)) for (const t of M.tabsOf(p.id)) { const z = M.zonesOf(t.id)[0]; if (z) return z; }
     return null;
   }
   // 정해 둔 영감 자리(이 기기) — 그 구역이 없어지면 그 탭의 맨 앞 구역 · 그것도 없으면 null(다시 고름)
@@ -166,7 +166,7 @@ const Story = (() => {
   async function pickSeedDest() {
     const cur = seedDest(), start = cur || firstSeedZone();
     if (!start) { U.toast('놓을 구역이 아직 없어요 — 소분류를 하나 만들어 주세요', 5000); return null; }
-    const v = await MovePick.open({ sp: zoneSp(start), spaces: ['video', 'scrap', 'story', 'input'], seed: true, start: start.id, mark: cur ? cur.id : null, title: '영감 카드 — 놓을 곳',
+    const v = await MovePick.open({ sp: zoneSp(start), spaces: M.SPS.slice(), seed: true, start: start.id, mark: cur ? cur.id : null, title: '영감 카드 — 놓을 곳',
       text: '보기 창의 ‘영감’을 누르면 여기에 바로 놓여요. 어느 존이든 고를 수 있어요 — 고른 곳은 이 기기에 기억해요(바꾸려면 ‘영감’ 옆 ▾).', ok: '여기로 정하기', toLabel: '놓을 곳' });
     if (!v || !v.zone || !S.zones[v.zone]) return null;
     UI.seedTo = { zone: v.zone, tab: v.tab || S.zones[v.zone].tab }; saveUI();

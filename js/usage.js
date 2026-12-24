@@ -20,7 +20,7 @@ const Usage = (() => {
     const live = Object.values(S.items).filter(w => w && w.kind), tr = typeof Trash !== 'undefined' && Trash.list ? Trash.list().map(e => e.w).filter(Boolean) : [];
     const shots = live.filter(w => w.kind === 'shots'), files = live.filter(w => w.kind === 'file'), trs = tr.filter(w => of(w) > 0);
     return { shots: [shots.length, sum(shots)], files: [files.length, sum(files)], imgs: live.filter(w => w.kind === 'image').length, trash: [trs.length, sum(trs)],
-      total: sum(shots) + sum(files) + sum(trs), top: live.filter(w => of(w) > 0).sort((a, b) => of(b) - of(a)).slice(0, 6) };
+      total: sum(shots) + sum(files) + sum(trs), top: live.filter(w => of(w) > 0 && M.seen(w)).sort((a, b) => of(b) - of(a)).slice(0, 6) };
   }
   const total = () => scan().total;
   const GB = 1073741824, FREE = 5 * GB, RATE = 0.02, DL_FREE = 100, DL_RATE = 0.12;   // 12/19에 알아본 값(설계서 · 보고에 출처)

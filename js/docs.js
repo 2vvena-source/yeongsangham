@@ -395,7 +395,7 @@ const Docs = (() => {
   const hostOf = w => (w && !w.zone && w.tarae && S.items[w.tarae]) || w;   // v4.3 타래의 장 → 그 타래 위젯(자리 · 분야)
   const where = w => { const h = hostOf(w), tr = h !== w ? h : null; const z = S.zones[h.zone]; const t = z && S.tabs[z.tab]; const p = t && S.pages[t.page]; const sp = M.SPN[M.pageSpace(p)] || '영상함'; return (p ? `${sp} › ${p.name}${t ? ' › ' + t.name : ''}` : sp) + (tr ? ` › 타래 ‘${String(tr.name || '').trim() || '이름 없는 타래'}’` : ''); };   // v3 영상함의 글 위젯도 창으로 · v4.3 타래의 문서 장은 ‘› 타래 ‘이름’’
   const cntOf = w => (typeof Story !== 'undefined' && (Story.isPiece(w) || (Story.isMs && Story.isMs(w))) ? Story.counter : null);   // v8.0 조각글 · v8.2 원고 본문 — 편집기 상태 줄 · 저장하는 글자 수도 공백 포함
-  const docList = () => Object.values(S.items).filter(i => i.kind === 'doc' && !i.trashed && M.wide(M.itemSpace(hostOf(i)))).map(i => ({ id: i.id, name: i.name || '문서', icon: 'doc', where: where(i) }));
+  const docList = () => Object.values(S.items).filter(i => i.kind === 'doc' && !i.trashed && M.wide(M.itemSpace(hostOf(i))) && M.seen(hostOf(i))).map(i => ({ id: i.id, name: i.name || '문서', icon: 'doc', where: where(i) }));
   // 여는 중(편집기 파일을 처음 불러오는 사이)에 또 열면 같은 약속을 돌려준다 — 창이 둘 겹쳐 하나가 안 닫히던 것(작가 12/8 ‘문서 창이 안 닫힘’)
   let opening = null;   // { id, p }
   function open(id, o = {}) {   // v4.3 o.onClose = 창을 닫으면(다른 문서로 넘어갈 때는 빼고 — 타래의 문서 장 → 타래 창으로) · o.title = 제목을 골라 둠(새 문서)
