@@ -1,9 +1,9 @@
 /* ============================================================
    js/zine.js · 조각 엔진(v9.11) — 책의 쪽을 ‘조각’으로 짜는 편집. 작가 12/24 ‘아예 편집 프로그램처럼(편집 모드) · 항목 추가 · 서식 · 투명 스크롤 · 꾸밈 요소와 위젯 기능을 묶어 잡지나 스크랩북처럼 ·
      구분선은 벡터 · 이미지 크롭 · 체크리스트/퀘스트/키워드 보관함은 잡지에 어울리는 UI로 · 좀 더 자유롭게’ → v9.10 견본 쪽(lab/pyeonjip.js)의 문법을 진짜 책에. 12/25 ‘이어서 — 검수는 몰아서’(물음 넷은 ★안으로).
-   쪽 = 조각을 위에서 아래로 쌓은 줄(반쪽 폭 둘은 나란히). 조각은 세 갈래:
+   쪽 = 조각을 위에서 아래로 쌓은 줄(반쪽 폭 둘은 나란히 — 혼자 선 반쪽 옆은 ‘남은 자리’: 편집에서 ＋ · 끌어다 놓기로 채움(v9.12)). 조각은 세 갈래:
      · 틀 조각 { id:'@top'…, t:'@', p } · 칸 { id:'f:<칸 id>', t:'f', f } — 책(book.js)이 그려 줌(H.part). 빼도 글은 남고 [＋ 넣기]에서 다시 넣음
-     · 자유 조각 — kick h1 h2 lead p quote side / img note rule gap / check quest tags table link (글은 걸러서 b.html · 그림은 im:{ b, w, h } + crop)
+     · 자유 조각 — kick h1 h2 lead p quote side / img note rule gap fill(v9.12 무늬 칸) / check quest tags table link (글은 걸러서 b.html · 그림은 im:{ b, w, h } + crop)
      · 붙인 스티커 — 조각마다 st:[{ id, s, x, y, z, r, o, c }] (도장 · 스티커 — sticker.js) · 조각 상자 기준 자리(0~1)
    이 파일은 그리기와 손질만 — 어디에 저장하는지는 주인(H = book.js의 ZH)이 안다: H.list(side, make) · H.snap() · H.changed(side, o) · H.undo() …
    저장소에서 온 글 · SVG는 그릴 때마다 걸러서 넣는다(clean — 함 링크를 아는 사람은 누구나 쓰므로 남이 넣은 태그가 실행되지 않게).
@@ -54,9 +54,11 @@ const Zine = (() => {
   /* ---------- 조각 그리기 ---------- */
   const FREEK = /^(lead|quote|side|text)$/;   // 글 조각으로 바꿀 수 있는 틀 칸(줄글)
   const PH = { kick: '머리말 한 줄', h1: '큰 제목', h2: '작은 제목', lead: '리드 — 제목 아래에서 글 전체를 한두 문장으로', p: '본문', quote: '뽑은 문장' };
-  const NAME = { kick: '머리말', h1: '큰 제목', h2: '작은 제목', lead: '리드', p: '본문', quote: '뽑은 문장', side: '곁글', img: '그림', note: '붙임쪽지', rule: '구분선', gap: '여백', check: '할 일', quest: '의뢰 카드', tags: '꼬리표', table: '표', link: '링크 카드' };
+  const NAME = { kick: '머리말', h1: '큰 제목', h2: '작은 제목', lead: '리드', p: '본문', quote: '뽑은 문장', side: '곁글', img: '그림', note: '붙임쪽지', rule: '구분선', gap: '여백', fill: '무늬 칸', check: '할 일', quest: '의뢰 카드', tags: '꼬리표', table: '표', link: '링크 카드' };
   const CE = (ph, rich) => `contenteditable="${rich ? 'true' : 'plaintext-only'}" spellcheck="false"${ph ? ` data-ph="${esc(ph)}"` : ''}`;
   const lookOf = b => (/^[prf]$/.test(b.look || '') ? b.look : 'p');
+  const FK = [['dots', '점'], ['hatch', '빗금'], ['lines', '줄'], ['grid', '모눈'], ['solid', '민무늬'], ['none', '비움']], FH = [['a', '옆에 맞춤'], ['s', '낮게'], ['m', '보통'], ['l', '높게']];   // v9.12 무늬 칸 — 반쪽 폭 옆의 남은 자리를 꾸미는 조각(‘비움’ = 스티커만 올려 두는 빈 칸)
+  const fkOf = b => (FK.some(x => x[0] === b.k) ? b.k : 'dots'), fhOf = b => (/^[asml]$/.test(b.h || '') ? b.h : 'a');
   const cropCss = b => { const im = b.im || {}, c = b.crop || {}, x = clampN(num(c.x, 0), 0, .95), y = clampN(num(c.y, 0), 0, .95), w = clampN(num(c.w, 1), .05, 1 - x), h = clampN(num(c.h, 1), .05, 1 - y), nw = num(im.w, 3) || 3, nh = num(im.h, 2) || 2; return { ar: `${(w * nw).toFixed(1)} / ${(h * nh).toFixed(1)}`, img: `width:${(100 / w).toFixed(3)}%;left:${(-x / w * 100).toFixed(3)}%;top:${(-y / h * 100).toFixed(3)}%` }; };
   const sz = b => (/^[sml]$/.test(b.sz || '') ? b.sz : 'm'), al = b => (/^[lcr]$/.test(b.al || '') ? b.al : 'l');
   const arr = v => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : []);
@@ -75,6 +77,7 @@ const Zine = (() => {
     }
     if (t === 'rule') return b.s && typeof Sticker !== 'undefined' ? Sticker.ruleHtml(b) : ruleHtml(b.k);
     if (t === 'gap') return '';
+    if (t === 'fill') return `<i class="zf"${colOf(b.c) ? ` style="color:${colOf(b.c)}"` : ''}></i>`;
     if (t === 'check') { const L = arr(b.items), n = L.length, k = L.filter(x => x.on).length; return `<div class="zc-h"><b data-zf="title" ${CE('할 일 이름')}>${esc(b.title || '')}</b><span class="zc-n">${n ? `${k} / ${n}` : ''}</span></div>${b.bar === 0 ? '' : `<i class="zc-bar"><u style="width:${n ? Math.round(k / n * 100) : 0}%"></u></i>`}<ol>${L.map((x, i) => `<li class="${x.on ? 'on' : ''}" data-zi="${i}"><button type="button" class="zc-box" data-zt role="checkbox" aria-checked="${x.on ? 'true' : 'false'}" aria-label="다 했어요">${ic('check')}</button><span class="t" data-zl="t" ${CE('할 일')}>${esc(x.t || '')}</span><button type="button" class="rm" data-zr title="줄 빼기" aria-label="줄 빼기">${ic('x')}</button></li>`).join('')}</ol><input class="zb-add" data-za maxlength="200" placeholder="할 일을 쓰고 Enter" aria-label="새 할 일">`; }
     if (t === 'quest') { const ST = { ing: '진행 중', done: '끝냄', hold: '미룸' }, s = ST[b.state] ? b.state : 'ing', F = (k, ph) => `<b data-zf="${k}" ${CE(ph)}>${esc(b[k] || '')}</b>`; return `<div class="zq-top"><span>의뢰서</span><button type="button" class="zq-st s-${s}" data-zq title="누르면 바뀌어요">${ST[s]}</button></div><div class="zq-in"><div class="zq-t" data-zf="title" ${CE('의뢰 이름')}>${esc(b.title || '')}</div><div class="zq-meta"><div><span>의뢰인</span>${F('who', '—')}</div><div><span>기한</span>${F('due', '—')}</div><div><span>난이도</span>${F('lv', '—')}</div></div><div class="zq-rf"><div class="r"><span>— 보상</span>${F('reward', '해내면 얻는 것')}</div><div class="f"><span>— 실패 시</span>${F('fail', '못 하면 잃는 것')}</div></div></div>`; }
     if (t === 'tags') return `<div class="zt-h" data-zf="title" ${CE('꼬리표 이름')}>${esc(b.title || '')}</div><div class="zt-l">${arr(b.items).map((x, i) => `<span class="zb-tag${x.on ? ' on' : ''}" data-zi="${i}" data-zt role="button" title="누르면 ‘쓴 것’으로 줄을 그어요">${esc(x.t || '')}<button type="button" class="rm" data-zr title="빼기" aria-label="빼기">${ic('x')}</button></span>`).join('')}<input class="zb-add" data-za maxlength="40" placeholder="쓰고 Enter" aria-label="새 꼬리표"></div>`;
@@ -90,6 +93,7 @@ const Zine = (() => {
     if (t === 'p') { if (b.cols === 2) c.push('c2'); if (b.cap) c.push('cap'); }
     if (t === 'rule') { c.push('l-' + (/^[smf]$/.test(b.len || '') ? b.len : 'f'), 't-' + (/^(ink|acc|dim)$/.test(b.tone || '') ? b.tone : 'ink')); }
     if (t === 'gap') c.push('h-' + (/^[sml]$/.test(b.h || '') ? b.h : 'm'));
+    if (t === 'fill') c.push('f-' + fkOf(b), 'h-' + fhOf(b), 't-' + (/^(ink|acc|dim)$/.test(b.tone || '') ? b.tone : 'ink'));
     if (t === 'img') c.push('k-' + lookOf(b)); if (t === 'note') c.push('n-' + (/^[ygpb]$/.test(b.tone || '') ? b.tone : 'y'));
     if (b.tilt === 'l' || b.tilt === 'r') c.push('r-' + b.tilt); if (b.tape) c.push('tp');
     return c.join(' ');
@@ -99,7 +103,14 @@ const Zine = (() => {
     const st = b.t === 'rule' && colOf(b.c) ? ` style="color:${colOf(b.c)}${num(b.o, 1) < 1 ? `;opacity:${clampN(num(b.o, 1), .1, 1)}` : ''}"` : b.t === 'rule' && num(b.o, 1) < 1 ? ` style="opacity:${clampN(num(b.o, 1), .1, 1)}"` : '';
     return `<div class="${cls(b)}" data-zid="${esc(b.id)}"${st}><button type="button" class="zb-grip" title="끌어서 옮기기" aria-label="옮기기">${ic('grip')}</button>${body}${stHtml(b)}<button type="button" class="zb-ins" title="이 아래에 넣기" aria-label="이 아래에 넣기">${ic('plus')}</button></div>`;
   }
-  const flow = (list, side) => `<div class="zb-flow" data-zs="${side}"><div class="zb-top"><button type="button" class="zb-ins" title="맨 위에 넣기" aria-label="맨 위에 넣기">${ic('plus')}</button></div>${(list || []).map(b => blockHtml(b, side)).join('')}</div>`;
+  // v9.12 남은 자리 — 혼자 선 반쪽 옆의 빈 반쪽. 편집에서만 보이는 자리 표시(자료가 아님): ＋로 채우거나 조각을 끌어다 놓으면 그 조각이 반쪽이 되어 나란히 선다
+  const restHtml = id => `<div class="zb-rest" data-zrest="${esc(id)}"><button type="button" class="zb-restadd" title="남은 자리 채우기" aria-label="남은 자리 채우기">${ic('plus')}</button></div>`;
+  const flow = (list, side) => {
+    const out = []; let lone = null;   // lone = 지금 줄에 혼자 선 반쪽(다음 반쪽이 오면 짝이 됨 — CSS의 줄 바꿈과 같은 셈)
+    (list || []).forEach(b => { const h = blockHtml(b, side); if (!h) return; const half = b.w === 'half'; if (!half && lone) { out.push(restHtml(lone)); lone = null; } out.push(h); if (half) lone = lone ? null : b.id; });
+    if (lone) out.push(restHtml(lone));
+    return `<div class="zb-flow" data-zs="${side}"><div class="zb-top"><button type="button" class="zb-ins" title="맨 위에 넣기" aria-label="맨 위에 넣기">${ic('plus')}</button></div>${out.join('')}</div>`;
+  };
   // 찾기 · 표지 줄에 쓸 글 / 조각이 쓰는 그림(blob) — 책이 본문을 저장할 때 맞춰 둠
   const text = list => arr(list).map(b => [b.text, plain(b.html), b.lb, b.title, b.cap, b.note, b.who, b.due, b.reward, b.fail].concat(arr(b.items).map(x => x.t), arr(b.rows).map(r => `${r.k || ''} ${r.v || ''}`)).filter(Boolean).join(' ')).filter(Boolean).join('\n');
   const pics = list => arr(list).filter(b => b.t === 'img' && b.im && (b.im.b || b.im.sw)).map(b => b.im);
@@ -126,6 +137,7 @@ const Zine = (() => {
       if (t === 'img' || t === 'note') out.push(B('tape', '테이프', '', !!b.tape), B('tilt', { '': '바로', l: '왼쪽으로', r: '오른쪽으로' }[b.tilt === 'l' || b.tilt === 'r' ? b.tilt : ''], '', !!b.tilt, '기울이기'));
       if (t === 'rule') out.push(B('rule', '모양 · 길이 · 색', 'pal'));
       if (t === 'gap') out.push(B('gh', { s: '좁게', m: '보통', l: '넓게' }[/^[sml]$/.test(b.h || '') ? b.h : 'm'], '', false, '여백 높이'));
+      if (t === 'fill') out.push(B('fk', (FK.find(x => x[0] === fkOf(b)) || FK[0])[1], 'pal', false, '무늬'), B('ftone', colOf(b.c) ? '고른 색' : { ink: '먹색', acc: '포인트', dim: '옅게' }[/^(ink|acc|dim)$/.test(b.tone || '') ? b.tone : 'ink'], '', false, '색 — 먹색 · 포인트 · 옅게'), B('fcol', '', 'pick', false, '색 직접 고르기(투명도까지)'), B('fh', (FH.find(x => x[0] === fhOf(b)) || FH[0])[1], '', false, '높이'));
       if (t === 'check') out.push(B('bar', '진행 막대', '', b.bar !== 0));
       if (out.length) out.push('<i></i>');
       out.push(B('half', '반쪽 폭', 'cols', b.w === 'half', '반쪽 폭 — 반쪽 둘은 나란히 서요'), B('dup', '', 'copy', false, '하나 더'), `<button type="button" data-zo="del" class="dz" title="지우기 (Delete)" aria-label="지우기">${ic('trash')}</button>`);
@@ -134,8 +146,9 @@ const Zine = (() => {
     const pg = e.closest('.dx-pg'), pr = pg.getBoundingClientRect(), br = bar.getBoundingClientRect(); if (br.left < pr.left + 6) bar.classList.add('al');
     const lack = pr.top + 4 - br.top; if (lack > 0) { if (lack <= 90 && pg.scrollTop >= lack) pg.scrollTop -= lack; else { bar.style.top = (pr.top - e.getBoundingClientRect().top + 8) + 'px'; bar.classList.add('in'); } }
   }
-  function act(side, id, a) {
+  function act(side, id, a, btn) {
     const f = find(side, id); if (!f) return; const b0 = f.b;
+    if (a === 'fcol') { if (b0.t !== 'fill') return; const rc = (btn && btn.isConnected ? btn : blockEl(side, id)).getBoundingClientRect(); Picker.open({ x: rc.left, y: rc.bottom + 6, value: colOf(b0.c) || '#3A5BA0', title: '무늬 색', onPick: hex => { if (H && H.on()) edit(side, id, (L, i, b) => { b.c = hex; }); } }); return; }   // 사이트의 색상 선택기 — 투명도 포함(#rrggbbaa)
     if (a === 'crop') return crop(side, id); if (a === 'pick') return pickImage(side, id); if (a === 'rule') return ruleDialog(side, id);
     if (a === 'toimg') {   // 틀의 그림(도판 · 배너)을 그림 조각으로 — 틀의 그림은 자르기가 없음. 같은 그림의 조각을 그 자리에 놓고 틀 조각은 이 쪽에서 뺌(그림은 남음)
       if (b0.t !== '@') return null; const im = H.partIm(b0, side); if (!im) return null; const nb = { id: uid(), t: 'img', im: JSON.parse(JSON.stringify(im)), cap: '', look: 'p' };
@@ -154,7 +167,7 @@ const Zine = (() => {
       else if (a === 'cols') { if (b.cols === 2) delete b.cols; else b.cols = 2; } else if (a === 'cap') { if (b.cap) delete b.cap; else b.cap = 1; }
       else if (a === 'look') b.look = NEXT(['p', 'r', 'f'], lookOf(b)); else if (a === 'tone') b.tone = NEXT(['y', 'g', 'p', 'b'], /^[ygpb]$/.test(b.tone || '') ? b.tone : 'y');
       else if (a === 'tape') { if (b.tape) delete b.tape; else b.tape = 1; } else if (a === 'tilt') { const n = NEXT(['', 'l', 'r'], b.tilt === 'l' || b.tilt === 'r' ? b.tilt : ''); if (n) b.tilt = n; else delete b.tilt; }
-      else if (a === 'capt') { if (b.cap == null) b.cap = ''; else delete b.cap; } else if (a === 'gh') b.h = NEXT(['m', 'l', 's'], /^[sml]$/.test(b.h || '') ? b.h : 'm'); else if (a === 'bar') { if (b.bar === 0) delete b.bar; else b.bar = 0; }
+      else if (a === 'capt') { if (b.cap == null) b.cap = ''; else delete b.cap; } else if (a === 'gh') b.h = NEXT(['m', 'l', 's'], /^[sml]$/.test(b.h || '') ? b.h : 'm'); else if (a === 'fk') b.k = NEXT(FK.map(x => x[0]), fkOf(b)); else if (a === 'fh') b.h = NEXT(FH.map(x => x[0]), fhOf(b)); else if (a === 'ftone') { b.tone = colOf(b.c) ? 'ink' : NEXT(['ink', 'acc', 'dim'], /^(ink|acc|dim)$/.test(b.tone || '') ? b.tone : 'ink'); delete b.c; } else if (a === 'bar') { if (b.bar === 0) delete b.bar; else b.bar = 0; }
       else if (a === 'dup') { const c = JSON.parse(JSON.stringify(b)); c.id = uid(); arr(c.st).forEach(s => { s.id = uid(); }); L.splice(i + 1, 0, c); sel = c.id; }
       else if (a === 'del') { L.splice(i, 1); sel = null; U.toast(`${NAME[b.t] || '조각'}${eulOf(NAME[b.t] || '조각')} 지웠어요`, 3600, { label: '되돌리기', fn: () => H.undo() }); }
     });
@@ -201,50 +214,92 @@ const Zine = (() => {
     const r = await Sticker.pick({}); if (!r || !H || !H.on()) return;
     const L0 = H.list(side, false) || []; const target = (tid && L0.find(b => b.id === tid)) || L0[0]; if (!target) { U.toast('먼저 쪽을 하나 만들어 주세요'); return; }
     if (r.kind === 'rule') { const m = /^b:r-([a-z]+)$/.exec(r.id); edit(side, target.id, (L, i) => { const b = m ? { id: uid(), t: 'rule', k: m[1], len: 'f', tone: 'ink' } : { id: uid(), t: 'rule', s: r.id, fit: 'mid', len: 'f' }; L.splice(i + 1, 0, b); sel = b.id; selSide = side; }); return; }   // 기본 구분선은 선 그대로(k — 길이가 달라져도 굵기가 같음) · 내 것은 스티커로(s)
-    let nid = null; edit(side, target.id, (L, i, b) => { nid = uid(); const s = { id: nid, s: r.id, x: b.t === 'quest' ? .87 : .86, y: b.t === 'quest' ? .44 : .12, z: r.kind === 'stamp' ? 96 : 60 };   /* 의뢰 카드는 오른쪽 위에 상태 단추가 있어 그 아래에 */ if (r.kind === 'stamp') { s.r = -8; s.c = '#B4523F'; } (b.st = arr(b.st)).push(s); });
+    let nid = null; edit(side, target.id, (L, i, b) => { nid = uid(); const s = { id: nid, s: r.id, x: b.t === 'quest' ? .87 : b.t === 'fill' ? .5 : .86, y: b.t === 'quest' ? .44 : b.t === 'fill' ? .5 : .12, z: r.kind === 'stamp' ? 96 : 60 };   /* 의뢰 카드는 오른쪽 위에 상태 단추가 있어 그 아래에 */ if (r.kind === 'stamp') { s.r = -8; s.c = '#B4523F'; } (b.st = arr(b.st)).push(s); });
     if (nid) { selS = { side, bid: target.id, sid: nid }; sel = null; after(); const be = blockEl(side, target.id), se = be ? $$('.zs', be).find(x => x.dataset.zst === nid) : null; if (se) se.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   }
 
-  /* ---------- 끌어서 옮기기(자유 조각은 옆 쪽으로도 · 틀 조각은 제 쪽 안에서) ---------- */
+  // v9.12 남은 자리에 도장 · 스티커 — 스티커만 올려 두는 빈 칸(무늬 ‘비움’)을 반쪽 폭으로 놓고 그 한가운데에 붙임(구분선을 고르면 구분선 조각을 반쪽으로)
+  async function stickRest(side, i) {
+    const r = await Sticker.pick({}); if (!r || !H || !H.on()) return;
+    edit(side, null, L => { let b; if (r.kind === 'rule') { const m = /^b:r-([a-z]+)$/.exec(r.id); b = m ? { id: uid(), t: 'rule', k: m[1], len: 'f', tone: 'ink' } : { id: uid(), t: 'rule', s: r.id, fit: 'mid', len: 'f' }; }
+      else { const s = { id: uid(), s: r.id, x: .5, y: .5, z: r.kind === 'stamp' ? 84 : 72 }; if (r.kind === 'stamp') { s.r = -8; s.c = '#B4523F'; } b = { id: uid(), t: 'fill', k: 'none', h: 'm', st: [s] }; }   // 높이 ‘보통’ — 도장이 위아래 조각을 덮지 않게
+      b.w = 'half'; L.splice(Math.min(i, L.length), 0, b); sel = b.id; selSide = lastSide = side; });
+  }
+
+  /* ---------- 끌어서 옮기기(자유 조각은 옆 쪽으로도 · 틀 조각은 제 쪽 안에서) ----------
+     v9.12 놓일 자리 표시는 쪽의 짜임을 건드리지 않는다. 작가 12/25 ‘갖다 둘 때의 미리보기가 렉 걸린 것처럼 무수히 많이 이동’ — 전에는 표시 줄이 쪽 안에 한 줄을 다 차지하며 끼어들어
+     나란한 반쪽 둘을 갈라놓았고, 조각이 움직이니 손 아래 조각이 바뀌어 줄이 다시 옮겨 가기를 되풀이했다. 이제 표시는 위에 겹쳐 그리는 것뿐 — 끄는 동안 조각은 모두 제자리.
+       · 가로줄 = 줄과 줄 사이(그 줄 위 / 아래에) · 세로 막대 = 반쪽 옆(끄는 것이 반쪽일 때만 — 반쪽끼리 자리 바꾸기) · 남은 자리 칸 = 혼자 선 반쪽 옆(놓으면 반쪽이 되어 나란히) */
+  function dropAt(fl, me, x, y, meHalf) {
+    for (const s of $$(':scope > .zb-rest', fl)) { if (s.dataset.zrest === me.dataset.zid) continue; const r = s.getBoundingClientRect(); if (r.width && x >= r.left - 6 && x <= r.right + 6 && y >= r.top - 6 && y <= r.bottom + 6) return { kind: 'rest', el: s, after: s.dataset.zrest }; }
+    const fr = fl.getBoundingClientRect(), rows = [];
+    $$(':scope > .zb', fl).forEach(k => { const r = k.getBoundingClientRect(), half = k.classList.contains('w-half') && r.width < fr.width * .75, last = rows[rows.length - 1];   // 좁은 화면에서는 반쪽도 온폭 — 그때는 줄 하나로 셈
+      if (half && last && last.half && last.items.length < 2 && Math.abs(r.top - last.top) < 6) { last.items.push({ k, r }); last.bottom = Math.max(last.bottom, r.bottom); } else rows.push({ top: r.top, bottom: r.bottom, half, items: [{ k, r }] }); });
+    if (!rows.length) return { kind: 'top', el: $(':scope > .zb-top', fl), before: null };   // 빈 쪽 — 줄 대신 ‘첫 조각’ 칸을 켬(줄을 끼우면 그 칸의 모양이 바뀌므로)
+    const nextOf = k => { let n = k.nextElementSibling; while (n && !n.classList.contains('zb')) n = n.nextElementSibling; return n ? n.dataset.zid : null; };
+    const line = j => (j < rows.length ? { kind: 'h', before: rows[j].items[0].k.dataset.zid, y: j ? (rows[j - 1].bottom + rows[j].top) / 2 : rows[0].top - 9 } : { kind: 'h', before: null, y: rows[rows.length - 1].bottom + 9 });
+    if (meHalf) {
+      const ri = rows.findIndex(R => y >= R.top - 9 && y <= R.bottom + 9), R = rows[ri];
+      if (R && R.half) { const a = R.items[0], b = R.items[1], h = R.bottom - R.top;
+        if (x < a.r.left + a.r.width / 2) return { kind: 'v', before: a.k.dataset.zid, x: a.r.left - 11, y: R.top, h };
+        if (b && x < b.r.left + b.r.width / 2) return { kind: 'v', before: b.k.dataset.zid, x: (a.r.right + b.r.left) / 2, y: R.top, h };
+        if (b) return line(ri + 1);   // 꽉 찬 줄의 오른쪽 끝 = 그 아래 줄로
+        return { kind: 'v', before: nextOf(a.k), x: a.r.right + 11, y: R.top, h }; }
+    }
+    let j = 0; while (j < rows.length && y > (rows[j].top + rows[j].bottom) / 2) j++;   // 줄의 한가운데를 넘어야 그 아래로
+    return line(j);
+  }
   function dragBlock(ev, g) {
     if (ev.pointerType === 'mouse' && ev.button !== 0) return; ev.preventDefault();
-    const me = g.closest('.zb'), id = me.dataset.zid, from = me.closest('.zb-flow').dataset.zs, src = find(from, id); if (!src) return; const frame = isFrame(src.b);
-    const line = el('<div class="zb-drop"></div>'); let drop = null, moved = false; const y0 = ev.clientY, x0 = ev.clientX;
+    const me = g.closest('.zb'), id = me.dataset.zid, from = me.closest('.zb-flow').dataset.zs, src = find(from, id); if (!src) return; const frame = isFrame(src.b), meHalf = src.b.w === 'half';
+    const mark = el('<i class="zb-drop" aria-hidden="true"></i>'); let drop = null, moved = false, over = null, ghost = null; const y0 = ev.clientY, x0 = ev.clientX;
+    const name = isFrame(src.b) ? H.label(src.b, from) : NAME[src.b.t] || '조각';
+    const none = () => { mark.remove(); if (over) { over.classList.remove('over'); over = null; } drop = null; };
     const move = e => {
-      if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < 5) return; if (!moved) { moved = true; clearSel(true); me.classList.add('drag'); }
-      const pg = (document.elementFromPoint(e.clientX, e.clientY) || H.root).closest('.dx-pg'); if (!pg) return; const fl = $('.zb-flow', pg); if (!fl || (frame && fl.dataset.zs !== from)) return;
+      if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < 5) return; if (!moved) { moved = true; clearSel(true); me.classList.add('drag'); document.body.classList.add('vb-dragging'); ghost = el(`<div class="zb-ghost">${ic('grip')}<span>${esc(name)}</span></div>`); document.body.appendChild(ghost); }   // 사이트의 끌기 문법 — 손을 따라오는 이름표 알약 + 포인트 색 표시(퀘스트 · 장면 묶음과 같게)
+      ghost.style.transform = `translate(${Math.round(e.clientX + 12)}px,${Math.round(e.clientY - 14)}px)`;
+      const pg = (document.elementFromPoint(e.clientX, e.clientY) || H.root).closest('.dx-pg'), fl = pg ? $('.zb-flow', pg) : null; if (!fl || (frame && fl.dataset.zs !== from)) { none(); return; }   // 쪽 밖 · 틀 조각을 옆 쪽으로 = 놓을 곳 없음(놓으면 제자리)
       const r0 = pg.getBoundingClientRect(); if (e.clientY > r0.bottom - 40) pg.scrollTop += 14; else if (e.clientY < r0.top + 40) pg.scrollTop -= 14;
-      const kids = $$(':scope > .zb', fl).filter(x => x !== me); let ref = null;
-      for (const k of kids) { const r = k.getBoundingClientRect(); if (e.clientY < r.top + r.height / 2 && (!k.classList.contains('w-half') || e.clientX < r.right)) { ref = k; break; } }
-      if (ref) fl.insertBefore(line, ref); else fl.appendChild(line); drop = { side: fl.dataset.zs, before: ref ? ref.dataset.zid : null };
+      const d = dropAt(fl, me, e.clientX, e.clientY, meHalf), fr = fl.getBoundingClientRect();
+      if (over && over !== d.el) { over.classList.remove('over'); over = null; }
+      if (d.kind === 'rest' || d.kind === 'top') { mark.remove(); over = d.el; if (over) over.classList.add('over'); }
+      else { if (mark.parentNode !== fl) fl.appendChild(mark); mark.className = 'zb-drop ' + d.kind;
+        if (d.kind === 'h') { mark.style.cssText = `left:0;width:100%;top:${(d.y - fr.top - 1.5).toFixed(1)}px`; }
+        else mark.style.cssText = `left:${clampN(d.x - fr.left - 1.5, -14, fr.width + 11).toFixed(1)}px;top:${(d.y - fr.top).toFixed(1)}px;height:${Math.max(18, d.h).toFixed(1)}px`; }
+      drop = { side: fl.dataset.zs, before: d.before || null, after: d.kind === 'rest' ? d.after : null };
     };
-    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); line.remove(); me.classList.remove('drag');
-      if (!moved) { select(from, id); return; } if (!drop) { after(); return; }
+    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); const to = drop; none(); me.classList.remove('drag'); document.body.classList.remove('vb-dragging'); if (ghost) ghost.remove();
+      if (!moved) { select(from, id); return; } if (!to || to.before === id || to.after === id) { after(); return; }
+      { const A0 = H.list(from, false) || [], i0 = A0.findIndex(b => b && b.id === id); if (i0 < 0) { after(); return; }   // 놓아도 그 자리면 아무 일도 하지 않음(되돌리기에 빈 걸음이 쌓이지 않게)
+        if (to.side === from) { const W = A0.filter(b => b && b.id !== id); let j0 = to.after ? W.findIndex(b => b.id === to.after) + 1 : to.before ? W.findIndex(b => b.id === to.before) : W.length; if (j0 < 0 || (to.after && !j0)) j0 = W.length; if (j0 === i0 && !(to.after && !meHalf)) { sel = id; selSide = lastSide = from; selS = null; after(); return; } } }
       H.snap(); const A = H.list(from, true), i = A ? A.findIndex(b => b.id === id) : -1; if (i < 0) { H.changed(null); return; }
-      const B = drop.side === from ? A : H.list(drop.side, true); if (!B) { H.changed(null); return; }
-      const [b] = A.splice(i, 1); let j = drop.before ? B.findIndex(x => x.id === drop.before) : B.length; if (j < 0) j = B.length; B.splice(j, 0, b); sel = id; selSide = lastSide = drop.side; selS = null; H.changed(null); };
+      const B = to.side === from ? A : H.list(to.side, true); if (!B) { H.changed(null); return; }
+      const [b] = A.splice(i, 1); let j;
+      if (to.after) { j = B.findIndex(x => x.id === to.after); j = j < 0 ? B.length : j + 1; b.w = 'half'; }   // 남은 자리에 놓음 — 반쪽이 되어 나란히
+      else { j = to.before ? B.findIndex(x => x.id === to.before) : B.length; if (j < 0) j = B.length; }
+      B.splice(j, 0, b); sel = id; selSide = lastSide = to.side; selS = null; H.changed(null); };
     addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   }
 
   /* ---------- 넣기 창 — 그림 카드 ---------- */
   const lines = (...c) => c.map(k => `<i class="${k}"></i>`).join('');
   const PAL = [['글', [['kick', '머리말', '갈래 · 날짜 한 줄', lines('w6')], ['h1', '큰 제목', '', lines('k', 'k w6')], ['h2', '작은 제목', '', lines('m')], ['lead', '리드', '제목 아래 요약 한두 문장', lines('m w8', 'w8', 'w6')], ['p', '본문', '두 단 · 첫 글자 크게', lines('w8', 'w8', 'w8', 'w6')], ['quote', '뽑은 문장', '크게 뽑아 둘 한마디', lines('k w8')], ['side', '곁글', '옆에 덧붙이는 메모', lines('m w6', 'w8')]]],
-    ['그림 · 꾸밈', [['img', '그림', '자르기 · 사진 틀 · 테이프', '', 'im'], ['note', '붙임쪽지', '손글씨 한마디 · 기울이기', '', 'nt'], ['rule', '구분선', '기본 열둘 · 내 구분선(PNG · SVG)', ruleHtml('diamond')], ['gap', '여백', '숨 쉴 자리', ''], ['~stk', '도장 · 스티커', '서랍에서 골라 붙이기 · 스티커 제작', '', 'sk']]],
+    ['그림 · 꾸밈', [['img', '그림', '자르기 · 사진 틀 · 테이프', '', 'im'], ['note', '붙임쪽지', '손글씨 한마디 · 기울이기', '', 'nt'], ['rule', '구분선', '기본 열둘 · 내 구분선(PNG · SVG)', ruleHtml('diamond')], ['gap', '여백', '숨 쉴 자리', ''], ['fill', '무늬 칸', '빈 자리를 무늬로 — 점 · 빗금 · 줄 · 모눈', '', 'fl'], ['~stk', '도장 · 스티커', '서랍에서 골라 붙이기 · 스티커 제작', '', 'sk']]],
     ['쓸모 — 책에 어울리는 모양으로', [['check', '할 일', '체크리스트 · 진행 막대', lines('m w6', 'w8', 'w8')], ['quest', '의뢰 카드', '퀘스트 — 기한 · 보상 · 실패 시', lines('k w6', 'w8')], ['tags', '꼬리표', '키워드 보관함 — 쓴 것은 지움', lines('w6', 'w8')], ['table', '표', '이름 – 값', lines('w8', 'w8', 'w8')], ['link', '링크 카드', '주소와 한 줄 메모', lines('m w6', 'w8')]]]];
   const MAKE = { kick: () => ({ text: '' }), h1: () => ({ html: '' }), h2: () => ({ html: '' }), lead: () => ({ html: '' }), p: () => ({ html: '' }), quote: () => ({ html: '' }), side: () => ({ lb: '곁글', html: '' }),
-    img: () => ({ cap: '', look: 'p' }), note: () => ({ html: '', tone: 'y', tape: 1, tilt: 'l' }), rule: () => ({ k: 'line', len: 'f', tone: 'ink' }), gap: () => ({ h: 'm' }),
+    img: () => ({ cap: '', look: 'p' }), note: () => ({ html: '', tone: 'y', tape: 1, tilt: 'l' }), rule: () => ({ k: 'line', len: 'f', tone: 'ink' }), gap: () => ({ h: 'm' }), fill: () => ({ k: 'dots', h: 'a', tone: 'ink' }),
     check: () => ({ title: '할 일', items: [] }), quest: () => ({ title: '', state: 'ing', who: '', due: '', lv: '', reward: '', fail: '' }), tags: () => ({ title: '키워드', items: [] }), table: () => ({ title: '표', rows: [{ k: '', v: '' }] }), link: () => ({ title: '', url: '', note: '' }) };
   async function palette(at) {
     if (!H || !H.on()) return; const side = at ? at.side : sel ? selSide : lastSide, L0 = H.list(side, false); if (!L0) { U.toast(side === 'R' ? '오른쪽 쪽에 장이 아직 없어요 — 먼저 장을 하나 더해 주세요' : '먼저 쪽을 하나 만들어 주세요'); return; }
     let i = at ? at.i : sel && selSide === side ? L0.findIndex(b => b.id === sel) + 1 : L0.length; if (!at && i <= 0) i = L0.length; { const j = L0.findIndex(b => /^@(list|foot)$/.test(b.id)); if (!at && !(sel && selSide === side) && j >= 0) i = j; }
-    const back = H.missing(side);
-    const v = await U.dialog({ title: `${side === 'R' ? '오른쪽' : '왼쪽'} 쪽에 무엇을 넣을까요`, text: '카드를 누르면 그 자리에 조각이 생겨요. 넣은 뒤에는 손잡이로 끌어 옮기고, 눌러서 바로 써요.', wide: true, cls: 'zl-pald', cancel: false, ok: '닫기',
+    const back = H.missing(side), half = !!(at && at.half);   // half = 남은 자리(혼자 선 반쪽 옆)를 채우는 넣기 — 넣는 조각이 반쪽 폭이 되어 나란히 선다
+    const v = await U.dialog({ title: half ? '남은 자리에 무엇을 넣을까요' : `${side === 'R' ? '오른쪽' : '왼쪽'} 쪽에 무엇을 넣을까요`, text: half ? '고른 조각이 반쪽 폭으로 옆에 나란히 서요.' : '카드를 누르면 그 자리에 조각이 생겨요. 넣은 뒤에는 손잡이로 끌어 옮기고, 눌러서 바로 써요.', wide: true, cls: 'zl-pald', cancel: false, ok: '닫기',
       body: `<div class="zl-pal">${PAL.map(([g, A]) => `<h5>${esc(g)}</h5><div class="g">${A.map(([t, nm, sub, pv, c]) => `<button type="button" data-t="${t}"><span class="pv ${c || ''}">${c === 'sk' ? Sticker.html(Sticker.get('b:s-done'), { c: '#B4523F' }) : pv}</span><b>${esc(nm)}</b><em>${esc(sub)}</em></button>`).join('')}</div>`).join('')}${back.length ? `<h5>이 틀의 조각 — 이 쪽에서 뺀 것 다시 넣기</h5><div class="g bk">${back.map(x => `<button type="button" data-back="${esc(x.id)}"><b>${esc(x.n)}</b><em>적어 둔 글 그대로</em></button>`).join('')}</div>` : ''}</div>`,
       onMount: (d, done) => d.addEventListener('click', ev => { const b = ev.target.closest('.zl-pal button'); if (b) done(b.dataset.back ? { back: b.dataset.back } : { t: b.dataset.t }); }) });
     if (!v || !H || !H.on()) return;
-    if (v.back) { H.snap(); H.back(side, v.back, i); sel = v.back; selSide = side; H.changed(side); return; }
-    if (v.t === '~stk') { if (!sel && L0[Math.max(0, i - 1)]) { sel = L0[Math.max(0, i - 1)].id; selSide = side; } return stick(); }
-    if (!MAKE[v.t]) return; const b = Object.assign({ id: uid(), t: v.t }, MAKE[v.t]());
+    if (v.back) { H.snap(); H.back(side, v.back, i); if (half) { const L = H.list(side, true), fb = L && L.find(x => x.id === v.back); if (fb) fb.w = 'half'; } sel = v.back; selSide = side; H.changed(side); return; }
+    if (v.t === '~stk') { if (half) return stickRest(side, i); if (!sel && L0[Math.max(0, i - 1)]) { sel = L0[Math.max(0, i - 1)].id; selSide = side; } return stick(); }
+    if (!MAKE[v.t]) return; const b = Object.assign({ id: uid(), t: v.t }, MAKE[v.t]()); if (half) b.w = 'half';
     edit(side, null, L => { L.splice(Math.min(i, L.length), 0, b); sel = b.id; selSide = lastSide = side; });
     const e = blockEl(side, b.id); if (e) { e.scrollIntoView({ block: 'center', behavior: 'smooth' }); const c = $('.zb-add', e) || $('[contenteditable]', e); if (c) c.focus(); }   // 할 일 · 꼬리표 · 표는 바로 줄을 쓰게(이름은 기본값이 있음)
     if (v.t === 'img') pickImage(side, b.id);
@@ -351,9 +406,10 @@ const Zine = (() => {
     H = host; sel = null; selS = null; lastSide = 'L';
     root.addEventListener('click', ev => {
       const t = ev.target; if (!H || !t.closest) return;
-      { const o = t.closest('[data-zo]'); if (o && sel) { act(selSide, sel, o.dataset.zo); return; } } { const o = t.closest('[data-zso]'); if (o && selS) { stAct(o.dataset.zso, o); return; } }
+      { const o = t.closest('[data-zo]'); if (o && sel) { act(selSide, sel, o.dataset.zo, o); return; } } { const o = t.closest('[data-zso]'); if (o && selS) { stAct(o.dataset.zso, o); return; } }
       const fl = t.closest('.zb-flow'); if (!fl) { if (H.on() && (sel || selS) && t.closest('.dx-pg')) clearSel(); return; }
       const side = fl.dataset.zs, e = t.closest('.zb'), f = e ? find(side, e.dataset.zid) : null;
+      { const rs = t.closest('.zb-rest'); if (rs) { if (!H.on()) return; const L = H.list(side, false) || [], j = L.findIndex(b => b && b.id === rs.dataset.zrest); if (j >= 0) palette({ side, i: j + 1, half: true }); return; } }   // v9.12 남은 자리의 ＋
       if (t.closest('.zb-ins')) { if (!H.on()) return; const L = H.list(side, false) || []; palette({ side, i: e && f ? f.i + 1 : 0 }); return; }
       if (t.closest('.zs')) return;   // 스티커는 pointerup에서
       if (f && !isFrame(f.b)) {

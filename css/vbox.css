@@ -2371,9 +2371,9 @@ body.vb-dragging .mb-grid .mb-t:not(.sel) > em,body.vb-dragging .mb-grid .mb-t:n
 .qs-add:hover,.qs-gadd:hover{background:var(--paper-2);color:var(--ink)}
 .qs-b > .mb-pgs{border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
 /* 끌기 — 이름표 알약(작가 앱 .tk-ghost) · 놓일 자리 줄(포인트 색 2.5) */
-.qs-ghost{position:fixed;left:0;top:0;z-index:9000;display:inline-flex;align-items:center;gap:6px;max-width:280px;padding:4px 12px 4px 9px;border-radius:999px;background:var(--paper);border:1px solid var(--line-2);box-shadow:var(--shadow);font:500 12.5px/1.4 var(--font-body);color:var(--ink);white-space:nowrap;pointer-events:none}
-.qs-ghost .ic{flex:none;width:14px;height:14px;color:var(--ink-2)}
-.qs-ghost span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.qs-ghost,.zb-ghost{position:fixed;left:0;top:0;z-index:9000;display:inline-flex;align-items:center;gap:6px;max-width:280px;padding:4px 12px 4px 9px;border-radius:999px;background:var(--paper);border:1px solid var(--line-2);box-shadow:var(--shadow);font:500 12.5px/1.4 var(--font-body);color:var(--ink);white-space:nowrap;pointer-events:none}
+.qs-ghost .ic,.zb-ghost .ic{flex:none;width:14px;height:14px;color:var(--ink-2)}
+.qs-ghost span,.zb-ghost span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .qs-q.qs-src{opacity:.35}
 .qs-mark{position:absolute;left:10px;right:10px;height:2.5px;border-radius:2px;background:var(--accent);opacity:0;pointer-events:none}
 .qs-mark.on{opacity:1}
@@ -4016,7 +4016,21 @@ aside.bk-fd.k-side{margin-top:16px;padding:2px 0 4px 13px;border-left:1.5px soli
 .bk-zm .zb-top:hover > .zb-ins{display:grid}
 .bk-zm .zb-top:only-child{height:110px;margin-top:0;border:1.5px dashed color-mix(in srgb,var(--ink) 26%,transparent);border-radius:12px}
 .bk-zm .zb-top:only-child > .zb-ins{display:grid;top:50%;margin-top:-11px}
-.zb-drop{flex:0 0 100%;height:0;border-top:2.5px solid var(--accent);border-radius:2px;margin:0}
+.bk-zm .zb-top.over:only-child{border-color:var(--accent);border-style:solid;background:color-mix(in srgb,var(--accent) 9%,transparent)}   /* v9.12 빈 쪽 위로 조각을 끌 때 */
+/* v9.12 놓일 자리 표시 — 쪽의 짜임 밖(위에 겹쳐 그림): 끄는 동안 조각이 움직이지 않게. 가로줄 = 줄 사이 · 세로 막대 = 반쪽 옆 */
+.dx.bkz .zb-flow{position:relative}
+.dx.bkz .zb-drop{position:absolute;z-index:7;pointer-events:none;flex:none;height:auto;margin:0;border:0;background:var(--accent);border-radius:2px;box-shadow:0 0 0 2px color-mix(in srgb,var(--paper) 70%,transparent)}
+.dx.bkz .zb-drop.h{height:3px}.dx.bkz .zb-drop.v{width:3px}
+.zb-drop{flex:0 0 100%;height:0;border-top:2.5px solid var(--accent);border-radius:2px;margin:0}   /* 연습장(lab/pyeonjip) 것 — 옛 문법 그대로 */
+body.vb-dragging .bk-zm .zb:hover{outline-color:transparent}body.vb-dragging .bk-zm .zb:hover > .zb-ins,body.vb-dragging .bk-zm .zb:hover > .zb-grip,body.vb-dragging .bk-zm .zb-top:hover > .zb-ins{display:none}   /* 끄는 동안에는 다른 조각의 손잡이 · ＋를 띄우지 않음 */
+/* v9.12 남은 자리 — 혼자 선 반쪽 옆의 빈 반쪽(편집에서만 보이는 자리 표시): ＋로 채우거나 조각을 끌어다 놓음 */
+.zb-rest{display:none}
+.bk-zm .zb-rest{display:grid;place-items:center;flex:0 0 calc(50% - 11px);align-self:stretch;min-width:0;min-height:34px;margin:9px 0;border:1.5px dashed color-mix(in srgb,var(--ink) 20%,transparent);border-radius:10px;transition:border-color .12s,background .12s}
+.bk-zm .zb-rest:hover{border-color:color-mix(in srgb,var(--ink) 46%,transparent)}
+.bk-zm .zb-rest.over{border-color:var(--accent);border-style:solid;background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.zb-restadd{width:24px;height:24px;border-radius:50%;border:1px solid var(--line-2);background:var(--paper);color:var(--ink-2);display:grid;place-items:center;padding:0}
+.zb-restadd svg{width:12px;height:12px}
+.zb-rest:hover .zb-restadd,.zb-restadd:hover{border-color:var(--ink);color:var(--ink)}
 /* 고른 조각의 도구 줄 */
 .zb-tools{position:absolute;right:-2px;top:-40px;display:flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--line-2);border-radius:10px;background:var(--paper);box-shadow:var(--shadow-1,0 6px 18px rgba(40,34,20,.12));z-index:6;white-space:nowrap}
 .zb-tools button{display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;color:var(--ink-2);font:500 12px/1 var(--font-body);padding:6px 7px;border-radius:7px}
@@ -4086,6 +4100,19 @@ aside.bk-fd.k-side{margin-top:16px;padding:2px 0 4px 13px;border-left:1.5px soli
 .zr:not(.zr-s) svg{flex:none;width:48px;height:22px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;overflow:visible}   /* 기본 장식만 — 내 구분선(.zr-s)의 그림은 제 색 · 제 굵기 그대로(CSS가 SVG 속성을 이기므로 여기서 덮으면 안 됨) */
 .zr.k-stars{justify-content:center}.zr.k-stars svg{width:72px}
 .zb-gap{height:26px}.zb-gap.h-s{height:12px}.zb-gap.h-l{height:54px}
+/* v9.12 무늬 칸 — 남은 자리를 꾸미는 조각. 무늬는 안쪽 .zf에(붙인 스티커는 그 위에 또렷하게) · 색은 currentColor(먹색 · 포인트 · 옅게 · 직접 고른 색 — 투명도 포함) */
+.zb-fill{min-height:96px;border-radius:0}.zb-fill.h-s{min-height:48px}.zb-fill.h-l{min-height:168px}
+.zb-fill.h-a{align-self:stretch;min-height:64px}
+.zb-fill .zf{position:absolute;inset:0;color:var(--ink);border-radius:inherit}
+.zb-fill.t-acc .zf{color:var(--accent)}.zb-fill.t-dim .zf{color:var(--ink-3)}
+.zb-fill.f-dots .zf{background-image:radial-gradient(circle,currentColor 1.5px,transparent 1.9px);background-size:14px 14px;background-position:center;opacity:.5}
+.zb-fill.f-hatch .zf{background-image:repeating-linear-gradient(135deg,currentColor 0 1.2px,transparent 1.2px 9px);opacity:.42}
+.zb-fill.f-lines .zf{background-image:repeating-linear-gradient(180deg,transparent 0 21px,currentColor 21px 22px);opacity:.4}
+.zb-fill.f-grid .zf{background-image:linear-gradient(currentColor 1px,transparent 1px),linear-gradient(90deg,currentColor 1px,transparent 1px);background-size:18px 18px;background-position:center;box-shadow:inset 0 0 0 1px currentColor;opacity:.26}
+.zb-fill.f-solid .zf{background:currentColor;opacity:.14}
+.zb-fill.f-none .zf{background:none}
+.zb-fill .zf[style]{opacity:1}   /* 직접 고른 색은 고른 진하기 그대로(투명도는 색상 선택기에서) */
+.bk-zm .zb-fill.f-none .zf{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 12%,transparent)}
 .bk-zm .zb-gap{background:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--ink) 6%,transparent) 6px 7px);border-radius:6px}
 .zl-rules{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .zl-rules button{height:46px;border:1px solid var(--line-2);border-radius:10px;background:var(--paper);color:var(--ink);padding:0 14px;display:grid;place-items:center}
@@ -4156,6 +4183,7 @@ aside.bk-fd.k-side{margin-top:16px;padding:2px 0 4px 13px;border-left:1.5px soli
 .zl-pal .pv i.w6{width:60%}.zl-pal .pv i.w8{width:84%}
 .zl-pal .pv.im{background:linear-gradient(150deg,#5E7E6B,#B9CDBA)}
 .zl-pal .pv.nt{background:#F6E7A3;transform:rotate(-2deg);box-shadow:0 4px 8px -5px rgba(40,34,20,.4)}
+.zl-pal .pv.fl{background-color:var(--paper-2);background-image:radial-gradient(circle,color-mix(in srgb,var(--ink) 46%,transparent) 1.4px,transparent 1.8px);background-size:11px 11px;background-position:5px 5px}
 .zl-pal .pv .zr{width:100%}
 .zl-pal b{font:600 12.5px/1.2 var(--font-body)}
 .zl-pal em{font:400 11px/1.3 var(--font-body);font-style:normal;color:var(--ink-3)}
@@ -4312,7 +4340,7 @@ aside.bk-fd.k-side{margin-top:16px;padding:2px 0 4px 13px;border-left:1.5px soli
 .zs-req{display:block;width:100%;box-sizing:border-box;border:1px solid var(--line-2);border-radius:10px;background:var(--paper);padding:9px 11px;font:400 13.5px/1.6 var(--font-body);color:var(--ink);resize:none;outline:none;scrollbar-width:none}
 .zs-side .dz{color:var(--danger)}
 @media (max-width:860px){
-  .dx.bkz .zb-h1 .tx{font-size:34px}.dx.bkz .zb-p.c2 .tx{column-count:1}.dx.bkz .zb.w-half{flex-basis:100%}.dx.bkz .zb-grip{left:-22px}
+  .dx.bkz .zb-h1 .tx{font-size:34px}.dx.bkz .zb-p.c2 .tx{column-count:1}.dx.bkz .zb.w-half{flex-basis:100%}.dx.bkz .zb-rest{display:none}.dx.bkz .zb-grip{left:-22px}
   .zl-pal .g{grid-template-columns:repeat(2,1fr)}.zs-grid{grid-template-columns:repeat(3,1fr)}.zs-grid.k-rule{grid-template-columns:repeat(1,1fr)}
   .zs-maker,.zs-maker.one{grid-template-columns:minmax(0,1fr)}.zs-pv{position:static}.zs-st{height:200px}.zs-side{max-height:none}
   .bk-zbar{flex-wrap:wrap;justify-content:space-between;gap:4px;padding:6px 8px}.bk-zbar > span,.bk-zbar > .ic{display:none}   /* 좁은 화면 — 도움말은 접고 단추만(쪽이 보일 자리를 남김) */
