@@ -320,7 +320,7 @@ const Scrap = (() => {
   async function sweep() {
     if (sweeping || Store.mode !== 'db' || !Store.synced || !Store.canWrite) return; sweeping = true;
     try {
-      const now = Date.now(), live = new Set(Object.values(S.items).flatMap(refsOf).concat(typeof Trash !== 'undefined' ? Trash.refs() : []).concat(Object.values(S.box || {}).filter(b => b && b.kind === 'image' && b.blob).map(b => 'b:' + b.blob)));   // v7.2 상자의 그림 줄도 쓰는 중   // v4.9 휴지통에 있는 것도 ‘쓰는 중’ · v5.1 위젯 하나에 거리 둘(그림 + 메모 본문)
+      const now = Date.now(), live = new Set(Object.values(S.items).flatMap(refsOf).concat(typeof Trash !== 'undefined' ? Trash.refs() : []).concat(Object.values(S.box || {}).filter(b => b && b.kind === 'image' && b.blob).map(b => 'b:' + b.blob)).concat(typeof Sticker !== 'undefined' ? Sticker.refs() : []));   // v9.11 내 스티커(PNG)도 쓰는 중   // v7.2 상자의 그림 줄도 쓰는 중   // v4.9 휴지통에 있는 것도 ‘쓰는 중’ · v5.1 위젯 하나에 거리 둘(그림 + 메모 본문)
       for (const [gid, g] of Object.entries(S.gone || {})) {
         if (!g || !g.ref || live.has(g.ref)) { Store.write('gone', gid, null); continue; }   // 되돌아왔거나 다른 위젯이 씀
         if (now - (g.at || 0) < DAY) continue;

@@ -7,15 +7,15 @@
 <title>편집 견본 — 영상함</title>
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400;600&family=Nanum+Pen+Script&display=swap">
-<link rel="stylesheet" href="../css/tokens.css?v=v9.10">
-<link rel="stylesheet" href="../css/app.css?v=v9.10">
-<link rel="stylesheet" href="../css/wb.css?v=v9.10">
-<link rel="stylesheet" href="../css/vbox.css?v=v9.10">
-<link rel="stylesheet" href="pyeonjip.css?v=v9.10">
+<link rel="stylesheet" href="../css/tokens.css?v=v9.11">
+<link rel="stylesheet" href="../css/app.css?v=v9.11">
+<link rel="stylesheet" href="../css/wb.css?v=v9.11">
+<link rel="stylesheet" href="../css/vbox.css?v=v9.11">
+<link rel="stylesheet" href="pyeonjip.css?v=v9.11">
 <script>try { const u = JSON.parse(localStorage.getItem('vbox.ui') || '{}'); if (u.theme === 'dark' || u.theme === 'light') document.documentElement.dataset.theme = u.theme; if (u.acc === 'b' || u.acc === 'c') document.documentElement.style.setProperty('--accent', 'var(--acc-' + u.acc + ')'); } catch (e) { /* 기본 그대로 */ }</script>
 </head>
 <body class="zl">
-<div class="zl-top"><b>편집 견본</b><span class="zl-say">책을 편집 프로그램처럼 쓰면 이런 모습이에요 — 아직 진짜 책에는 들어가지 않은 견본이고, 여기서 고친 것은 이 기기에만 남아요.</span><a href="../">영상함으로</a></div>
+<div class="zl-top"><b>편집 견본</b><span class="zl-say">이 견본의 편집 방식이 v9.11부터 진짜 책에 들어갔어요 — 책 창 윗줄의 <b>[편집]</b>. 여기는 연습장으로 남겨 둬요(고친 것은 이 기기에만 남아요).</span><a href="../">영상함으로</a></div>
 <div class="zl-stage">
   <div class="dx bk" id="zl">
     <header class="dx-bar"><b class="dx-ti bk-name" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="책 이름" title="누르면 책 이름을 바로 고쳐요"></b><span class="dx-sub"></span>
@@ -27,12 +27,12 @@
       <button type="button" class="ibtn" data-do="reset" title="고친 것을 지우고 처음 견본으로"><span>처음 견본으로</span></button></header>
     <div class="zl-edbar" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg><span>편집 중 — 조각을 눌러 고르고 <b>왼쪽 손잡이</b>로 끌어 옮겨요(옆 쪽으로도). 조각 아래에 뜨는 <b>＋</b>로 끼워 넣고, 글자를 긁으면 <b>서식 풍선</b>, 그림은 <b>두 번 눌러 자르기</b>.</span></div>
     <div class="dx-book"><section class="dx-pg l" aria-label="왼쪽 쪽"></section><section class="dx-pg r" aria-label="오른쪽 쪽"></section></div>
-    <footer class="dx-turn"><em class="dx-hint">견본이라 쪽은 한 벌이에요 — 마음에 드는 것과 아닌 것을 말씀해 주시면 책에 그대로 넣어요</em></footer>
+    <footer class="dx-turn"><em class="dx-hint">연습장이라 쪽은 한 벌이에요 — 진짜 책에서는 꼭지마다 · 장마다 따로 꾸며요</em></footer>
   </div>
 </div>
-<script src="../js/util.js?v=v9.10"></script>
-<script src="../js/icons.js?v=v9.10"></script>
-<script src="../js/ed/picker.js?v=v9.10"></script>
-<script src="pyeonjip.js?v=v9.10"></script>
+<script src="../js/util.js?v=v9.11"></script>
+<script src="../js/icons.js?v=v9.11"></script>
+<script src="../js/ed/picker.js?v=v9.11"></script>
+<script src="pyeonjip.js?v=v9.11"></script>
 </body>
 </html>

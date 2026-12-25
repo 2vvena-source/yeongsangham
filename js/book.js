@@ -70,8 +70,10 @@ const Book = (() => {
     const ok = Array.isArray, id = b && TPL[b.tpl] ? b.tpl : (TPL[tpl] ? tpl : 'free'), T = TPL[id];
     const fd = a => (ok(a) ? a.filter(f => f && f.id && KINDS[f.k]).map(f => Object.assign({}, f)) : null);
     const ents = b && ok(b.ents) ? b.ents.filter(e => e && e.id) : [];
-    ents.forEach(e => { e.f = tf(e.f && typeof e.f === 'object' ? e.f : {}); e.its = ok(e.its) ? e.its.filter(i => i && i.id) : []; e.its.forEach(i => { i.f = tf(i.f && typeof i.f === 'object' ? i.f : {}); }); });
-    return { tpl: id, L: fd(b && b.L) || jc(T.L), R: fd(b && b.R) || jc(T.R), X: fd(b && b.X) || [], ents };
+    const zz = o => { if (ok(o.z)) o.z = o.z.filter(x => x && typeof x === 'object' && x.id && x.t); else delete o.z; if (ok(o.zx)) o.zx = o.zx.filter(x => typeof x === 'string'); else delete o.zx; };   // v9.11 쪽의 조각 줄(없으면 틀 그대로)
+    ents.forEach(e => { e.f = tf(e.f && typeof e.f === 'object' ? e.f : {}); e.its = ok(e.its) ? e.its.filter(i => i && i.id) : []; zz(e); e.its.forEach(i => { i.f = tf(i.f && typeof i.f === 'object' ? i.f : {}); zz(i); }); });
+    const o = { tpl: id, L: fd(b && b.L) || jc(T.L), R: fd(b && b.R) || jc(T.R), X: fd(b && b.X) || [], ents }; if (b && /^(cream|mist|rose)$/.test(b.pp || '')) o.pp = b.pp; if (b && /^(line|corner)$/.test(b.pe || '')) o.pe = b.pe;
+    return o;
   }
   async function load(wid) {
     if (cache.has(wid)) return cache.get(wid);
@@ -95,6 +97,7 @@ const Book = (() => {
     return L;
   }
   const leadId = b => (b.L.find(f => f.k === 'lead') || {}).id || null;
+  const picsOf = e => [e.c].concat(e.its.map(i => i.im), Zine.pics(e.z), e.its.flatMap(i => Zine.pics(i.z)));   // v9.11 조각(그림 조각)이 쓰는 그림도 — 판의 위젯에 적어 두어야 정리에서 지워지지 않음
   const picRef = im => (!im ? null : im.b ? { b: im.b } : im.sw && im.id ? { sw: im.sw, id: im.id, tk: im.tk || '' } : im.g ? { g: im.g } : null);
   // 판의 위젯에는 수 · 표지 줄 · 그림 목록만 — 바뀌었을 때만 씀(되돌리기 칸에는 넣지 않음)
   function syncDoc(wid) {
@@ -102,7 +105,7 @@ const Book = (() => {
     const T = TPL[b.tpl] || TPL.free, lid = leadId(b), O = order(b, false);
     const n = b.ents.length, m = b.ents.reduce((k, e) => k + e.its.length, 0);
     const cv = O.slice(0, 12).map(e => { const o = { id: e.id, h: one(e.h).slice(0, 60), l: one((lid && e.f[lid]) || (e.its[0] && e.its[0].t) || '').slice(0, 90) }, p = picRef(e.c || (e.its.find(i => i.im) || {}).im); if (p) o.p = p; if (T.ix === 'state') o.s = stOf(e); return o; });
-    const pics = b.ents.flatMap(e => [e.c].concat(e.its.map(i => i.im))).filter(Boolean);
+    const pics = b.ents.flatMap(picsOf).filter(Boolean);
     const bl = [...new Set(pics.map(p => p.b).filter(Boolean))].sort(), from = [...new Set(pics.map(p => p.sw).filter(Boolean))].sort();
     const nw = Object.assign({}, w, { n, m, cv, tpl: b.tpl, bl, from }); if (!bl.length) delete nw.bl; if (!from.length) delete nw.from;
     const key = o => JSON.stringify([o.n || 0, o.m || 0, o.cv || [], o.tpl || '', o.bl || [], o.from || []]);
@@ -112,7 +115,7 @@ const Book = (() => {
     clearTimeout(saveT.get(wid)); saveT.delete(wid);
     const b = cache.get(wid); if (!b || !S.items[wid]) return Promise.resolve();
     syncDoc(wid);
-    const v = { bk: 1, tpl: b.tpl, L: b.L, R: b.R, ents: b.ents, at: Date.now() }; if (b.X && b.X.length) v.X = b.X;
+    const v = { bk: 1, tpl: b.tpl, L: b.L, R: b.R, ents: b.ents, at: Date.now() }; if (b.X && b.X.length) v.X = b.X; if (b.pp) v.pp = b.pp; if (b.pe) v.pe = b.pe;
     b._at = v.at; seenAt.set(wid, v.at);
     let n = 0; try { n = new TextEncoder().encode(JSON.stringify(v)).length; } catch (e) { n = 0; }
     if (n > BODY_MAX) { const now = Date.now(); if (now - (fullAt.get(wid) || 0) > 60000) { fullAt.set(wid, now); U.toast('이 책에 적은 글이 너무 많아 더는 저장되지 않아요 — 책을 두 권으로 나눠 주세요', 10000); } return Promise.resolve(false); }
@@ -121,13 +124,13 @@ const Book = (() => {
   }
   function saveSoon(wid, ms) { clearTimeout(saveT.get(wid)); saveT.set(wid, setTimeout(() => flush(wid), ms || 700)); }
   // 복사해 붙이기(clip.js) — 본문도 새 칸에(그림은 함께 씀)
-  async function cloneBody(src, dst) { const b = await load(src); if (!b) return; const nb = jc({ tpl: b.tpl, L: b.L, R: b.R, X: b.X || [], ents: b.ents }); cache.set(dst, nb); seenAt.set(dst, Date.now()); setTimeout(() => flush(dst), 400); }
+  async function cloneBody(src, dst) { const b = await load(src); if (!b) return; const nb = jc({ tpl: b.tpl, L: b.L, R: b.R, X: b.X || [], ents: b.ents }); if (b.pp) nb.pp = b.pp; if (b.pe) nb.pe = b.pe; cache.set(dst, nb); seenAt.set(dst, Date.now()); setTimeout(() => flush(dst), 400); }
   // 찾기 · 복사 글 — 판 위젯에 있는 것만으로(이름 + 표지 줄)
   const forget = id => { cache.delete(id); seenAt.delete(id); };   // 가져오기(app.js) — 저장소의 새 본문을 다시 읽게
   const textOf = w => [w.name || tplOf(w).n].concat((w.cv || []).map(c => [c.h, c.l].filter(Boolean).join(' — '))).filter(Boolean).join('\n');
   // 담아 온 장면의 작은 그림을 이 책들이 아직 쓰나(shots.js usedElsewhere가 물음 — 쓰는 동안은 저장소에서 지우지 않음)
   async function usesFile(rel, owner) {
-    for (const w of booksAll()) { if (!Array.isArray(w.from) || !w.from.includes(owner)) continue; const b = await load(w.id); if (b && b.ents.some(e => [e.c].concat(e.its.map(i => i.im)).some(p => p && p.sw && `shots/${p.sw}/${p.id}.t.jpg` === rel))) return true; }
+    for (const w of booksAll()) { if (!Array.isArray(w.from) || !w.from.includes(owner)) continue; const b = await load(w.id); if (b && b.ents.some(e => picsOf(e).some(p => p && p.sw && `shots/${p.sw}/${p.id}.t.jpg` === rel))) return true; }
     return false;
   }
 
@@ -137,6 +140,7 @@ const Book = (() => {
   const picHtml = im => (!im ? '' : im.g ? `<span class="bk-grad" style="background:${gradCss(im.g)}"></span>` : im.b ? `<img data-b="${esc(im.b)}" alt="" draggable="false" decoding="async">` : im.sw ? `<img src="${esc(Store.fileUrl(`shots/${im.sw}/${im.id}.t.jpg`, im.tk || ''))}" alt="" draggable="false" decoding="async">` : '');
   function hydrate(r) {
     $$('img[data-b]', r).forEach(im => { if (im.getAttribute('src')) return; const id = im.dataset.b, d = Scrap.cached(id); if (d) { im.src = d; return; } Scrap.blob(id).then(x => { if (!im.isConnected) return; if (x) im.src = x; else im.classList.add('bad'); }); });
+    if (typeof Sticker !== 'undefined') Sticker.hydrate(r);
   }
   function viewPic(im, cap) {
     if (!im || im.g) return;
@@ -269,7 +273,8 @@ const Book = (() => {
     $('.bk-add span', r).textContent = T.ent; $('.bk-add', r).title = `새 ${T.ent} — 이 책에 하나 더`;
     const st = $('.bk-star', r); st.classList.toggle('on', !!V.star); st.setAttribute('aria-pressed', String(!!V.star));
     const ed = $('.bk-edit', r); ed.classList.toggle('on', !!V.ed); ed.setAttribute('aria-pressed', String(!!V.ed));
-    const dx = $('.dx', r); dx.className = `dx bk bk-t-${b.tpl}${V.ed ? ' bk-ed' : ''}`; dx.setAttribute('aria-label', `${w.name || T.n} — ${T.n} 틀의 책`);
+    const zed = $('.bk-zed', r); zed.classList.toggle('on', !!V.zm); zed.setAttribute('aria-pressed', String(!!V.zm)); $('.bk-zbar', r).hidden = !V.zm; $('.bk-zundo', r).disabled = !V.hist.length; $('.dx-book', r).className = 'dx-book' + Zine.paperCls(b);
+    const dx = $('.dx', r); dx.className = `dx bk bkz bk-t-${b.tpl}${V.ed ? ' bk-ed' : ''}${V.zm ? ' bk-zm' : ''}`; dx.setAttribute('aria-label', `${w.name || T.n} — ${T.n} 틀의 책`);
     $('.bk-edbar', r).hidden = !V.ed; if (V.ed) $('.bk-edbar span', r).textContent = `틀 손보기 — 칸 이름을 눌러 바꾸고, 화살표로 차례, ×로 빼요. 이 책의 모든 ${T.ent}에 똑같이 적용돼요`;
   }
   function paintL(c) {
@@ -285,6 +290,11 @@ const Book = (() => {
     const state = T.ix === 'state' ? `<div class="bk-st" role="radiogroup" aria-label="상태">${ST.map(s => `<button type="button" role="radio" data-s="${s[0]}" aria-checked="${stOf(e) === s[0] ? 'true' : 'false'}" class="${stOf(e) === s[0] ? 'on' : ''}">${s[1]}</button>`).join('')}</div>` : '';
     const its = e.its, list = T.list === 'strip' ? ''
       : `<h6 class="dx-cap bk-lcap">${esc(T.it)}<em>${its.length ? '누르면 오른쪽에 펼쳐져요' : `그림 · 글 한 장씩 — 이 ${T.ent}에 딸려요`}</em></h6><ol class="dx-ol${its.length > 3 ? '' : ' one'}">${its.map((it, i) => `<li><button type="button" data-i="${i}" class="${i === c.ii ? 'on' : ''}"${i === c.ii ? ' aria-current="true"' : ''}><b>${num(i)}</b><span>${esc(itLine(it))} <cite>¶ ${T.list === 'log' && it.at ? esc(dayText(it.at)) + ' · ' : ''}${esc(srcText(it))}</cite></span></button></li>`).join('')}</ol><button type="button" class="bk-addit" title="${T.it} 더하기 — 그림을 붙여넣거나 끌어 놓아도 돼요">${ic('plus')}<span>${T.it}</span></button>`;
+    if (V.zm || Array.isArray(e.z)) {   // v9.11 조각으로 짠 쪽(또는 편집 중) — 같은 재료를 조각 줄대로
+      V.zc = c; V.zskip = [lead, tbl].filter(Boolean); V.zp.L = { cover: T.cover === 'banner' ? coverHtml(e, 'banner') : '', top: T.cover === 'face' ? `<div class="bk-top">${coverHtml(e, 'face')}<div class="bk-tt">${hw}${lead ? fieldHtml(lead, e) : ''}${tbl ? fieldHtml(tbl, e) : ''}</div></div>` : hw, state, list };
+      L.innerHTML = `<div class="dx-rh"><span>${esc(name)}</span><i>${esc(rhR)}</i></div>${Zine.flow(zLayout('L', c, false), 'L')}${addfHtml('l')}`;
+      $$('textarea', L).forEach(grow); hydrate(L); fadeY(L); return;
+    }
     L.innerHTML = `<div class="dx-rh"><span>${esc(name)}</span><i>${esc(rhR)}</i></div>
       ${T.cover === 'banner' ? coverHtml(e, 'banner') : ''}
       ${T.cover === 'face' ? `<div class="bk-top">${coverHtml(e, 'face')}<div class="bk-tt">${hw}${lead ? fieldHtml(lead, e) : ''}${tbl ? fieldHtml(tbl, e) : ''}</div></div>` : hw}
@@ -299,6 +309,13 @@ const Book = (() => {
     if (!e) { R.innerHTML = `${rh}<div class="dx-none">${ic('image')}<b>오른쪽은 ${T.it} 쪽이에요</b><span>${T.ent}${eulOf(T.ent)} 하나 쓰면, 거기에 딸린 그림과 글이 이 쪽에 한 장씩 펼쳐져요</span></div>`; return; }
     if (!it) { R.innerHTML = `${rh}<button type="button" class="bk-slot big" data-slot title="그림 넣기 — 눌러서 고르거나, 붙여넣기(Ctrl+V) · 끌어 놓기">${ic('image')}<b>첫 ${T.it}${eulOf(T.it)} 넣어요</b><span>그림을 붙여넣거나(Ctrl+V) 끌어 놓으면 ${T.it} 한 장이 돼요<br>장면 묶음에서 장을 고른 뒤 쟁반의 [책에 담기]로 가져와도 돼요</span></button><div class="bk-r0"><button type="button" class="ibtn bk-addit2">${ic('plus')}<span>그림 없이 글만</span></button></div>`; return; }
     const hasSrc = !!(it.src && it.src.w && S.items[it.src.w] && !S.items[it.src.w].trashed);
+    if (V.zm || Array.isArray(it.z)) {
+      V.zc = c; V.zp.R = { plate: `${it.im ? `<button type="button" class="dx-plate${it.im.g ? ' g' : ''}" data-plate title="${it.im.g ? '견본 색 칸 — 누르면 그림 고르기' : srcLive(it) ? '누르면 묶음의 그 장으로 — 원본을 크게 봐요(돌아오는 길이 남아요)' : '누르면 크게'}">${picHtml(it.im)}</button>` : `<button type="button" class="bk-slot" data-slot title="그림 넣기 — 눌러서 고르거나, 붙여넣기(Ctrl+V) · 끌어 놓기">${ic('image')}<b>그림 넣기</b><span>눌러서 고르기 · 붙여넣기(Ctrl+V) · 끌어 놓기 — 없어도 돼요</span></button>`}<div class="dx-cap2"><b>${esc(T.it)} ${num(ii)}</b><span>${esc(srcText(it, true))}</span>${hasSrc ? `<button type="button" class="dx-go" data-go title="담아 온 묶음의 그 장으로 — 원본으로 크게">${ic('out')}<span>묶음에서 열기</span></button>` : ''}${it.im ? `<button type="button" class="dx-go" data-pic title="그림 바꾸기 · 빼기">${ic('image')}<span>그림</span></button>` : ''}</div>`,
+        strip: T.list === 'strip' ? stripHtml(e, ii, T) : '', t: `<textarea class="dx-t" data-t rows="1" maxlength="160" placeholder="${esc(T.tph)}" aria-label="한 줄">${esc(it.t || '')}</textarea>`,
+        foot: `<div class="dx-ft"><button type="button" class="bk-itmore" title="이 ${T.it} — 차례 · 다른 ${T.ent}${ro(T.ent)} · 지우기">${ic('more')}<span>이 ${T.it}</span></button><span class="dx-sp"></span><button type="button" class="bk-itst${it.st ? ' on' : ''}" aria-pressed="${it.st ? 'true' : 'false'}" title="별표">${ic('star')}<span>별표</span></button></div>` };
+      R.innerHTML = `${rh}${Zine.flow(zLayout('R', c, false), 'R')}${addfHtml('r')}`;
+      $$('textarea', R).forEach(grow); hydrate(R); if (!V.zkeep) R.scrollTop = 0; fadeY(R); return;
+    }
     R.innerHTML = `${rh}
       ${it.im ? `<button type="button" class="dx-plate${it.im.g ? ' g' : ''}" data-plate title="${it.im.g ? '견본 색 칸 — 누르면 그림 고르기' : srcLive(it) ? '누르면 묶음의 그 장으로 — 원본을 크게 봐요(돌아오는 길이 남아요)' : '누르면 크게'}">${picHtml(it.im)}</button>` : `<button type="button" class="bk-slot" data-slot title="그림 넣기 — 눌러서 고르거나, 붙여넣기(Ctrl+V) · 끌어 놓기">${ic('image')}<b>그림 넣기</b><span>눌러서 고르기 · 붙여넣기(Ctrl+V) · 끌어 놓기 — 없어도 돼요</span></button>`}
       <div class="dx-cap2"><b>${esc(T.it)} ${num(ii)}</b><span>${esc(srcText(it, true))}</span>${hasSrc ? `<button type="button" class="dx-go" data-go title="담아 온 묶음의 그 장으로 — 원본으로 크게">${ic('out')}<span>묶음에서 열기</span></button>` : ''}${it.im ? `<button type="button" class="dx-go" data-pic title="그림 바꾸기 · 빼기">${ic('image')}<span>그림</span></button>` : ''}</div>
@@ -321,7 +338,55 @@ const Book = (() => {
     hint.textContent = !e ? '' : ne ? `← →로 넘기고, 다 넘기면 다음 ${T.ent} ‘${one(ne.h) || '이름 없음'}’${ro(one(ne.h) || '이름 없음')}` : `← →로 넘겨요 — 마지막 ${T.ent}${eulOf(T.ent) === '을' ? '이에요' : '예요'}`;
     pv.disabled = !e || (ei === 0 && ii <= 0); nx.disabled = !e || (!ne && ii >= n - 1);
   }
-  function paintAll() { if (!V || !V.body) return; V.busy = true; try { const c = cur(); paintBar(); paintL(c); paintR(c); paintTabs(c); paintTurn(c); } finally { V.busy = false; } }
+  function paintAll() { if (!V || !V.body) return; V.busy = true; try { const c = cur(); paintBar(); paintL(c); paintR(c); paintTabs(c); paintTurn(c); } finally { V.busy = false; } Zine.after(); }
+
+  /* ---------- v9.11 편집 — 쪽을 조각으로 짜기(zine.js가 그리고 손질, 여기는 어디에 무엇을 두는지) ----------
+     쪽의 조각 줄 = 표제(왼쪽) e.z · 장(오른쪽) it.z. 없으면 틀 그대로(옛 그리기). 처음 손댈 때 지금 틀의 차례로 굳힘(zLayout make).
+     틀 조각 id는 정해진 값('@top' · 'f:<칸 id>') — 굳히기 전후가 같아 고른 것이 그대로. 뺀 틀 조각은 zx에(틀에 새로 생긴 칸은 저절로 끝에 붙음). */
+  const zOwner = (side, c) => (side === 'R' ? c.it : c.e);
+  function zParts(side, c) {
+    const { b, T } = c, out = [], P = p => ({ id: '@' + p, t: '@', p }), Fd = (d, half) => { const o = { id: 'f:' + d.id, t: 'f', f: d.id }; if (half) o.w = 'half'; return o; };
+    const skip = side === 'L' && T.cover === 'face' ? [b.L.find(f => f.k === 'lead'), b.L.find(f => f.k === 'table')] : [];
+    if (side === 'L') { if (T.cover === 'banner') out.push(P('cover')); out.push(P('top')); if (T.ix === 'state') out.push(P('state')); } else { out.push(P('plate')); if (T.list === 'strip') out.push(P('strip')); out.push(P('t')); }
+    const L = b[side].filter(d => !skip.includes(d));
+    for (let i = 0; i < L.length; i++) { const d = L[i], nx = L[i + 1]; if ((d.k === 'text' && !d.cols && !d.half && nx && nx.k === 'side') || (d.half && nx && nx.half)) { out.push(Fd(d, 1), Fd(nx, 1)); i++; } else out.push(Fd(d)); }
+    if (side === 'L') { if (T.list !== 'strip') out.push(P('list')); } else out.push(P('foot'));
+    return out;
+  }
+  function zLayout(side, c, make) {
+    const o = zOwner(side, c); if (!o) return null; const def = zParts(side, c);
+    if (!Array.isArray(o.z)) { if (!make) return def; o.z = def; return o.z; }
+    const have = new Set(o.z.map(x => x.id)), gone = new Set(o.zx || []), tail = /^@(list|foot)$/, add = def.filter(x => !have.has(x.id) && !gone.has(x.id)); if (!add.length) return o.z;
+    const list = make ? o.z : o.z.slice();
+    add.forEach(x => { if (x.id === '@cover' || x.id === '@plate') list.unshift(x); else if (x.id === '@top') list.splice(list[0] && list[0].id === '@cover' ? 1 : 0, 0, x); else if (x.id === '@state') list.splice(list.findIndex(y => y.id === '@top') + 1, 0, x); else { const i = list.findIndex(y => tail.test(y.id)); if (i < 0 || tail.test(x.id)) list.push(x); else list.splice(i, 0, x); } });
+    return list;
+  }
+  const zLabel = (b, side) => { const c = V.zc || cur(), T = c.T; if (b.t === 'f') { const d = c.b[side].find(x => x.id === b.f); return d ? d.n : '칸'; } return { cover: '배너 그림', top: T.cover === 'face' ? '얼굴과 이름' : '이름 줄', state: '상태', list: `${T.it} 목록`, plate: '그림', strip: `${T.it} 띠`, t: '한 줄', foot: '아래 줄(차례 · 별표)' }[b.p] || '조각'; };
+  function zRepaint() {
+    if (!V || !V.body) return; const r = V.root, L = $('.dx-pg.l', r), R = $('.dx-pg.r', r), yl = L.scrollTop, yr = R.scrollTop;
+    V.busy = true; V.zkeep = true; try { const c = cur(); paintBar(); paintL(c); paintR(c); paintTurn(c); } finally { V.busy = false; V.zkeep = false; }
+    L.scrollTop = yl; R.scrollTop = yr; fadeY(L); fadeY(R); Zine.after();
+  }
+  const ZH = {
+    get root() { return V ? V.root : null; },
+    on: () => !!(V && V.zm && V.body),
+    list: (side, make) => (V && V.body ? zLayout(side, cur(), make) : null),
+    part(b, side) { const c = V.zc || cur(); if (b.t === '@') { const v = (V.zp[side] || {})[b.p]; return v ? v : null; } const d = c.b[side].find(x => x.id === b.f); if (!d || (side === 'L' && V.zskip.includes(d))) return null; const o = zOwner(side, c); return o ? fieldHtml(d, o) : null; },
+    pic: im => picHtml(im), label: zLabel, hydrate, book: () => (V ? V.body : null), keep,
+    partIm(b, side) { const c = V.zc || cur(), im = !b || b.t !== '@' ? null : b.p === 'plate' ? (c.it && c.it.im) : b.p === 'cover' ? (c.e && c.e.c) : null; return im && im.b ? im : null; },   // 틀의 그림(도판 · 배너) — 그림 조각으로 바꿀 때
+    field(b, side) { const c = V.zc || cur(), d = b && b.t === 'f' ? c.b[side].find(x => x.id === b.f) : null, o = zOwner(side, c); return d && o ? { k: d.k, n: d.n, cols: d.cols, v: o.f[d.id] } : null; },   // 틀 칸의 갈래 · 이름 · 적어 둔 글(글 조각으로 바꿀 때)
+    pickFiles: multi => pickFiles(multi),
+    snap() { if (!V || !V.body) return; commit(); const c = cur(); if (!c.e) return; V.hist.push({ id: c.e.id, j: JSON.stringify(c.e) }); if (V.hist.length > 30) V.hist.shift(); },
+    mark() { if (!V || !V.body) return; const c = cur(); V.mk = c.e ? { id: c.e.id, j: JSON.stringify(c.e) } : null; },
+    unmark() { if (!V || !V.body || !V.mk) return; const m = V.mk, e = V.body.ents.find(x => x.id === m.id); V.mk = null; if (e && JSON.stringify(e) !== m.j) { V.hist.push(m); if (V.hist.length > 30) V.hist.shift(); const u = $('.bk-zundo', V.root); if (u) u.disabled = false; } },
+    undo() { if (!V || !V.body) return; clearTimeout(V.t); V.t = 0; const h = V.hist.pop(); if (!h) { U.toast('되돌릴 것이 없어요'); return; } const i = V.body.ents.findIndex(x => x.id === h.id); if (i < 0) { ZH.undo(); return; } V.body.ents[i] = JSON.parse(h.j); V.eid = h.id; touch(); zRepaint(); },
+    changed(side, o) { if (!V || !V.body) return; const c = cur(); if (c.e) c.e.at = Date.now(); touch(); if (o && o.soft) return; if (o && o.paper) { paintBar(); return; } zRepaint(); },
+    missing(side) { const c = cur(), o = zOwner(side, c); if (!o || !Array.isArray(o.zx) || !o.zx.length) return []; return zParts(side, c).filter(x => o.zx.includes(x.id) && ZH.partOk(x, side, c)).map(x => ({ id: x.id, n: zLabel(x, side) })); },
+    partOk: (x, side, c) => (x.t === 'f' ? true : x.p === 'cover' ? c.T.cover === 'banner' : x.p === 'state' ? c.T.ix === 'state' : x.p === 'list' ? c.T.list !== 'strip' : x.p === 'strip' ? c.T.list === 'strip' : true),
+    drop(side, id) { const c = cur(), o = zOwner(side, c), L = zLayout(side, c, true); if (!o || !L) return; const i = L.findIndex(x => x.id === id); if (i >= 0) L.splice(i, 1); o.zx = [...new Set((o.zx || []).concat(id))]; },
+    back(side, id, at) { const c = cur(), o = zOwner(side, c), L = zLayout(side, c, true); if (!o || !L) return; o.zx = (o.zx || []).filter(x => x !== id); if (!o.zx.length) delete o.zx; if (L.some(x => x.id === id)) return; const d = zParts(side, c).find(x => x.id === id); if (d) L.splice(Math.max(0, Math.min(at == null ? L.length : at, L.length)), 0, d); }
+  };
+  function zMode(on) { if (!V || !V.body) return; commit(); V.zm = !!on; if (on) V.ed = false; Zine.clear(); paintAll(); }
 
   /* ---------- 저장 — 그 자리에서 고친 것 ---------- */
   function readFields(pg, o, defs) {
@@ -478,7 +543,8 @@ const Book = (() => {
   function onKey(ev) {
     if (!V || document.querySelector('body > .menu, .vb-lb') || $$('.backdrop').some(b => b !== V.root)) return;
     const t = ev.target, typing = !!(t && t.matches && t.matches('input, textarea, [contenteditable]'));
-    if (ev.key === 'Escape') { if (ev.isComposing || ev.keyCode === 229) return; ev.preventDefault(); ev.stopPropagation(); if (typing) { t.blur(); $('.dx', V.root).focus({ preventScroll: true }); } else if (V.ed) { V.ed = false; paintAll(); } else close(); return; }
+    if (V.zm && V.body && Zine.key(ev, typing)) return;   // v9.11 편집 — Ctrl+Z · Delete · Esc(고른 것 풀기)
+    if (ev.key === 'Escape') { if (ev.isComposing || ev.keyCode === 229) return; ev.preventDefault(); ev.stopPropagation(); if (typing) { t.blur(); $('.dx', V.root).focus({ preventScroll: true }); } else if (V.ed) { V.ed = false; paintAll(); } else if (V.zm) zMode(false); else close(); return; }
     if (typing) {
       if (ev.key !== 'Enter' || ev.isComposing || ev.keyCode === 229) return;
       if (t.matches('.dx-h1, .bk-kick, .dx-t, .bk-name, .cn, .bk-tr input, .bk-ck .t')) { ev.preventDefault(); if (t.matches('.bk-ck .t')) { const n = $('.bk-cknew', t.closest('.bk-fd')); if (n) n.focus(); } else if (t.matches('.bk-tr .k')) $('.v', t.parentElement).focus(); else t.blur(); }
@@ -492,7 +558,8 @@ const Book = (() => {
   function onPaste(ev) {
     if (!V || !V.root.isConnected || document.querySelector('body > .menu, .vb-lb') || $$('.backdrop').some(b => b !== V.root)) return;
     const fs = [...((ev.clipboardData && ev.clipboardData.files) || [])].filter(f => /^image\//.test(f.type || '')); if (!fs.length) return;
-    ev.preventDefault(); ev.stopImmediatePropagation(); addPics(fs, null);
+    ev.preventDefault(); ev.stopImmediatePropagation(); if (V.zm && Zine.sel) { Zine.putImage(fs[0]); return; }   // v9.11 편집 중 조각을 고른 채 붙여넣으면 그 자리에 그림 조각
+    addPics(fs, null);
   }
   function wire(root) {
     root.addEventListener('pointerdown', ev => { if (ev.target === root) close(); });
@@ -502,7 +569,9 @@ const Book = (() => {
       if (q('.bk-add') || q('.bk-add2')) { addEnt(); return; }
       if (q('.bk-fillsmp')) { fillSample(); return; }
       if (q('.bk-edend')) { commit(); V.ed = false; paintAll(); return; }
-      if (q('.bk-edit')) { commit(); V.ed = !V.ed; paintAll(); return; }
+      if (q('.bk-edit')) { commit(); V.ed = !V.ed; if (V.ed) { V.zm = false; Zine.clear(); } paintAll(); return; }
+      if (q('.bk-zend')) { zMode(false); return; } if (q('.bk-zed')) { zMode(!V.zm); return; }
+      if (q('.bk-zadd')) { Zine.palette(); return; } if (q('.bk-zstk')) { Zine.stick(); return; } if (q('.bk-zpaper')) { Zine.paper(); return; } if (q('.bk-zundo')) { ZH.undo(); return; }
       if (q('.bk-star')) { commit(); V.star = !V.star; paintAll(); return; }
       if (q('.bk-rand')) { rand(); return; }
       { const b = q('.bk-find'); if (b) { findMenu(b); return; } } { const b = q('.bk-tplb'); if (b) { tplMenu(b); return; } }
@@ -514,9 +583,9 @@ const Book = (() => {
       if (q('.bk-est')) { const c = cur(); if (c.e) { commit(); if (c.e.st) delete c.e.st; else c.e.st = 1; touch(); paintAll(); } return; }
       { const b = q('.bk-emore'); if (b) { entMenu(b); return; } } { const b = q('.bk-itmore'); if (b) { itMenu(b); return; } }
       { const sb = q('.bk-st button'); if (sb) { const c = cur(); if (c.e) { commit(); if (sb.dataset.s === 'ing') delete c.e.s; else c.e.s = sb.dataset.s; touch(); paintAll(); } return; } }
-      { const cv = q('[data-cv]'); if (cv) { const c = cur(); if (c.e && c.e.c) picMenu(cv, 'cover'); else pickFiles(false).then(fs => { if (fs.length) addPics(fs, 'cover'); }); return; } }
+      { const cv = q('[data-cv]'); if (cv) { const c = cur(); if (V.zm && c.e && c.e.c && cv.closest('.zb')) return;   /* v9.11 편집 중에는 틀의 그림을 눌러도 메뉴 · 크게 보기 없이 그 조각이 골라짐(zine.js) */ if (c.e && c.e.c) picMenu(cv, 'cover'); else pickFiles(false).then(fs => { if (fs.length) addPics(fs, 'cover'); }); return; } }
       if (q('[data-slot]')) { pickFiles(true).then(fs => { if (fs.length) addPics(fs, null); }); return; }
-      { const pl = q('[data-plate]'); if (pl) { const c = cur(); if (c.it && c.it.im && !c.it.im.g) { if (srcLive(c.it)) goSrc(); else viewPic(c.it.im, one(c.it.t)); } else if (c.it) pickFiles(false).then(fs => { if (fs.length) addPics(fs, 'item'); }); return; } }   // 담아 온 장의 그림은 작은 그림이라 — 묶음의 그 장(원본)으로(사전과 같은 길)
+      { const pl = q('[data-plate]'); if (pl) { const c = cur(); if (V.zm && c.it && c.it.im && !c.it.im.g && pl.closest('.zb')) return; if (c.it && c.it.im && !c.it.im.g) { if (srcLive(c.it)) goSrc(); else viewPic(c.it.im, one(c.it.t)); } else if (c.it) pickFiles(false).then(fs => { if (fs.length) addPics(fs, 'item'); }); return; } }   // 담아 온 장의 그림은 작은 그림이라 — 묶음의 그 장(원본)으로(사전과 같은 길)
       { const pb = q('[data-pic]'); if (pb) { picMenu(pb, 'item'); return; } }
       if (q('[data-go]')) { goSrc(); return; }
       if (q('.bk-itst')) { const c = cur(); if (c.it) { commit(); if (c.it.st) delete c.it.st; else c.it.st = 1; touch(); paintAll(); } return; }
@@ -541,32 +610,35 @@ const Book = (() => {
     root.addEventListener('dragenter', ev => { if (!hasFiles(ev)) return; ev.preventDefault(); dn++; $('.dx', root).classList.add('bk-over'); });
     root.addEventListener('dragover', ev => { if (!hasFiles(ev)) return; ev.preventDefault(); ev.dataTransfer.dropEffect = 'copy'; });
     root.addEventListener('dragleave', ev => { if (!hasFiles(ev)) return; dn = Math.max(0, dn - 1); if (!dn) $('.dx', root).classList.remove('bk-over'); });
-    root.addEventListener('drop', ev => { if (!hasFiles(ev)) return; ev.preventDefault(); ev.stopPropagation(); dn = 0; $('.dx', root).classList.remove('bk-over'); if (!V || !V.body) return; const t = ev.target, fs = [...ev.dataTransfer.files]; addPics(fs, t.closest && t.closest('[data-cv]') ? 'cover' : t.closest && t.closest('[data-plate], [data-slot]:not(.big)') ? 'item' : null); });
+    root.addEventListener('drop', ev => { if (!hasFiles(ev)) return; ev.preventDefault(); ev.stopPropagation(); dn = 0; $('.dx', root).classList.remove('bk-over'); if (!V || !V.body) return; const t = ev.target, fs = [...ev.dataTransfer.files]; if (V.zm && Zine.sel && fs[0] && /^image\//.test(fs[0].type || '')) { Zine.putImage(fs[0]); return; } addPics(fs, t.closest && t.closest('[data-cv]') ? 'cover' : t.closest && t.closest('[data-plate], [data-slot]:not(.big)') ? 'item' : null); });
+    Zine.wire(root, ZH);
   }
   async function open(wid, o = {}) {
     const w = S.items[wid]; if (!isBook(w)) return; if (V) close();
     if (!o.restore) { BK = null; hidePill(); }
-    const root = el(`<div class="backdrop dx-bd bk-bd"><div class="dx bk" role="dialog" tabindex="-1">
+    const root = el(`<div class="backdrop dx-bd bk-bd"><div class="dx bk bkz" role="dialog" tabindex="-1">
       <header class="dx-bar"><b class="dx-ti bk-name" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="책 이름 — 누르면 바로 고쳐요" title="누르면 책 이름을 바로 고쳐요"></b>
         <button type="button" class="bk-tplb" title="틀 바꾸기 — 적어 둔 글은 그대로, 쪽의 짜임만 바뀌어요">${ic('bookw')}<span></span>${ic('chevron')}</button><span class="dx-sub"></span><span class="dx-sp"></span>
         <button type="button" class="ibtn primary bk-add">${ic('plus')}<span></span></button>
         <button type="button" class="ibtn bk-find" title="찾기 — 이름으로 바로">${ic('search')}<span>찾기</span></button>
         <button type="button" class="ibtn bk-rand" title="아무 데나 펴기">${ic('swap')}<span>아무 데나 펴기</span></button>
         <button type="button" class="ibtn bk-star" aria-pressed="false" title="별표한 것만">${ic('star')}<span>별표한 것만</span></button>
+        <button type="button" class="ibtn bk-zed" aria-pressed="false" title="편집 — 이 쪽에 조각을 넣고 · 옮기고 · 꾸며요(구분선 · 그림 · 붙임쪽지 · 스티커 …)">${ic('edit')}<span>편집</span></button>
         <button type="button" class="ibtn bk-edit" aria-pressed="false" title="틀 손보기 — 칸 이름 · 차례 · 더하기 · 빼기">${ic('tools')}<span>틀 손보기</span></button>
         <button type="button" class="ibtn dx-x" aria-label="닫기" title="닫기 (Esc)">${ic('x')}</button></header>
       <div class="bk-edbar" hidden>${ic('tools')}<span></span><button type="button" class="ibtn primary bk-edend">${ic('check')}<span>끝</span></button></div>
+      <div class="bk-edbar bk-zbar" hidden>${ic('edit')}<span>편집 — 조각을 눌러 고르고 <b>손잡이</b>로 끌어 옮겨요. 조각 아래 <b>＋</b>로 끼워 넣고, 넣은 글은 긁으면 <b>서식</b>(틀의 글 칸은 눌러서 [서식 쓰기]), 그림은 <b>두 번 눌러 자르기</b>. 이 쪽에만 적용돼요.</span><button type="button" class="ibtn bk-zadd" title="조각 넣기 — 글 · 그림 · 꾸밈 · 쓸모">${ic('plus')}<span>넣기</span></button><button type="button" class="ibtn bk-zstk" title="스티커 서랍 — 구분선 · 도장 · 스티커 · 스티커 제작">${ic('star')}<span>스티커</span></button><button type="button" class="ibtn bk-zpaper" title="쪽 꾸미기 — 종이 색 · 테">${ic('paper')}<span>쪽 꾸미기</span></button><button type="button" class="ibtn bk-zundo" title="되돌리기 (Ctrl+Z)">${ic('restore')}<span>되돌리기</span></button><button type="button" class="ibtn primary bk-zend">${ic('check')}<span>끝</span></button></div>
       <div class="dx-book"><section class="dx-pg l" aria-label="표제"></section><section class="dx-pg r" aria-label="그림과 글"></section><nav class="dx-tabs" aria-label="색인"></nav></div>
       <footer class="dx-turn"><button type="button" class="dx-prev" aria-label="앞으로 넘기기" title="앞 (←)">${ic('back')}</button><i class="dx-pos"></i><button type="button" class="dx-next" aria-label="다음으로 넘기기" title="다음 (→ · 스페이스)">${ic('fwd')}</button><em class="dx-hint"></em></footer>
     </div></div>`);
     document.body.appendChild(root);
-    V = { root, wid, body: null, eid: o.ent || null, iid: o.it || null, star: !!o.star, ed: false, t: 0 };
+    V = { root, wid, body: null, eid: o.ent || null, iid: o.it || null, star: !!o.star, ed: false, t: 0, zm: false, hist: [], zp: { L: {}, R: {} }, zskip: [], zc: null, mk: null, zkeep: false };
     wire(root); document.addEventListener('keydown', onKey, true); document.addEventListener('paste', onPaste, true);
     $('.dx', root).focus({ preventScroll: true });
     await renew(wid); const b = await load(wid); if (!V || V.wid !== wid || V.root !== root) return; V.body = b;
     if (o.add) addEnt(); else paintAll();
   }
-  function close() { if (!V) return; if (V.body) { commit(); flush(V.wid); } document.removeEventListener('keydown', onKey, true); document.removeEventListener('paste', onPaste, true); V.root.remove(); V = null; }
+  function close() { if (!V) return; Zine.clear(); if (V.body) { commit(); flush(V.wid); } document.removeEventListener('keydown', onKey, true); document.removeEventListener('paste', onPaste, true); V.root.remove(); V = null; }
   window.addEventListener('pagehide', () => { if (V && V.body) { commit(); flush(V.wid); } });
 
   /* ---------- 담기 — 장면 묶음의 장을 책으로(글은 베껴 담고 · 작은 그림은 함께 쓰고 · 온 곳으로 가는 길을 남김) ---------- */
@@ -725,5 +797,5 @@ const Book = (() => {
     U.toast('틀 여섯 가지를 책 여섯 권으로 놓았어요 — 위 띠나 책을 눌러 펼쳐 보세요', 4600);
   }
 
-  return { TPL, ORDER, KINDS, cfg: CFG, isBook, books, load, flush, save: saveSoon, forget, cloneBody, textOf, usesFile, fill, paint, mini, subText, countText, create, add, pickTpl, open, close, leave, back, backLabel, take, takeShots, sample, sampleSync, smpPage, get view() { return V; }, get bar() { return bar; } };
+  return { TPL, ORDER, KINDS, cfg: CFG, isBook, books, load, flush, save: saveSoon, forget, cloneBody, textOf, usesFile, fill, paint, mini, subText, countText, create, add, pickTpl, open, close, leave, back, backLabel, take, takeShots, sample, sampleSync, smpPage, hydrate, zMode, get view() { return V; }, get bar() { return bar; } };
 })();
