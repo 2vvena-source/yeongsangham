@@ -266,6 +266,12 @@ with sync_playwright() as pw:
     page.set_viewport_size({'width': 400, 'height': 820}); W("(w) => Book.open(w)", w); page.wait_for_timeout(800)
     check('⑪ 좁은 화면 — 반쪽 폭은 온 폭으로 · 옆으로 넘치지 않음', W("(() => { const p = document.querySelector('.dx-pg.l'); return [...p.querySelectorAll('.zb')].every(e => e.getBoundingClientRect().width > p.clientWidth * .7 - 40) && document.documentElement.scrollWidth <= innerWidth + 1; })()"))
     W("Book.close()"); page.set_viewport_size({'width': 1456, 'height': 900}); page.wait_for_timeout(300)
+    # 빈 새 책 — 편집을 켜도 틀의 조각은 책의 제 모양 그대로(진짜 사이트 확인에서 본 것: 갈래의 「 가 사라짐 — 넣은 조각용 CSS가 틀의 칸까지 덮었음)
+    w3 = W("(z) => Book.create(z, 'mag', { open: false, name: '빈 책 견줌' })", z); page.wait_for_timeout(400); W("(w) => Book.open(w)", w3); page.wait_for_timeout(700); W("document.querySelector('.bk-add, .bk-add2').click()"); page.wait_for_timeout(500); W("document.activeElement && document.activeElement.blur()")
+    PS = "(() => { const q = (s, p) => { const e = document.querySelector(s); return e ? getComputedStyle(e, p).content + '|' + getComputedStyle(e, p).color : ''; }; return [q('.dx-pg.l .bk-kick', '::before'), q('.dx-pg.l .bk-kick', '::after'), q('.dx-pg.l .dx-h1', '::before'), getComputedStyle(document.querySelector('.dx-pg.l .dx-h1')).borderRadius]; })()"
+    ps0 = W(PS); W("Book.zMode(true)"); page.wait_for_timeout(400); ps1 = W(PS); W("Book.zMode(false)"); page.wait_for_timeout(300)
+    check('⑪ 빈 새 책 — 편집을 켜도 틀의 칸은 제 모양 그대로(갈래의 「 」 · 이름 칸의 옅은 글 · 모서리)', ps0 == ps1 and '「' in ps0[0], [ps0, ps1])
+    W("Book.close()"); page.wait_for_timeout(300)
     check('저장소가 거절한 쓰기 없음(배열 안의 배열 — 진짜 저장소는 받지 않음)', not W("window.__fbNested || null"), W("window.__fbNested || null"))
     check('콘솔 오류 없음', not errs, errs[:6])
     b.close()

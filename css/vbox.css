@@ -3994,8 +3994,9 @@ aside.bk-fd.k-side{margin-top:16px;padding:2px 0 4px 13px;border-left:1.5px soli
 .zb{position:relative;flex:0 0 100%;min-width:0;margin:9px 0;border-radius:6px;outline:1px solid transparent;outline-offset:6px;transition:outline-color .12s}
 .zb.w-half{flex:0 0 calc(50% - 11px)}
 .zb-quote,.zb-side,.zb-quest,.zb-rule{border-radius:0}
-.zb [contenteditable]{outline:none;border-radius:4px;cursor:text}
-.zb [contenteditable]:empty::before{content:attr(data-ph);color:var(--ink-3)}
+/* 넣은 조각의 글 칸만 — 틀의 조각(.zb-pt · .zb-f) 안의 칸은 책의 제 모양 그대로(갈래의 「 」 · 이름 칸의 옅은 글) */
+.zb:not(.zb-pt):not(.zb-f) [contenteditable]{outline:none;border-radius:4px;cursor:text}
+.zb:not(.zb-pt):not(.zb-f) [contenteditable]:empty::before{content:attr(data-ph);color:var(--ink-3)}
 .bk-zm .zb:hover{outline-color:color-mix(in srgb,var(--ink) 16%,transparent)}
 .bk-zm .zb.sel{outline:1.5px solid var(--accent)}
 .zb.drag{opacity:.35}
