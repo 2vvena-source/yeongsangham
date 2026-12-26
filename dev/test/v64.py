@@ -5,7 +5,7 @@
 #   ④ 카드 밖 빈 칸에 놓기 = 그룹에서 빼기 — 줄 걷힘 · 판의 점선(놓일 칸 = 카드가 되었을 때의 키) · ‘이름’에서 빼기 · 놓으면 그 칸(bp u:1) · 작업대 자리는 상자 옆 · 알림 · 되돌리기 한 번 · 차례(ko)에서도 지움
 #   ⑤ 다른 그룹 카드 위 = 진한 테 + ‘이름’에 넣기(빼기 알약 없음) · 놓으면 그 그룹의 줄 맨 끝 · 알림 · 되돌리기
 #   ⑥ Esc = 그만두기(카드 밖에서 · 카드 안에서 차례를 바꾸던 중에도 제자리 · 적지 않음)
-#   ⑦ 편집이 아닐 때는 줄을 끌어도 줄 끌기가 아님 · ⑧ 카드 메뉴 ‘편집 — 줄 차례 · 빼기’ / ‘편집 끝’(편집 중에는 모두 펼치기 · 접기 걷음) · 줄 메뉴의 ‘그룹에서 빼기’
+#   ⑦ 편집이 아닐 때는 줄을 끌어도 줄 끌기가 아님 · ⑧ 카드 메뉴 ‘편집 — 줄 차례 · 빼기’ / ‘편집 완료’(편집 중에는 모두 펼치기 · 접기 걷음) · 줄 메뉴의 ‘그룹에서 빼기’
 #   ⑨ 손가락(touch)으로 줄 끌기 · ⑩ 새로고침하면 편집 모드는 꺼지고(이 기기 · 지금만) 줄 차례는 그대로 · 작업대 · 레이어 창 차례 그대로
 import os, sys, json
 sys.path.insert(0, os.path.dirname(__file__))
@@ -170,7 +170,7 @@ with sync_playwright() as pw:
     hr = rect(card('g1') + ' > .fhead')
     page.mouse.click(hr[0] + 60, hr[1] + 14, button='right'); page.wait_for_timeout(400)
     m1 = menu_labels()
-    check('⑧ 편집 중 카드 메뉴 — ‘편집 끝’(켜짐) · 모두 펼치기 · 접기 없음', any(t.startswith('편집 끝') for t in m1) and not any('모두 펼치기' in t for t in m1) and W("!!document.querySelector('body > .menu [role=menuitem].on')"), m1)
+    check('⑧ 편집 중 카드 메뉴 — ‘편집 완료’(켜짐) · 모두 펼치기 · 접기 없음', any(t.startswith('편집 완료') for t in m1) and not any('모두 펼치기' in t for t in m1) and W("!!document.querySelector('body > .menu [role=menuitem].on')"), m1)
     page.keyboard.press('Escape'); page.wait_for_timeout(300)
     rr = rect(row('g1', 'k3') + ' > .wbk-h')
     page.mouse.click(rr[0] + 90, rr[1] + 14, button='right'); page.wait_for_timeout(400)
@@ -178,9 +178,9 @@ with sync_playwright() as pw:
     check('⑧ 편집 모드 줄의 우클릭 = 위젯 메뉴(‘그룹에서 빼기’)', any('그룹에서 빼기' in t for t in m2), m2)
     page.keyboard.press('Escape'); page.wait_for_timeout(300)
     page.mouse.click(hr[0] + 60, hr[1] + 14, button='right'); page.wait_for_timeout(400)
-    W("[...document.querySelectorAll('body > .menu [role=menuitem]')].find(b => b.textContent.trim().startsWith('편집 끝')).click()"); page.wait_for_timeout(800)
+    W("[...document.querySelectorAll('body > .menu [role=menuitem]')].find(b => b.textContent.trim().startsWith('편집 완료')).click()"); page.wait_for_timeout(800)
     st8 = W(f"""(() => {{ const e = document.querySelector('{card('g1')}'), rs = [...e.querySelectorAll(':scope > .wbg-b > .wbk')]; return {{ ed: e.classList.contains('wbg-ed'), cnt: e.querySelector('.fcnt').textContent, grips: e.querySelectorAll('.wbk-grip').length, open: rs.filter(r => r.classList.contains('open')).map(r => r.dataset.kid), pressed: e.querySelector('.wbg-edb').getAttribute('aria-pressed') }}; }})()""")
-    check('⑧ ‘편집 끝’ → 편집 모드 끝 · ‘3개’ · 손잡이 없음 · 펼쳐 두었던 k2가 다시 펼쳐짐', not st8['ed'] and st8['cnt'] == '3개' and st8['grips'] == 0 and st8['open'] == ['k2'] and st8['pressed'] == 'false', st8)
+    check('⑧ ‘편집 완료’ → 편집 모드 끝 · ‘3개’ · 손잡이 없음 · 펼쳐 두었던 k2가 다시 펼쳐짐', not st8['ed'] and st8['cnt'] == '3개' and st8['grips'] == 0 and st8['open'] == ['k2'] and st8['pressed'] == 'false', st8)
     page.mouse.click(hr[0] + 60, hr[1] + 14, button='right'); page.wait_for_timeout(400)
     m3 = menu_labels()
     check('⑧ 편집이 아닐 때 카드 메뉴 — ‘편집 — 줄 차례 · 빼기’ · 모두 펼치기 · 접기', any(t.startswith('편집 — 줄 차례 · 빼기') for t in m3) and any('모두 펼치기' in t for t in m3), m3)

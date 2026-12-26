@@ -91,7 +91,7 @@ const PhotoFit = (() => {
       <div class="vb-cx-bar" role="toolbar" aria-label="사진 맞추기">
         <span class="vb-cx-t">전체</span><input type="range" min="0" max="100" step="1" list="vb-cx-k" aria-label="크기 — 왼쪽 끝은 사진 전체, 눈금은 꽉 채움, 오른쪽은 크게"><datalist id="vb-cx-k"><option value="${KNEE}"></option></datalist><span class="vb-cx-t">크게</span>
         <span class="vb-cx-sep" aria-hidden="true"></span>
-        <button type="button" class="ibtn vb-cx-re" title="가운데 · 꽉 채움으로">처음대로</button><button type="button" class="ibtn vb-cx-no" title="Esc">취소</button><button type="button" class="ibtn primary vb-cx-ok" title="Enter">끝</button>
+        <button type="button" class="ibtn vb-cx-re" title="가운데 · 꽉 채움으로">처음대로</button><button type="button" class="ibtn vb-cx-no" title="Esc">취소</button><button type="button" class="ibtn primary vb-cx-ok" title="Enter">완료</button>
       </div></div>`);
     $('.vb-cx-i', ov).src = src;
     document.body.appendChild(ov); document.body.classList.add('vb-cropping');

@@ -94,7 +94,7 @@ with sync_playwright() as pw:
     check('① 끄는 동안에도 걸친 위젯이 바로 골라짐(v2 · v3)', m['live'] == ['v2', 'v3'], m['live'])
     check('① 놓으면 v2 · v3 고름(고르기 모드 아님 — 평소 고르기) · 네모 걷힘', picked() == ['v2', 'v3'] and W("Pick.on && !Pick.modal") and not W("!!document.querySelector('#st-inner > .marq')") and not W("document.querySelector('#st-canvas').classList.contains('banding-now')"), picked())
     check('① 고른 위젯은 포인트 색 테(위젯 눌림을 막지 않음 — vb-picking 아님)', marked() == ['v2', 'v3'] and W("getComputedStyle(document.querySelector('#st-inner .wbw[data-wb=\"v2\"]')).outlineColor") == A and W("document.body.classList.contains('vb-msel') && !document.body.classList.contains('vb-picking')"), W("getComputedStyle(document.querySelector('#st-inner .wbw[data-wb=\"v2\"]')).outlineColor"))
-    check('① 아래 막대: 2개 고름 · 이 구역 전부 · 그룹으로 묶기 · 다른 구역으로 · 지우기 · 끝', bar() == ['2개 고름', '이 구역 전부', '그룹으로 묶기', '다른 구역으로', '지우기', '끝'], bar())
+    check('① 아래 막대: 2개 고름 · 이 구역 전부 · 그룹으로 묶기 · 다른 구역으로 · 지우기 · 완료', bar() == ['2개 고름', '이 구역 전부', '그룹으로 묶기', '다른 구역으로', '지우기', '완료'], bar())
     check('① 알림 ‘2개 고름 — 고른 것의 이름 줄을 끌면 함께 옮겨요 …’', last_toast().startswith('2개 고름 — 고른 것의 이름 줄을 끌면 함께 옮겨요'), last_toast())
     page.mouse.click(*zpt(1200, 300)); page.wait_for_timeout(300)
     check('① 빈 곳을 한 번 누르면 풀림 · 막대 걷힘', not W("Pick.on") and bar() is None and marked() == [], [W("Pick.on"), bar()])

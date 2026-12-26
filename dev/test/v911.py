@@ -93,7 +93,7 @@ with sync_playwright() as pw:
     check('④ 보기에서 할 일 · 꼬리표 · 표 · 링크 카드가 책 모양으로(진행 0 / 2 · 열기 단추는 http 주소일 때만)', W("document.querySelector('.zb-check .zc-n').textContent") == '0 / 2' and W("document.querySelectorAll('.zb-tag').length") == 2 and W("document.querySelectorAll('.zb-table .tr').length") == 2 and W("(document.querySelector('.zb-link a.go') || {}).href") == 'https://example.com/a')
     page.click('.zb-check li:nth-child(1) .zc-box'); page.wait_for_timeout(300); page.click('.zb-tag:nth-child(2)'); page.wait_for_timeout(300); page.click('.zb-quest .zq-st'); page.wait_for_timeout(300)
     W("(w) => Book.flush(w)", w); page.wait_for_timeout(300); zz = W(E0, w)['z']; g = lambda t: next(x for x in zz if x['t'] == t)
-    check('④ 보기에서도 눌림 — 할 일 1 / 2 · 꼬리표 ‘쓴 것’ · 의뢰 도장 끝냄 · 저장', W("document.querySelector('.zb-check .zc-n').textContent") == '1 / 2' and g('check')['items'][0].get('on') == 1 and g('tags')['items'][1].get('on') == 1 and g('quest')['state'] == 'done' and g('quest')['title'] == '3화 다시 쓰기' and g('table')['rows'][-1] == {'k': '곳', 'v': '겨울 온실'} and g('link')['url'] == 'https://example.com/a', zz)
+    check('④ 보기에서도 눌림 — 할 일 1 / 2 · 꼬리표 ‘쓴 것’ · 의뢰 도장 완료 · 저장', W("document.querySelector('.zb-check .zc-n').textContent") == '1 / 2' and g('check')['items'][0].get('on') == 1 and g('tags')['items'][1].get('on') == 1 and g('quest')['state'] == 'done' and g('quest')['title'] == '3화 다시 쓰기' and g('table')['rows'][-1] == {'k': '곳', 'v': '겨울 온실'} and g('link')['url'] == 'https://example.com/a', zz)
     W("""async (w) => { const b = await Book.load(w), k = b.ents[0].z.find(x => x.t === 'link'); k.url = 'javascript:window.__x=7'; Book.close(); await Book.flush(w); Book.open(w); }""", w); page.wait_for_timeout(800)
     check('④ http가 아닌 주소에는 열기 단추가 없음', W("!document.querySelector('.zb-link a.go') && window.__x === undefined"))
 
@@ -244,9 +244,9 @@ with sync_playwright() as pw:
     check('⑩ 서랍(저장소)에 남이 나쁜 SVG를 써 넣어도 그릴 때 걸러짐', W("window.__x === undefined && !document.querySelector('.dx-pg script, .dx-pg image') && !!document.querySelector('.dx-pg.l .zb-rule .zs-sv path')"))
 
     # ---------- ⑪ 쪽 꾸미기 · 다른 곳과 ----------
-    page.click('.bk-zed'); page.wait_for_timeout(400); page.click('.bk-zpaper'); page.wait_for_timeout(400); page.click('.zl-papers [data-p="cream"]'); page.click('.backdrop [data-fr="corner"]'); page.wait_for_timeout(300); dlg_ok(page)
+    page.click('.bk-zed'); page.wait_for_timeout(400); page.click('.bk-zpaper'); page.wait_for_timeout(400); page.click('.zl-papers [data-p="cream"]'); page.wait_for_timeout(300); dlg_ok(page)   # v9.13 테는 없앰 — 종이 색만
     W("(w) => Book.flush(w)", w); page.wait_for_timeout(300); bd = W("(w => window.__body(w))", w)
-    check('⑪ 쪽 꾸미기 — 종이 색 · 테가 책 한 권에(저장)', W("document.querySelector('.dx-book').className") == 'dx-book p-cream f-corner' and bd.get('pp') == 'cream' and bd.get('pe') == 'corner')
+    check('⑪ 쪽 꾸미기 — 종이 색이 책 한 권에(저장 · v9.13 테는 없음)', W("document.querySelector('.dx-book').className") == 'dx-book p-cream' and bd.get('pp') == 'cream' and 'pe' not in bd and W("!document.querySelector('.backdrop [data-fr]')"))
     # 틀의 그림(도판)도 자르게 — 그림 조각으로 바꾸기
     W("Zine.clear()"); n_it = W("document.querySelectorAll('.bk-strip [data-i]').length"); W(PASTE, ['p2.jpg', 200]); page.wait_for_timeout(1500); page.wait_for_function("(document.querySelector('.dx-pg.r [data-plate] img') || {}).src")
     nb0 = W("document.querySelectorAll('.backdrop, .vb-lb').length"); page.click('.dx-pg.r [data-plate]'); page.wait_for_timeout(500)

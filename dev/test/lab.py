@@ -37,7 +37,7 @@ with sync_playwright() as pw:
     check('① 꼬리표를 누르면 ‘쓴 것’으로 지워짐(보관함의 쓰임)', W(DOC + ".L.find(b => b.t === 'tags').items[1].on === true") and W("document.querySelectorAll('.zb-tag.on').length") == 2)
     W("document.querySelector('.dx-pg.r').scrollTop = 600"); page.wait_for_timeout(200)
     page.click('.zb-quest .zq-st'); page.wait_for_timeout(200)
-    check('① 의뢰 카드의 상태 도장을 누르면 바뀜(진행 중 → 끝냄)', W(DOC + ".R.find(b => b.t === 'quest').state") == 'done' and W("document.querySelector('.zq-st').textContent") == '끝냄')
+    check('① 의뢰 카드의 상태 도장을 누르면 바뀜(진행 중 → 완료)', W(DOC + ".R.find(b => b.t === 'quest').state") == 'done' and W("document.querySelector('.zq-st').textContent") == '완료')
     check('① 견본에 조각 열여섯 가지가 다 들어 있음', len(set(W("[..." + DOC + ".L, ..." + DOC + ".R].map(b => b.t)"))) == 16, sorted(set(W("[..." + DOC + ".L, ..." + DOC + ".R].map(b => b.t)"))))
 
     # ---------- ② 편집 ----------

@@ -138,8 +138,8 @@ const Board = (() => {
     e.style.setProperty('--fh', Groups.hueCss(g.hue));
     $(':scope > .fhead .fname', e).textContent = nm; $(':scope > .fhead .fcnt', e).textContent = ed ? '편집 중' : `${kids.length}개`;
     e.classList.toggle('wbg-ed', ed);
-    const eb = $(':scope > .fhead .wbg-edb', e); eb.classList.toggle('on', ed); eb.setAttribute('aria-pressed', String(ed)); eb.setAttribute('aria-label', ed ? '편집 끝' : '편집');
-    eb.title = ed ? '편집 끝' : '편집 — 안의 줄을 끌어 차례 바꾸기 · 카드 밖에 놓으면 그룹에서 빠져요';
+    const eb = $(':scope > .fhead .wbg-edb', e); eb.classList.toggle('on', ed); eb.setAttribute('aria-pressed', String(ed)); eb.setAttribute('aria-label', ed ? '편집 완료' : '편집');
+    eb.title = ed ? '편집 완료' : '편집 — 안의 줄을 끌어 차례 바꾸기 · 카드 밖에 놓으면 그룹에서 빠져요';
     e.setAttribute('aria-label', `${nm} — 그룹 · ${kids.length}개${ed ? ' · 편집 중' : ''}`);
     e.classList.toggle('sel', Canvas.V.sel === g.id);
     if (!(G.drag && G.drag.kid && G.drag.gid === g.id)) fillRows($(':scope > .wbg-b', e), g, kids, ed);   // 줄을 끄는 동안은 그 카드의 줄 차례를 손이 쥠(놓으면 다시 그림)
@@ -257,7 +257,7 @@ const Board = (() => {
   // 그룹 카드 메뉴(작업실 견본 그대로 — 지우기는 레이어 창에서) · v6.4 편집(연필과 같음 — 편집 중에는 모두 펼치기 · 접기를 걷음)
   async function groupMenu(gid, x, y) {
     const g = S.groups[gid]; if (!g) return; const ed = isEdit(gid);
-    const r = await U.menu([{ header: `${g.name || '그룹'} — 그룹` }, { id: 'edit', label: ed ? '편집 끝' : '편집 — 줄 차례 · 빼기', icon: 'grip', on: ed }, { id: 'rename', label: '이름 바꾸기', icon: 'edit', hint: '두 번 누르기' }, { id: 'color', label: '색 바꾸기', icon: 'pal' }, ...(ed ? [] : [{ id: 'oall', label: '모두 펼치기', icon: 'chevron' }, { id: 'call', label: '모두 접기', icon: 'fold' }]), 'sep', { id: 'desk', label: '작업대에서 보기', icon: 'tools' }, { id: 'off', label: '보드에서 내리기', icon: 'eyeoff', hint: 'X' }, 'sep', { label: '지우기는 레이어 창에서', dim: true }], x, y);
+    const r = await U.menu([{ header: `${g.name || '그룹'} — 그룹` }, { id: 'edit', label: ed ? '편집 완료' : '편집 — 줄 차례 · 빼기', icon: 'grip', on: ed }, { id: 'rename', label: '이름 바꾸기', icon: 'edit', hint: '두 번 누르기' }, { id: 'color', label: '색 바꾸기', icon: 'pal' }, ...(ed ? [] : [{ id: 'oall', label: '모두 펼치기', icon: 'chevron' }, { id: 'call', label: '모두 접기', icon: 'fold' }]), 'sep', { id: 'desk', label: '작업대에서 보기', icon: 'tools' }, { id: 'off', label: '보드에서 내리기', icon: 'eyeoff', hint: 'X' }, 'sep', { label: '지우기는 레이어 창에서', dim: true }], x, y);
     if (r === 'edit') toggleEdit(gid); else if (r === 'rename') Groups.rename(gid); else if (r === 'color') Groups.color(gid);
     else if (r === 'oall') openAll(gid, true); else if (r === 'call') openAll(gid, false);
     else if (r === 'desk') showOnDesk(gid); else if (r === 'off') unboard(gid, 'g');

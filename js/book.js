@@ -29,7 +29,7 @@ const Book = (() => {
   const ro = w => { const t = String(w || '').replace(/[\s)\]}'"’”」』>.…!?~·-]+$/, ''), c = t.charCodeAt(t.length - 1); if (!(c >= 0xAC00 && c <= 0xD7A3)) return '로'; const j = (c - 0xAC00) % 28; return j === 0 || j === 8 ? '로' : '으로'; };   // (으)로 — 받침 없음 · ㄹ받침은 ‘로’
   const dayText = t => { if (!t) return ''; const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; };
   const W0 = 320, H0 = 328, BODY_MAX = 950000, BODY_WARN = 700000;
-  const ST = [['ing', '진행 중'], ['done', '끝냄'], ['hold', '미룸']];
+  const ST = [['ing', '진행 중'], ['done', '완료'], ['hold', '미룸']];   // v9.13 ‘끝냄’ → ‘완료’(작가 12/25 ‘전체적으로 끝 대신 완료로’ — 저장 값 done은 그대로)
   const stOf = e => (ST.some(s => s[0] === (e && e.s)) ? e.s : 'ing'), stName = e => ST.find(s => s[0] === stOf(e))[1];
 
   /* ---------- 틀 ---------- */
@@ -72,7 +72,7 @@ const Book = (() => {
     const ents = b && ok(b.ents) ? b.ents.filter(e => e && e.id) : [];
     const zz = o => { if (ok(o.z)) o.z = o.z.filter(x => x && typeof x === 'object' && x.id && x.t); else delete o.z; if (ok(o.zx)) o.zx = o.zx.filter(x => typeof x === 'string'); else delete o.zx; };   // v9.11 쪽의 조각 줄(없으면 틀 그대로)
     ents.forEach(e => { e.f = tf(e.f && typeof e.f === 'object' ? e.f : {}); e.its = ok(e.its) ? e.its.filter(i => i && i.id) : []; zz(e); e.its.forEach(i => { i.f = tf(i.f && typeof i.f === 'object' ? i.f : {}); zz(i); }); });
-    const o = { tpl: id, L: fd(b && b.L) || jc(T.L), R: fd(b && b.R) || jc(T.R), X: fd(b && b.X) || [], ents }; if (b && /^(cream|mist|rose)$/.test(b.pp || '')) o.pp = b.pp; if (b && /^(line|corner)$/.test(b.pe || '')) o.pe = b.pe;
+    const o = { tpl: id, L: fd(b && b.L) || jc(T.L), R: fd(b && b.R) || jc(T.R), X: fd(b && b.X) || [], ents }; if (b && /^(cream|mist|rose|#[0-9a-f]{6}([0-9a-f]{2})?)$/i.test(b.pp || '')) o.pp = b.pp;   // v9.13 종이 색 — 이름 셋 또는 직접 고른 색(#rrggbb · #rrggbbaa). 테(pe)는 없앰 — 읽을 때 버림
     return o;
   }
   async function load(wid) {
@@ -115,7 +115,7 @@ const Book = (() => {
     clearTimeout(saveT.get(wid)); saveT.delete(wid);
     const b = cache.get(wid); if (!b || !S.items[wid]) return Promise.resolve();
     syncDoc(wid);
-    const v = { bk: 1, tpl: b.tpl, L: b.L, R: b.R, ents: b.ents, at: Date.now() }; if (b.X && b.X.length) v.X = b.X; if (b.pp) v.pp = b.pp; if (b.pe) v.pe = b.pe;
+    const v = { bk: 1, tpl: b.tpl, L: b.L, R: b.R, ents: b.ents, at: Date.now() }; if (b.X && b.X.length) v.X = b.X; if (b.pp) v.pp = b.pp;
     b._at = v.at; seenAt.set(wid, v.at);
     let n = 0; try { n = new TextEncoder().encode(JSON.stringify(v)).length; } catch (e) { n = 0; }
     if (n > BODY_MAX) { const now = Date.now(); if (now - (fullAt.get(wid) || 0) > 60000) { fullAt.set(wid, now); U.toast('이 책에 적은 글이 너무 많아 더는 저장되지 않아요 — 책을 두 권으로 나눠 주세요', 10000); } return Promise.resolve(false); }
@@ -124,7 +124,7 @@ const Book = (() => {
   }
   function saveSoon(wid, ms) { clearTimeout(saveT.get(wid)); saveT.set(wid, setTimeout(() => flush(wid), ms || 700)); }
   // 복사해 붙이기(clip.js) — 본문도 새 칸에(그림은 함께 씀)
-  async function cloneBody(src, dst) { const b = await load(src); if (!b) return; const nb = jc({ tpl: b.tpl, L: b.L, R: b.R, X: b.X || [], ents: b.ents }); if (b.pp) nb.pp = b.pp; if (b.pe) nb.pe = b.pe; cache.set(dst, nb); seenAt.set(dst, Date.now()); setTimeout(() => flush(dst), 400); }
+  async function cloneBody(src, dst) { const b = await load(src); if (!b) return; const nb = jc({ tpl: b.tpl, L: b.L, R: b.R, X: b.X || [], ents: b.ents }); if (b.pp) nb.pp = b.pp; cache.set(dst, nb); seenAt.set(dst, Date.now()); setTimeout(() => flush(dst), 400); }
   // 찾기 · 복사 글 — 판 위젯에 있는 것만으로(이름 + 표지 줄)
   const forget = id => { cache.delete(id); seenAt.delete(id); };   // 가져오기(app.js) — 저장소의 새 본문을 다시 읽게
   const textOf = w => [w.name || tplOf(w).n].concat((w.cv || []).map(c => [c.h, c.l].filter(Boolean).join(' — '))).filter(Boolean).join('\n');
@@ -165,7 +165,7 @@ const Book = (() => {
   /* ---------- 판의 위젯(표지) ---------- */
   const subText = w => { const T = tplOf(w); return w && w.n ? `${T.ent} ${fmt(w.n)}${w.m ? ` · ${T.it} ${fmt(w.m)}` : ''}` : '빈 책'; };
   const countText = w => (w && w.n ? `${fmt(w.n)}` : '');
-  const rowHtml = (c, T) => `<li data-e="${esc(c.id)}" title="누르면 이 ${T.ent}부터 펼쳐요">${c.p ? `<i class="pf">${picHtml(c.p)}</i>` : ''}<b>${esc(c.h || `이름 없는 ${T.ent}`)}</b><span>${esc(c.l || '')}</span>${c.s && c.s !== 'ing' ? `<em class="s-${c.s}">${c.s === 'done' ? '끝냄' : '미룸'}</em>` : ''}</li>`;
+  const rowHtml = (c, T) => `<li data-e="${esc(c.id)}" title="누르면 이 ${T.ent}부터 펼쳐요">${c.p ? `<i class="pf">${picHtml(c.p)}</i>` : ''}<b>${esc(c.h || `이름 없는 ${T.ent}`)}</b><span>${esc(c.l || '')}</span>${c.s && c.s !== 'ing' ? `<em class="s-${c.s}">${c.s === 'done' ? '완료' : '미룸'}</em>` : ''}</li>`;
   function fill(e, w) {
     const b = $(':scope > .wbw-b', e) || $('.wbw-b', e); if (!b) return;
     b.classList.add('bk-b');
@@ -273,9 +273,9 @@ const Book = (() => {
     $('.bk-add span', r).textContent = T.ent; $('.bk-add', r).title = `새 ${T.ent} — 이 책에 하나 더`;
     const st = $('.bk-star', r); st.classList.toggle('on', !!V.star); st.setAttribute('aria-pressed', String(!!V.star));
     const ed = $('.bk-edit', r); ed.classList.toggle('on', !!V.ed); ed.setAttribute('aria-pressed', String(!!V.ed));
-    const zed = $('.bk-zed', r); zed.classList.toggle('on', !!V.zm); zed.setAttribute('aria-pressed', String(!!V.zm)); $('.bk-zbar', r).hidden = !V.zm; $('.bk-zundo', r).disabled = !V.hist.length; $('.dx-book', r).className = 'dx-book' + Zine.paperCls(b);
+    const zed = $('.bk-zed', r); zed.classList.toggle('on', !!V.zm); zed.setAttribute('aria-pressed', String(!!V.zm)); $('.bk-zbar', r).hidden = !V.zm; $('.bk-zundo', r).disabled = !V.hist.length; Zine.paperOn($('.dx-book', r), b);
     const dx = $('.dx', r); dx.className = `dx bk bkz bk-t-${b.tpl}${V.ed ? ' bk-ed' : ''}${V.zm ? ' bk-zm' : ''}`; dx.setAttribute('aria-label', `${w.name || T.n} — ${T.n} 틀의 책`);
-    $('.bk-edbar', r).hidden = !V.ed; if (V.ed) $('.bk-edbar span', r).textContent = `틀 손보기 — 칸 이름을 눌러 바꾸고, 화살표로 차례, ×로 빼요. 이 책의 모든 ${T.ent}에 똑같이 적용돼요`;
+    $('.bk-edbar', r).hidden = !V.ed; if (V.ed) $('.bk-edbar span', r).textContent = `틀 손보기 — 이 책의 모든 ${T.ent}에 똑같이 적용돼요`;   // v9.13 긴 설명은 지움(쓰는 법은 톱니 › 안내 · 단추에 손을 올리면 한 줄)
   }
   function paintL(c) {
     const { b, T, e, ei } = c, L = $('.dx-pg.l', V.root), w = S.items[V.wid] || {}, name = w.name || T.n;
@@ -626,8 +626,8 @@ const Book = (() => {
         <button type="button" class="ibtn bk-zed" aria-pressed="false" title="편집 — 이 쪽에 조각을 넣고 · 옮기고 · 꾸며요(구분선 · 그림 · 붙임쪽지 · 스티커 …)">${ic('edit')}<span>편집</span></button>
         <button type="button" class="ibtn bk-edit" aria-pressed="false" title="틀 손보기 — 칸 이름 · 차례 · 더하기 · 빼기">${ic('tools')}<span>틀 손보기</span></button>
         <button type="button" class="ibtn dx-x" aria-label="닫기" title="닫기 (Esc)">${ic('x')}</button></header>
-      <div class="bk-edbar" hidden>${ic('tools')}<span></span><button type="button" class="ibtn primary bk-edend">${ic('check')}<span>끝</span></button></div>
-      <div class="bk-edbar bk-zbar" hidden>${ic('edit')}<span>편집 — 조각을 눌러 고르고 <b>손잡이</b>로 끌어 옮겨요. 조각 아래 <b>＋</b>로 끼워 넣고, 넣은 글은 긁으면 <b>서식</b>(틀의 글 칸은 눌러서 [서식 쓰기]), 그림은 <b>두 번 눌러 자르기</b>. 이 쪽에만 적용돼요.</span><button type="button" class="ibtn bk-zadd" title="조각 넣기 — 글 · 그림 · 꾸밈 · 쓸모">${ic('plus')}<span>넣기</span></button><button type="button" class="ibtn bk-zstk" title="스티커 서랍 — 구분선 · 도장 · 스티커 · 스티커 제작">${ic('star')}<span>스티커</span></button><button type="button" class="ibtn bk-zpaper" title="쪽 꾸미기 — 종이 색 · 테">${ic('paper')}<span>쪽 꾸미기</span></button><button type="button" class="ibtn bk-zundo" title="되돌리기 (Ctrl+Z)">${ic('restore')}<span>되돌리기</span></button><button type="button" class="ibtn primary bk-zend">${ic('check')}<span>끝</span></button></div>
+      <div class="bk-edbar" hidden>${ic('tools')}<span></span><button type="button" class="ibtn primary bk-edend">${ic('check')}<span>완료</span></button></div>
+      <div class="bk-edbar bk-zbar" hidden>${ic('edit')}<button type="button" class="ibtn bk-zadd" title="조각 넣기 — 글 · 그림 · 꾸밈 · 쓸모">${ic('plus')}<span>넣기</span></button><button type="button" class="ibtn bk-zstk" title="스티커 서랍 — 구분선 · 도장 · 스티커 · 스티커 제작">${ic('star')}<span>스티커</span></button><button type="button" class="ibtn bk-zpaper" title="쪽 꾸미기 — 종이 색(이 책의 모든 쪽에)">${ic('paper')}<span>쪽 꾸미기</span></button><button type="button" class="ibtn bk-zundo" title="되돌리기 (Ctrl+Z)">${ic('restore')}<span>되돌리기</span></button><span class="sp"></span><button type="button" class="ibtn primary bk-zend" title="편집 완료">${ic('check')}<span>완료</span></button></div>
       <div class="dx-book"><section class="dx-pg l" aria-label="표제"></section><section class="dx-pg r" aria-label="그림과 글"></section><nav class="dx-tabs" aria-label="색인"></nav></div>
       <footer class="dx-turn"><button type="button" class="dx-prev" aria-label="앞으로 넘기기" title="앞 (←)">${ic('back')}</button><i class="dx-pos"></i><button type="button" class="dx-next" aria-label="다음으로 넘기기" title="다음 (→ · 스페이스)">${ic('fwd')}</button><em class="dx-hint"></em></footer>
     </div></div>`);

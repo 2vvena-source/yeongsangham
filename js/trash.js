@@ -127,7 +127,7 @@ const Trash = (() => {
     const sig = JSON.stringify([L.map(e => [e.id, e.at, nameOf(e), e.where, leftOf(e), ago(e.at)]), pk ? [...pk].sort() : null]); if (d._sig === sig) return; d._sig = sig;
     const all = !!pk && L.length > 0 && pk.size >= L.length;
     $('.tm-top', d).innerHTML = pk
-      ? `<b>${pk.size ? `${pk.size}개 고름` : '눌러서 고르세요'}</b><span class="sp"></span><button type="button" class="ibtn" data-a="all">${all ? '전부 풀기' : '전부'}</button><button type="button" class="ibtn" data-a="re"${pk.size ? '' : ' disabled'}>${ic('restore')}<span>${pk.size ? `${pk.size}개 되살리기` : '되살리기'}</span></button><button type="button" class="ibtn" data-a="end" title="고르기 끝 (Esc)">${ic('x')}<span>끝</span></button>`
+      ? `<b>${pk.size ? `${pk.size}개 고름` : '눌러서 고르세요'}</b><span class="sp"></span><button type="button" class="ibtn" data-a="all">${all ? '전부 풀기' : '전부'}</button><button type="button" class="ibtn" data-a="re"${pk.size ? '' : ' disabled'}>${ic('restore')}<span>${pk.size ? `${pk.size}개 되살리기` : '되살리기'}</span></button><button type="button" class="ibtn" data-a="end" title="고르기 완료 (Esc)">${ic('check')}<span>완료</span></button>`
       : `<b>${L.length ? `지운 것 ${L.length}개` : ''}</b><span class="sp"></span>${L.length ? `<button type="button" class="ibtn" data-a="pick" title="여러 개를 골라 한 번에 되살리기">${ic('picks')}<span>고르기</span></button><button type="button" class="ibtn dangerb" data-a="empty">${ic('trash')}<span>모두 비우기</span></button>` : ''}`;
     const box = $('.tm-list', d), st = box.scrollTop;
     box.innerHTML = L.length ? L.map(e => row(e, !!pk && pk.has(e.id))).join('') : `<div class="tm-empty">${ic('trash')}<p>휴지통이 비어 있어요.<br>판에서 지운 위젯이 여기에 ${DAYS}일 머물러요.</p></div>`;

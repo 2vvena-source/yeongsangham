@@ -109,7 +109,7 @@ with sync_playwright() as pw:
     fb = [x for x in W(E0, w)['z'] if x['id'] == f1][0]
     check('② 남은 자리 ＋ → 도장 · 스티커 → 도장을 고르면 — 스티커만 올려 두는 빈 칸(무늬 ‘비움’ · 반쪽)이 옆에 서고 도장은 그 한가운데', fb['t'] == 'fill' and fb['k'] == 'none' and fb.get('w') == 'half' and len(fb['st']) == 1 and fb['st'][0]['s'] == 'b:s-done' and fb['st'][0]['x'] == .5 and fb['st'][0]['y'] == .5 and W(RECT, ['l', f1])[1] == W(RECT, ['l', n1])[1], fb)
     page.click('.bk-zend'); page.wait_for_timeout(450); bottom(page)
-    check('② 보기에서도 도장이 보임(빈 칸의 테는 안 보임)', W("(id) => { const e = [...document.querySelectorAll('.dx-pg.l .zb')].find(x => x.dataset.zid === id); return !!e.querySelector('.zs svg') && getComputedStyle(e.querySelector('.zf')).boxShadow === 'none' && getComputedStyle(e.querySelector('.zf')).backgroundImage === 'none'; }", f1))
+    check('② 보기에서도 도장이 보임(v9.13 — 빈 칸의 테두리는 켜 둔 대로 편집과 똑같이: 기본 켬 · 끄는 것은 v913.py)', W("(id) => { const e = [...document.querySelectorAll('.dx-pg.l .zb')].find(x => x.dataset.zid === id); return !!e.querySelector('.zs svg') && getComputedStyle(e.querySelector('.zf')).boxShadow !== 'none' && getComputedStyle(e.querySelector('.zf')).backgroundImage === 'none'; }", f1))
     page.click('.bk-zed'); page.wait_for_timeout(450)
 
     # ---------- ③ 무늬 칸 ----------

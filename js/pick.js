@@ -326,7 +326,7 @@ const Pick = (() => {
         + `<button type="button" data-a="move"${n ? '' : ' disabled'} title="고른 것을 다른 구역의 빈 자리로">${ic('move')}<span class="vb-pkw">다른 구역으로</span><span class="vb-pkn">옮기기</span></button>`
         + (coarse() ? `<button type="button" data-a="band" class="${bandArm ? 'on' : ''}" aria-pressed="${bandArm}" title="손가락으로 네모를 그려 고르기(한 번)"><span>네모로 고르기</span></button>` : '') : '')
       + `<i class="sep"></i><button type="button" class="danger" data-a="rm"${n ? '' : ' disabled'} title="고른 것 지우기(Delete) — 휴지통에 30일 · 되돌리기 있음">${ic('trash')}<span>지우기</span></button>`
-      + `<button type="button" data-a="x" title="고르기 끝내기(Esc)">${ic('x')}<span>끝</span></button>`;
+      + `<button type="button" data-a="x" title="고르기 완료(Esc)">${ic('check')}<span>완료</span></button>`;
     if (b._h !== html) { b.innerHTML = html; b._h = html; }
     place(b);
   }
