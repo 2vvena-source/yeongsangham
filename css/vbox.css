@@ -4505,7 +4505,7 @@ button.bv-tg{cursor:pointer}
 .bv-slip.half{background:none;box-shadow:none;outline:1px dashed color-mix(in srgb,var(--ink) 34%,transparent);outline-offset:-1px}
 .bv-slip.sel{box-shadow:0 0 0 1.5px var(--accent),0 2px 6px rgba(40,34,20,.14);outline:0}
 @media (hover:hover) and (pointer:fine){.bv-slip:not(.sel):hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 40%,transparent),0 2px 6px rgba(40,34,20,.14)}}
-.bv-map0{position:absolute;left:46px;right:0;top:calc(32px + 50% - 24px);margin:0;text-align:center;font:400 17px/1.4 var(--font-title);color:var(--ink-3);pointer-events:none}
+.bv-map0{--ax:46px;position:absolute;left:calc(var(--ax) + (100% - var(--ax)) / 3 + 10px);right:calc((100% - var(--ax)) / 3 + 10px);top:calc(50% + 16px);transform:translateY(-50%);margin:0;text-align:center;font:400 16px/1.45 var(--font-title);color:var(--ink-3);word-break:keep-all;pointer-events:none}
 @media (prefers-reduced-motion:no-preference){.bv-slip.in{animation:bv-in .18s ease-out}}
 @keyframes bv-in{from{transform:scale(1.06)}to{transform:none}}
 
@@ -4532,6 +4532,7 @@ button.bv-tg{cursor:pointer}
 @media (hover:hover) and (pointer:fine){.bv-row:not(.sel):hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}}
 .bv-tt{flex:1;min-width:0;display:flex;align-items:baseline;gap:10px;overflow:hidden}
 .bv-tt b{flex:0 1 auto;min-width:0;font:400 17px/1.35 var(--font-title);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bv-sr{flex:none;align-self:center;display:grid;place-items:center;width:14px;height:14px;color:var(--accent);font-style:normal}.bv-sr .ic{width:12px;height:12px;fill:currentColor}.bv-ln .bv-sr{align-self:flex-start;height:34px;margin-right:3px}.bv-tt .bv-sr{margin-left:-5px}
 .bv-tt em{flex:1 1 0;min-width:0;font:500 12px/1.3 var(--font-body);font-style:normal;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bv-row.s-done .bv-tt b,.bv-row.s-hold .bv-tt b{color:var(--ink-2)}
 .bv-ck{flex:none;font:600 11.5px/1 var(--font-body);color:var(--ink-2);font-variant-numeric:tabular-nums}
@@ -4550,6 +4551,7 @@ button.bv-tg{cursor:pointer}
 .bv-cf .dx-cap{margin:19px 0 6px}.bv-cf .dx-cap em{margin-left:auto;font-weight:600;color:var(--ink-2)}
 .bv-cf p{margin:0;font:400 14.5px/1.85 var(--font-serif);white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
 .bv-cf p.lead{font-size:15.5px}
+.bv-nz{margin:16px 0 0;font:500 11.5px/1.5 var(--font-body);color:var(--ink-3)}
 .bk-ck.ro li{grid-template-columns:19px minmax(0,1fr)}.bk-ck.ro .t{font:400 14px/1.5 var(--font-serif);cursor:pointer}.bk-ck.ro li.on .t{color:var(--ink-3);text-decoration:line-through;text-decoration-thickness:1px}
 .bv-tb{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:0 22px;border-top:1px solid var(--line-2)}
 .bv-tb > div{min-width:0;padding:7px 0 5px;border-bottom:1px dotted var(--line-2)}.bv-tb b{display:block;font:600 12px/1.5 var(--font-body);color:var(--ink-2)}.bv-tb span{font:400 14.5px/1.5 var(--font-serif)}
@@ -4606,7 +4608,7 @@ button.bv-tg{cursor:pointer}
 .bk-dump input{flex:1;min-width:0;padding:0;border:0;background:none;color:var(--ink);font:500 12.5px/1.3 var(--font-body);outline:none}
 .bk-dump input::placeholder{color:var(--ink-3)}
 
-@media (max-width:980px){.bv-h1{font-size:33px}.bv-map{grid-template-columns:40px repeat(3,minmax(0,1fr))}.bv-map0{left:40px}.bv-row .bv-tt em{display:none}.bv-grip{left:-19px}.bv-p.tg{max-width:92px}}
+@media (max-width:980px){.bv-h1{font-size:33px}.bv-map{grid-template-columns:40px repeat(3,minmax(0,1fr))}.bv-map0{--ax:40px}.bv-row .bv-tt em{display:none}.bv-grip{left:-19px}.bv-p.tg{max-width:92px}}
 @media (max-width:760px){.dx-pg.bv-list.r{display:none}.dx-pg.bv-plan.l .bv-blank{flex-basis:68px}.bv-map{grid-template-rows:32px repeat(3,minmax(96px,auto))}.bv-cell{overflow:visible}
   /* 좁은 화면 — 책은 위아래로 이어 굴림. 전에는 두 쪽이 화면을 반씩 나눠 가져 아래 글이 잘렸음(굴러가지도 않음) → 쪽마다 제 키만큼 */
   .dx.bk .dx-book{grid-auto-rows:max-content;align-content:start}.dx.bk .dx-pg{min-height:auto}

@@ -31,7 +31,7 @@ const BView = (() => {
   const SI = { plan: '<circle cx="8" cy="8" r="5.7" stroke-dasharray="2.3 2.17"/>', ing: '<circle cx="8" cy="8" r="5.7"/><path d="M8 4.4a3.6 3.6 0 0 1 0 7.2z" fill="currentColor" stroke="none"/>', done: '<circle cx="8" cy="8" r="6.4" fill="currentColor" stroke="none"/><path class="v" d="M5.1 8.2l2 2 3.8-4.2"/>', hold: '<circle cx="8" cy="8" r="5.7"/><path d="M6.5 6v4M9.5 6v4"/>' };
   const sIc = s => `<svg class="bv-si s-${SI[s] ? s : 'ing'}" viewBox="0 0 16 16" aria-hidden="true">${SI[s] || SI.ing}</svg>`;
   const rib = n => `<i class="bv-rb p${n || 0}">${n || ''}</i>`, dots = n => `<i class="bv-im">${[1, 2, 3].map(k => `<b${k <= n ? ' class="on"' : ''}></b>`).join('')}</i>`;
-  const tagH = t => `<i class="bv-tg">#${esc(t)}</i>`;
+  const tagH = t => `<i class="bv-tg">#${esc(t)}</i>`, star = e => (e.st ? `<i class="bv-sr" title="별표">${ic('star')}</i>` : '');
 
   // 줄 오른쪽의 네 칸 — 정한 것만 보이고, 안 정한 칸은 줄에 손을 올릴 때만 옅게(자리는 늘 잡아 두어 줄이 흔들리지 않게)
   function slots(e) {
@@ -75,7 +75,7 @@ const BView = (() => {
   /* ---------- 예정 — 줄공책 ---------- */
   const ent = id => { const b = H.body(); return b ? b.ents.find(e => e.id === id) || null : null; };
   const plans = () => H.order().filter(e => H.stOf(e) === 'plan');
-  const lineH = e => `<li class="bv-ln${H.V.eid === e.id ? ' sel' : ''}" data-e="${esc(e.id)}"><button type="button" class="bv-grip" tabindex="-1" title="끌어서 차례를 바꾸거나 오른쪽 판에 놓기" aria-label="옮기기">${ic('grip')}</button>${mark(e)}<textarea class="bv-t" rows="1" maxlength="${HMAX}" spellcheck="false" aria-label="예정">${esc(e.h || '')}</textarea><span class="bv-ps">${slots(e)}</span><button type="button" class="bv-x" data-dl tabindex="-1" title="줄 지우기" aria-label="줄 지우기">${ic('x')}</button></li>`;
+  const lineH = e => `<li class="bv-ln${H.V.eid === e.id ? ' sel' : ''}" data-e="${esc(e.id)}"><button type="button" class="bv-grip" tabindex="-1" title="끌어서 차례를 바꾸거나 오른쪽 판에 놓기" aria-label="옮기기">${ic('grip')}</button>${mark(e)}<textarea class="bv-t" rows="1" maxlength="${HMAX}" spellcheck="false" aria-label="예정">${esc(e.h || '')}</textarea>${star(e)}<span class="bv-ps">${slots(e)}</span><button type="button" class="bv-x" data-dl tabindex="-1" title="줄 지우기" aria-label="줄 지우기">${ic('x')}</button></li>`;
   function planL() {
     const V = H.V, L = plans(), n = L.length;
     return `<div class="dx-rh"><span>${esc(H.name())}</span><i>예정</i></div><div class="bv-hd"><h1 class="bv-h1">예정</h1><em class="bv-n">${n ? fmt(n) : ''}</em></div>`
@@ -110,7 +110,7 @@ const BView = (() => {
   }
   function rowH(e) {
     const s = H.stOf(e), c = checkOf(e), l = leadOf(e), da = s === 'done' && When.parse(e.da) ? When.parse(e.da) : null;
-    return `<li class="bv-row s-${s}${H.V.eid === e.id ? ' sel' : ''}" data-e="${esc(e.id)}" role="option" aria-selected="${H.V.eid === e.id}">${mark(e)}<span class="bv-tt"><b>${esc(one(e.h) || `이름 없는 ${H.T().ent}`)}</b>${l ? `<em>${esc(l)}</em>` : ''}</span>${c.n ? `<span class="bv-ck">${c.d}/${c.n}</span>` : ''}${da ? `<span class="bv-da">${da.getMonth() + 1}/${da.getDate()} 완료</span>` : `<span class="bv-ps">${slots(e)}</span>`}${c.n && s === 'ing' ? `<i class="bv-bar" style="width:${Math.round(c.d / c.n * 100)}%"></i>` : ''}</li>`;
+    return `<li class="bv-row s-${s}${H.V.eid === e.id ? ' sel' : ''}" data-e="${esc(e.id)}" role="option" aria-selected="${H.V.eid === e.id}">${mark(e)}<span class="bv-tt"><b>${esc(one(e.h) || `이름 없는 ${H.T().ent}`)}</b>${star(e)}${l ? `<em>${esc(l)}</em>` : ''}</span>${c.n ? `<span class="bv-ck">${c.d}/${c.n}</span>` : ''}${da ? `<span class="bv-da">${da.getMonth() + 1}/${da.getDate()} 완료</span>` : `<span class="bv-ps">${slots(e)}</span>`}${c.n && s === 'ing' ? `<i class="bv-bar" style="width:${Math.round(c.d / c.n * 100)}%"></i>` : ''}</li>`;
   }
   function listL() {
     const b = H.body(), T = H.T(), { q, F, all, G } = groups(), tags = allTags(b), rows = G.flatMap(g => (q.x[g[0]] ? [] : g[2])); if (!rows.some(e => e.id === H.V.eid)) H.V.eid = (rows[0] || G.flatMap(g => g[2])[0] || {}).id || null;   // 고른 것이 안 보이면 맨 위의 것으로
@@ -126,18 +126,19 @@ const BView = (() => {
       if (d.k === 'check') { const L = checkOf(e); return d.id === L.id && L.n ? `<div class="bv-cf"><h6 class="dx-cap">${n}<em>${L.d} / ${L.n}</em></h6><ul class="bk-ck ro">${L.L.map(c => `<li class="${c.d ? 'on' : ''}" data-c="${esc(c.id)}"><button type="button" class="b" role="checkbox" aria-checked="${!!c.d}" aria-label="다 했어요"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.4 8.4l3 3 6.2-6.6"/></svg></button><span class="t">${esc(c.t || '')}</span></li>`).join('')}</ul></div>` : ''; }
       if (d.k === 'table') { const R = (Array.isArray(v) ? v : []).filter(r => r && one(r.v)); return R.length ? `<div class="bv-cf"><h6 class="dx-cap">${n}</h6><div class="bv-tb">${R.map(r => `<div><b>${esc(r.k || '')}</b><span>${esc(r.v || '')}</span></div>`).join('')}</div></div>` : ''; }
       return typeof v === 'string' && v.trim() ? `<div class="bv-cf${d.half ? ' half' : ''}${d.tone ? ' tone-' + esc(d.tone) : ''}"><h6 class="dx-cap">${n}</h6><p class="${d.k}">${esc(v)}</p></div>` : ''; }).join('');
+    const nz = [e].concat(e.its).reduce((n, o) => n + (Array.isArray(o.z) ? o.z.filter(x => x && x.t !== '@' && x.t !== 'f').length : 0), 0);
     return `${rh}${e.c ? `<div class="bv-ban">${H.pic(e.c)}</div>` : ''}<div class="bv-chd"><button type="button" class="bv-ct" data-open title="펼치기">${esc(one(e.h) || `이름 없는 ${T.ent}`)}</button>${one(e.k) ? `<span class="bv-ck0">「${esc(one(e.k))}」</span>` : ''}</div>`
-      + H.stateHtml(e) + `<div class="bv-cfs">${F}</div><div class="bv-cft">${s === 'plan' ? `<button type="button" class="ibtn primary" data-start>${sIc('ing')}<span>시작하기</span></button>` : ''}<button type="button" class="ibtn${s === 'plan' ? '' : ' primary'}" data-open>${ic('bookw')}<span>펼쳐서 쓰기</span></button>${e.its.length ? `<em>${esc(T.it)} ${fmt(e.its.length)}</em>` : ''}</div>`;
+      + H.stateHtml(e) + `<div class="bv-cfs">${F}</div>${nz ? `<p class="bv-nz">넣은 조각 ${fmt(nz)} — 펼치면 보여요</p>` : ''}<div class="bv-cft">${s === 'plan' ? `<button type="button" class="ibtn primary" data-start>${sIc('ing')}<span>시작하기</span></button>` : ''}<button type="button" class="ibtn${s === 'plan' ? '' : ' primary'}" data-open>${ic('bookw')}<span>펼쳐서 쓰기</span></button>${e.its.length ? `<em>${esc(T.it)} ${fmt(e.its.length)}</em>` : ''}</div>`;
   }
 
   /* ---------- 그리기 — 쓰던 줄의 자리(글자 사이 어디였는지)는 그대로 ---------- */
-  const grow = t => { t.style.height = 'auto'; t.style.height = Math.max(34, Math.round(t.scrollHeight / 34) * 34) + 'px'; };
+  const growAll = T => { T.forEach(t => { t.style.height = 'auto'; }); const h = T.map(t => t.scrollHeight); T.forEach((t, i) => { t.style.height = Math.max(34, Math.round(h[i] / 34) * 34) + 'px'; }); }, grow = t => growAll([t]);   // 재기와 고치기를 나눔 — 줄마다 번갈아 하면 수백 줄에서 버벅임
   function caretOf() { const a = document.activeElement, li = a && a.matches && a.matches('.bv-t') ? a.closest('.bv-ln') : null; return li ? { id: li.dataset.e || '', a: a.selectionStart, b: a.selectionEnd } : null; }
   function caretTo(k) { if (!k) return; const L = $('.dx-pg.l', H.V.root), t = k.id ? $(`.bv-ln[data-e="${CSS.escape(k.id)}"] .bv-t`, L) : $('.bv-nw', L); if (!t) return; t.focus({ preventScroll: true }); const n = t.value.length; t.setSelectionRange(Math.min(k.a, n), Math.min(k.b, n)); }
   function paint(o = {}) {
     const V = H.V, L = $('.dx-pg.l', V.root), R = $('.dx-pg.r', V.root), k = o.caret === undefined ? caretOf() : o.caret, same = L.dataset.vw === V.vw, yl = same ? L.scrollTop : 0, yr = same ? R.scrollTop : 0;
     L.dataset.vw = R.dataset.vw = V.vw; L.dataset.e = ''; R.dataset.i = '';
-    if (V.vw === 'plan') { L.innerHTML = planL(); R.innerHTML = planR(); $$('.bv-t', L).forEach(grow); } else { L.innerHTML = listL(); R.innerHTML = listR(); H.hydrate(R); }
+    if (V.vw === 'plan') { L.innerHTML = planL(); R.innerHTML = planR(); growAll($$('.bv-t', L)); } else { L.innerHTML = listL(); R.innerHTML = listR(); H.hydrate(R); }
     L.scrollTop = yl; R.scrollTop = o.top ? 0 : yr; caretTo(k); fades(); rest();
   }
   // 예정 쪽에서는 커서가 늘 새 줄에서 기다림(마우스를 쓰는 화면에서만 — 손가락 화면은 자판이 튀어나오므로 누를 때만). 글자를 치는 순간에 칸으로 옮겨 가면 한글 첫 글자가 영문으로 들어가서, 미리 가 있어야 함
@@ -146,7 +147,7 @@ const BView = (() => {
     const V = H && H.V, a = document.activeElement; if (!V || V.vw !== 'plan' || !mouse() || (a && a.matches && a.matches('input, textarea, [contenteditable]'))) return;
     if (document.querySelector('body > .menu, body > .vb-whp, body > .bv-tp, .vb-lb') || $$('.backdrop').some(x => x !== V.root)) return; const n = newBox(); if (n) n.focus({ preventScroll: true });
   }
-  const fades = () => { const r = H.V && H.V.root; if (!r) return; $$('.dx-pg, .bv-cell', r).forEach(H.fadeY); $$('.bv-gs, .bv-lines, .bv-map', r).forEach(x => { if (!x._lp) { x._lp = 1; U.longPress(x, ev => press && press(ev)); } }); };
+  const fades = () => { const r = H.V && H.V.root; if (!r) return; $$('.dx-pg, .bv-cell', r).map(e => [e, e.scrollHeight - e.clientHeight, e.scrollTop]).forEach(([e, max, a]) => { e.classList.toggle('sf-s', max > 2 && a > 2); e.classList.toggle('sf-e', max > 2 && a < max - 2); }); $$('.bv-gs, .bv-lines, .bv-map', r).forEach(x => { if (!x._lp) { x._lp = 1; U.longPress(x, ev => press && press(ev)); } }); };
   function side() { const V = H.V, fs = V.vw === 'plan' && H.body().ents.length ? $('.bv-tip .bk-fillsmp', V.root) : null; if (fs) fs.remove(); const R = $('.dx-pg.r', V.root), y = R.scrollTop; R.innerHTML = V.vw === 'plan' ? planR() : listR(); if (V.vw === 'list') H.hydrate(R); R.scrollTop = y; fades(); const n = $('.dx-pg.l .bv-n', V.root); if (n && V.vw === 'plan') n.textContent = plans().length ? fmt(plans().length) : ''; }   // 오른쪽 쪽만(왼쪽에서 글을 쓰는 동안)
   function relight(id) { $$('.bv-ln, .bv-row, .bv-slip', H.V.root).forEach(x => { const on = !!id && x.dataset.e === id; x.classList.toggle('sel', on); if (x.matches('.bv-row')) x.setAttribute('aria-selected', String(on)); }); }
   function pick(id, scroll) {   // 고르기 — 목록이면 오른쪽에 그 의뢰서가, 예정이면 판의 그 쪽지가 함께
@@ -294,6 +295,7 @@ const BView = (() => {
       else { const li = t.closest('.bv-ln'), a = t.selectionStart, z = t.selectionEnd; t.value = one(t.value.slice(0, a) + L[0] + t.value.slice(z)); const e = ent(li.dataset.e); if (e) e.h = t.value.slice(0, HMAX); put(L.slice(1), li.dataset.e); H.repaint(); }
       U.toast(`${fmt(L.length)}줄을 예정에 적었어요`, 2400); });
     root.addEventListener('dblclick', ev => { if (!H.V || !H.V.vw || !ev.target.closest) return; const x = ev.target.closest('.bv-row, .bv-slip'); if (x && !ev.target.closest('.bv-mk, .bv-p')) H.open(x.dataset.e); });
+    root.addEventListener('pointerup', ev => { if (ev.pointerType !== 'touch' && H.V && H.V.vw === 'plan') setTimeout(rest, 0); });   // 쓰던 줄이 있으면 누르는 순간 쪽이 다시 그려져 click이 오지 않음 — 그때도 커서는 새 줄로
     const menuAt = ev => { if (!H.V || !H.V.vw || !ev.target.closest) return false; const x = ev.target.closest('.bv-row, .bv-slip, .bv-ln[data-e]'); if (!x || (ev.target.matches('.bv-t') && ev.target.selectionStart !== ev.target.selectionEnd)) return false; rowMenu(x.dataset.e, ev.clientX, ev.clientY); return true; };
     root.addEventListener('contextmenu', ev => { if (menuAt(ev)) { ev.preventDefault(); ev.stopPropagation(); } }); press = menuAt;
   }

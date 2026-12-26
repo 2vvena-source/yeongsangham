@@ -128,6 +128,12 @@ with sync_playwright() as pw:
     for sel in ('.dx-pg.r .bv-h2', '.bv-h1', '.dx-pg.l .dx-rh', '.bv-map .bv-cell'): page.click(sel); page.wait_for_timeout(120); w1.append('bv-nw' in W(ACT)[0])
     page.keyboard.type('바로 적힘'); page.keyboard.press('Enter'); page.wait_for_timeout(200)
     check('④ 어디를 누르든 커서가 새 줄에서 기다림 → 그냥 치면 바로 적힘(한글 첫 글자도 온전하게)', all(w1) and W(LN)[-1] == '바로 적힘', [w1, W(LN)[-2:]])
+    # 한글을 조합하는 중에 — Enter로 한 줄(마지막 글자가 다음 줄에 남지 않음) · 다른 곳을 누르면 그 줄이 남고 커서는 새 줄로(v9.15.1)
+    ime = ctx.new_cdp_session(page)
+    def comp(seq): [ime.send('Input.imeSetComposition', {'text': s, 'selectionStart': len(s), 'selectionEnd': len(s)}) for s in seq]; page.wait_for_timeout(60)
+    comp(['ㅈ', '자', '장']); ime.send('Input.insertText', {'text': '장'}); comp(['ㄱ', '가', '갑']); ime.send('Input.dispatchKeyEvent', {'type': 'keyDown', 'key': 'Process', 'code': 'Enter', 'windowsVirtualKeyCode': 229}); c0 = [W(LN)[-1], W(ACT)[1]]; ime.send('Input.insertText', {'text': '갑'}); page.keyboard.press('Enter'); page.wait_for_timeout(150); c1 = [W(LN)[-1], W(ACT)[1]]
+    comp(['ㅂ', '비']); page.click('.dx-pg.r .bv-h2'); page.wait_for_timeout(200); c2 = [W(LN)[-1], 'bv-nw' in W(ACT)[0], W(ACT)[1]]
+    check('④ 한글 조합 — 조합 중의 Enter는 글자를 맺기만 · 그다음 Enter에 한 줄 · 조합하다 다른 곳을 눌러도 그 줄이 남고 커서는 새 줄에', c0 == ['바로 적힘', '장갑'] and c1 == ['장갑', ''] and c2 == ['비', True, ''], [c0, c1, c2]); W("(() => { const b = Book.view.body; b.ents = b.ents.filter(e => !['장갑', '비'].includes(e.h)); BView.paint(); })()"); page.wait_for_timeout(120)
     W("document.activeElement.blur()"); page.keyboard.press('x'); page.keyboard.type(' 표시'); w2 = W(ACT); page.keyboard.press('Control+A'); page.keyboard.press('Delete')
     check('④ 커서가 다른 데로 가 있어도 글자를 치면 새 줄로', w2[1] == 'x 표시', w2)
     # 비어 있는 새 줄에서는 쪽을 볼 때의 글쇠가 그대로 — ← → 넘기기 · Delete 고른 줄 · Esc 책 닫기
@@ -222,6 +228,10 @@ with sync_playwright() as pw:
     check('③ ← → 의 차례 — 목록 → 예정 → 진행 중 첫 퀘스트 → 다음(쏟아 적은 예정의 줄은 한 장씩 넘기지 않음) · 거꾸로도', seq[0] == '퀘스트 목록' and seq[1] == '예정' and seq[2].startswith('제목 후보 스무 개') and [back1.split(' ①')[0], back2, back3] == [seq[2].split(' ①')[0], '예정', '퀘스트 목록'], [seq, back1, back2, back3])
     page.click('.bk-find'); page.wait_for_timeout(250); menu(page, W, '카일이 웃는'); check('⑪ 찾기 — 예정의 줄이면 예정 쪽의 그 줄로', W(VW) == 'plan' and W("document.querySelector('.bv-ln.sel .bv-t').value") == '카일이 웃는 장면 — 아껴 둘 것', W(VW))
     page.click('.bk-find'); page.wait_for_timeout(250); menu(page, W, '북부 저택'); check('⑪ 찾기 — 시작한 것이면 그 쪽으로', W(VW) == '' and W("document.querySelector('.dx-h1').textContent") == '북부 저택 자료 모으기')
+    # 줄에도 별표 · 넣은 조각이 몇 개인지
+    tab(page, 'list'); W("(() => { const e = Book.view.body.ents.find(x => x.h === '1화 첫 문장 정하기'); e.st = 1; e.z = [{ id: '@top', t: '@', p: 'top' }, { id: 'f:mean', t: 'f', f: 'mean' }, { id: 'n1', t: 'note', html: '메모' }]; Book.view.eid = e.id; BView.paint(); })()"); page.wait_for_timeout(150)
+    s1 = W("[[...document.querySelectorAll('.bv-row')].filter(r => r.querySelector('.bv-sr')).map(r => r.querySelector('.bv-tt b').textContent), (document.querySelector('.bv-nz') || {}).textContent]"); W("(() => { const e = Book.view.body.ents.find(x => x.h === '1화 첫 문장 정하기'); delete e.st; delete e.z; BView.paint(); })()"); page.wait_for_timeout(120)
+    check('⑧ 별표한 줄에는 작은 별 · [편집]에서 넣은 조각이 있으면 몇 개인지(펼치면 보임)', s1 == [['1화 첫 문장 정하기'], '넣은 조각 1 — 펼치면 보여요'], s1)
     # 별표만
     tab(page, 'list'); W("(() => { Book.view.body.ents.find(e => e.h === '5화 끝을 등으로 닫아 보기').st = 1; })()"); page.click('.bk-star'); page.wait_for_timeout(250); sx = [W(GS), W(IXT)]; tab(page, 'plan'); sy = W(LN); page.keyboard.type('별표 중에 적음'); page.keyboard.press('Enter'); page.wait_for_timeout(250)
     check('⑪ 별표한 것만 — 목록 · 예정도 그것만 · 그 상태에서 새로 적으면 다 보기로 풀림(적은 줄이 사라져 보이지 않게)', [x[1] for x in sx[0]] == [1] and sy == ['5화 끝을 등으로 닫아 보기'] and W("Book.view.star") is False and '별표 중에 적음' in W(LN), [sx, sy, W(LN)])
@@ -302,6 +312,9 @@ with sync_playwright() as pw:
     check('⑬ 폭 1456 · 1180 · 1024 · 900 · 760 · 420 — 줄 · 표 · 쪽지가 쪽 밖으로 나가지 않고 이름도 읽힘', not fit, fit)
     mb = W("(() => { const t = document.querySelector('.bk .dx-tabs'), b = document.querySelector('.dx-book'); return [getComputedStyle(t).display, [...t.querySelectorAll('b')].map(x => x.textContent), b.scrollHeight > b.clientHeight, [...document.querySelectorAll('.dx-pg')].filter(p => p.getClientRects().length).every(p => p.scrollHeight <= p.clientHeight + 2)]; })()")
     check('⑬ 좁은 화면 — 상태 색인이 책 위 한 줄로 · 쪽이 잘리지 않고 책 전체가 굴러감', mb[0] == 'flex' and mb[1] == ['목록', '예정', '진행중', '완료', '미룸'] and mb[2] and mb[3], mb)
+    page.set_viewport_size({'width': 1100, 'height': 800}); page.wait_for_timeout(250); W("(() => { window.__sv = Book.view.body.ents; Book.view.body.ents = []; Book.view.vw = 'plan'; BView.paint(); })()"); page.wait_for_timeout(200)
+    h0 = W("(() => { const h = document.querySelector('.bv-map0').getBoundingClientRect(), c = document.querySelector('.bv-cell[data-pr=\"2\"][data-im=\"2\"]').getBoundingClientRect(); return [h.left >= c.left + 4, h.right <= c.right - 4, h.top >= c.top, h.bottom <= c.bottom]; })()"); W("(() => { Book.view.body.ents = window.__sv; Book.view.vw = 'list'; BView.paint(); })()")
+    check('⑬ 빈 판의 ‘왼쪽 줄을 끌어다 놓아요’는 가운데 칸 안에서 줄을 바꿈(1100)', h0 == [True] * 4, h0); page.set_viewport_size({'width': 420, 'height': 820}); page.wait_for_timeout(300); tab(page, 'list')
     page.click('.bv-row .bv-tt'); page.wait_for_timeout(300); check('⑬ 좁은 화면의 목록 — 누르면 바로 펼침(오른쪽 쪽이 없으므로)', W(VW) == '' and W("document.querySelector('.dx-book').scrollTop") == 0, [W(VW), W("document.querySelector('.dx-book').scrollTop")])
     page.set_viewport_size({'width': 1456, 'height': 900}); page.wait_for_timeout(300); W("Book.close()"); page.wait_for_timeout(300)
 
