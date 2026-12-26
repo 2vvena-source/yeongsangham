@@ -222,9 +222,10 @@ with sync_playwright() as pw:
     cv = W("(w) => [...Canvas.elOf(w).querySelectorAll('.bk-rows li b')].map(x => x.textContent)", mw)
     check('⑥ 잡지 표지 — 꼭지 제목이 차례대로 · 색인 줄은 없음', cv == ['둘째 꼭지', '말하지 않는 고백'] and W("(w) => Canvas.elOf(w).querySelector('.bk-cix').hidden", mw), cv)
     # 퀘스트 수첩
-    qw = new_book('quest'); page.keyboard.type('첫 문장 정하기'); page.keyboard.press('Enter'); page.wait_for_timeout(150)
+    # v9.15부터 새 수첩은 [예정] 쪽에서 시작 — 적은 줄을 ‘진행 중’으로 바꾸면 의뢰서 한 쪽이 됨(목록 · 예정 자체는 v915.py)
+    qw = new_book('quest'); page.keyboard.type('첫 문장 정하기'); page.keyboard.press('Enter'); page.wait_for_timeout(150); page.click('.bv-ln:first-child .bv-mk'); menu(page, W, '진행 중'); page.click('.dx-tabs [data-st="ing"]'); page.wait_for_timeout(250)
     q = W("(() => { const L = document.querySelector('.dx-pg.l'); return { ban: !!L.querySelector('.bk-cv.banner.none'), st: [...L.querySelectorAll('.bk-st button')].map(b => [b.textContent, b.classList.contains('on')]), caps: [...L.querySelectorAll('.cn')].map(x => x.textContent), hz: !!L.querySelector('.bk-tb.hz'), half: L.querySelectorAll('.bk-half > .bk-fd').length, tone: [!!L.querySelector('.tone-ok'), !!L.querySelector('.tone-bad')], tabs: [...document.querySelectorAll('.dx-tabs button')].map(b => [b.textContent, b.classList.contains('on'), b.disabled]) }; })()")
-    check('⑥ 퀘스트 수첩 — 배너 자리 · 상태 셋(진행 중) · 의뢰서(가로 표) · 의뢰 내용 · 할 일 · 보상 | 실패 시(나란히 · 색) · 색인 = 상태', q == {'ban': True, 'st': [['진행 중', True], ['완료', False], ['미룸', False]], 'caps': ['의뢰서', '의뢰 내용', '할 일', '보상', '실패 시'], 'hz': True, 'half': 2, 'tone': [True, True], 'tabs': [['진행중', True, False], ['완료', False, True], ['미룸', False, True]]}, q)
+    check('⑥ 퀘스트 수첩 — 배너 자리 · 상태 넷(진행 중) · 의뢰서(가로 표) · 의뢰 내용 · 할 일 · 보상 | 실패 시(나란히 · 색) · 색인 = 상태', q == {'ban': True, 'st': [['예정', False], ['진행 중', True], ['완료', False], ['미룸', False]], 'caps': ['의뢰서', '의뢰 내용', '할 일', '보상', '실패 시'], 'hz': True, 'half': 2, 'tone': [True, True], 'tabs': [['목록', False, False], ['예정', False, False], ['진행중1', True, False], ['완료', False, False], ['미룸', False, False]]}, q)
     for t in ('후보 셋 쓰기', '하루 묵혔다 고르기'):
         page.click('.dx-pg.l .bk-cknew'); page.keyboard.type(t); page.keyboard.press('Enter'); page.wait_for_timeout(120)
     page.click('.dx-pg.l .bk-ck li:first-child .b'); page.wait_for_timeout(200)
@@ -233,7 +234,7 @@ with sync_playwright() as pw:
     saved(page)
     check('⑥ 할 일이 본문에 저장', [(c['t'], c['d']) for c in W(BODY, qw)['ents'][0]['f']['todo']] == [('후보 셋 쓰기', 1), ('하루 묵혔다 고르기', 0)])
     page.click('.dx-pg.l .bk-st button[data-s="done"]'); page.wait_for_timeout(250)
-    check('⑥ 상태 = 완료 → 쪽 머리 · 색인(완료 칸이 켜짐)', W(L_PG)['rh'][1] == '완료' and [t[0] for t in W(TABS) if t[1]] == ['완료'] and W("Book.view.body.ents[0].s") == 'done', W(TABS))
+    check('⑥ 상태 = 완료 → 쪽 머리 · 색인(완료 칸이 켜짐)', W(L_PG)['rh'][1] == '완료' and [t[0] for t in W(TABS) if t[1]] == ['완료1'] and W("Book.view.body.ents[0].s") == 'done', W(TABS))
     page.click('.bk-add'); page.wait_for_timeout(250); page.keyboard.type('자료 모으기'); page.keyboard.press('Enter'); page.wait_for_timeout(200)
     page.keyboard.press('Escape'); page.wait_for_timeout(600)
     cv = W("(w) => [...Canvas.elOf(w).querySelectorAll('.bk-rows li')].map(l => [l.querySelector('b').textContent, (l.querySelector(':scope > em') || {}).textContent || ''])", qw)

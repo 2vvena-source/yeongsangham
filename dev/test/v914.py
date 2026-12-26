@@ -62,7 +62,7 @@ with sync_playwright() as pw:
     XZ = """[{ id: 'q1', t: 'quest', title: '3화', state: 'ing' }, { id: 't1', t: 'tags', title: '키워드', items: [{ t: '장갑' }, { t: '우산', on: 1 }] }, { id: 'c1', t: 'check', title: '할 일', items: [{ t: '첫 문장', on: 1 }, { t: '끝' }] }, { id: 'b1', t: 'table', title: '표', rows: [{ k: '이름', v: '값' }] }, { id: 'l1', t: 'link', title: '자료', url: 'https://example.com', note: '메모' }, { id: 'p1', t: 'quote', html: '뽑은 말' }, { id: 's1', t: 'side', lb: '곁글', html: '덧붙임' }, { id: 'i1', t: 'img', im: null, cap: '설명' }, { id: 'r1', t: 'rule', k: 'line', len: 'f', tone: 'dim' }, { id: 'f1', t: 'fill', k: 'dots', h: 'm', tone: 'dim', w: 'half' }]"""
     for t in ['people', 'mag', 'quest', 'idea', 'dict', 'free']:
         w = newbook(page, W, z, t, '색 ' + t)
-        W("([im, X]) => { const e = Book.view.body.ents.find(x => x.its.length) || Book.view.body.ents[0]; Book.view.eid = e.id; e.its[0].im = im; Book.zMode(false); }", [im, None]); page.wait_for_timeout(250); page.mouse.move(5, 5)
+        W("([im, X]) => { const e = Book.view.body.ents.find(x => x.its.length) || Book.view.body.ents[0]; Book.view.vw = ''; Book.view.eid = e.id; e.its[0].im = im; Book.zMode(false); }", [im, None]); page.wait_for_timeout(250); page.mouse.move(5, 5)
         plain0[t] = [W("document.querySelector('.dx-book').className"), len(W(GREY)) > 0]
         W("(y) => { Book.view.body.pp = y; Book.zMode(false); }", Y); page.wait_for_timeout(250); page.mouse.move(5, 5); page.wait_for_timeout(120); left[t] = W(GREY)
         page.click('.bk-edit'); page.wait_for_timeout(250); left[t + ' 손보기'] = W(GREY); page.click('.bk-edend'); page.wait_for_timeout(200)
@@ -75,7 +75,7 @@ with sync_playwright() as pw:
     def paper(o): W("(o) => { const b = Book.view.body; ['pp', 'pi', 'pd'].forEach(k => { delete b[k]; }); Object.assign(b, o); Book.zMode(!!o.zm); }", o); page.wait_for_timeout(250)
     paper({'pp': Y}); t1 = W(TONE)
     warm = lambda c: c[0] - c[2]
-    check('① 사진의 남는 띠 — 종이 색에서 나온 톤(종이보다 조금 진함 · 회색이 아님)', warm(t1['band']) > 55 and warm(t0['band']) < 12 and all(0 < t1['paper'][i] - t1['band'][i] < 30 for i in range(3)), [t0['band'], t1['band'], t1['paper']])
+    check('① 사진에는 남는 띠가 없음 — v9.15부터 그림만(작가 12/27 ‘그냥 이미지만 보이는 느낌으로’ · v9.14에서는 종이 색 톤의 띠였음)', t0['band'][3] == 0 and t1['band'][3] == 0, [t0['band'], t1['band'], t1['paper']])
     check('① 노란 종이에서 흐린 글자가 전보다 또렷함(전에는 2.2) · 검은 글자는 그대로', t1['crDim'] >= 2.8 and t1['crInk'] >= 12 and t1['ink'][:3] == t0['ink'][:3], t1)
     paper({'pp': '#1f2a44'}); t2 = W(TONE)
     check('① 어두운 종이 — 글자가 저절로 밝아짐(검은 · 흐린 · 포인트 다 읽힘)', t2['crInk'] >= 9 and t2['crDim'] >= 3 and t2['crMid'] >= 5 and t2['crAcc'] >= 4.5, t2)
@@ -121,6 +121,7 @@ with sync_playwright() as pw:
     allc = {}
     for t in ['people', 'mag', 'quest', 'idea', 'dict', 'free']:
         w = newbook(page, W, z, t, '제목 ' + t); q = "(() => { const b = Book.view.body, A = s => [...document.querySelectorAll(`.dx-pg.${s} .cn`)]; return [A('l').map(x => x.dataset.fn).join() === b.L.map(d => d.id).join(), A('r').map(x => x.dataset.fn).join() === b.R.map(d => d.id).join(), [...A('l'), ...A('r')].every(x => x.isContentEditable && x.title.startsWith('구역 제목'))]; })()"
+        if t == 'quest': page.click('.dx-tabs [data-st="ing"]'); page.wait_for_timeout(250)   # v9.15 퀘스트 수첩은 목록부터 — 퀘스트 한 쪽으로
         allc[t] = [W(q)]; page.click('.bk-zed'); page.wait_for_timeout(300); allc[t].append(W(q)); page.click('.bk-zend'); page.wait_for_timeout(200); W("Book.close()"); page.wait_for_timeout(150)
     check('③ 구역 제목은 전부 눌러서 고칠 수 있음 — 틀 여섯 · 왼쪽 오른쪽 · 보기와 [편집] 둘 다', all(v == [[True] * 3] * 2 for v in allc.values()), allc)
     w = newbook(page, W, z, 'people', '온실 카탈로그'); e0 = W("Book.view.eid"); two = W("Book.view.body.ents.map(e => e.id)")

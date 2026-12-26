@@ -10,6 +10,7 @@
      위젯 { kind: 'book', name, tpl, nm(부르는 이름), n(표제 수), m(장 수), cv[{ id, h, l, p?, s? }](표지에 보일 앞의 열둘), bl[그림 blob id](정리 표 — scrap.js bookRefs), from[함께 쓰는 장면 묶음] }
      본문 bodies/{위젯 id} = { bk: 1, tpl, L[칸], R[칸], X[뺀 칸], nm{ n, ent, it }(부르는 이름), pp · pi · pd(종이 · 검은 글자 · 흐린 글자 색), ents[{ id, h, k(갈래), f{칸 id: 값}, nm{ 칸 id: 이 쪽만의 제목 }, c(대표 그림), s(상태), st(별표), its[{ id, t, f{}, nm{}, im(그림), src(온 곳), st, at }], at }], at }
        그림 im = { b: blob id, w, h }(직접 넣은 것 — 스크랩존 그림과 같은 저장) | { sw: 장면 묶음 id, id: 장 id, tk }(담아 온 장면 — 작은 그림을 함께 씀) | { g: [색, 색, 각도] }(견본의 색 칸)
+     v9.15 퀘스트 수첩의 모아 보는 쪽 [목록] · [예정](js/bview.js — 틀의 vw) · 표제의 새 칸 due · pr · im · tg · da(기한 · 우선도 · 중요도 · 태그 · 완료한 날) · 상태 ‘예정’(s: 'plan') · 표지에서 바로 적기(dump) / 그림은 그림만(테두리 · 남는 띠 없음) · [이 쪽만]은 어느 화면에서나.
      담기(Book.take): 장면 묶음 쟁반의 여섯째 카드 · 사전/돌아보기의 [책에 담기] → 책 고르기 → 어디에(새 표제 · 있던 표제) — 글은 베껴 담고(책에서 고쳐도 묶음은 그대로) 온 곳으로 가는 길을 남김.
      Book.open(wid, { ent, it, add }) · Book.close() · Book.add(zoneId) · Book.create(zoneId, tpl, o) · Book.take(list, o) · Book.sample() · Book.usesFile(rel)
    ============================================================ */
@@ -29,7 +30,7 @@ const Book = (() => {
   const ro = w => { const t = String(w || '').replace(/[\s)\]}'"’”」』>.…!?~·-]+$/, ''), c = t.charCodeAt(t.length - 1); if (!(c >= 0xAC00 && c <= 0xD7A3)) return '로'; const j = (c - 0xAC00) % 28; return j === 0 || j === 8 ? '로' : '으로'; };   // (으)로 — 받침 없음 · ㄹ받침은 ‘로’
   const dayText = t => { if (!t) return ''; const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; };
   const W0 = 320, H0 = 328, BODY_MAX = 950000, BODY_WARN = 700000;
-  const ST = [['ing', '진행 중'], ['done', '완료'], ['hold', '미룸']];   // v9.13 ‘끝냄’ → ‘완료’(작가 12/25 ‘전체적으로 끝 대신 완료로’ — 저장 값 done은 그대로)
+  const ST = [['plan', '예정'], ['ing', '진행 중'], ['done', '완료'], ['hold', '미룸']];   // v9.13 ‘끝냄’ → ‘완료’(작가 12/25 ‘전체적으로 끝 대신 완료로’ — 저장 값 done은 그대로) · v9.15 ‘예정’을 진행 중 앞에(작가 12/25)
   const stOf = e => (ST.some(s => s[0] === (e && e.s)) ? e.s : 'ing'), stName = e => ST.find(s => s[0] === stOf(e))[1];
 
   /* ---------- 틀 ---------- */
@@ -45,8 +46,8 @@ const Book = (() => {
     mag: { n: '잡지', one: '본 것 · 읽은 것을 기사처럼 — 큰 제목 · 두 단 본문 · 뽑은 문장 · 도판', ent: '꼭지', it: '도판', ix: 'num', kick: '꼭지', hph: '제목', tph: '이 그림 한 줄', list: 'strip',
       L: [F('mean', 'lead', '리드', '이 꼭지를 두세 줄로'), F('body2', 'text', '본문', '본 것 · 읽은 것을 기사처럼', { cols: 2 }), F('say', 'quote', '뽑은 문장', '가장 남은 한 문장')],
       R: [F('body', 'text', '짚어 둘 것', '이 그림에서 볼 것'), F('use', 'side', '내 글에 쓴다면', '어느 장면에, 어떻게')] },
-    quest: { n: '퀘스트 수첩', one: '해야 할 일 · 작중 의뢰를 의뢰서처럼 — 할 일 · 보상 · 실패 시 · 진행 기록', ent: '퀘스트', it: '기록', ix: 'state', kick: '퀘스트', hph: '퀘스트 이름', tph: '한 줄로 — 오늘 한 것', list: 'log', cover: 'banner',
-      L: [F('info', 'table', '의뢰서', '', { rows: ['의뢰인', '기한', '난이도'], hz: 1 }), F('mean', 'lead', '의뢰 내용', '무엇을, 어디까지'), F('todo', 'check', '할 일', '할 일을 쓰고 Enter'), F('gain', 'text', '보상', '해내면 얻는 것', { half: 1, tone: 'ok' }), F('lose', 'text', '실패 시', '못 하면 잃는 것', { half: 1, tone: 'bad' })],
+    quest: { n: '퀘스트 수첩', one: '떠오르는 할 일을 쏟아 적고, 시작한 것은 의뢰서처럼 — 목록 · 기한 · 보상 · 진행 기록', ent: '퀘스트', it: '기록', ix: 'state', vw: ['list', 'plan'], kick: '퀘스트', hph: '퀘스트 이름', tph: '한 줄로 — 오늘 한 것', list: 'log', cover: 'banner',
+      L: [F('info', 'table', '의뢰서', '', { rows: ['의뢰인', '난이도'], hz: 1 }), F('mean', 'lead', '의뢰 내용', '무엇을, 어디까지'), F('todo', 'check', '할 일', '할 일을 쓰고 Enter'), F('gain', 'text', '보상', '해내면 얻는 것', { half: 1, tone: 'ok' }), F('lose', 'text', '실패 시', '못 하면 잃는 것', { half: 1, tone: 'bad' })],
       R: [F('body', 'text', '한 일 · 알게 된 것', '오늘 한 만큼')] },
     idea: { n: '구상 노트', one: '떠오른 것을 한 쪽씩 — 왜 끌리는지 · 걸리는 것 · 뻗어 갈 가지', ent: '씨앗', it: '가지', ix: 'num', kick: '소재', hph: '씨앗 한 줄 — 무슨 이야기인가', tph: '만약에 —', list: 'ol',
       L: [F('mean', 'lead', '왜 끌리나', '이 씨앗의 무엇이 나를 붙잡나'), F('snag', 'text', '걸리는 것', '약한 곳 · 아직 모르는 것'), F('todo', 'check', '키우려면', '할 일을 쓰고 Enter')],
@@ -69,6 +70,7 @@ const Book = (() => {
   const tplB = b => withNm(TPL[b && b.tpl] || TPL.free, b && b.nm), tplOf = w => withNm(TPL[w && w.tpl] || TPL.free, w && w.nm), tplName = w => tplOf(w).n;   // tplB = 책 본문에서 · tplOf = 판의 위젯에서
   const onlyOn = (d, o) => !!(o && o.nm && typeof o.nm[d.id] === 'string'), fnm = (d, o) => (onlyOn(d, o) ? o.nm[d.id] : d.n || ''), lbOf = (d, o) => fnm(d, o) || KINDS[d.k] || '칸';   // 이 쪽에서 보일 제목 · 제목이 빈 칸을 부를 말
   const isBook = w => !!w && w.kind === 'book' && !w.trashed;
+  const views = T => (T && T.vw) || [], today = () => When.today();   // v9.15 모아 보는 쪽이 있는 틀(지금은 퀘스트 수첩만)
   const booksAll = () => Object.values(S.items).filter(w => isBook(w) && S.zones[w.zone]);
   const books = () => booksAll().filter(M.seen);   // v9.10 고르는 목록에는 잠긴 곳의 책이 빠짐(쓰는 곳 세기는 booksAll)
 
@@ -79,7 +81,7 @@ const Book = (() => {
   const tf = f => { Object.keys(f || {}).forEach(k => { const v = f[k]; if (Array.isArray(v) && v.some(Array.isArray)) f[k] = v.map(r => (Array.isArray(r) ? { k: String(r[0] == null ? '' : r[0]), v: String(r[1] == null ? '' : r[1]) } : r)); }); return f; };
   const LOOK = ['pp', 'pi', 'pd'], PPOK = /^(cream|mist|rose|#[0-9a-f]{6}([0-9a-f]{2})?)$/i, HXOK = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;   // 책 한 권의 색(종이 · 검은 글자 · 흐린 글자)
   const pack = b => lookTo(b, { bk: 1, tpl: b.tpl, L: b.L, R: b.R, X: b.X || [], ents: b.ents });   // 백업 파일에 넣을 꼴(app.js — 종이 · 글자 색과 이름까지. v9.14 전에는 종이 색이 빠졌음)
-  const lookTo = (b, o) => { LOOK.concat('nm').forEach(k => { if (b[k]) o[k] = b[k]; }); return o; };
+  const lookTo = (b, o) => { LOOK.concat('nm', 'qv').forEach(k => { if (b[k]) o[k] = b[k]; }); return o; };
   function norm(b, tpl) {
     const ok = Array.isArray, id = b && TPL[b.tpl] ? b.tpl : (TPL[tpl] ? tpl : 'free'), T = TPL[id];
     const fd = a => (ok(a) ? a.filter(f => f && f.id && KINDS[f.k]).map(f => Object.assign({}, f, { n: typeof f.n === 'string' ? f.n.slice(0, TMAX) : '' })) : null);
@@ -88,8 +90,15 @@ const Book = (() => {
     ents.forEach(e => { e.f = tf(e.f && typeof e.f === 'object' ? e.f : {}); e.its = ok(e.its) ? e.its.filter(i => i && i.id) : []; zz(e); e.its.forEach(i => { i.f = tf(i.f && typeof i.f === 'object' ? i.f : {}); zz(i); }); });
     const o = { tpl: id, L: fd(b && b.L) || jc(T.L), R: fd(b && b.R) || jc(T.R), X: fd(b && b.X) || [], ents }; LOOK.forEach(k => { if (b && (k === 'pp' ? PPOK : HXOK).test(b[k] || '')) o[k] = b[k]; });   // v9.13 종이 색 pp — 이름 셋 또는 직접 고른 색(#rrggbb · #rrggbbaa) · v9.14 검은 글자 pi · 흐린 글자 pd. 테(pe)는 없앰 — 읽을 때 버림
     { const m = nmIn(b && b.nm, T); if (m) o.nm = m; }
+    if (id === 'quest') { if (!(b && b.qv)) dueUp(o); o.qv = 1; }
     return o;
   }
+  // v9.15 의뢰서 표의 ‘기한’(글) → 기한 칸(달력 · D-day)으로 한 번만(qv): 빈 줄은 걷고, 날짜로 읽히는 글(12/30 · 1월 5일)은 옮기고, 그 밖의 글(‘이번 주’)은 적은 그대로 표에 남김
+  function dueUp(o) {
+    const isD = r => one(r && (r.k == null ? r : r.k)) === '기한'; o.L.forEach(d => { if (d.k === 'table' && Array.isArray(d.rows)) d.rows = d.rows.filter(k => !isD(k)); });
+    o.ents.forEach(e => o.L.forEach(d => { const v = d.k === 'table' && e.f[d.id]; if (!Array.isArray(v)) return; e.f[d.id] = v.filter(r => { if (!isD(r)) return true; const t = one(r.v); if (!t) return false; const k = e.due ? '' : dayIn(t, e.at); if (k) e.due = k; return !k; }); if (!e.f[d.id].length) delete e.f[d.id]; }));
+  }
+  function dayIn(t, at) { const D = (y, m, d) => { const k = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; return When.parse(k) ? k : ''; }; let m = /^(\d{4})\s?[-./년]\s?(\d{1,2})\s?[-./월]\s?(\d{1,2})[.일]?$/.exec(t); if (m) return D(m[1], m[2], m[3]); m = /^(\d{1,2})\s?\/\s?(\d{1,2})$/.exec(t) || /^(\d{1,2})월\s?(\d{1,2})일$/.exec(t); if (!m) return ''; const a = new Date(at || Date.now()), x = new Date(a.getFullYear(), m[1] - 1, +m[2]); return D(a.getFullYear() + (a - x > 183 * 864e5 ? 1 : 0), m[1], m[2]); }
   async function load(wid) {
     if (cache.has(wid)) return cache.get(wid);
     let b = null; try { b = await Store.getBody(wid); } catch (e) { b = null; }
@@ -118,14 +127,16 @@ const Book = (() => {
   function syncDoc(wid) {
     const w = S.items[wid], b = cache.get(wid); if (!isBook(w) || !b) return;
     const T = TPL[b.tpl] || TPL.free, lid = leadId(b), O = order(b, false);
-    const n = b.ents.length, m = b.ents.reduce((k, e) => k + e.its.length, 0);
-    const cv = O.slice(0, 12).map(e => { const o = { id: e.id, h: one(e.h).slice(0, 60), l: one((lid && e.f[lid]) || (e.its[0] && e.its[0].t) || '').slice(0, 90) }, p = picRef(e.c || (e.its.find(i => i.im) || {}).im); if (p) o.p = p; if (T.ix === 'state') o.s = stOf(e); return o; });
+    const n = b.ents.length, m = b.ents.reduce((k, e) => k + e.its.length, 0), st = T.ix === 'state';
+    const cv = (st ? coverSort(O.map(e => ({ e, s: stOf(e), d: BView.dueOf(e), r: BView.prOf(e) }))).map(x => x.e) : O).slice(0, 12).map(e => { const o = { id: e.id, h: one(e.h).slice(0, 60), l: one((lid && e.f[lid]) || (e.its[0] && e.its[0].t) || '').slice(0, 90) }, p = picRef(e.c || (e.its.find(i => i.im) || {}).im); if (p) o.p = p; if (st) { o.s = stOf(e); const d = BView.dueOf(e), r = BView.prOf(e), tg = BView.tgOf(e); if (d) o.d = d; if (r) o.r = r; if (!o.l && tg.length) o.l = tg.map(t => '#' + t).join(' ').slice(0, 90); } return o; });
     const pics = b.ents.flatMap(picsOf).filter(Boolean);
     const bl = [...new Set(pics.map(p => p.b).filter(Boolean))].sort(), from = [...new Set(pics.map(p => p.sw).filter(Boolean))].sort();
-    const nw = Object.assign({}, w, { n, m, cv, tpl: b.tpl, bl, from }); if (!bl.length) delete nw.bl; if (!from.length) delete nw.from; if (b.nm) nw.nm = Object.assign({}, b.nm); else delete nw.nm;
-    const key = o => JSON.stringify([o.n || 0, o.m || 0, o.cv || [], o.tpl || '', o.bl || [], o.from || [], NK.map(k => (o.nm && o.nm[k]) || '')]);
+    const nw = Object.assign({}, w, { n, m, cv, tpl: b.tpl, bl, from }); if (!bl.length) delete nw.bl; if (!from.length) delete nw.from; if (b.nm) nw.nm = Object.assign({}, b.nm); else delete nw.nm; if (st) nw.ns = ST.map(s => b.ents.filter(e => stOf(e) === s[0]).length); else delete nw.ns;
+    const key = o => JSON.stringify([o.n || 0, o.m || 0, o.cv || [], o.tpl || '', o.bl || [], o.from || [], NK.map(k => (o.nm && o.nm[k]) || ''), o.ns || 0]);
     if (key(w) !== key(nw)) Store.write('items', wid, nw);
   }
+  // v9.15 퀘스트 표지의 차례 — 기한이 가까운 것(이레 안 · 지난 것) → 진행 중 → 예정(우선도) → 미룸 → 완료
+  function coverSort(L) { const lim = (() => { const d = When.parse(today()); return When.keyOf(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7)); })(), rk = c => (c.s === 'hold' ? 3 : c.s === 'done' ? 4 : c.d && c.d <= lim ? 0 : c.s === 'plan' ? 2 : 1); return L.map((c, i) => [c, i]).sort((a, z) => rk(a[0]) - rk(z[0]) || (rk(a[0]) < 3 ? (a[0].d || '9999').localeCompare(z[0].d || '9999') || (a[0].r || 9) - (z[0].r || 9) : 0) || a[1] - z[1]).map(x => x[0]); }
   function flush(wid) {
     clearTimeout(saveT.get(wid)); saveT.delete(wid);
     const b = cache.get(wid); if (!b || !S.items[wid]) return Promise.resolve();
@@ -178,37 +189,45 @@ const Book = (() => {
   }
 
   /* ---------- 판의 위젯(표지) ---------- */
-  const subText = w => { const T = tplOf(w); return w && w.n ? `${T.ent} ${fmt(w.n)}${w.m ? ` · ${T.it} ${fmt(w.m)}` : ''}` : '빈 책'; };
+  const stSum = ns => [[1, '진행'], [0, '예정'], [3, '미룸'], [2, '완료']].filter(([i]) => ns[i]).map(([i, n]) => `${n} ${fmt(ns[i])}`).join(' · ');
+  const subText = w => { const T = tplOf(w); if (w && w.n && T.ix === 'state' && Array.isArray(w.ns)) return stSum(w.ns); return w && w.n ? `${T.ent} ${fmt(w.n)}${w.m ? ` · ${T.it} ${fmt(w.m)}` : ''}` : '빈 책'; };
   const countText = w => (w && w.n ? `${fmt(w.n)}` : '');
-  const rowHtml = (c, T) => `<li data-e="${esc(c.id)}" title="누르면 이 ${T.ent}부터 펼쳐요">${c.p ? `<i class="pf">${picHtml(c.p)}</i>` : ''}<b>${esc(c.h || `이름 없는 ${T.ent}`)}</b><span>${esc(c.l || '')}</span>${c.s && c.s !== 'ing' ? `<em class="s-${c.s}">${c.s === 'done' ? '완료' : '미룸'}</em>` : ''}</li>`;
+  const rowHtml = (c, T) => { if (T.ix === 'state') return qRow(c, T); return `<li data-e="${esc(c.id)}" title="누르면 이 ${T.ent}부터 펼쳐요">${c.p ? `<i class="pf">${picHtml(c.p)}</i>` : ''}<b>${esc(c.h || `이름 없는 ${T.ent}`)}</b><span>${esc(c.l || '')}</span>${c.s && c.s !== 'ing' ? `<em class="s-${c.s}">${c.s === 'done' ? '완료' : '미룸'}</em>` : ''}</li>`; };
+  const qRow = (c, T) => { const s = ST.some(x => x[0] === c.s) ? c.s : 'ing', du = BView.dd(When.parse(c.d) ? c.d : '', s === 'done'); return `<li class="q s-${s}" data-e="${esc(c.id)}" title="${s === 'plan' ? '누르면 예정 쪽의 이 줄로' : `누르면 이 ${T.ent}${eulOf(T.ent)} 펼쳐요`}">${BView.sIc(s)}${c.p ? `<i class="pf">${picHtml(c.p)}</i>` : ''}<b>${esc(c.h || `이름 없는 ${T.ent}`)}</b><span>${esc(c.l || '')}</span>${s === 'done' || s === 'hold' ? `<em class="s-${s}">${s === 'done' ? '완료' : '미룸'}</em>` : du ? `<i class="qs-due ${du.cls}">${esc(du.txt)}</i>` : ''}</li>`; };
   function fill(e, w) {
     const b = $(':scope > .wbw-b', e) || $('.wbw-b', e); if (!b) return;
     b.classList.add('bk-b');
-    b.innerHTML = `<div class="bk-cov" role="button" tabindex="0" title="누르면 책이 펼쳐져요"><div class="bk-ch"><span class="bk-chip"></span><i class="bk-cn"></i></div><div class="bk-cix" aria-hidden="true"></div><ul class="bk-rows" role="list"></ul><p class="bk-c0"></p></div><div class="bk-cf"><button type="button" class="bk-new" title="새로 하나 쓰기">${ic('plus')}<span></span></button></div>`;
+    b.innerHTML = `<div class="bk-cov" role="button" tabindex="0" title="누르면 책이 펼쳐져요"><div class="bk-ch"><span class="bk-chip"></span><i class="bk-cn"></i></div><div class="bk-cix" aria-hidden="true"></div><ul class="bk-rows" role="list"></ul><p class="bk-c0"></p></div><div class="bk-cf"><label class="bk-dump" hidden>${ic('edit')}<input type="text" maxlength="400" placeholder="떠오른 것 — 쓰고 Enter" aria-label="예정에 바로 적기" enterkeyhint="next" autocomplete="off"></label><button type="button" class="bk-new" title="새로 하나 쓰기">${ic('plus')}<span></span></button></div>`;
     if (!b._bw) { b._bw = 1;
       b.addEventListener('click', ev => {
         if (ev.button || (typeof Canvas !== 'undefined' && Canvas.V.drag)) return; const id = e.dataset.wb; if (!id) return;
-        if (ev.target.closest('.bk-new')) { ev.stopPropagation(); open(id, { add: true }); return; }
+        if (ev.target.closest('.bk-dump')) return; if (ev.target.closest('.bk-new')) { ev.stopPropagation(); open(id, { add: true }); return; }
         const li = ev.target.closest('.bk-rows li[data-e]'); open(id, li ? { ent: li.dataset.e } : {});
       });
-      b.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.classList.contains('bk-cov')) { ev.preventDefault(); open(e.dataset.wb); } });
+      b.addEventListener('keydown', ev => { if (ev.target.matches('.bk-dump input')) { ev.stopPropagation(); if (ev.key === 'Escape') ev.target.blur(); if (ev.key !== 'Enter' || ev.isComposing || ev.keyCode === 229) return; ev.preventDefault(); const v = ev.target.value; ev.target.value = ''; dump(e.dataset.wb, v); return; }
+        if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.classList.contains('bk-cov')) { ev.preventDefault(); open(e.dataset.wb); } });
     }
     b._bsig = ''; paint(e, w);
   }
+  // v9.15 표지에서 바로 적기 — 책을 펴지 않고 예정에 한 줄(여러 줄을 붙여넣으면 줄마다)
+  async function dump(id, text) {
+    if (!isBook(S.items[id]) || !one(text)) return; await renew(id); const b = await load(id); if (!b) return; const E = BView.lines(text).map(BView.fresh); if (!E.length) return; b.ents.push(...E); await flush(id);
+    U.toast(E.length > 1 ? `예정에 ${fmt(E.length)}줄을 적었어요` : `예정에 적었어요 — ‘${E[0].h.slice(0, 18)}${E[0].h.length > 18 ? '…' : ''}’`, 3200, [{ label: '예정 보기', fn: () => open(id, { view: 'plan' }) }, { label: '되돌리기', fn: () => { const bb = cache.get(id), ids = new Set(E.map(x => x.id)); if (!bb) return; bb.ents = bb.ents.filter(x => !ids.has(x.id)); flush(id); if (V && V.wid === id) paintAll(); } }]);
+  }
   function paint(e, w) {
     const b = $(':scope > .wbw-b', e) || $('.wbw-b', e); if (!b || !w) return; if (!$('.bk-cov', b)) { fill(e, w); return; }
-    const T = tplOf(w), cv = Array.isArray(w.cv) ? w.cv : [];
-    const sig = JSON.stringify([w.tpl, w.n || 0, w.m || 0, cv, w.nm || 0]); if (b._bsig === sig) return; b._bsig = sig;
+    const T = tplOf(w), q = T.ix === 'state', cv0 = Array.isArray(w.cv) ? w.cv : [], cv = q ? coverSort(cv0) : cv0;
+    const sig = JSON.stringify([w.tpl, w.n || 0, w.m || 0, cv, w.nm || 0, w.ns || 0, q ? today() : 0]); if (b._bsig === sig) return; b._bsig = sig;
     b.dataset.tpl = TPL[w.tpl] ? w.tpl : 'free';
     $('.bk-chip', b).textContent = T.n; $('.bk-cn', b).textContent = w.n ? subText(w) : '';
     const ix = $('.bk-cix', b); ix.hidden = T.ix !== 'abc' || !cv.length;
     if (!ix.hidden) { const has = new Set(cv.map(c => choOf(c.h))); ix.innerHTML = TABS.slice(0, 14).map(c => `<i class="${has.has(c) ? 'on' : ''}">${c}</i>`).join(''); }
     $('.bk-rows', b).innerHTML = cv.map(c => rowHtml(c, T)).join('') + ((w.n || 0) > cv.length ? `<li class="more">… ${T.ent} ${fmt(w.n - cv.length)} 더</li>` : '');
     const c0 = $('.bk-c0', b); c0.hidden = cv.length > 0; c0.innerHTML = `${ic('bookw')}<b>빈 책</b><span>눌러서 첫 ${T.ent}${eulOf(T.ent)} 써요</span>`;
-    $('.bk-new span', b).textContent = T.ent;
+    $('.bk-new span', b).textContent = T.ent; $('.bk-dump', b).hidden = !q;
     hydrate(b);
   }
-  const mini = (w, n = 3) => { const cv = (w && Array.isArray(w.cv) ? w.cv : []).slice(0, n), T = tplOf(w); return cv.length ? `<ul class="bk-mini">${cv.map(c => `<li><b>${esc(c.h || `이름 없는 ${T.ent}`)}</b>${c.l ? `<span>${esc(c.l)}</span>` : ''}</li>`).join('')}${(w.n || 0) > n ? `<li class="more">… ${fmt(w.n - n)} 더</li>` : ''}</ul>` : '<p class="mb-mini0">빈 책 — 두 번 눌러 펼치기</p>'; };
+  const mini = (w, n = 3) => { const T = tplOf(w), cv = (L => (T.ix === 'state' ? coverSort(L) : L))(w && Array.isArray(w.cv) ? w.cv : []).slice(0, n); return cv.length ? `<ul class="bk-mini">${cv.map(c => `<li><b>${esc(c.h || `이름 없는 ${T.ent}`)}</b>${c.l ? `<span>${esc(c.l)}</span>` : ''}${c.d && T.ix === 'state' && c.s !== 'done' && When.parse(c.d) ? (d => `<i class="qs-due ${d.cls}">${esc(d.txt)}</i>`)(BView.dd(c.d)) : ''}</li>`).join('')}${(w.n || 0) > n ? `<li class="more">… ${fmt(w.n - n)} 더</li>` : ''}</ul>` : '<p class="mb-mini0">빈 책 — 두 번 눌러 펼치기</p>'; };
   function create(zoneId, tpl, o = {}) {
     const z = S.zones[zoneId], T = TPL[tpl]; if (!z || !T) return null;
     if (typeof Canvas !== 'undefined' && Canvas.view() === 'all') Canvas.setView(UI.view0 === 'stream' ? 'stream' : 'tab');
@@ -220,7 +239,7 @@ const Book = (() => {
     cache.set(id, norm(Object.assign({ tpl, ents: o.ents || [] }, o.frame || {}), tpl)); seenAt.set(id, now);   // frame = 손본 칸을 그대로(틀 메뉴의 ‘이 틀 그대로 빈 책 하나 더’)
     if (o.put) o.put('items', id, doc); else tx(o.label || `${T.n} 책을 만들었어요`, put => put('items', id, doc), { quiet: true });
     setTimeout(() => flush(id), 60);
-    if (o.open !== false) requestAnimationFrame(() => { if (typeof Canvas !== 'undefined') Canvas.select(id, false); open(id, o.ents && o.ents.length ? {} : { add: true }); });
+    if (o.open !== false) requestAnimationFrame(() => { if (typeof Canvas !== 'undefined') Canvas.select(id, false); open(id, o.ents && o.ents.length ? {} : views(T).includes('plan') ? { view: 'plan', focus: true } : { add: true }); });
     return id;
   }
   // 틀 고르기 — 틀마다 작은 책 그림(두 쪽의 짜임) + 이럴 때
@@ -244,6 +263,7 @@ const Book = (() => {
   const fadeY = e => { if (!e) return; const max = e.scrollHeight - e.clientHeight, a = e.scrollTop; e.classList.toggle('sf-s', max > 2 && a > 2); e.classList.toggle('sf-e', max > 2 && a < max - 2); };
   function cur() {
     const b = V.body, T = tplB(b), O = order(b, V.star);
+    if (V.vw) { const e = O.find(x => x.id === V.eid) || null; return { b, T, O, e, ei: O.indexOf(e), it: null, ii: -1 }; }   // v9.15 모아 보는 쪽 — 고른 것이 없을 수 있음
     let ei = O.findIndex(e => e.id === V.eid); if (ei < 0) ei = 0; const e = O[ei] || null; V.eid = e ? e.id : null;
     let ii = e ? e.its.findIndex(i => i.id === V.iid) : -1; if (e && ii < 0) ii = 0; const it = e ? e.its[ii] || null : null; V.iid = it ? it.id : null;
     return { b, T, O, e, ei: e ? ei : -1, it, ii: it ? ii : -1 };
@@ -252,7 +272,7 @@ const Book = (() => {
 
   // 칸 — 구역 제목(언제든 눌러서 바로 고침) · [이 쪽만](편집 · 틀 손보기)
   const TIP = on => (on ? '구역 제목(이 쪽만) — 누르면 바로 고쳐요' : '구역 제목 — 누르면 바로 고쳐요(이 책의 모든 쪽에)'), CEP = 'contenteditable="plaintext-only" spellcheck="false" role="textbox"';
-  const capHtml = (d, o, tag = 'h6', cls = 'dx-cap') => { const on = onlyOn(d, o); return `<${tag} class="${cls}"><span class="cn" data-fn="${esc(d.id)}" ${CEP} tabindex="-1" data-ph="제목 없음" aria-label="구역 제목" title="${TIP(on)}">${esc(fnm(d, o))}</span>${V.zm || (V.ed && on) ? `<button type="button" class="bk-only${on ? ' on' : ''}" data-only aria-pressed="${on}" title="${on ? '이 쪽만의 제목이에요 — 누르면 책의 제목으로 돌아가요' : '이 쪽의 제목만 다르게 — 다른 쪽은 그대로예요'}">이 쪽만</button>` : ''}${V.ed ? `<span class="bk-ftl"><button type="button" data-fa="up" title="위로" aria-label="위로">${ic('up')}</button><button type="button" data-fa="down" title="아래로" aria-label="아래로">${ic('down')}</button><button type="button" data-fa="del" title="이 칸 빼기 — 적어 둔 글은 남아 있어요" aria-label="칸 빼기">${ic('x')}</button></span>` : ''}</${tag}>`; };
+  const capHtml = (d, o, tag = 'h6', cls = 'dx-cap') => { const on = onlyOn(d, o); return `<${tag} class="${cls}"><span class="cn" data-fn="${esc(d.id)}" ${CEP} tabindex="-1" data-ph="제목 없음" aria-label="구역 제목" title="${TIP(on)}">${esc(fnm(d, o))}</span>${!V.ed || on ? `<button type="button" class="bk-only${on ? ' on' : ''}" data-only aria-pressed="${on}" tabindex="${V.zm ? 0 : -1}" title="${on ? '이 쪽만의 제목이에요 — 누르면 책의 제목으로 돌아가요' : '이 쪽의 제목만 다르게 — 다른 쪽은 그대로예요'}">이 쪽만</button>` : ''}${V.ed ? `<span class="bk-ftl"><button type="button" data-fa="up" title="위로" aria-label="위로">${ic('up')}</button><button type="button" data-fa="down" title="아래로" aria-label="아래로">${ic('down')}</button><button type="button" data-fa="del" title="이 칸 빼기 — 적어 둔 글은 남아 있어요" aria-label="칸 빼기">${ic('x')}</button></span>` : ''}</${tag}>`; };
   // 칸의 흐린 글 — 제목이나 부르는 이름을 바꾼 칸에서는 틀에 박힌 말(‘이 사람을 한 문장으로’)이 맞지 않으므로 두루 맞는 말로
   const phOf = (d, o) => { const b = V.body, S = b.L.includes(d) ? 'L' : 'R', t0 = (TPL[b.tpl] || TPL.free)[S].find(x => x.id === d.id), nm = b.nm || {}, moved = !!t0 && (fnm(d, o) !== t0.n || !!(S === 'L' ? nm.ent : nm.it)); if (d.k === 'check') return moved || !d.ph ? '쓰고 Enter' : d.ph; return moved && d.ph ? '여기에 써요' : d.ph || ''; };
   const nmSpan = (k, v, tip) => `<span class="nm" data-nm="${k}" ${CEP} tabindex="-1" aria-label="부르는 이름" title="${tip}">${esc(v)}</span>`;
@@ -288,14 +308,15 @@ const Book = (() => {
     const r = V.root, w = S.items[V.wid] || {}, b = V.body, T = tplB(b);
     const nm = $('.bk-name', r); if (document.activeElement !== nm) nm.textContent = w.name || T.n;
     $('.bk-tplb span', r).textContent = T.n + ' 틀';
-    $('.dx-sub', r).textContent = b.ents.length ? `${T.ent} ${fmt(b.ents.length)} · ${T.it} ${fmt(b.ents.reduce((k, e) => k + e.its.length, 0))}` : '';
+    $('.dx-sub', r).textContent = b.ents.length && T.ix === 'state' ? stSum(ST.map(s => b.ents.filter(e => stOf(e) === s[0]).length)) : b.ents.length ? `${T.ent} ${fmt(b.ents.length)} · ${T.it} ${fmt(b.ents.reduce((k, e) => k + e.its.length, 0))}` : '';
     $('.bk-add span', r).textContent = T.ent; $('.bk-add', r).title = `새 ${T.ent} — 이 책에 하나 더`;
     const st = $('.bk-star', r); st.classList.toggle('on', !!V.star); st.setAttribute('aria-pressed', String(!!V.star));
     const ed = $('.bk-edit', r); ed.classList.toggle('on', !!V.ed); ed.setAttribute('aria-pressed', String(!!V.ed));
     const zed = $('.bk-zed', r); zed.classList.toggle('on', !!V.zm); zed.setAttribute('aria-pressed', String(!!V.zm)); $('.bk-zbar', r).hidden = !V.zm; $('.bk-zundo', r).disabled = !V.hist.length; Zine.paperOn($('.dx-book', r), b);
-    const dx = $('.dx', r); dx.className = `dx bk bkz bk-t-${b.tpl}${V.ed ? ' bk-ed' : ''}${V.zm ? ' bk-zm' : ''}`; dx.setAttribute('aria-label', `${w.name || T.n} — ${T.n} 틀의 책`);
+    const dx = $('.dx', r); dx.className = `dx bk bkz bk-t-${b.tpl}${V.ed ? ' bk-ed' : ''}${V.zm ? ' bk-zm' : ''}${V.vw ? ' bv-on' : ''}`; dx.setAttribute('aria-label', `${w.name || T.n} — ${T.n} 틀의 책`);
     $('.bk-edbar', r).hidden = !V.ed; if (V.ed) { $('.bk-edbar span', r).textContent = `틀 손보기 — 이 책의 모든 ${T.ent}에 똑같이 적용돼요`; $$('.bk-nms .nm', r).forEach(x => { if (x !== document.activeElement) x.textContent = T[x.dataset.nm]; }); }   // v9.13 긴 설명은 지움(쓰는 법은 톱니 › 안내 · 단추에 손을 올리면 한 줄)
   }
+  const stateHtml = e => `<div class="bk-st" role="radiogroup" aria-label="상태">${ST.map(s => `<button type="button" role="radio" data-s="${s[0]}" aria-checked="${stOf(e) === s[0] ? 'true' : 'false'}" class="${stOf(e) === s[0] ? 'on' : ''}">${s[1]}</button>`).join('')}</div>${BView.strip(e)}`;   // 상태 + 기한 · 우선도 · 중요도 · 태그
   function paintL(c) {
     const { b, T, e, ei } = c, L = $('.dx-pg.l', V.root), w = S.items[V.wid] || {}, name = w.name || T.n;
     L.dataset.e = e ? e.id : '';
@@ -306,7 +327,7 @@ const Book = (() => {
     const rhR = T.ix === 'abc' ? (one(e.h) ? (choOf(e.h) === 'A' ? 'A–Z · 숫자' : choOf(e.h)) : '') : T.ix === 'state' ? stName(e) : `No. ${ei + 1}`;
     const lead = T.cover === 'face' ? b.L.find(f => f.k === 'lead') : null, tbl = T.cover === 'face' ? b.L.find(f => f.k === 'table') : null;   // 얼굴 옆 자리 — 한 줄 소개 · 첫 표
     const hw = `<div class="dx-hw"><h1 class="dx-h1" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="${esc(T.ent)} 이름 — 누르면 바로 고쳐요" data-ph="${esc(T.hph)}">${esc(e.h || '')}</h1><span class="bk-kick" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="갈래 — 누르면 바로 고쳐요" title="갈래 — 누르면 바로 고쳐요" data-ph="${esc(T.kick)}">${esc(e.k || '')}</span><em>${e.its.length ? `${T.it} ${fmt(e.its.length)}` : ''}</em><span class="bk-etl"><button type="button" class="bk-est${e.st ? ' on' : ''}" aria-pressed="${e.st ? 'true' : 'false'}" title="별표" aria-label="별표">${ic('star')}</button><button type="button" class="bk-emore" title="이 ${T.ent} — 차례 · 지우기" aria-label="더 보기">${ic('more')}</button></span></div>`;
-    const state = T.ix === 'state' ? `<div class="bk-st" role="radiogroup" aria-label="상태">${ST.map(s => `<button type="button" role="radio" data-s="${s[0]}" aria-checked="${stOf(e) === s[0] ? 'true' : 'false'}" class="${stOf(e) === s[0] ? 'on' : ''}">${s[1]}</button>`).join('')}</div>` : '';
+    const state = T.ix === 'state' ? stateHtml(e) : '';
     const its = e.its, list = T.list === 'strip' ? ''
       : `<h6 class="dx-cap bk-lcap">${nmSpan('it', T.it, '오른쪽 쪽을 부르는 이름 — 누르면 바로 고쳐요(이 책 전체에)')}<em>${its.length ? '누르면 오른쪽에 펼쳐져요' : `그림 · 글 한 장씩 — 이 ${T.ent}에 딸려요`}</em></h6><ol class="dx-ol${its.length > 3 ? '' : ' one'}">${its.map((it, i) => `<li><button type="button" data-i="${i}" class="${i === c.ii ? 'on' : ''}"${i === c.ii ? ' aria-current="true"' : ''}><b>${num(i)}</b><span>${esc(itLine(it))} <cite>¶ ${T.list === 'log' && it.at ? esc(dayText(it.at)) + ' · ' : ''}${esc(srcText(it))}</cite></span></button></li>`).join('')}</ol><button type="button" class="bk-addit" title="${T.it} 더하기 — 그림을 붙여넣거나 끌어 놓아도 돼요">${ic('plus')}<span>${T.it}</span></button>`;
     if (V.zm || Array.isArray(e.z)) {   // v9.11 조각으로 짠 쪽(또는 편집 중) — 같은 재료를 조각 줄대로
@@ -347,17 +368,37 @@ const Book = (() => {
   function paintTabs(c) {
     const { T, O, e, ei } = c, tb = $('.dx-tabs', V.root); tb.className = `dx-tabs bk-ix-${T.ix}`;
     if (T.ix === 'abc') { const has = new Set(O.filter(x => one(x.h)).map(x => choOf(x.h))), on = e && one(e.h) ? choOf(e.h) : ''; tb.innerHTML = TABS.map(ch => `<button type="button" data-c="${ch}" class="${ch === on ? 'on' : ''}${has.has(ch) ? '' : ' no'}"${has.has(ch) ? '' : ' disabled'} title="${ch === 'A' ? '영문 · 숫자로 시작하는 것' : ch + '으로 시작하는 것'}${has.has(ch) ? '' : ' — 없음'}">${ch}</button>`).join(''); }
-    else if (T.ix === 'state') { const on = e ? stOf(e) : ''; tb.innerHTML = ST.map(s => { const n = O.filter(x => stOf(x) === s[0]).length; return `<button type="button" data-st="${s[0]}" class="${s[0] === on ? 'on' : ''}${n ? '' : ' no'}"${n ? '' : ' disabled'} title="${s[1]} ${n}">${s[1].replace(' ', '')}</button>`; }).join(''); }
+    else if (T.ix === 'state') { const on = V.vw === 'plan' ? 'plan' : V.vw ? '' : e ? stOf(e) : '', VT = views(T);   // v9.15 [목록] · [예정]은 모아 보는 쪽으로 · 나머지는 그 상태의 첫 퀘스트로(귀는 끌어다 놓는 자리이기도 — data-dst)
+      tb.innerHTML = (VT.includes('list') ? `<button type="button" data-vw="list" class="lst${V.vw === 'list' ? ' on' : ''}" title="${esc(T.ent)} 목록 — 전부 한눈에"><b>목록</b></button>` : '') + ST.map(s => { const n = O.filter(x => stOf(x) === s[0]).length, pl = s[0] === 'plan' && VT.includes('plan'); return `<button type="button" ${pl ? 'data-vw="plan"' : `data-st="${s[0]}"`} data-dst="${s[0]}" class="${s[0] === on ? 'on' : ''}${n || pl ? '' : ' no'}" aria-disabled="${n || pl ? 'false' : 'true'}" title="${pl ? '예정 — 떠오르는 대로 쏟아 적는 쪽' : `${s[1]} ${n}`}"><b>${s[1].replace(' ', '')}</b>${n ? `<i>${fmt(n)}</i>` : ''}</button>`; }).join(''); }
     else tb.innerHTML = O.map((x, i) => `<button type="button" data-n="${i}" class="${i === ei ? 'on' : ''}" title="${esc(one(x.h) || `${T.ent} ${i + 1}`)}">${i + 1}</button>`).join('');
     const on = $('button.on', tb); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
   }
   function paintTurn(c) {
-    const { T, O, e, ei, ii } = c, r = V.root, pos = $('.dx-pos', r), hint = $('.dx-hint', r), pv = $('.dx-prev', r), nx = $('.dx-next', r), n = e ? e.its.length : 0, ne = O[ei + 1];
+    const { T, O, e, ei, ii } = c, r = V.root, pos = $('.dx-pos', r), hint = $('.dx-hint', r), pv = $('.dx-prev', r), nx = $('.dx-next', r), n = e ? e.its.length : 0, VT = views(T), Q = VT.length ? O.filter(x => stOf(x) !== 'plan') : O, qi = Q.indexOf(e), ne = VT.length && e && qi < 0 ? Q[0] : Q[qi + 1];   // 예정의 줄들은 한 장씩 넘기는 차례에서 뺌(쏟아 적은 것이 마흔이면 마흔 번 넘겨야 하므로)
+    if (V.vw) { const i = VT.indexOf(V.vw), nm = v => (v === 'list' ? `${T.ent} 목록` : '예정'), nv = VT[i + 1]; pos.textContent = nm(V.vw); hint.textContent = nv ? `→ ${nm(nv)}` : Q[0] ? `→ ‘${one(Q[0].h) || '이름 없음'}’부터 한 ${T.ent}씩` : ''; pv.disabled = i <= 0; nx.disabled = !nv && !Q.length; return; }
     pos.textContent = e ? `${one(e.h) || T.ent}${n ? ` ${num(ii)} / ${num(n - 1)}` : ''}` : '';
     hint.textContent = !e ? '' : ne ? `← →로 넘기고, 다 넘기면 다음 ${T.ent} ‘${one(ne.h) || '이름 없음'}’${ro(one(ne.h) || '이름 없음')}` : `← →로 넘겨요 — 마지막 ${T.ent}${eulOf(T.ent) === '을' ? '이에요' : '예요'}`;
-    pv.disabled = !e || (ei === 0 && ii <= 0); nx.disabled = !e || (!ne && ii >= n - 1);
+    pv.disabled = !e || (!VT.length && ei === 0 && ii <= 0); nx.disabled = !e || (!ne && ii >= n - 1);
   }
-  function paintAll() { if (!V || !V.body) return; V.busy = true; try { const c = cur(); paintBar(); paintL(c); paintR(c); paintTabs(c); paintTurn(c); } finally { V.busy = false; } Zine.after(); }
+  function paintAll() {
+    if (!V || !V.body) return; if (V.vw && !views(tplB(V.body)).includes(V.vw)) V.vw = ''; if (V.vw) { V.zm = V.ed = false; }
+    V.busy = true; try { const c = cur(); paintBar(); dress(); if (V.vw) BView.paint(); else { paintL(c); paintR(c); } const c2 = V.vw ? cur() : c; paintTabs(c2); paintTurn(c2); } finally { V.busy = false; } if (!V.vw) Zine.after();
+  }
+  function dress() { ['l', 'r'].forEach(k => { const p = $('.dx-pg.' + k, V.root), was = p.dataset.vw || ''; p.classList.toggle('bv', !!V.vw); p.classList.toggle('bv-plan', V.vw === 'plan'); p.classList.toggle('bv-list', V.vw === 'list'); if (!V.vw && was) { delete p.dataset.vw; p.scrollTop = 0; } }); }
+  function roll(e0) { if (!V || innerWidth > 760) return; const bk = $('.dx-book', V.root), R = $('.dx-pg.r', V.root); bk.scrollTop = !V.vw && e0 && e0 === V.eid ? R.offsetTop - ($('.dx-tabs', V.root).offsetHeight || 0) : 0; }   // 좁은 화면은 책이 위아래로 이어져 굴러감 — 자리를 옮기면 맨 위로 · 같은 표제의 다른 장이면 그 장이 보이게
+  // v9.15 모아 보는 쪽으로 — focus면 바로 적게
+  function goView(v, focus) { if (!V || !V.body) return; commit(); V.vw = v; if (v === 'plan') V.eid = null; paintAll(); roll(''); if (v === 'plan' && focus && matchMedia('(hover:hover) and (pointer:fine)').matches) BView.focusNew(); }
+  function jump(id) { const e = V.body.ents.find(x => x.id === id); if (e && stOf(e) === 'plan' && views(tplB(V.body)).includes('plan')) { commit(); V.vw = 'plan'; V.eid = id; paintAll(); const x = $(`.bv-ln[data-e="${CSS.escape(id)}"]`, V.root); if (x) x.scrollIntoView({ block: 'center' }); } else goEnt(id, null); }   // 이름으로 갈 때 — 예정의 줄이면 예정 쪽의 그 줄로
+  // 상태 바꾸기 — 한 곳(펼친 쪽의 단추 · 줄의 표 · 색인 귀에 놓기). 완료한 날을 적어 둠
+  function setSt(id, s) {
+    const b = V.body, e = b.ents.find(x => x.id === id); if (!e || !ST.some(x => x[0] === s) || stOf(e) === s) return; if (V.zm) ZH.snap(); else commit(); const was = { s: e.s, da: e.da }, s0 = stOf(e), wid = V.wid, T = tplB(b), nm = one(e.h).slice(0, 18) || `이름 없는 ${T.ent}`;
+    const put = (x, o) => { ['s', 'da'].forEach(k => { if (o[k] == null) delete x[k]; else x[k] = o[k]; }); x.at = Date.now(); }; put(e, { s: s === 'ing' ? null : s, da: s === 'done' ? today() : null }); touch(); const vw = V.vw; if (vw === 'plan' && V.eid === id) V.eid = null; paintAll(); if (!vw) return;
+    U.toast(s === 'ing' && s0 === 'plan' ? `‘${nm}’ 시작 — 진행 중이에요` : `‘${nm}’ — ${stName(e)}`, 6000, [...(s === 'ing' ? [{ label: '펼치기', fn: () => { if (V && V.wid === wid && V.body.ents.includes(e)) goEnt(id, null); } }] : []), { label: '되돌리기', fn: () => { const bb = cache.get(wid), x = bb && bb.ents.find(y => y.id === id); if (!x) return; put(x, was); saveSoon(wid); if (V && V.wid === wid) { if (V.vw) V.eid = id; paintAll(); } } }]);
+  }
+  const BH = {
+    get V() { return V && V.body ? V : null; }, body: () => (V ? V.body : null), T: () => tplB(V.body), ST, stOf, stName, name: () => (S.items[V.wid] || {}).name || tplB(V.body).n, order: () => order(V.body, V.star),
+    pic: im => picHtml(im), hydrate, fadeY, stateHtml, title: (d, o) => lbOf(d, o), touch(e) { if (e) e.at = Date.now(); touch(); }, snap() { if (V.zm) ZH.snap(); }, repaint() { if (V.vw) paintAll(); else { zRepaint(); paintTabs(cur()); } }, chrome() { const c = cur(); paintBar(); paintTabs(c); paintTurn(c); }, open: id => goEnt(id, null), view: goView, turn: d => turn(d), setSt, del: id => delEnt(id), close: () => close()
+  };
 
   /* ---------- v9.11 편집 — 쪽을 조각으로 짜기(zine.js가 그리고 손질, 여기는 어디에 무엇을 두는지) ----------
      쪽의 조각 줄 = 표제(왼쪽) e.z · 장(오른쪽) it.z. 없으면 틀 그대로(옛 그리기). 처음 손댈 때 지금 틀의 차례로 굳힘(zLayout make).
@@ -380,9 +421,9 @@ const Book = (() => {
     add.forEach(x => { if (x.id === '@cover' || x.id === '@plate') list.unshift(x); else if (x.id === '@top') list.splice(list[0] && list[0].id === '@cover' ? 1 : 0, 0, x); else if (x.id === '@state') list.splice(list.findIndex(y => y.id === '@top') + 1, 0, x); else { const i = list.findIndex(y => tail.test(y.id)); if (i < 0 || tail.test(x.id)) list.push(x); else list.splice(i, 0, x); } });
     return list;
   }
-  const zLabel = (b, side) => { const c = V.zc || cur(), T = c.T; if (b.t === 'f') { const d = c.b[side].find(x => x.id === b.f); return d ? lbOf(d, zOwner(side, c)) : '칸'; } return { cover: '배너 그림', top: T.cover === 'face' ? `${T.face || '얼굴'}과 이름` : '이름 줄', state: '상태', list: `${T.it} 목록`, plate: '그림', strip: `${T.it} 띠`, t: '한 줄', foot: '아래 줄(차례 · 별표)' }[b.p] || '조각'; };
+  const zLabel = (b, side) => { const c = V.zc || cur(), T = c.T; if (b.t === 'f') { const d = c.b[side].find(x => x.id === b.f); return d ? lbOf(d, zOwner(side, c)) : '칸'; } return { cover: '배너 그림', top: T.cover === 'face' ? `${T.face || '얼굴'}과 이름` : '이름 줄', state: '상태와 기한', list: `${T.it} 목록`, plate: '그림', strip: `${T.it} 띠`, t: '한 줄', foot: '아래 줄(차례 · 별표)' }[b.p] || '조각'; };
   function zRepaint() {
-    if (!V || !V.body) return; const r = V.root, L = $('.dx-pg.l', r), R = $('.dx-pg.r', r), yl = L.scrollTop, yr = R.scrollTop;
+    if (!V || !V.body) return; if (V.vw) { paintAll(); return; } const r = V.root, L = $('.dx-pg.l', r), R = $('.dx-pg.r', r), yl = L.scrollTop, yr = R.scrollTop;
     V.busy = true; V.zkeep = true; try { const c = cur(); paintBar(); paintL(c); paintR(c); paintTurn(c); } finally { V.busy = false; V.zkeep = false; }
     L.scrollTop = yl; R.scrollTop = yr; fadeY(L); fadeY(R); Zine.after();
   }
@@ -421,11 +462,11 @@ const Book = (() => {
     return ch;
   }
   function commit() {
-    if (!V || !V.body || V.busy) return false; clearTimeout(V.t); V.t = 0;
+    if (!V || !V.body || V.busy) return false; clearTimeout(V.t); V.t = 0; if (V.vw) { BView.commit(); return false; }
     const r = V.root, b = V.body, L = $('.dx-pg.l', r), R = $('.dx-pg.r', r);
     const e = b.ents.find(x => x.id === L.dataset.e) || null, it = e ? e.its.find(x => x.id === R.dataset.i) || null : null; if (!e) return false;
     let ch = false; const set = (o, k, v) => { if ((o[k] || '') !== v) { if (v) o[k] = v; else delete o[k]; ch = true; } };
-    const h1 = $('.dx-h1', L); if (h1) set(e, 'h', one(h1.textContent).slice(0, 80));
+    const h1 = $('.dx-h1', L); if (h1) set(e, 'h', one(h1.textContent).slice(0, 120));
     const kk = $('.bk-kick', L); if (kk) set(e, 'k', one(kk.textContent).slice(0, 20));
     if (readFields(L, e, b.L)) ch = true;
     if (it) { const t = $('.dx-t', R); if (t) set(it, 't', one(t.value)); if (readFields(R, it, b.R)) { ch = true; } }
@@ -504,7 +545,7 @@ const Book = (() => {
 
   /* ---------- 표제 · 장 ---------- */
   function addEnt(o = {}) {
-    if (!V || !V.body) return null; commit(); const f = rowsLike(cur().e, V.body.L); if (V.star) V.star = false;
+    if (!V || !V.body) return null; commit(); const f = rowsLike(cur().e, V.body.L); if (V.star) V.star = false; V.vw = '';
     const e = Object.assign({ id: U.uid(), h: '', f, its: [], at: Date.now() }, o); V.body.ents.push(e); V.eid = e.id; V.iid = null; touch(); paintAll();
     const h1 = $('.dx-pg.l .dx-h1', V.root); if (h1 && !e.h) h1.focus();
     return e;
@@ -514,7 +555,8 @@ const Book = (() => {
     b.ents.splice(i, 1); V.eid = nx ? nx.id : null; V.iid = null; touch(); paintAll(); const wid = V.wid;
     U.toast(`${T.ent} ‘${one(e.h) || '이름 없음'}’${eulOf(one(e.h) || '이름 없음')} 지웠어요${e.its.length ? ` — 딸린 ${T.it} ${fmt(e.its.length)}${T.it === '장' ? '' : '개'}도 함께` : ''}`, 7000, { label: '되돌리기', fn: () => { const bb = cache.get(wid); if (!bb || bb.ents.some(x => x.id === e.id)) return; bb.ents.splice(Math.min(i, bb.ents.length), 0, e); saveSoon(wid); if (V && V.wid === wid) { V.eid = e.id; paintAll(); } } });
   }
-  function moveEnt(id, d) { const b = V.body, i = b.ents.findIndex(x => x.id === id), j = i + d; if (i < 0 || j < 0 || j >= b.ents.length) return; commit(); const [e] = b.ents.splice(i, 1); b.ents.splice(j, 0, e); touch(); paintAll(); }
+  const kin = e => { const b = V.body; return (TPL[b.tpl] || TPL.free).ix === 'state' ? b.ents.filter(x => stOf(x) === stOf(e)) : b.ents; };   // 앞뒤로 옮길 때 — 상태로 나뉜 책에서는 같은 상태끼리(사이에 낀 다른 상태의 것과 자리를 바꾸면 아무 일도 없어 보임)
+  function moveEnt(id, d) { const b = V.body, e = b.ents.find(x => x.id === id), K = e ? kin(e) : [], o = K[K.indexOf(e) + d]; if (!e || !o) return; commit(); b.ents.splice(b.ents.indexOf(e), 1); b.ents.splice(b.ents.indexOf(o) + (d > 0 ? 1 : 0), 0, e); touch(); paintAll(); }
   function addIt(o = {}) {
     if (!V || !V.body) return null; commit(); const c = cur(); let e = c.e; const f = rowsLike(c.it, V.body.R); if (!e) e = addEnt();
     const it = Object.assign({ id: U.uid(), t: '', f, at: Date.now() }, o); e.its.push(it); V.eid = e.id; V.iid = it.id; e.at = Date.now(); touch(); paintAll();
@@ -528,7 +570,7 @@ const Book = (() => {
   function moveIt(eid, iid, d) { const e = V.body.ents.find(x => x.id === eid), i = e ? e.its.findIndex(x => x.id === iid) : -1, j = i + d; if (i < 0 || j < 0 || j >= e.its.length) return; commit(); const [it] = e.its.splice(i, 1); e.its.splice(j, 0, it); touch(); paintAll(); }
   function sendIt(eid, iid, toId) { const b = V.body, e = b.ents.find(x => x.id === eid), to = b.ents.find(x => x.id === toId), i = e ? e.its.findIndex(x => x.id === iid) : -1; if (i < 0 || !to || to === e) return; commit(); const [it] = e.its.splice(i, 1); to.its.push(it); V.eid = to.id; V.iid = it.id; touch(); paintAll(); }
   async function entMenu(btn) {
-    const c = cur(), e = c.e; if (!e) return; const r = btn.getBoundingClientRect(), T = c.T, i = V.body.ents.indexOf(e), n = V.body.ents.length, free = T.ix !== 'abc';
+    const c = cur(), e = c.e; if (!e) return; const r = btn.getBoundingClientRect(), T = c.T, K = kin(e), i = K.indexOf(e), n = K.length, free = T.ix !== 'abc';
     const pick = await U.menu([{ header: one(e.h) || `이름 없는 ${T.ent}` }, ...(free ? [{ id: 'up', label: '앞으로', icon: 'up', dim: i <= 0 }, { id: 'down', label: '뒤로', icon: 'down', dim: i >= n - 1 }, 'sep'] : []), { id: 'del', label: `이 ${T.ent} 지우기`, icon: 'trash', danger: true }], Math.max(8, r.right - 200), r.bottom + 4);
     if (!V) return; if (pick === 'up') moveEnt(e.id, -1); else if (pick === 'down') moveEnt(e.id, 1); else if (pick === 'del') delEnt(e.id);
   }
@@ -542,6 +584,7 @@ const Book = (() => {
   /* ---------- 그림 넣기 · 바꾸기 · 빼기 ---------- */
   async function addPics(files, target) {   // target: 'cover' | 'item'(지금 장의 그림 바꾸기) | null(빈 장이면 그 장에, 아니면 새 장으로)
     if (!V || !V.body) return; const fs = [...files].filter(f => /^image\//.test(f.type || '')); if (!fs.length) { U.toast('그림 파일만 넣을 수 있어요', 2600); return; }
+    if (V.vw) { if (!cur().e) { U.toast(`그림은 ${tplB(V.body).ent}${eulOf(tplB(V.body).ent)} 펼친 쪽에 붙여 주세요`, 3200); return; } commit(); V.vw = ''; }   // 모아 보는 쪽에서 붙여넣으면 고른 것을 펼쳐 거기에
     commit(); const wid = V.wid; let c = cur(); if (!c.e) { addEnt(); c = cur(); } const eid = c.e.id; let iid = c.it ? c.it.id : null, first = true, n = 0;
     $('.dx', V.root).classList.add('bk-busy');
     for (const f of fs) {
@@ -589,23 +632,25 @@ const Book = (() => {
       close(); create(z, t, { name: nm, frame: fr }); U.toast(`같은 틀의 빈 책을 만들었어요 — ‘${nm}’ · 이름은 윗줄에서 바로 바꿔요`, 4200); return;
     }
     if (!V || !pick || pick === b.tpl || !TPL[pick]) return; commit();
-    const was = { tpl: b.tpl, L: b.L, R: b.R, X: b.X, nm: b.nm }, wid = V.wid; b.tpl = pick; b.L = jc(TPL[pick].L); b.R = jc(TPL[pick].R); b.X = []; delete b.nm; flush(wid); paintAll();
-    U.toast(`${TPL[pick].n} 틀로 바꿨어요 — 같은 칸의 글은 그대로 보이고, 이 틀에 없는 칸의 글은 지워지지 않고 남아 있어요`, 8000, { label: '되돌리기', fn: () => { const bb = cache.get(wid); if (!bb) return; Object.assign(bb, was); flush(wid); if (V && V.wid === wid) paintAll(); } });
+    const was = { tpl: b.tpl, L: b.L, R: b.R, X: b.X, nm: b.nm }, wid = V.wid, vw0 = V.vw; b.tpl = pick; b.L = jc(TPL[pick].L); b.R = jc(TPL[pick].R); b.X = []; delete b.nm; if (pick === 'quest') b.qv = 1; V.vw = views(TPL[pick])[0] || ''; flush(wid); paintAll();
+    U.toast(`${TPL[pick].n} 틀로 바꿨어요 — 같은 칸의 글은 그대로 보이고, 이 틀에 없는 칸의 글은 지워지지 않고 남아 있어요`, 8000, { label: '되돌리기', fn: () => { const bb = cache.get(wid); if (!bb) return; Object.assign(bb, was); flush(wid); if (V && V.wid === wid) { V.vw = vw0; paintAll(); } } });
   }
 
   /* ---------- 넘기기 · 찾기 ---------- */
-  function goEnt(id, iid) { if (!V) return; commit(); V.eid = id; V.iid = iid || null; paintAll(); }
+  function goEnt(id, iid) { if (!V) return; commit(); const e0 = V.vw ? '' : V.eid; setTimeout(() => roll(e0), 0); V.vw = ''; V.eid = id; V.iid = iid || null; paintAll(); }
   function turn(d) {
-    if (!V || !V.body) return; const c = cur(), e = c.e; if (!e) return; const n = e.its.length;
-    if (d > 0) { if (c.ii < n - 1) goEnt(e.id, e.its[c.ii + 1].id); else if (c.O[c.ei + 1]) goEnt(c.O[c.ei + 1].id, null); }
-    else if (c.ii > 0) goEnt(e.id, e.its[c.ii - 1].id); else if (c.ei > 0) { const p = c.O[c.ei - 1]; goEnt(p.id, (p.its[p.its.length - 1] || {}).id || null); }
+    if (!V || !V.body) return; const c = cur(), e = c.e, VT = views(c.T), Q = VT.length ? c.O.filter(x => stOf(x) !== 'plan') : c.O;
+    if (V.vw) { const i = VT.indexOf(V.vw) + d; if (i < 0) return; if (VT[i]) goView(VT[i]); else if (Q[0]) goEnt(Q[0].id, null); return; }   // v9.15 목록 → 예정 → 퀘스트 하나씩
+    if (!e) return; const n = e.its.length, qi = Q.indexOf(e);
+    if (d > 0) { const nx = qi < 0 ? Q[0] : Q[qi + 1]; if (c.ii < n - 1) goEnt(e.id, e.its[c.ii + 1].id); else if (nx) goEnt(nx.id, null); }
+    else if (c.ii > 0) goEnt(e.id, e.its[c.ii - 1].id); else if (qi > 0) { const p = Q[qi - 1]; goEnt(p.id, (p.its[p.its.length - 1] || {}).id || null); } else if (VT.length) goView(VT[VT.length - 1]);
   }
   async function findMenu(btn) {
     const c = cur(), r = btn.getBoundingClientRect(); if (!c.O.length) return;
-    const pick = await U.menu([{ header: `${c.T.ent} 찾기` }, ...c.O.slice(0, 200).map(e => ({ id: e.id, label: one(e.h) || `이름 없는 ${c.T.ent}`, hint: e.its.length ? fmt(e.its.length) : '', on: e === c.e }))], Math.max(8, r.right - 260), r.bottom + 4);
-    if (V && pick) goEnt(pick, null);
+    const pick = await U.menu([{ header: `${c.T.ent} 찾기` }, ...c.O.slice(0, 200).map(e => ({ id: e.id, label: one(e.h) || `이름 없는 ${c.T.ent}`, hint: e.its.length ? fmt(e.its.length) : '', on: e === c.e, ...(c.T.ix === 'state' ? { ihtml: BView.sIc(stOf(e)) } : {}) }))], Math.max(8, r.right - 260), r.bottom + 4);
+    if (V && pick) jump(pick);
   }
-  function rand() { const c = cur(); if (!c.O.length) return; const e = c.O[Math.floor(Math.random() * c.O.length)], it = e.its.length ? e.its[Math.floor(Math.random() * e.its.length)] : null; goEnt(e.id, it ? it.id : null); }
+  function rand() { const c = cur(), L = views(c.T).length ? c.O.filter(x => stOf(x) !== 'plan') : c.O; if (!L.length) return; const e = L[Math.floor(Math.random() * L.length)], it = e.its.length ? e.its[Math.floor(Math.random() * e.its.length)] : null; goEnt(e.id, it ? it.id : null); }
 
   /* ---------- 온 곳으로 · 돌아오기 ---------- */
   function hidePill() { if (pill) { pill.remove(); pill = null; } }
@@ -628,7 +673,9 @@ const Book = (() => {
   /* ---------- 여닫기 ---------- */
   function onKey(ev) {
     if (!V || document.querySelector('body > .menu, .vb-lb') || $$('.backdrop').some(b => b !== V.root)) return;
+    if (document.querySelector('body > .vb-whp, body > .bv-tp')) return;   // v9.15 작은 달력 · 태그 창이 떠 있으면 글쇠는 그쪽이
     const t = ev.target, typing = !!(t && t.matches && t.matches('input, textarea, [contenteditable]'));
+    if (V.vw && V.body && (typing || ev.key !== 'Escape') && BView.key(ev, typing)) return;
     if (V.zm && V.body && Zine.key(ev, typing)) return;   // v9.11 편집 — Ctrl+Z · Delete · Esc(고른 것 풀기)
     if (ev.key === 'Escape') { if (ev.isComposing || ev.keyCode === 229) return; ev.preventDefault(); ev.stopPropagation(); if (typing) { t.blur(); $('.dx', V.root).focus({ preventScroll: true }); } else if (V.ed) { V.ed = false; paintAll(); } else if (V.zm) zMode(false); else close(); return; }
     if (typing) {
@@ -651,10 +698,12 @@ const Book = (() => {
     root.addEventListener('pointerdown', ev => { if (ev.target === root) close(); });
     root.addEventListener('click', ev => {
       const t = ev.target; if (!V || !V.body) return; const q = s => t.closest(s);
+      if (BView.click(ev)) return;   // v9.15 모아 보는 쪽 · 의뢰서의 네 칸
       if (q('.dx-x')) { close(); return; }
       if (q('.bk-add') || q('.bk-add2')) { addEnt(); return; }
       if (q('.bk-fillsmp')) { fillSample(); return; }
       if (q('.bk-edend')) { commit(); V.ed = false; paintAll(); return; }
+      if (V.vw && q('.bk-edit, .bk-zed')) { const c = cur(), e = c.e || c.O.find(x => stOf(x) !== 'plan') || c.O[0]; if (!e) { U.toast(`${c.T.ent}${eulOf(c.T.ent)} 하나 쓴 뒤에 켤 수 있어요`, 2800); return; } goEnt(e.id, null); }   // 편집 · 틀 손보기는 펼친 쪽에서 — 고른 것을 펼쳐서 켬
       if (q('.bk-edit')) { commit(); V.ed = !V.ed; if (V.ed) { V.zm = false; Zine.clear(); } paintAll(); return; }
       if (q('.bk-zend')) { zMode(false); return; } if (q('.bk-zed')) { zMode(!V.zm); return; }
       if (q('.bk-zadd')) { Zine.palette(); return; } if (q('.bk-zstk')) { Zine.stick(); return; } if (q('.bk-zpaper')) { Zine.paper(); return; } if (q('.bk-zundo')) { ZH.undo(); return; }
@@ -662,14 +711,14 @@ const Book = (() => {
       if (q('.bk-rand')) { rand(); return; }
       { const b = q('.bk-find'); if (b) { findMenu(b); return; } } { const b = q('.bk-tplb'); if (b) { tplMenu(b); return; } }
       if (q('.dx-prev')) { turn(-1); return; } if (q('.dx-next')) { turn(1); return; }
-      { const tb = q('.dx-tabs button'); if (tb) { const c = cur(); let e = null; if (tb.dataset.c) e = c.O.find(x => one(x.h) && choOf(x.h) === tb.dataset.c); else if (tb.dataset.st) e = c.O.find(x => stOf(x) === tb.dataset.st); else e = c.O[+tb.dataset.n]; if (e) goEnt(e.id, null); return; } }
+      { const tb = q('.dx-tabs button'); if (tb) { if (tb.dataset.vw) { goView(tb.dataset.vw, true); return; } const c = cur(); let e = null; if (tb.dataset.c) e = c.O.find(x => one(x.h) && choOf(x.h) === tb.dataset.c); else if (tb.dataset.st) e = c.O.find(x => stOf(x) === tb.dataset.st); else e = c.O[+tb.dataset.n]; if (e) goEnt(e.id, null); return; } }
       { const ob = q('[data-only]'); if (ob) { ev.stopImmediatePropagation(); onlyToggle(ob); return; } }
       { const fa = q('[data-fa]'); if (fa) { fieldAct(fa); return; } } { const af = q('.bk-addf'); if (af) { addField(af); return; } }
       { const li = q('.dx-ol [data-i], .bk-strip [data-i]'); if (li) { const c = cur(); if (c.e && c.e.its[+li.dataset.i]) goEnt(c.e.id, c.e.its[+li.dataset.i].id); return; } }
       if (q('.bk-addit') || q('.bk-addit2')) { addIt(); const tt = $('.dx-pg.r .dx-t', V.root); if (tt) tt.focus(); return; }
       if (q('.bk-est')) { const c = cur(); if (c.e) { commit(); if (c.e.st) delete c.e.st; else c.e.st = 1; touch(); paintAll(); } return; }
       { const b = q('.bk-emore'); if (b) { entMenu(b); return; } } { const b = q('.bk-itmore'); if (b) { itMenu(b); return; } }
-      { const sb = q('.bk-st button'); if (sb) { const c = cur(); if (c.e) { commit(); if (sb.dataset.s === 'ing') delete c.e.s; else c.e.s = sb.dataset.s; touch(); paintAll(); } return; } }
+      { const sb = q('.bk-st button'); if (sb) { const c = cur(); if (c.e) setSt(c.e.id, sb.dataset.s); return; } }
       { const cv = q('[data-cv]'); if (cv) { const c = cur(); if (V.zm && c.e && c.e.c && cv.closest('.zb')) return;   /* v9.11 편집 중에는 틀의 그림을 눌러도 메뉴 · 크게 보기 없이 그 조각이 골라짐(zine.js) */ if (c.e && c.e.c) picMenu(cv, 'cover'); else pickFiles(false).then(fs => { if (fs.length) addPics(fs, 'cover'); }); return; } }
       if (q('[data-slot]')) { pickFiles(true).then(fs => { if (fs.length) addPics(fs, null); }); return; }
       { const pl = q('[data-plate]'); if (pl) { const c = cur(); if (V.zm && c.it && c.it.im && !c.it.im.g && pl.closest('.zb')) return; if (c.it && c.it.im && !c.it.im.g) { if (srcLive(c.it)) goSrc(); else viewPic(c.it.im, one(c.it.t)); } else if (c.it) pickFiles(false).then(fs => { if (fs.length) addPics(fs, 'item'); }); return; } }   // 담아 온 장의 그림은 작은 그림이라 — 묶음의 그 장(원본)으로(사전과 같은 길)
@@ -683,12 +732,12 @@ const Book = (() => {
     });
     root.addEventListener('mousedown', ev => { if (ev.target.closest && ev.target.closest('[data-only]')) ev.preventDefault(); });   // [이 쪽만]을 누를 때 제목 칸이 먼저 닫히지 않게(닫히면 쓰던 제목이 책 전체로 감)
     root.addEventListener('focusin', ev => { const t = ev.target; if (t.matches && t.matches('.bk-tr .k')) t.dataset.k0 = t.value; });
-    root.addEventListener('input', ev => { const t = ev.target; if (t.tagName === 'TEXTAREA') grow(t); const pg = t.closest && t.closest('.dx-pg'); if (pg) { fadeY(pg); later(); } });
+    root.addEventListener('input', ev => { const t = ev.target; if (t.tagName === 'TEXTAREA') grow(t); const pg = t.closest && t.closest('.dx-pg'); if (pg) { fadeY(pg); if (!V || !V.vw) later(); } });
     root.addEventListener('focusout', ev => {
       const t = ev.target; if (!V || !V.body || V.busy || !t.matches) return;
       if (t.matches('.bk-name')) { const w = S.items[V.wid], nv = one(t.textContent).slice(0, 80); if (!w) return; if (!nv) { t.textContent = w.name || tplOf(w).n; return; } if (nv !== (w.name || '')) { tx('책 이름', put => put('items', V.wid, Object.assign({}, S.items[V.wid], { name: nv })), { quiet: true }); $$('.dx-pg.l .dx-rh span', V.root).forEach(x => { x.textContent = nv; }); } return; }
       if (t.matches('.cn')) { titleDone(t); return; } if (t.matches('.nm')) { nameDone(t); return; }
-      if (!t.closest('.dx-pg')) return;
+      if (!t.closest('.dx-pg') || V.vw) return;
       const ch = commit(); if (t.matches('.bk-tr .k')) rowNamed(t);
       if (ch && t.matches('.dx-h1')) { const c = cur(); paintTabs(c); paintTurn(c); $$('.dx-pg.r .dx-rh span', V.root).forEach(x => { if (c.e && c.it) x.textContent = `${one(c.e.h) || c.T.ent} ${num(c.ii)} / ${num(c.e.its.length - 1)}`; }); const i = $('.dx-pg.l .dx-rh i', V.root); if (i && c.T.ix === 'abc') i.textContent = one(c.e.h) ? (choOf(c.e.h) === 'A' ? 'A–Z · 숫자' : choOf(c.e.h)) : ''; }
       if (ch && t.matches('.dx-t')) { const c = cur(), b = $(`.dx-pg.l [data-i="${c.ii}"] span`, V.root); if (b && c.it && b.firstChild && b.firstChild.nodeType === 3) b.firstChild.nodeValue = itLine(c.it) + ' '; }
@@ -700,7 +749,7 @@ const Book = (() => {
     root.addEventListener('dragover', ev => { if (!hasFiles(ev)) return; ev.preventDefault(); ev.dataTransfer.dropEffect = 'copy'; });
     root.addEventListener('dragleave', ev => { if (!hasFiles(ev)) return; dn = Math.max(0, dn - 1); if (!dn) $('.dx', root).classList.remove('bk-over'); });
     root.addEventListener('drop', ev => { if (!hasFiles(ev)) return; ev.preventDefault(); ev.stopPropagation(); dn = 0; $('.dx', root).classList.remove('bk-over'); if (!V || !V.body) return; const t = ev.target, fs = [...ev.dataTransfer.files]; if (V.zm && Zine.sel && fs[0] && /^image\//.test(fs[0].type || '')) { Zine.putImage(fs[0]); return; } addPics(fs, t.closest && t.closest('[data-cv]') ? 'cover' : t.closest && t.closest('[data-plate], [data-slot]:not(.big)') ? 'item' : null); });
-    Zine.wire(root, ZH);
+    Zine.wire(root, ZH); BView.wire(root, BH);
   }
   async function open(wid, o = {}) {
     const w = S.items[wid]; if (!isBook(w)) return; if (V) close();
@@ -721,14 +770,16 @@ const Book = (() => {
       <footer class="dx-turn"><button type="button" class="dx-prev" aria-label="앞으로 넘기기" title="앞 (←)">${ic('back')}</button><i class="dx-pos"></i><button type="button" class="dx-next" aria-label="다음으로 넘기기" title="다음 (→ · 스페이스)">${ic('fwd')}</button><em class="dx-hint"></em></footer>
     </div></div>`);
     document.body.appendChild(root);
-    V = { root, wid, body: null, eid: o.ent || null, iid: o.it || null, star: !!o.star, ed: false, t: 0, zm: false, hist: [], zp: { L: {}, R: {} }, zskip: [], zc: null, mk: null, zkeep: false };
+    V = { root, wid, body: null, eid: o.ent || null, iid: o.it || null, star: !!o.star, ed: false, t: 0, zm: false, hist: [], zp: { L: {}, R: {} }, zskip: [], zc: null, mk: null, zkeep: false, vw: '', draft: '' };
     wire(root); document.addEventListener('keydown', onKey, true); document.addEventListener('paste', onPaste, true);
     $('.dx', root).focus({ preventScroll: true });
     await renew(wid); const b = await load(wid); if (!V || V.wid !== wid || V.root !== root) return; V.body = b;
+    { const VT = views(tplB(b)), en = o.ent ? b.ents.find(x => x.id === o.ent) : null; if (VT.length && !o.add) V.vw = VT.includes(o.view) ? o.view : en ? (stOf(en) === 'plan' && !o.it && !o.restore ? 'plan' : '') : b.ents.length ? 'list' : 'plan'; }   // v9.15 책을 펴면 목록부터(빈 책은 예정부터)
     if (o.add) addEnt(); else paintAll();
+    if (V.vw === 'plan') { if (o.focus || !b.ents.length) BView.focusNew(); else if (V.eid) { const x = $(`.bv-ln[data-e="${CSS.escape(V.eid)}"]`, root); if (x) x.scrollIntoView({ block: 'center' }); } }
   }
   const letGo = () => { const a = document.activeElement; if (V && a && a.matches && a.matches('.cn, .nm, .bk-name') && V.root.contains(a)) a.blur(); };   // 쓰던 이름이 있으면 닫기 전에 받음(바탕을 눌러 닫을 때는 칸이 먼저 닫히지 않음)
-  function close() { if (!V) return; letGo(); Zine.clear(); if (V.body) { commit(); flush(V.wid); } document.removeEventListener('keydown', onKey, true); document.removeEventListener('paste', onPaste, true); V.root.remove(); V = null; }
+  function close() { if (!V) return; letGo(); Zine.clear(); BView.tagClose(); When.closePicker(); if (V.body) { commit(); flush(V.wid); } document.removeEventListener('keydown', onKey, true); document.removeEventListener('paste', onPaste, true); V.root.remove(); V = null; }
   window.addEventListener('pagehide', () => { if (V && V.body) { letGo(); commit(); flush(V.wid); } });
 
   /* ---------- 담기 — 장면 묶음의 장을 책으로(글은 베껴 담고 · 작은 그림은 함께 쓰고 · 온 곳으로 가는 길을 남김) ---------- */
@@ -811,12 +862,14 @@ const Book = (() => {
       E('싸운 다음 날의 도시락', '드라마', { mean: '화해의 말 없이 화해가 끝나는 장면들.', body2: '사과는 말로 하면 한 번이지만, 버릇으로 하면 매일이다. 싸운 다음 날에도 도시락이 두 개인 것 — 그걸 본 쪽이 먼저 웃는다.', say: '사과는 말로 하면 한 번이지만, 버릇으로 하면 매일이다.' }, [
         { t: '두 개의 도시락', im: { g: G.lamp }, f: { body: '놓인 자리가 어제와 같다.', use: '6화 — 세라의 온실 작업대.' } }])
     ],
-    quest: () => [
-      E('1화 첫 문장 정하기', '원고', { info: [['의뢰인', '나'], ['기한', '이번 주'], ['난이도', '★★']], mean: '첫 문장 후보 셋을 쓰고 하나를 고른다. 설명으로 시작하지 않는다.', todo: [CK('좋아하는 작품 첫 문장 다섯 개 옮겨 적기', 1), CK('후보 셋 쓰기'), CK('하루 묵혔다가 고르기')], gain: '1화가 열린다.', lose: '또 설정부터 쓰게 된다.' }, [
-        { t: '옮겨 적어 보니 — 다들 움직임으로 시작한다', im: { g: G.ink }, f: { body: '날씨나 배경이 아니라 누군가 무엇을 하고 있다. 첫 문장의 주어가 사람이다.' } }]),
-      E('북부 저택 자료 모으기', '조사', { info: [['의뢰인', '나'], ['기한', '다음 달'], ['난이도', '★']], mean: '저택의 구조 · 온실의 생김새 · 겨울 옷차림을 그림으로 스무 장.', todo: [CK('온실 사진 열 장'), CK('겨울 외투 다섯 장')], gain: '배경 묘사에서 멈추지 않는다.', lose: '방 구조가 화마다 달라진다.' }, [], { s: 'hold' }),
-      E('인물 잡지에 두 사람 채우기', '설정', { info: [['의뢰인', '나'], ['기한', '끝'], ['난이도', '★★']], mean: '카일 · 세라의 프로필과 한마디를 채운다.', todo: [CK('카일', 1), CK('세라', 1)], gain: '대사가 사람마다 달라진다.' }, [], { s: 'done' })
-    ],
+    quest: () => { const D = n => { const d = new Date(); return When.keyOf(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)); }, P = (h, x) => E(h, '', {}, [], Object.assign({ s: 'plan' }, x)); return [
+      E('1화 첫 문장 정하기', '원고', { info: [['의뢰인', '나'], ['난이도', '★★']], mean: '첫 문장 후보 셋을 쓰고 하나를 고른다. 설명으로 시작하지 않는다.', todo: [CK('좋아하는 작품 첫 문장 다섯 개 옮겨 적기', 1), CK('후보 셋 쓰기'), CK('하루 묵혔다가 고르기')], gain: '1화가 열린다.', lose: '또 설정부터 쓰게 된다.' }, [
+        { t: '옮겨 적어 보니 — 다들 움직임으로 시작한다', im: { g: G.ink }, f: { body: '날씨나 배경이 아니라 누군가 무엇을 하고 있다. 첫 문장의 주어가 사람이다.' } }], { due: D(3), pr: 1, im: 3, tg: ['원고'] }),
+      E('3화 고백 대사 지우기', '원고', { info: [['의뢰인', '세라'], ['난이도', '★★★']], mean: '말로 하는 고백을 지우고, 장갑이 건너가는 것으로만 전한다.', todo: [CK('지금 대사에 줄 긋기', 1), CK('장갑을 벗는 손만 남기기', 1), CK('소리 내어 읽기')], gain: '독자가 먼저 알아챈다.' }, [], { due: D(9), pr: 2, im: 3, tg: ['원고'] }),
+      P('온실 사진 열 장 찾기', { tg: ['조사'], pr: 2, im: 1 }), P('표지 작가님께 답장', { due: D(0), tg: ['연락'], pr: 1, im: 2 }), P('카일이 웃는 장면 — 아껴 둘 것'), P('연재 요일 정하기', { due: D(6), pr: 1, im: 3 }), P('겨울 외투 이름 찾아보기', { tg: ['조사'] }), P('5화 끝을 등으로 닫아 보기', { tg: ['원고'], pr: 3, im: 2 }), P('제목 후보 스무 개'),
+      E('북부 저택 자료 모으기', '조사', { info: [['의뢰인', '나'], ['난이도', '★']], mean: '저택의 구조 · 온실의 생김새 · 겨울 옷차림을 그림으로 스무 장.', todo: [CK('온실 사진 열 장'), CK('겨울 외투 다섯 장')], gain: '배경 묘사에서 멈추지 않는다.', lose: '방 구조가 화마다 달라진다.' }, [], { s: 'hold', tg: ['조사'] }),
+      E('인물 잡지에 두 사람 채우기', '설정', { info: [['의뢰인', '나'], ['난이도', '★★']], mean: '카일 · 세라의 프로필과 한마디를 채운다.', todo: [CK('카일', 1), CK('세라', 1)], gain: '대사가 사람마다 달라진다.' }, [], { s: 'done', da: D(-2), tg: ['설정'] })
+    ]; },
     idea: () => [
       E('계약 결혼인데, 계약서를 쓴 쪽이 조항을 하나씩 어긴다', '소재', { mean: '규칙이 있어야 어기는 맛이 있다. 조항이 곧 설렘의 차례표가 된다.', snag: '어기는 이유가 매번 달라야 한다 — 같은 이유면 두 번째부터 식는다.', todo: [CK('조항 일곱 개 쓰기'), CK('어기는 차례 정하기')] }, [
         { t: '만약에 — 첫 조항이 ‘서로 손대지 않는다’라면', im: { g: G.glove }, f: { body: '장갑을 벗어 주는 것이 첫 위반이 된다. 손은 닿지 않았으니 어긴 것이 아니라고 우긴다.', use: '첫 눈 오는 날, 3화.' } },
@@ -829,7 +882,7 @@ const Book = (() => {
         { t: '오른쪽은 그림 한 장과 그 그림에 붙는 글', im: { g: G.snow }, f: { body: '그림은 붙여넣거나(Ctrl+V) 끌어 놓아요. 없어도 돼요.', use: '곁글은 옆 선이 있는 작은 글이에요.' } }])
     ]
   };
-  function fillSample() { if (!V || !V.body || V.body.ents.length) return; const f = SAMPLE[V.body.tpl]; if (!f) return; V.body.ents = f(); V.eid = null; V.iid = null; touch(); paintAll(); U.toast('견본 내용을 넣었어요 — 읽어 보고, 지우거나 고쳐서 쓰면 돼요', 4200); }
+  function fillSample() { if (!V || !V.body || V.body.ents.length) return; const f = SAMPLE[V.body.tpl]; if (!f) return; V.body.ents = f(); V.eid = null; V.iid = null; V.vw = views(tplB(V.body))[0] || ''; touch(); paintAll(); U.toast('견본 내용을 넣었어요 — 읽어 보고, 지우거나 고쳐서 쓰면 돼요', 4200); }
   // 틀 여섯 가지를 한 번에 — ‘견본 › 책 틀 견본’ 소분류에 여섯 권(위젯마다 sk) · 주소 줄 아래 띠(창 크기 견본과 같은 띠)
   const MARK = 'book', SNAME = { dict: '설렘 사전', people: '겨울 온실 사람들', mag: '이달의 인풋', quest: '연재 준비', idea: '소재 창고', free: '빈 책' };
   let bar = null, shut = null, from = null; const seen = new Set();
