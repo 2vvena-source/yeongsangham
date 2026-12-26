@@ -3876,15 +3876,22 @@ aside.bk-fd.k-side{margin-top:16px;padding:2px 0 4px 13px;border-left:1.5px soli
 /* v9.14 이름 — 구역 제목(.cn)과 부르는 이름(.nm)은 언제든 그 자리에서: 손을 올리면 옅은 바탕, 쓰는 동안은 포인트 바탕(이름 칸 · 표제와 같은 손길) */
 .bk .dx-pg :is(.cn,.nm),.dx.bkz .zb-quest [data-zn]{outline:none;border-radius:4px;cursor:text;min-width:1ch}
 .dx.bkz .zb-quest [data-zn]{width:fit-content}
-@media (hover:hover) and (pointer:fine){.bk .dx-pg :is(.cn,.nm):not(:focus):hover,.dx.bkz .zb-quest [data-zn]:not(:focus):hover{background:color-mix(in srgb,var(--ink) 7%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 7%,transparent)}}
-.bk .dx-pg :is(.cn,.nm):focus,.dx.bkz .zb-quest [data-zn]:focus{background:color-mix(in srgb,var(--accent) 12%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 12%,transparent)}
+@media (hover:hover) and (pointer:fine){.bk .dx-pg :is(.cn,.nm):not(:focus):hover,.dx.bkz .zb-quest [data-zn]:not(:focus):hover{background:color-mix(in srgb,var(--ink) 7%,transparent);box-shadow:0 -1px 0 3px color-mix(in srgb,var(--ink) 7%,transparent)}}
+.bk .dx-pg :is(.cn,.nm):focus,.dx.bkz .zb-quest [data-zn]:focus{background:color-mix(in srgb,var(--accent) 12%,transparent);box-shadow:0 -1px 0 3px color-mix(in srgb,var(--accent) 12%,transparent)}
 .dx-rh i .nm{display:inline;overflow:visible}   /* 쪽 머리의 글줄 맞춤이 어긋나지 않게(.dx-rh span의 줄임표 규칙을 풂) */
 /* 제목을 비운 칸 — 읽을 때는 제목 줄이 없고, 편집 · 틀 손보기에서는 ‘제목 없음’ 자리가 보여 다시 쓸 수 있음 */
 .bk-fd.no-t .cn:empty::before{content:attr(data-ph);color:var(--ink-3)}
 .bk:not(.bk-zm):not(.bk-ed) .bk-fd.no-t > :is(.dx-cap,.bk-sh){display:none}
 .bk:not(.bk-zm):not(.bk-ed) .bk-fd.no-t:not(.k-side){padding-top:19px}
+/* v9.14.1 책 · 사전을 펴 둔 동안의 알림은 쪽 넘기는 줄 위로 — 제목을 바꾼 뒤 [이 쪽만] 알림이 ‹ ›를 8초 가리던 것(다른 쪽도 바뀌었는지 바로 넘겨 보게). 책 창의 아래 끝(16px 또는 880px 창의 남는 자리) + 넘기는 줄 62px + 8px */
+body:has(.dx-bd) .toast{bottom:calc(max(16px,(100vh - 880px)/2) + 70px)}
+@media (max-width:760px){body:has(.dx-bd) .toast{bottom:70px}}
+body:has(.dx-bd) .toast.act.on{pointer-events:none}body:has(.dx-bd) .toast.act.on .tact{pointer-events:auto}   /* 쪽 위에 떠 있으므로 글 자리는 눌림을 아래(쪽의 단추 · 글)로 보내고 단추만 눌림 */
+/* 쪽 꾸미기 창은 색을 고르는 곳 — 뒤를 어둡게 하지 않음(그룹 색 창 때 작가 12/02 ‘화면이 옅게 검게 변하는 거는 없었으면’과 같은 결) · 그동안 알림은 위로(창의 [완료]를 가리지 않게) */
+.backdrop.see:has(> .zl-paperd){background:transparent}
+body:has(.zl-paperd) .toast{bottom:auto;top:20px}
 /* [이 쪽만] — 이 쪽의 제목만 다르게 */
-.bk-only{flex:none;align-self:center;height:18px;margin:-4px 0;padding:1px 7px 0;border:1px solid var(--line-2);border-radius:999px;background:transparent;color:var(--ink-2);font:600 10.5px/1 var(--font-body);letter-spacing:0;white-space:nowrap;cursor:pointer;opacity:0;transition:opacity .12s}
+.bk-only{flex:none;align-self:center;height:18px;margin:-5.5px 0 -2.5px;padding:4px 7px 0;border:1px solid var(--line-2);border-radius:999px;background:transparent;color:var(--ink-2);font:600 10.5px/1 var(--font-body);letter-spacing:0;white-space:nowrap;cursor:pointer;opacity:0;transition:opacity .12s}
 .bk-fd:hover > :is(.dx-cap,.bk-sh) > .bk-only,:is(.dx-cap,.bk-sh):focus-within > .bk-only,.bk-only.on,.bk-only:focus-visible{opacity:1}
 .bk-only.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,transparent);color:var(--accent)}
 .bk-only:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
@@ -3893,8 +3900,8 @@ aside.bk-fd.k-side{margin-top:16px;padding:2px 0 4px 13px;border-left:1.5px soli
 /* 틀 손보기 띠의 부르는 이름 셋 */
 .bk-nms{flex:none;display:flex;align-items:center;gap:10px;margin-right:4px;font:500 12px/1 var(--font-body)}
 .bk-nms em{font-style:normal;color:var(--ink-3)}
-.bk-nms label{display:inline-flex;align-items:center;gap:6px;color:var(--ink-2);white-space:nowrap}
-.bk-nms .nm{display:inline-block;min-width:2ch;max-width:15em;padding:6px 10px;border:1px solid var(--line-2);border-radius:8px;outline:none;background:var(--sheet);color:var(--ink);font:600 12.5px/1.15 var(--font-body);white-space:nowrap;overflow:hidden;cursor:text}
+.bk-nms .nl{flex:none;display:inline-flex;align-items:center;gap:6px;color:var(--ink-2);white-space:nowrap}
+.bk-nms .nm{flex:none;display:inline-block;min-width:2ch;max-width:15em;padding:6px 10px;border:1px solid var(--line-2);border-radius:8px;outline:none;background:var(--sheet);color:var(--ink);font:600 12.5px/1.15 var(--font-body);white-space:nowrap;overflow:hidden;cursor:text}
 @media (hover:hover) and (pointer:fine){.bk-nms .nm:not(:focus):hover{border-color:var(--ink-3)}}
 .bk-nms .nm:focus{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 22%,transparent)}
 @media (max-width:980px){.bk-edbar:not(.bk-zbar){flex-wrap:wrap}.bk-edbar:not(.bk-zbar) > span{flex:1 1 60%}.bk-nms{order:9;flex:1 1 100%;flex-wrap:wrap;margin:0}}
@@ -3902,7 +3909,9 @@ aside.bk-fd.k-side{margin-top:16px;padding:2px 0 4px 13px;border-left:1.5px soli
 /* 틀 손보기 */
 .bk-ed .bk-fd{outline:1px dashed color-mix(in srgb,var(--accent) 50%,transparent);outline-offset:6px;border-radius:2px}
 .bk-ed .bk-fd + .bk-fd,.bk-ed .dx-cols,.bk-ed .bk-half,.bk-ed .bk-fd{margin-top:20px}
-.bk-ed .bk-fd .cn{padding:1px 4px;background:color-mix(in srgb,var(--accent) 10%,transparent);cursor:text}
+.bk-ed .bk-fd .cn{margin:-3px 0 -1px;padding:4px 5px 2px;background:color-mix(in srgb,var(--accent) 10%,transparent);cursor:text}   /* 위 4 · 아래 2 = 글자가 알약의 가운데(이 글꼴은 줄 상자에서 위로 앉음 — 1 · 1이면 글자 위가 바탕에 딱 붙어 잘려 보였음) · 바깥 여백으로 줄 높이는 그대로 */
+.bk-ed .bk-fd .bk-sh .cn{margin-bottom:-2px;padding-bottom:3px}
+@media (hover:hover) and (pointer:fine){.bk-ed .dx-pg .bk-fd .cn:not(:focus):hover{background:color-mix(in srgb,var(--accent) 18%,transparent);box-shadow:none}}
 .bk-ed .bk-fd .cn:focus{box-shadow:0 0 0 2px var(--accent)}
 .bk-ftl{display:inline-flex;gap:1px;margin-left:auto}
 .bk-ftl button{display:grid;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--ink-2);cursor:pointer}

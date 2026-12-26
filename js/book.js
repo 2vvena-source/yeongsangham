@@ -476,10 +476,18 @@ const Book = (() => {
     const T0 = TPL[b.tpl] || TPL.free, was = tplB(b)[k], m = Object.assign({}, b.nm); if (nv === T0[k]) delete m[k]; else m[k] = nv; if (Object.keys(m).length) b.nm = m; else delete b.nm;
     if (k !== 'n') ['L', 'R'].forEach(S => T0[S].forEach(t0 => { const d = t0.n.includes(T0[k]) && b[S].find(x => x.id === t0.id), mk = v => t0.n.replace(T0[k], () => v).slice(0, TMAX); if (d && d.n === mk(was)) d.n = mk(nv); }));
   }
+  // 책 이름을 아직 짓지 않은 책(‘인물 잡지’ · ‘인물 잡지 2’)은 틀 이름을 바꿀 때 책 이름도 함께 — 따로 지은 이름은 그대로(v9.14.1)
+  const unnamed = (w, was) => !!w && !!w.name && (w.name === was || (w.name.startsWith(was + ' ') && /^\d+$/.test(w.name.slice(was.length + 1))));
+  const fresh = (wid, nv) => { const ns = new Set(books().filter(x => x.id !== wid).map(x => x.name)); let t = nv, i = 2; while (ns.has(t)) t = `${nv} ${i++}`; return t; };
+  function nameBook(wid, nm) {
+    if (!S.items[wid]) return; tx('책 이름', put => put('items', wid, Object.assign({}, S.items[wid], { name: nm })), { quiet: true }); if (!V || V.wid !== wid) return;
+    const h = $('.bk-name', V.root); if (h && h !== document.activeElement) h.textContent = nm; $$('.dx-pg.l .dx-rh span', V.root).forEach(x => { x.textContent = nm; });
+  }
   function nameDone(t) {
     const b = V.body, k = t.dataset.nm; if (!NK.includes(k)) return; const T0 = TPL[b.tpl] || TPL.free, was = tplB(b)[k], nv = safeNm(t.textContent).slice(0, NMAX) || T0[k]; if (nv === was) { if (t.textContent !== was) t.textContent = was; return; }
-    rename(b, k, nv); touch(); t.textContent = nv; named(); const wid = V.wid, unstep = step(bb => rename(bb, k, was));
-    U.toast(k === 'n' ? `틀 이름을 ${q1(nv)}${ro(nv)} 바꿨어요 — 표지와 윗줄에` : `${q1(was)}${eulOf(was)} ${q1(nv)}${ro(nv)} 불러요 — ＋ 단추 · 목록 · 표지까지 이 책 전체에`, 7000, { label: '되돌리기', fn: () => { const bb = cache.get(wid); if (!bb) return; unstep(); rename(bb, k, was); redraw(wid); } });
+    const wid = V.wid, w = S.items[wid], t0 = k === 'n' && unnamed(w, was) ? w.name : null, t1 = t0 && fresh(wid, nv), back = bb => { rename(bb, k, was); if (t0 && S.items[wid] && S.items[wid].name === t1) nameBook(wid, t0); };
+    rename(b, k, nv); if (t0) nameBook(wid, t1); touch(); t.textContent = nv; named(); const unstep = step(back);
+    U.toast(k === 'n' ? `틀 이름을 ${q1(nv)}${ro(nv)} 바꿨어요 — ${t0 ? '책 이름도 함께' : '표지와 윗줄에'}` : `${q1(was)}${eulOf(was)} ${q1(nv)}${ro(nv)} 불러요 — ＋ 단추 · 목록 · 표지까지 이 책 전체에`, 7000, { label: '되돌리기', fn: () => { const bb = cache.get(wid); if (!bb) return; unstep(); back(bb); redraw(wid); } });
   }
   // 표의 줄 이름 — k0 → k1(k1이 비면 뺌 · k0가 비면 새 줄)을 모든 쪽과 틀의 기본 줄에. 글이 적힌 줄은 지우지 않음
   function rowAll(b, side, fid, k0, k1) {
@@ -707,8 +715,8 @@ const Book = (() => {
         <button type="button" class="ibtn bk-zed" aria-pressed="false" title="편집 — 이 쪽에 조각을 넣고 · 옮기고 · 꾸며요(구분선 · 그림 · 붙임쪽지 · 스티커 …)">${ic('edit')}<span>편집</span></button>
         <button type="button" class="ibtn bk-edit" aria-pressed="false" title="틀 손보기 — 부르는 이름 · 칸의 차례 · 더하기 · 빼기">${ic('tools')}<span>틀 손보기</span></button>
         <button type="button" class="ibtn dx-x" aria-label="닫기" title="닫기 (Esc)">${ic('x')}</button></header>
-      <div class="bk-edbar" hidden>${ic('tools')}<span></span><div class="bk-nms" role="group" aria-label="부르는 이름"><em>부르는 이름</em>${[['n', '틀', '틀 이름 — 표지와 윗줄에 보여요'], ['ent', '왼쪽 쪽', '왼쪽 쪽 하나를 부르는 이름 — ＋ 단추 · 표지 · 찾기에 보여요'], ['it', '오른쪽 쪽', '오른쪽 쪽 하나를 부르는 이름 — 목록 · 그림 아래 · 표지에 보여요']].map(([k, l, tip]) => `<label>${l}<b class="nm" data-nm="${k}" ${CEP} aria-label="${tip}" title="${tip}"></b></label>`).join('')}</div><button type="button" class="ibtn primary bk-edend">${ic('check')}<span>완료</span></button></div>
-      <div class="bk-edbar bk-zbar" hidden>${ic('edit')}<button type="button" class="ibtn bk-zadd" title="조각 넣기 — 글 · 그림 · 꾸밈 · 쓸모">${ic('plus')}<span>넣기</span></button><button type="button" class="ibtn bk-zstk" title="스티커 서랍 — 구분선 · 도장 · 스티커 · 스티커 제작">${ic('star')}<span>스티커</span></button><button type="button" class="ibtn bk-zpaper" title="쪽 꾸미기 — 종이 색(이 책의 모든 쪽에)">${ic('paper')}<span>쪽 꾸미기</span></button><button type="button" class="ibtn bk-zundo" title="되돌리기 (Ctrl+Z)">${ic('restore')}<span>되돌리기</span></button><span class="sp"></span><button type="button" class="ibtn primary bk-zend" title="편집 완료">${ic('check')}<span>완료</span></button></div>
+      <div class="bk-edbar" hidden>${ic('tools')}<span></span><div class="bk-nms" role="group" aria-label="부르는 이름"><em>부르는 이름</em>${[['n', '틀', '틀 이름 — 표지와 윗줄에 보여요'], ['ent', '왼쪽 쪽', '왼쪽 쪽 하나를 부르는 이름 — ＋ 단추 · 표지 · 찾기에 보여요'], ['it', '오른쪽 쪽', '오른쪽 쪽 하나를 부르는 이름 — 목록 · 그림 아래 · 표지에 보여요']].map(([k, l, tip]) => `<span class="nl">${l}<b class="nm" data-nm="${k}" ${CEP} aria-label="${tip}" title="${tip}"></b></span>`).join('')}</div><button type="button" class="ibtn primary bk-edend">${ic('check')}<span>완료</span></button></div>
+      <div class="bk-edbar bk-zbar" hidden>${ic('edit')}<button type="button" class="ibtn bk-zadd" title="조각 넣기 — 글 · 그림 · 꾸밈 · 쓸모">${ic('plus')}<span>넣기</span></button><button type="button" class="ibtn bk-zstk" title="스티커 서랍 — 구분선 · 도장 · 스티커 · 스티커 제작">${ic('star')}<span>스티커</span></button><button type="button" class="ibtn bk-zpaper" title="쪽 꾸미기 — 종이 색 · 글자 색(이 책의 모든 쪽에)">${ic('paper')}<span>쪽 꾸미기</span></button><button type="button" class="ibtn bk-zundo" title="되돌리기 (Ctrl+Z)">${ic('restore')}<span>되돌리기</span></button><span class="sp"></span><button type="button" class="ibtn primary bk-zend" title="편집 완료">${ic('check')}<span>완료</span></button></div>
       <div class="dx-book"><section class="dx-pg l" aria-label="표제"></section><section class="dx-pg r" aria-label="그림과 글"></section><nav class="dx-tabs" aria-label="색인"></nav></div>
       <footer class="dx-turn"><button type="button" class="dx-prev" aria-label="앞으로 넘기기" title="앞 (←)">${ic('back')}</button><i class="dx-pos"></i><button type="button" class="dx-next" aria-label="다음으로 넘기기" title="다음 (→ · 스페이스)">${ic('fwd')}</button><em class="dx-hint"></em></footer>
     </div></div>`);

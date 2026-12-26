@@ -10,6 +10,7 @@
 #   ④ 부르는 이름 — 틀 손보기 띠의 셋(틀 · 왼쪽 쪽 · 오른쪽 쪽) · 목록 제목과 쪽 머리에서도 → 단추 · 목록 · 머리 · 그림 아래 · 표지 · 메뉴 · 알림까지 · 비우면 틀의 이름 · 되돌리기 · 다른 칸에 쓰던 글은 그대로 · 틀을 바꾸면 그 틀의 이름 · 나쁜 값
 #   ⑤ 표의 줄 이름 — 새 쪽은 보던 쪽의 줄 이름을 물려받음 · [모든 ○○에] · 틀 손보기에서는 곧바로 모든 쪽에(글이 적힌 줄은 지우지 않음)   ⑥ 의뢰 카드 안의 이름표
 #   ⑦ 인물 잡지 → ‘제품 소개’ 책 — 틀에 박힌 말이 하나도 남지 않음   ⑧ 좁은 화면 · 저장소가 거절한 쓰기 없음 · 콘솔 오류 없음
+#   ⑨ v9.14.1(진짜 사이트에서 걸어 보며 찾은 것) — 책을 펴 둔 동안의 알림은 쪽 넘기는 줄을 가리지 않음 · 쪽 꾸미기 창은 뒤를 어둡게 하지 않음 · 이름을 짓지 않은 책은 틀 이름과 책 이름이 함께
 import os, sys, json
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
@@ -179,7 +180,7 @@ with sync_playwright() as pw:
 
     # ---------- ④ 부르는 이름 · ⑦ 제품 소개 책 ----------
     w = newbook(page, W, z, 'people', '온실 카탈로그 2'); ed(page)
-    c0 = W("(() => { const b = document.querySelector('.bk-edbar:not(.bk-zbar)'); return [[...b.querySelectorAll('.bk-nms label')].map(x => x.firstChild.textContent), [...b.querySelectorAll('.nm')].map(x => x.textContent), Math.round(b.getBoundingClientRect().height)]; })()")
+    c0 = W("(() => { const b = document.querySelector('.bk-edbar:not(.bk-zbar)'); return [[...b.querySelectorAll('.bk-nms .nl')].map(x => x.firstChild.textContent), [...b.querySelectorAll('.nm')].map(x => x.textContent), Math.round(b.getBoundingClientRect().height)]; })()")
     check('④ 틀 손보기 띠 — 부르는 이름 셋(틀 · 왼쪽 쪽 · 오른쪽 쪽) · 한 줄', c0[0] == ['틀', '왼쪽 쪽', '오른쪽 쪽'] and c0[1] == ['인물 잡지', '인물', '순간'] and c0[2] <= 54, c0)
     name(page, 'n', '제품 소개'); m1 = W(TST)[0]; name(page, 'ent', '제품'); m2 = W(TST)[0]; name(page, 'it', '사진'); m3 = W(TST)[0]
     check('④ 알림 — 무엇이 어디까지 바뀌었는지', [m1, m2, m3] == ['틀 이름을 ‘제품 소개’로 바꿨어요 — 표지와 윗줄에', '‘인물’을 ‘제품’으로 불러요 — ＋ 단추 · 목록 · 표지까지 이 책 전체에', '‘순간’을 ‘사진’으로 불러요 — ＋ 단추 · 목록 · 표지까지 이 책 전체에'], [m1, m2, m3])
@@ -217,7 +218,7 @@ with sync_playwright() as pw:
     c4 = W("(() => { const a = document.activeElement; return [a.matches('.dx-df'), a.value.includes('쓰던 글'), document.querySelector('.bk-add span').textContent, document.querySelector('.bk-kick').dataset.ph, document.querySelector('.bk-edbar span').textContent]; })()")
     check('④ 이름을 고치고 곧바로 다른 칸에 써도 — 쓰던 자리와 글이 그대로 · 이름은 바뀜', c4 == [True, True, '물건', '물건', '틀 손보기 — 이 책의 모든 물건에 똑같이 적용돼요'], c4)
     W("document.activeElement.blur()"); page.wait_for_timeout(150)
-    name(page, 'ent', '<b>"x"</b>'); c5 = [W("document.querySelector('.bk-add span').textContent"), W("Book.view.body.nm.ent"), W("[...document.querySelectorAll('.dx b b, .dx i b, .dx span b, .dx em b')].filter(x => /x/.test(x.textContent)).map(x => x.parentElement.outerHTML.slice(0, 160))")]; name(page, 'ent', '아주 긴 이름을 적어도 열네 자까지만')
+    name(page, 'ent', '<b>"x"</b>'); c5 = [W("document.querySelector('.bk-add span').textContent"), W("Book.view.body.nm.ent"), W("[...document.querySelectorAll('.dx b b, .dx i b, .dx span b, .dx em b')].filter(x => !x.closest('.bk-nms') && /x/.test(x.textContent)).map(x => x.parentElement.outerHTML.slice(0, 160))")]; name(page, 'ent', '아주 긴 이름을 적어도 열네 자까지만')
     check('④ 태그가 되는 글자는 닮은 글자로 · 열네 자까지', c5 == ['‹b›”x”‹/b›', '‹b›”x”‹/b›', []] and len(W("Book.view.body.nm.ent")) <= 14, [c5, W("Book.view.body.nm.ent")])
     name(page, 'ent', '제품'); ed(page, False)
     # 같은 틀로 하나 더 · 틀 바꾸기
@@ -261,6 +262,42 @@ with sync_playwright() as pw:
     page.click('.dx-pg.l .zb-quest [data-zn="fail"]'); page.keyboard.press('Control+A'); page.keyboard.press('Delete'); page.keyboard.press('Enter'); page.wait_for_timeout(250); s2 = [W(QL, qid), W("(id) => Book.view.body.ents.flatMap(e => e.z || []).find(b => b.id === id).nm", qid)]
     check('⑥ 의뢰 카드 — 넣으면 커서는 이름 칸에 · 의뢰서 · 의뢰인 · 기한 · 난이도 · 보상 · 실패 시를 눌러 바꿈(비우면 원래 이름)', s0 == 'title' and s1 == ['의뢰서', '의뢰인', '기한', '난이도', '보상', '실패 시'] and s2 == [['주문서', '맡긴 손님', '기한', '난이도', '보상', '실패 시'], {'who': '맡긴 손님', 'top': '주문서'}], [s0, s1, s2])
     edit_off(page); W("(w) => Book.flush(w)", w); page.wait_for_timeout(300); W("Book.close()"); page.wait_for_timeout(200)
+
+    # ---------- ⑨ v9.14.1 — 알림 자리 · 쪽 꾸미기 창의 바탕 · 책 이름을 아직 짓지 않은 책 ----------
+    GEO = """() => { const t = document.querySelector('#toast.on').getBoundingClientRect(), f = document.querySelector('.dx-turn'), r = f.getBoundingClientRect(), n = f.querySelector('.dx-next').getBoundingClientRect(), h = document.elementFromPoint(n.left + n.width / 2, n.top + n.height / 2);
+      return [Math.round(r.top - t.bottom), t.top > 0, !!(h && h.closest('.dx-next'))]; }"""
+    w = newbook(page, W, z, 'people', '알림 자리'); g = {}
+    for vw, vh in [(1456, 900), (1920, 1080), (1280, 720), (1024, 1366), (820, 1180), (420, 820)]:
+        page.set_viewport_size({'width': vw, 'height': vh}); page.wait_for_timeout(250); W("U.toast('‘프로필’을 ‘제품 정보’로 바꿨어요 — 이 책의 모든 인물에', 6000, [{ label: '이 쪽만', fn() {} }, { label: '되돌리기', fn() {} }])"); page.wait_for_timeout(220); g[f'{vw}x{vh}'] = W(GEO); W(CLR); page.wait_for_timeout(180)
+    check('⑨ 책을 펴 둔 동안의 알림은 쪽 넘기는 줄을 가리지 않음(여섯 화면)', all(4 <= v[0] <= 40 and v[1] and v[2] for v in g.values()), g)
+    page.set_viewport_size({'width': 1456, 'height': 900}); page.wait_for_timeout(250); W("U.toast('단추 하나인 알림', 6000, { label: '되돌리기', fn() {} })"); page.wait_for_timeout(200)
+    gp = W("(() => { const t = document.querySelector('#toast.on'), s = t.querySelector('span').getBoundingClientRect(), b = t.querySelector('.tact').getBoundingClientRect(), at = r => document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return [!at(s).closest('#toast'), !!at(b).closest('.tact')]; })()"); W(CLR); check('⑨ 알림의 글 자리는 눌림을 쪽으로 보내고 단추만 눌림', gp == [True, True], gp)
+    # 제목 바탕 — 글자가 알약의 가운데(위아래 틈이 비슷)에 · 줄 높이는 그대로
+    TT = "(() => { const c = document.querySelector('.dx-pg.l .bk-fd[data-f=\"prof\"] .cn'), k = c.closest('.dx-cap'), s = getComputedStyle(c); return [parseFloat(s.paddingTop), parseFloat(s.paddingBottom), Math.round(k.getBoundingClientRect().height * 10) / 10]; })()"
+    ed(page); page.mouse.move(5, 5); page.wait_for_timeout(150); t1 = W(TT); cut = W("[...document.querySelectorAll('.bk-nms .nm')].filter(x => x.scrollWidth > x.clientWidth + 1).map(x => [x.textContent, x.scrollWidth, x.clientWidth])"); im1 = page.screenshot(clip=W("(() => { const r = document.querySelector('.dx-pg.l .bk-fd[data-f=\"prof\"] .cn').getBoundingClientRect(); return { x: r.left + 5, y: r.top, width: r.width - 10, height: r.height }; })()")); ed(page, False)
+    from PIL import Image; import io; g1 = Image.open(io.BytesIO(im1)).convert('L'); rows = [y for y in range(g1.height) if min(g1.crop((0, y, g1.width, y + 1)).getdata()) < 120]
+    check('⑨ 부르는 이름 칸 — 글자가 잘리지 않음', cut == [], cut)
+    check('⑨ 틀 손보기의 제목 — 글자 위아래가 바탕에 붙지 않음', t1[0] == 4 and t1[1] == 2 and rows and rows[0] >= 2 and g1.height - 1 - rows[-1] >= 2, [t1, rows[:1], rows[-1:], g1.height])
+    page.set_viewport_size({'width': 1456, 'height': 900}); page.wait_for_timeout(250); e0 = W("Book.view.eid"); title(page, 'l', 'prof', '제품 정보'); page.click('.dx-turn .dx-next' if W("!document.querySelector('.dx-next').disabled") else '.dx-turn .dx-prev', timeout=1500); page.wait_for_timeout(300)
+    g1 = [W("Book.view.eid") != e0, '제품 정보' in W(CAPS, 'l'), W(TST)[1]]; check('⑨ 제목을 바꾸고 알림이 떠 있는 채로 바로 넘겨 — 다른 인물도 바뀐 것을 봄', g1 == [True, True, ['이 쪽만', '되돌리기']], g1); W(CLR)
+    page.click('.bk-zed'); page.wait_for_timeout(350); bg0 = W("getComputedStyle(document.querySelector('.dx-book')).backgroundColor"); page.click('.bk-zpaper'); page.wait_for_timeout(400); W("U.toast('쪽을 꾸미는 중의 알림', 4000, { label: '되돌리기', fn() {} })"); page.wait_for_timeout(200)
+    g2 = W("(() => { const d = document.querySelector('.zl-paperd'), b = getComputedStyle(d.parentElement), t = document.querySelector('#toast.on').getBoundingClientRect(), o = [...d.querySelectorAll('button')].pop().getBoundingClientRect(), h = document.elementFromPoint(o.left + o.width / 2, o.top + o.height / 2); return [b.backgroundColor, b.backdropFilter || 'none', t.bottom < d.getBoundingClientRect().top, !!(h && d.contains(h)), getComputedStyle(document.querySelector('.dx-book')).backgroundColor]; })()")
+    check('⑨ 쪽 꾸미기 창 — 뒤가 어두워지지 않음(고르는 색이 그대로 보임) · 알림은 위로(완료를 가리지 않음)', g2 == ['rgba(0, 0, 0, 0)', 'none', True, True, bg0], g2); W(CLR); page.click('.zl-paperd .btn.primary, .zl-paperd .ibtn.primary, .zl-paperd [data-ok]') if W("!!document.querySelector('.zl-paperd .btn.primary, .zl-paperd .ibtn.primary, .zl-paperd [data-ok]')") else page.keyboard.press('Escape'); page.wait_for_timeout(300)
+    if W("!!document.querySelector('.zl-paperd')"): page.keyboard.press('Escape'); page.wait_for_timeout(300)
+    edit_off(page); W("Book.close()"); page.wait_for_timeout(250)
+    W("Dict.open({ mode: 'dict' })"); page.wait_for_timeout(600); W("U.toast('사전을 펴 둔 동안의 알림', 5000)"); page.wait_for_timeout(220); gd = W("(() => { const f = document.querySelector('.dx-bd .dx-turn'), t = document.querySelector('#toast.on').getBoundingClientRect(); return f ? Math.round(f.getBoundingClientRect().top - t.bottom) : 'none'; })()"); W(CLR); W("Dict.close()"); page.wait_for_timeout(300)
+    W("U.toast('판의 알림', 3000)"); page.wait_for_timeout(200); gb = W("(() => { const t = document.querySelector('#toast.on').getBoundingClientRect(); return Math.round(innerHeight - t.bottom); })()"); W(CLR); check('⑨ 사전도 같은 자리 · 책을 닫으면 알림은 원래 자리(아래 28px)', (gd == 'none' or 4 <= gd <= 40) and gb == 28, [gd, gb])
+    # 책 이름 — 새로 만든 그대로면 틀 이름과 함께 · 따로 지은 이름은 그대로
+    w1 = W("(z) => Book.create(z, 'people', { open: false })", z); page.wait_for_timeout(250); n0 = W("(w) => S.items[w].name", w1); W("(w) => Book.open(w)", w1); page.wait_for_timeout(500); page.click('.bk-add'); page.wait_for_timeout(300); page.keyboard.type('물레'); page.keyboard.press('Enter'); page.wait_for_timeout(200)
+    BN = "(w) => [S.items[w].name, document.querySelector('.bk-name').textContent, document.querySelector('.dx-pg.l .dx-rh span').textContent, document.querySelector('.bk-tplb span').textContent]"
+    ed(page); name(page, 'n', '제품 소개'); h1 = [W(BN, w1), W(TST)]; tact(page, '되돌리기'); h2 = W(BN, w1); name(page, 'n', '제품 소개'); W(CLR); name(page, 'n', '상품 소개'); h3 = W(BN, w1); W(CLR); name(page, 'n', ''); h4 = W(BN, w1); W(CLR); name(page, 'n', '제품 소개'); W(CLR)
+    check('⑨ 이름을 짓지 않은 책 — 틀 이름을 바꾸면 책 이름 · 윗줄도 함께(되돌리기 · 다시 바꾸기 · 비우기까지)', n0.startswith('인물 잡지') and h1 == [['제품 소개'] * 3 + ['제품 소개 틀'], ['틀 이름을 ‘제품 소개’로 바꿨어요 — 책 이름도 함께', ['되돌리기']]] and h2 == [n0] * 3 + ['인물 잡지 틀'] and h3 == ['상품 소개'] * 3 + ['상품 소개 틀'] and h4[0].startswith('인물 잡지') and h4[3] == '인물 잡지 틀', [n0, h1, h2, h3, h4])
+    ed(page, False); W("(w) => Book.flush(w)", w1); page.wait_for_timeout(300); W("Book.close()"); page.wait_for_timeout(300); h5 = W("(w) => { const e = document.querySelector(`[data-wb=\"${w}\"]`); return [e.textContent.includes('제품 소개'), e.querySelector('.bk-chip').textContent]; }", w1)
+    w2 = W("(z) => Book.create(z, 'people', { open: false })", z); page.wait_for_timeout(250); n2 = W("(w) => S.items[w].name", w2); W("(w) => Book.open(w)", w2); page.wait_for_timeout(500); page.click('.bk-add'); page.wait_for_timeout(250); page.keyboard.press('Escape'); page.wait_for_timeout(150)
+    if W("!Book.view"): W("(w) => Book.open(w)", w2); page.wait_for_timeout(400)
+    ed(page); name(page, 'n', '제품 소개'); h6 = W("(w) => S.items[w].name", w2); W(CLR); page.click('.bk-name'); page.keyboard.press('Control+A'); page.keyboard.type('나의 가게'); page.keyboard.press('Enter'); page.wait_for_timeout(250); name(page, 'n', '가게 소개'); h7 = [W("(w) => S.items[w].name", w2), W(TST)[0]]; W(CLR)
+    check('⑨ 표지에도 · 같은 이름의 책이 있으면 번호 · 따로 지은 책 이름은 건드리지 않음', h5 == [True, '제품 소개'] and n2.startswith('인물 잡지') and h6 == '제품 소개 2' and h7 == ['나의 가게', '틀 이름을 ‘가게 소개’로 바꿨어요 — 표지와 윗줄에'], [h5, n2, h6, h7])
+    ed(page, False); W("Book.close()"); page.wait_for_timeout(300)
 
     # ---------- ⑧ 좁은 화면 ----------
     w = newbook(page, W, z, 'mag', '좁은 화면'); page.set_viewport_size({'width': 420, 'height': 820}); page.wait_for_timeout(400)
