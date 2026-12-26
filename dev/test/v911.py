@@ -246,7 +246,7 @@ with sync_playwright() as pw:
     # ---------- ⑪ 쪽 꾸미기 · 다른 곳과 ----------
     page.click('.bk-zed'); page.wait_for_timeout(400); page.click('.bk-zpaper'); page.wait_for_timeout(400); page.click('.zl-papers [data-p="cream"]'); page.wait_for_timeout(300); dlg_ok(page)   # v9.13 테는 없앰 — 종이 색만
     W("(w) => Book.flush(w)", w); page.wait_for_timeout(300); bd = W("(w => window.__body(w))", w)
-    check('⑪ 쪽 꾸미기 — 종이 색이 책 한 권에(저장 · v9.13 테는 없음)', W("document.querySelector('.dx-book').className") == 'dx-book p-cream' and bd.get('pp') == 'cream' and 'pe' not in bd and W("!document.querySelector('.backdrop [data-fr]')"))
+    check('⑪ 쪽 꾸미기 — 종이 색이 책 한 권에(저장 · v9.13 테는 없음)', W("document.querySelector('.dx-book').className") == 'dx-book p-cream zp zt' and bd.get('pp') == 'cream' and 'pe' not in bd and W("!document.querySelector('.backdrop [data-fr]')"))
     # 틀의 그림(도판)도 자르게 — 그림 조각으로 바꾸기
     W("Zine.clear()"); n_it = W("document.querySelectorAll('.bk-strip [data-i]').length"); W(PASTE, ['p2.jpg', 200]); page.wait_for_timeout(1500); page.wait_for_function("(document.querySelector('.dx-pg.r [data-plate] img') || {}).src")
     nb0 = W("document.querySelectorAll('.backdrop, .vb-lb').length"); page.click('.dx-pg.r [data-plate]'); page.wait_for_timeout(500)

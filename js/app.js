@@ -1,12 +1,13 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일 · 공용: 타임라인 · 사전 · 돌아보기 · 휴지통) · 작업대 · 상자 · 레이어 창 · 안내
+     v9.14(책 다듬기 3단계 구역 제목 바꾸기 — 작가 12/25 ‘프로필로 고정하지 마시고 이름 바꿀 수 있게 — 제품 소개 등에도 · 뽑은 문장 · 리드 · 본문 등의 구역 제목도’ + 12/26 17:31 ‘색상 설정하고 나면 이미지 등의 빈 색 같은 것도 · 흐린 글자 / 검은 글자 색깔 선택’): 구역 제목은 눌러서 바로(책 전체 · 이 쪽만) · 부르는 이름(book.js) · 종이 색을 따라가는 바탕과 선 · 글자 색(zine.js). 틀(app.js)은 판 번호와 백업에 책의 색 · 이름
      v9.13(책 다듬기 2단계 편집 화면 정돈 — 작가 12/25 ‘길게 설명 있는 것은 지워 주십시오 · 끝 대신 완료로 · 종이 색만 사용자 설정(색상 선택기 · 투명도) · 테두리 기능은 없애 주십시오’ + 12/26 ‘도장 비움 > 테두리는 off 가능하게’): 편집 띠는 단추만 · ‘끝’ → ‘완료’(여러 파일) · 쪽 꾸미기 = 종이 색(직접 고르기) · 비움 칸 [테두리]. 틀(app.js)은 판 번호만
      v9.12(책 다듬기 1단계 — 작가 12/25 ‘갖다 둘 때의 미리보기가 렉 걸린 것처럼 무수히 이동 · 반쪽 폭의 남은 공간을 꾸미는 방법’): 책 편집의 끌어 놓기 표시를 겹쳐 그림 · 남은 자리 채우기 · 무늬 칸(zine.js). 틀(app.js)은 판 번호만
      v9.11(작가 12/24 ‘아예 편집 프로그램처럼’ · 12/25 ‘구분선은 png · svg로 첨부 + 제작 — 스티커 제작’): 책 창의 [편집](zine.js — 쪽을 조각으로) · 스티커 서랍 · 스티커 제작(sticker.js). 틀(app.js)은 판 번호만
      v9.10(작가 12/24 12:18 ‘새 존 — AI로 작업하는 것 목록 · 다른 탭처럼 기능 다 · 기본 화면 외에는 비밀번호’): 위 띠 다섯째 탭 ‘작업존’(M.SPS · 스크랩존 틀) + 차례의 [잠금] 타일(lock.js)
      v9.9(작가 12/24 00:52 ‘전체적으로 안내는 톱니바퀴로 — 차례가 지금 너무 지저분’): 안내는 톱니 메뉴 맨 위 한 곳에서만(차례 ‘공용’의 타일 · 위 띠의 탭은 뺌)
    ============================================================ */
-const VERSION = 'v9.13';
+const VERSION = 'v9.14';
 // v2.8 색 고르기 창(Picker)은 작가 앱 picker.js 그대로(js/ed/picker.js — index.html에서 먼저) — util.js 대화상자 · 편집기가 함께 씀
 // v2.9 ↗(새 탭으로 열기) — 작가 12/8 ‘X 옆 박스 아이콘을 써 주신 화살표로(영상함도 전부)’. icons.js는 그대로 두고 영상함이 그림 하나를 더 얹는다
 Icons.UI.out = '<path d="M7 17 17 7"/><path d="M9.5 7H17v7.5"/>';
@@ -374,7 +375,7 @@ const App = (() => {
     const rich = i => typeof Memo !== 'undefined' && Memo.rich(i);   // v4.11 서식 있는 영상 메모(본문은 같은 bodies 칸)
     const docs = Object.values(S.items).filter(i => i.kind === 'doc' || (i.kind === 'text' && i.at) || rich(i)); if (docs.length) { U.toast(`문서 · 글 · 서식 메모 ${docs.length}개의 본문을 모으는 중…`, 8000); o.bodies = {}; for (const d of docs) { try { const b = rich(d) ? await Memo.bodyOf(d) : await Docs.body(d.id); if (b) o.bodies[d.id] = { blocks: b.blocks, chars: b.chars || 0 }; } catch (e) { /* 그 문서만 빠짐 */ } } }
     // v9.9 책 본문(틀의 칸 · 표제 · 장 — 그림은 저장소의 것을 가리키는 이름표만)
-    if (typeof Book !== 'undefined') { const bks = Book.books(); if (bks.length) { o.books = {}; for (const w of bks) { try { const b = await Book.load(w.id); if (b) o.books[w.id] = { bk: 1, tpl: b.tpl, L: b.L, R: b.R, X: b.X || [], ents: b.ents }; } catch (e) { /* 그 책만 빠짐 */ } } } }
+    if (typeof Book !== 'undefined') { const bks = Book.books(); if (bks.length) { o.books = {}; for (const w of bks) { try { const b = await Book.load(w.id); if (b) o.books[w.id] = Book.pack(b); } catch (e) { /* 그 책만 빠짐 */ } } } }
     const blob = new Blob([JSON.stringify(o)], { type: 'application/json' }); const a = document.createElement('a');
     const d = new Date(), pad = n => String(n).padStart(2, '0'); a.download = `영상함 백업 ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}${pad(d.getMinutes())}.json`;
     a.href = URL.createObjectURL(blob); document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
@@ -408,7 +409,7 @@ const App = (() => {
     if (typeof YTAPI !== 'undefined') YTAPI.fillSoon();
     // v2.9 문서 본문(백업 파일의 bodies) — 위젯이 함께 들어온 것만
     if (j.bodies && typeof j.bodies === 'object') Object.entries(j.bodies).forEach(([id, bd]) => { if (!bd || !Array.isArray(bd.blocks) || !/^[\w-]{1,64}$/.test(id) || !S.items[id] || (S.items[id].kind !== 'doc' && S.items[id].kind !== 'text' && !(typeof Memo !== 'undefined' && Memo.rich(S.items[id])))) return; Store.putBody(id, { blocks: bd.blocks, chars: bd.chars || 0, at: Math.max(Date.now(), (S.items[id].mat || 0) + 1) }).catch(() => {}); if (typeof Docs !== 'undefined') Docs.forget(id, bd); });
-    if (j.books && typeof j.books === 'object' && typeof Book !== 'undefined') Object.entries(j.books).forEach(([id, bd]) => { if (!bd || !Array.isArray(bd.ents) || !/^[\w-]{1,64}$/.test(id) || !S.items[id] || S.items[id].kind !== 'book') return; Book.forget(id); Store.putBody(id, { bk: 1, tpl: bd.tpl, L: bd.L, R: bd.R, X: bd.X || [], ents: bd.ents, at: Date.now() }).catch(() => {}); });   // v9.9 책 본문
+    if (j.books && typeof j.books === 'object' && typeof Book !== 'undefined') Object.entries(j.books).forEach(([id, bd]) => { if (!bd || !Array.isArray(bd.ents) || !/^[\w-]{1,64}$/.test(id) || !S.items[id] || S.items[id].kind !== 'book') return; Book.forget(id); Store.putBody(id, Object.assign(Book.pack(bd), { at: Date.now() })).catch(() => {}); });   // v9.9 책 본문
     render();
     return { n, added, over };
   }

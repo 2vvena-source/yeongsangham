@@ -3783,6 +3783,7 @@ aside.bk-fd.k-side{margin-top:16px;padding:2px 0 4px 13px;border-left:1.5px soli
 @media (hover:none){.bk-tr .x,.bk-ck .x{opacity:.6}}
 .bk-tradd{position:absolute;right:0;top:-8px;height:22px;padding:0 9px 0 6px;font-size:11.5px;opacity:0;transition:opacity .12s}
 .k-table:hover .bk-tradd,.k-table:focus-within .bk-tradd,.bk-ed .bk-tradd{opacity:1}
+.bk-ed .bk-tradd{right:76px;top:0}   /* v9.14 틀 손보기의 ↑ ↓ × 와 겹치지 않게 */
 @media (hover:none){.bk-tradd{opacity:1}}
 .bk-tb.hz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 22px}
 .bk-tb.hz .bk-tr{grid-template-columns:minmax(0,1fr) 22px;gap:0 4px;padding:7px 0 5px;min-height:0;align-items:start}
@@ -3871,6 +3872,32 @@ aside.bk-fd.k-side{margin-top:16px;padding:2px 0 4px 13px;border-left:1.5px soli
 .bk-t-mag .dx-plate{height:clamp(220px,48%,460px)}
 .bk-t-mag .dx-t,.bk-t-quest .dx-t{font-size:23px!important}
 .bk-t-quest .dx-plate{height:clamp(160px,34%,300px)}
+
+/* v9.14 이름 — 구역 제목(.cn)과 부르는 이름(.nm)은 언제든 그 자리에서: 손을 올리면 옅은 바탕, 쓰는 동안은 포인트 바탕(이름 칸 · 표제와 같은 손길) */
+.bk .dx-pg :is(.cn,.nm),.dx.bkz .zb-quest [data-zn]{outline:none;border-radius:4px;cursor:text;min-width:1ch}
+.dx.bkz .zb-quest [data-zn]{width:fit-content}
+@media (hover:hover) and (pointer:fine){.bk .dx-pg :is(.cn,.nm):not(:focus):hover,.dx.bkz .zb-quest [data-zn]:not(:focus):hover{background:color-mix(in srgb,var(--ink) 7%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 7%,transparent)}}
+.bk .dx-pg :is(.cn,.nm):focus,.dx.bkz .zb-quest [data-zn]:focus{background:color-mix(in srgb,var(--accent) 12%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 12%,transparent)}
+.dx-rh i .nm{display:inline;overflow:visible}   /* 쪽 머리의 글줄 맞춤이 어긋나지 않게(.dx-rh span의 줄임표 규칙을 풂) */
+/* 제목을 비운 칸 — 읽을 때는 제목 줄이 없고, 편집 · 틀 손보기에서는 ‘제목 없음’ 자리가 보여 다시 쓸 수 있음 */
+.bk-fd.no-t .cn:empty::before{content:attr(data-ph);color:var(--ink-3)}
+.bk:not(.bk-zm):not(.bk-ed) .bk-fd.no-t > :is(.dx-cap,.bk-sh){display:none}
+.bk:not(.bk-zm):not(.bk-ed) .bk-fd.no-t:not(.k-side){padding-top:19px}
+/* [이 쪽만] — 이 쪽의 제목만 다르게 */
+.bk-only{flex:none;align-self:center;height:18px;margin:-4px 0;padding:1px 7px 0;border:1px solid var(--line-2);border-radius:999px;background:transparent;color:var(--ink-2);font:600 10.5px/1 var(--font-body);letter-spacing:0;white-space:nowrap;cursor:pointer;opacity:0;transition:opacity .12s}
+.bk-fd:hover > :is(.dx-cap,.bk-sh) > .bk-only,:is(.dx-cap,.bk-sh):focus-within > .bk-only,.bk-only.on,.bk-only:focus-visible{opacity:1}
+.bk-only.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,transparent);color:var(--accent)}
+.bk-only:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media (hover:hover) and (pointer:fine){.bk-only:not(.on):hover{border-color:var(--ink-3);color:var(--ink)}}
+@media (hover:none){.bk-only{opacity:.8}}
+/* 틀 손보기 띠의 부르는 이름 셋 */
+.bk-nms{flex:none;display:flex;align-items:center;gap:10px;margin-right:4px;font:500 12px/1 var(--font-body)}
+.bk-nms em{font-style:normal;color:var(--ink-3)}
+.bk-nms label{display:inline-flex;align-items:center;gap:6px;color:var(--ink-2);white-space:nowrap}
+.bk-nms .nm{display:inline-block;min-width:2ch;max-width:15em;padding:6px 10px;border:1px solid var(--line-2);border-radius:8px;outline:none;background:var(--sheet);color:var(--ink);font:600 12.5px/1.15 var(--font-body);white-space:nowrap;overflow:hidden;cursor:text}
+@media (hover:hover) and (pointer:fine){.bk-nms .nm:not(:focus):hover{border-color:var(--ink-3)}}
+.bk-nms .nm:focus{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 22%,transparent)}
+@media (max-width:980px){.bk-edbar:not(.bk-zbar){flex-wrap:wrap}.bk-edbar:not(.bk-zbar) > span{flex:1 1 60%}.bk-nms{order:9;flex:1 1 100%;flex-wrap:wrap;margin:0}}
 
 /* 틀 손보기 */
 .bk-ed .bk-fd{outline:1px dashed color-mix(in srgb,var(--accent) 50%,transparent);outline-offset:6px;border-radius:2px}
@@ -4153,7 +4180,7 @@ body.vb-dragging .bk-zm .zb:hover{outline-color:transparent}body.vb-dragging .bk
 .zb-quest .zq-meta span{display:block;font:600 11px/1.3 var(--font-body);color:var(--ink-3)}
 .zb-quest .zq-meta b{display:block;font:400 14px/1.5 var(--font-serif);min-height:1.5em}
 .zb-quest .zq-rf{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;margin-top:11px}
-.zb-quest .zq-rf span{display:block;font:600 11px/1.3 var(--font-body)}
+.zb-quest .zq-rf span{display:block;font:600 11px/1.3 var(--font-body)}.zb-quest .zq-rf span::before{content:'— '}
 .zb-quest .zq-rf .r span{color:var(--n-green,#3F7D58)}.zb-quest .zq-rf .f span{color:var(--n-red,#B4523F)}
 .zb-quest .zq-rf b{display:block;font:400 14px/1.5 var(--font-serif);min-height:1.5em}
 .zb-tags .zt-h{font:600 12.5px/1.3 var(--font-body);margin-bottom:8px}
@@ -4243,15 +4270,31 @@ body.vb-dragging .bk-zm .zb:hover{outline-color:transparent}body.vb-dragging .bk
 .zl-papers button.own{width:auto;min-width:58px;white-space:nowrap}
 .zl-papers button i.pp-own{display:grid;place-items:center;color:var(--ink-3);background:linear-gradient(var(--c,transparent),var(--c,transparent)),var(--sheet)}
 .zl-papers button i.pp-own .ic{width:16px;height:16px}.zl-papers button i.pp-own.has .ic{display:none}
-.dlg.zl-paperd{width:min(440px,calc(100vw - 24px))}
+.dlg.zl-paperd{width:min(470px,calc(100vw - 24px))}
+.zl-pset{display:grid;gap:14px}
+.zl-pset .r{display:grid;grid-template-columns:74px minmax(0,1fr);gap:12px;align-items:start}
+.zl-pset .r > span{padding-top:7px}
+.zl-pset .r > span b{display:block;font:600 12.5px/1.3 var(--font-body);color:var(--ink);white-space:nowrap}
+.zl-pset .r > span em{display:block;margin-top:2px;font:500 11px/1.3 var(--font-body);font-style:normal;color:var(--ink-3);white-space:nowrap}
+.zl-papers button i.tx{display:grid;place-items:center;background:var(--pz,var(--sheet));color:var(--c)}
+.zl-papers button i.tx s{text-decoration:none;font:400 19px/1 var(--font-title)}
+.zl-pset .r.dim .zl-papers button i.tx s{font:500 12.5px/1 var(--font-body)}
+.zl-papers button i.tx.own{color:var(--ink-3);background:var(--sheet)}.zl-papers button i.tx.own s{display:none}.zl-papers button i.tx.own .ic{width:16px;height:16px}
+.zl-papers button i.tx.own.has{color:var(--c);background:var(--pz)}.zl-papers button i.tx.own.has s{display:block}.zl-papers button i.tx.own.has .ic{display:none}
+@media (max-width:480px){.zl-pset .r{grid-template-columns:minmax(0,1fr);gap:7px}.zl-pset .r > span{display:flex;align-items:baseline;gap:8px;padding:0}.zl-pset .r > span em{margin:0}}
 .zl-papers button i.pp-plain{background:var(--sheet)}.zl-papers button i.pp-cream{background:#F1E6CF}.zl-papers button i.pp-mist{background:#DDE3E8}.zl-papers button i.pp-rose{background:#EFD9D5}
 .dlg.zl-ruled{width:min(520px,calc(100vw - 24px))}
-/* 종이 색(책 한 권) */
-.dx.bkz .dx-book{--zsheet:var(--sheet)}
-.dx.bkz .dx-book.p-cream{--zsheet:color-mix(in srgb,#F3E7CF 62%,var(--sheet));background:var(--zsheet)}
-.dx.bkz .dx-book.p-mist{--zsheet:color-mix(in srgb,#DDE3E8 58%,var(--sheet));background:var(--zsheet)}
-.dx.bkz .dx-book.p-rose{--zsheet:color-mix(in srgb,#F0DAD6 55%,var(--sheet));background:var(--zsheet)}
-.dx.bkz .dx-book.p-own{background:var(--zsheet)}   /* v9.13 직접 고른 종이 색 — --zsheet는 책 창이 넣음(고른 색을 기본 종이 위에 얹은 색 · zine.js paperOn). 테(f-line · f-corner)는 없앰 */
+/* 종이 색 · 글자 색(책 한 권 — zine.js paperOn이 종이와 글자 색을 --zsheet · --zink · --zdim · --zacc로 넣음)
+   v9.14 종이 색을 준 책(.zp)은 책 안의 옅은 바탕과 선을 전부 그 종이에서 다시 뽑는다 — 사진의 남는 띠 · 빈 칸 · 점선 · 막대 · 색인 귀가 회색으로 남지 않게(작가 12/26 ‘이미지 등의 빈 색 같은 것도 신경 써 주시면’).
+   여기서 토큰(--paper · --line …)을 다시 정하므로 조각마다 따로 고칠 것이 없다. --sh0 … = 사이트의 원래 값(책 창에서 받아 둠 — 같은 이름을 다시 정하면 돌고 도는 셈이 되므로) */
+.dx.bkz{--sh0:var(--sheet);--pa0:var(--paper);--pa2:var(--paper-2);--pa3:var(--paper-3);--in0:var(--ink);--in2:var(--ink-2);--in3:var(--ink-3);--li0:var(--line);--li2:var(--line-2);--ac0:var(--accent)}
+.dx.bkz .dx-book{--zsheet:var(--sh0)}
+.dx.bkz .dx-book.p-cream{--zsheet:color-mix(in srgb,#F3E7CF 62%,var(--sh0))}
+.dx.bkz .dx-book.p-mist{--zsheet:color-mix(in srgb,#DDE3E8 58%,var(--sh0))}
+.dx.bkz .dx-book.p-rose{--zsheet:color-mix(in srgb,#F0DAD6 55%,var(--sh0))}
+.dx.bkz .dx-book.zp{--sheet:var(--zsheet);--paper:color-mix(in srgb,var(--ink) 2%,var(--zsheet));--paper-2:color-mix(in srgb,var(--ink) 6%,var(--zsheet));--paper-3:color-mix(in srgb,var(--ink) 8%,var(--zsheet));--line:color-mix(in srgb,var(--ink) 14%,var(--zsheet));--line-2:color-mix(in srgb,var(--ink) 28%,var(--zsheet));background:var(--zsheet)}
+.dx.bkz .dx-book.zt{--ink:var(--zink,var(--in0));--ink-3:var(--zdim,color-mix(in srgb,var(--ink) 50%,var(--zsheet)));--ink-2:color-mix(in srgb,var(--ink) 42%,var(--ink-3));--accent:var(--zacc,var(--ac0));color:var(--ink)}
+.dx.bkz .dx-book :is(.zb-tools,.zs-tools,.zb-ins,.zb-restadd){--sheet:var(--sh0);--paper:var(--pa0);--paper-2:var(--pa2);--paper-3:var(--pa3);--ink:var(--in0);--ink-2:var(--in2);--ink-3:var(--in3);--line:var(--li0);--line-2:var(--li2);--accent:var(--ac0)}   /* 손잡이는 사이트 색 그대로 */
 /* 내 구분선(스티커) */
 .zr.zr-s{height:auto;min-height:14px;justify-content:center}
 .zr.zr-s .zs-sv,.zr.zr-s .zs-im,.zr.zr-s .zs-mk{flex:none}

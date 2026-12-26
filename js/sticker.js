@@ -93,7 +93,7 @@ const Sticker = (() => {
   }
   function clean(text, pfx) { const k = (pfx || '') + '\u0001' + text; if (CC.has(k)) return CC.get(k); const r = cleanFull(text, pfx), s = r ? r.svg : ''; if (CC.size > 300) CC.clear(); CC.set(k, s); return s; }
   const svgOf = d => (!d || typeof d.svg !== 'string' ? '' : builtin(d) ? d.svg : clean(d.svg, ''));
-  const inkOf = () => (getComputedStyle(document.documentElement).getPropertyValue('--ink') || '').trim() || '#2B2A26';
+  const pageHex = v => (typeof Zine !== 'undefined' && Zine.hexIn(v)) || (getComputedStyle(document.documentElement).getPropertyValue(v) || '').trim(), inkOf = () => pageHex('--ink') || '#2B2A26';   // v9.14 책의 글자색을 바꾼 쪽이면 그 색
   const dataUrl = (d, c) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgOf(d).replace(/currentColor/g, colOf(c) || inkOf()));
 
   /* ---------- 그리기 ---------- */
@@ -106,7 +106,7 @@ const Sticker = (() => {
   function ruleHtml(b) {
     const d = get(b.s); if (!d) return Zine.ruleHtml(b.k || 'line'); const fit = /^(mid|line|rep)$/.test(b.fit || '') ? b.fit : 'mid', c = colOf(b.c);
     if (fit === 'line') return `<span class="zr zr-s f-line"><i class="ln"></i>${html(d, { c })}<i class="ln"></i></span>`;
-    if (fit === 'rep') return d.b ? `<span class="zr zr-s f-rep" data-rb="${esc(d.b)}" style="--zra:${(num(d.w, 1) / (num(d.h, 1) || 1)).toFixed(3)}"></span>` : `<span class="zr zr-s f-rep" style="--zra:${(num(d.w, 1) / (num(d.h, 1) || 1)).toFixed(3)};background-image:url(&quot;${esc(dataUrl(d, c || (b.tone === 'acc' ? (getComputedStyle(document.documentElement).getPropertyValue('--accent') || '').trim() : b.tone === 'dim' ? (getComputedStyle(document.documentElement).getPropertyValue('--ink-3') || '').trim() : '')))}&quot;)"></span>`;
+    if (fit === 'rep') return d.b ? `<span class="zr zr-s f-rep" data-rb="${esc(d.b)}" style="--zra:${(num(d.w, 1) / (num(d.h, 1) || 1)).toFixed(3)}"></span>` : `<span class="zr zr-s f-rep" style="--zra:${(num(d.w, 1) / (num(d.h, 1) || 1)).toFixed(3)};background-image:url(&quot;${esc(dataUrl(d, c || (b.tone === 'acc' ? pageHex('--accent') : b.tone === 'dim' ? pageHex('--ink-3') : '')))}&quot;)"></span>`;
     return `<span class="zr zr-s f-mid">${html(d, { c })}</span>`;
   }
   // PNG — ‘한 색으로’(가림막) · 이어 붙이기는 그림을 읽은 뒤에

@@ -63,6 +63,8 @@ const Zine = (() => {
   const cropCss = b => { const im = b.im || {}, c = b.crop || {}, x = clampN(num(c.x, 0), 0, .95), y = clampN(num(c.y, 0), 0, .95), w = clampN(num(c.w, 1), .05, 1 - x), h = clampN(num(c.h, 1), .05, 1 - y), nw = num(im.w, 3) || 3, nh = num(im.h, 2) || 2; return { ar: `${(w * nw).toFixed(1)} / ${(h * nh).toFixed(1)}`, img: `width:${(100 / w).toFixed(3)}%;left:${(-x / w * 100).toFixed(3)}%;top:${(-y / h * 100).toFixed(3)}%` }; };
   const sz = b => (/^[sml]$/.test(b.sz || '') ? b.sz : 'm'), al = b => (/^[lcr]$/.test(b.al || '') ? b.al : 'l');
   const arr = v => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : []);
+  const QL = { top: '의뢰서', who: '의뢰인', due: '기한', lv: '난이도', reward: '보상', fail: '실패 시' };   // v9.14 의뢰 카드 안의 이름표 — 눌러서 바꿈(그 카드의 nm에 · 비우면 원래 이름). 책의 구역 제목과 같은 손길
+  const qn = (b, k) => `<span data-zn="${k}" ${CE('')} tabindex="-1" title="이름 — 누르면 바로 고쳐요">${esc((b.nm && typeof b.nm[k] === 'string' && b.nm[k]) || QL[k])}</span>`;
   function inner(b, side) {
     const t = b.t;
     if (isFrame(b)) return H.part(b, side);
@@ -80,7 +82,7 @@ const Zine = (() => {
     if (t === 'gap') return '';
     if (t === 'fill') return `<i class="zf"${colOf(b.c) ? ` style="color:${colOf(b.c)}"` : ''}></i>`;
     if (t === 'check') { const L = arr(b.items), n = L.length, k = L.filter(x => x.on).length; return `<div class="zc-h"><b data-zf="title" ${CE('할 일 이름')}>${esc(b.title || '')}</b><span class="zc-n">${n ? `${k} / ${n}` : ''}</span></div>${b.bar === 0 ? '' : `<i class="zc-bar"><u style="width:${n ? Math.round(k / n * 100) : 0}%"></u></i>`}<ol>${L.map((x, i) => `<li class="${x.on ? 'on' : ''}" data-zi="${i}"><button type="button" class="zc-box" data-zt role="checkbox" aria-checked="${x.on ? 'true' : 'false'}" aria-label="다 했어요">${ic('check')}</button><span class="t" data-zl="t" ${CE('할 일')}>${esc(x.t || '')}</span><button type="button" class="rm" data-zr title="줄 빼기" aria-label="줄 빼기">${ic('x')}</button></li>`).join('')}</ol><input class="zb-add" data-za maxlength="200" placeholder="할 일을 쓰고 Enter" aria-label="새 할 일">`; }
-    if (t === 'quest') { const ST = { ing: '진행 중', done: '완료', hold: '미룸' }, s = ST[b.state] ? b.state : 'ing', F = (k, ph) => `<b data-zf="${k}" ${CE(ph)}>${esc(b[k] || '')}</b>`; return `<div class="zq-top"><span>의뢰서</span><button type="button" class="zq-st s-${s}" data-zq title="누르면 바뀌어요">${ST[s]}</button></div><div class="zq-in"><div class="zq-t" data-zf="title" ${CE('의뢰 이름')}>${esc(b.title || '')}</div><div class="zq-meta"><div><span>의뢰인</span>${F('who', '—')}</div><div><span>기한</span>${F('due', '—')}</div><div><span>난이도</span>${F('lv', '—')}</div></div><div class="zq-rf"><div class="r"><span>— 보상</span>${F('reward', '해내면 얻는 것')}</div><div class="f"><span>— 실패 시</span>${F('fail', '못 하면 잃는 것')}</div></div></div>`; }
+    if (t === 'quest') { const ST = { ing: '진행 중', done: '완료', hold: '미룸' }, s = ST[b.state] ? b.state : 'ing', F = (k, ph) => `<b data-zf="${k}" ${CE(ph)}>${esc(b[k] || '')}</b>`; return `<div class="zq-top">${qn(b, 'top')}<button type="button" class="zq-st s-${s}" data-zq title="누르면 바뀌어요">${ST[s]}</button></div><div class="zq-in"><div class="zq-t" data-zf="title" ${CE('의뢰 이름')}>${esc(b.title || '')}</div><div class="zq-meta"><div>${qn(b, 'who')}${F('who', '—')}</div><div>${qn(b, 'due')}${F('due', '—')}</div><div>${qn(b, 'lv')}${F('lv', '—')}</div></div><div class="zq-rf"><div class="r">${qn(b, 'reward')}${F('reward', '해내면 얻는 것')}</div><div class="f">${qn(b, 'fail')}${F('fail', '못 하면 잃는 것')}</div></div></div>`; }
     if (t === 'tags') return `<div class="zt-h" data-zf="title" ${CE('꼬리표 이름')}>${esc(b.title || '')}</div><div class="zt-l">${arr(b.items).map((x, i) => `<span class="zb-tag${x.on ? ' on' : ''}" data-zi="${i}" data-zt role="button" title="누르면 ‘쓴 것’으로 줄을 그어요">${esc(x.t || '')}<button type="button" class="rm" data-zr title="빼기" aria-label="빼기">${ic('x')}</button></span>`).join('')}<input class="zb-add" data-za maxlength="40" placeholder="쓰고 Enter" aria-label="새 꼬리표"></div>`;
     if (t === 'table') return `<div class="zt-h" data-zf="title" ${CE('표 이름')}>${esc(b.title || '')}</div>${arr(b.rows).map((r, i) => `<div class="tr" data-zi="${i}"><b data-zl="k" ${CE('이름')}>${esc(r.k || '')}</b><span data-zl="v" ${CE('값')}>${esc(r.v || '')}</span><button type="button" class="rm" data-zr title="줄 빼기" aria-label="줄 빼기">${ic('x')}</button></div>`).join('')}<input class="zb-add" data-za maxlength="240" placeholder="이름: 값 을 쓰고 Enter" aria-label="새 줄">`;
     if (t === 'link') { const u = String(b.url || '').trim(), ok = /^https?:\/\/[^\s<>"']+$/i.test(u); return `<span class="zk-i">${esc((String(b.title || '').trim() || '링').slice(0, 1))}</span><div><div class="zk-t" data-zf="title" ${CE('이름')}>${esc(b.title || '')}</div><div class="zk-u" data-zf="url" ${CE('https://…')}>${esc(b.url || '')}</div><div class="zk-n" data-zf="note" ${CE('한 줄 메모')}>${esc(b.note || '')}</div></div>${ok ? `<a class="go" href="${esc(u)}" target="_blank" rel="noopener noreferrer" title="새 창에서 열기" aria-label="열기">${ic('open')}</a>` : ''}`; }
@@ -304,7 +306,7 @@ const Zine = (() => {
     if (v.t === '~stk') { if (half) return stickRest(side, i); if (!sel && L0[Math.max(0, i - 1)]) { sel = L0[Math.max(0, i - 1)].id; selSide = side; } return stick(); }
     if (!MAKE[v.t]) return; const b = Object.assign({ id: uid(), t: v.t }, MAKE[v.t]()); if (half) b.w = 'half';
     edit(side, null, L => { L.splice(Math.min(i, L.length), 0, b); sel = b.id; selSide = lastSide = side; });
-    const e = blockEl(side, b.id); if (e) { e.scrollIntoView({ block: 'center', behavior: 'smooth' }); const c = $('.zb-add', e) || $('[contenteditable]', e); if (c) c.focus(); }   // 할 일 · 꼬리표 · 표는 바로 줄을 쓰게(이름은 기본값이 있음)
+    const e = blockEl(side, b.id); if (e) { e.scrollIntoView({ block: 'center', behavior: 'smooth' }); const c = $('.zb-add', e) || $('[contenteditable]:not([data-zn])', e); if (c) c.focus(); }   // 할 일 · 꼬리표 · 표는 바로 줄을 쓰게(이름은 기본값이 있음)
     if (v.t === 'img') pickImage(side, b.id);
   }
 
@@ -371,23 +373,47 @@ const Zine = (() => {
     edit(side, id, (L, i, b) => { if (full) delete b.crop; else b.crop = { x: +(R.x / W).toFixed(4), y: +(R.y / HH).toFixed(4), w: +(R.w / W).toFixed(4), h: +(R.h / HH).toFixed(4) }; });
   }
 
-  /* ---------- 쪽 꾸미기 — 종이 색(책 한 권에) ----------
-     v9.13 종이 색만: 기본 넷 + 직접 고르기(사이트의 색상 선택기 — 투명도 포함 · 투명할수록 기본 종이가 비침). 책의 pp = 'cream' | 'mist' | 'rose' | '#rrggbb' | '#rrggbbaa'.
-     테(pe)는 없앰 — 그리지 않고, 책이 읽을 때 버림(작가 12/25 ‘종이 색만 사용자 설정 가능하게(우리 사이트에 있는 색상 선택기 · 투명도 조절) · 테두리 기능은 없애 주십시오’) */
+  /* ---------- 쪽 꾸미기 — 종이 · 검은 글자 · 흐린 글자(책 한 권에) ----------
+     v9.13 종이 색만(기본 넷 + 직접 고르기 — 사이트의 색상 선택기 · 투명도). 테(pe)는 없앰 — 책이 읽을 때 버림.
+     v9.14 작가 12/26 17:31 ‘색상 설정하고 나면 이미지 등의 빈 색 같은 것도 신경 써 주시면 · 그 외에 쪽 꾸미기에 흐린 글자 / 검은 글자 색깔 선택이 가능했으면’
+       · 종이 색을 준 책(.zp) — 책 안의 옅은 바탕과 선(사진의 남는 띠 · 빈 칸 · 점선 · 진행 막대 · 색인 귀 …)이 전부 그 종이에서 나온 톤이 됨. CSS가 .dx-book에서 --paper · --line …을 다시 정하므로 새로 생기는 조각도 저절로 따라감.
+       · 글자(.zt) — 책의 pi(검은 글자) · pd(흐린 글자) = '#rrggbb' | '#rrggbbaa'(투명할수록 종이가 비침), 없으면 기본. 기본 = 종이에 맞춤: 어두운 종이면 밝은 글자, 흐린 글자는 종이와 글자의 중간 톤(전에는 늘 같은 회색이라 색 종이에서 떠 보였음).
+       · 도구 줄 · ＋ 같은 손잡이는 사이트 색 그대로(CSS가 --…0으로 되돌림) — 글자색을 무엇으로 골라도 읽히게.
+     책의 pp = 'cream' | 'mist' | 'rose' | '#rrggbb' | '#rrggbbaa'. 색 값은 걸러 낸 hex로만 CSS를 짬. */
   const PP = [['plain', '기본'], ['cream', '크림'], ['mist', '안개'], ['rose', '연분홍']], PPC = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i;
-  const ppOwn = bk => (bk && PPC.test(bk.pp || '') ? bk.pp : '');
+  const PI = [['', '기본'], ['#4a3524', '밤색'], ['#26375e', '남색'], ['#fbf8f0', '흰색']], PD = [['', '기본'], ['#8a6a4a', '밤색'], ['#6476a2', '남색'], ['#c4bfb3', '흰색']];   // 글자 — 검은 글자 · 흐린 글자(흰색은 어두운 종이에)
+  const okHex = v => (PPC.test(v || '') ? v : ''), ppOwn = bk => okHex(bk && bk.pp);
   const paperCls = bk => (bk && bk.pp !== 'plain' && PP.some(p => p[0] === bk.pp) ? ' p-' + bk.pp : ppOwn(bk) ? ' p-own' : '');
-  const paperMix = c => { const m = PPC.exec(c || ''); return m ? `color-mix(in srgb,#${m[1]} ${(m[2] ? parseInt(m[2], 16) / 255 * 100 : 100).toFixed(1)}%,var(--sheet))` : ''; };   // 고른 색을 기본 종이 위에 얹은 색(값은 걸러 낸 hex로만 짬)
-  function paperOn(e, bk) { if (!e) return; e.className = 'dx-book' + paperCls(bk); const v = paperMix(ppOwn(bk)); if (v) e.style.setProperty('--zsheet', v); else e.style.removeProperty('--zsheet'); }
+  const mixOn = (c, base) => { const m = PPC.exec(c || ''); return m ? `color-mix(in srgb,#${m[1]} ${(m[2] ? parseInt(m[2], 16) / 255 * 100 : 100).toFixed(1)}%,${base})` : ''; };   // 고른 색을 바탕 위에 얹은 색(투명도만큼 바탕이 비침)
+  const rgbOf = s => { s = String(s || '').trim(); let m = PPC.exec(s); if (m) return [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16)); m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/.exec(s); if (m) return [+m[1], +m[2], +m[3]]; m = /^color\(srgb\s+([\d.e-]+)\s+([\d.e-]+)\s+([\d.e-]+)/i.exec(s); return m ? [m[1] * 255, m[2] * 255, m[3] * 255] : null; };   // 화면이 셈한 색(color-mix는 color(srgb …)로 나옴)
+  const darkOf = s => { const c = rgbOf(s); if (!c) return false; const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]) < .19; };   // .19 = 먹색 글자와 밝은 글자의 또렷함이 같아지는 밝기
+  function paperOn(e, bk) {
+    if (!e) return; bk = bk || {}; const pc = paperCls(bk), zp = !!pc, pi = okHex(bk.pi), pd = okHex(bk.pd), set = (k, v) => { if (v) e.style.setProperty(k, v); else e.style.removeProperty(k); };
+    e.className = 'dx-book' + pc + (zp ? ' zp' : '') + (zp || pi || pd ? ' zt' : ''); set('--zsheet', mixOn(ppOwn(bk), 'var(--sh0)'));
+    const dark = zp && darkOf(getComputedStyle(e).backgroundColor), night = darkOf(getComputedStyle(document.documentElement).getPropertyValue('--sheet'));   // 어두운 화면에서 밝은 종이를 골라도 · 밝은 화면에서 어두운 종이를 골라도 글자가 묻히지 않게
+    set('--zink', pi ? mixOn(pi, 'var(--zsheet)') : zp ? (dark ? 'var(--ink-on-dark)' : 'var(--ink-on-light)') : ''); set('--zdim', mixOn(pd, 'var(--zsheet)'));
+    set('--zacc', zp && dark !== night ? `color-mix(in srgb,var(--ac0) ${dark ? 50 : 45}%,${dark ? '#fff' : '#000'})` : '');   // 포인트 색(따옴표 · 고른 줄 · 별)도 종이에서 읽히게
+  }
+  const page = () => (H && H.root ? $('.dx-book', H.root) : null);
+  function hexIn(v) { const bk = page(); if (!bk) return ''; const p = el('<i style="position:absolute;visibility:hidden"></i>'); p.style.color = `var(${v})`; bk.appendChild(p); const c = rgbOf(getComputedStyle(p).color); p.remove(); return c ? '#' + c.map(x => Math.round(x).toString(16).padStart(2, '0')).join('') : ''; }   // 지금 쪽에서 실제로 보이는 색(--ink · --ink-3 · --accent)
+  matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => { if (H && H.root && H.book()) paperOn(page(), H.book()); });   // 책을 펼친 채 밝은 · 어두운 화면이 바뀌면 다시 셈함
   async function paper() {
-    if (!H) return; const bk = H.book(); if (!bk) return; const page = () => (H && H.root ? $('.dx-book', H.root) : null);
-    const draw = d => { const own = ppOwn(bk), nm = PP.some(p => p[0] === bk.pp) ? bk.pp : 'plain'; $$('[data-p]', d).forEach(x => x.classList.toggle('on', x.dataset.p === '~' ? !!own : !own && x.dataset.p === nm)); const sw = $('.pp-own', d); if (sw) { sw.classList.toggle('has', !!own); if (own) sw.style.setProperty('--c', paperMix(own)); else sw.style.removeProperty('--c'); } };
-    await U.dialog({ title: '쪽 꾸미기', text: '종이 색 — 이 책의 모든 쪽에.', see: true, cancel: false, ok: '완료', cls: 'zl-paperd',
-      body: `<div class="zl-papers">${PP.map(([k, n]) => `<button type="button" data-p="${k}"><i class="pp-${k}"></i>${n}</button>`).join('')}<button type="button" data-p="~" class="own" title="직접 고르기 — 색상 선택기(투명도까지)"><i class="pp-own">${ic('pick')}</i>직접 고르기</button></div>`,
-      onMount: d => { draw(d); d.addEventListener('click', ev => { const x = ev.target.closest('[data-p]'); if (!x || !H) return;
-        if (x.dataset.p === '~') { const dr = d.getBoundingClientRect();   // 색상 선택기는 창 옆에(견본 칸을 가리지 않게 — 자리가 없으면 화면 안으로 겹침) · 고르는 동안은 쪽에 바로 비춰 보이고(저장은 [적용]에서), 취소하면 그대로
-          Picker.open({ x: dr.right + 10, y: dr.top, value: ppOwn(bk) || '#F1E6CF', title: '종이 색', onPreview: hex => paperOn(page(), { pp: hex }), onCancel: () => paperOn(page(), bk), onPick: hex => { if (!H || !PPC.test(hex || '')) { paperOn(page(), bk); return; } bk.pp = hex; H.changed(null, { paper: true }); draw(d); } }); return; }
-        if (x.dataset.p === 'plain') delete bk.pp; else bk.pp = x.dataset.p; H.changed(null, { paper: true }); draw(d); }); } });
+    if (!H) return; const bk = H.book(); if (!bk) return; const ROW = { pp: { a: 'data-p', t: '종이 색' }, pi: { a: 'data-i', t: '검은 글자 색' }, pd: { a: 'data-d', t: '흐린 글자 색' } };
+    const draw = d => { const pg = page(); if (!pg) return; const own = ppOwn(bk), nm = PP.some(p => p[0] === bk.pp) ? bk.pp : 'plain', zp = !!paperCls(bk), cs = getComputedStyle(pg), S = (k, v) => d.style.setProperty(k, v);
+      S('--pz', cs.backgroundColor); S('--pi', cs.color); S('--pi0', zp ? (darkOf(cs.backgroundColor) ? 'var(--ink-on-dark)' : 'var(--ink-on-light)') : 'var(--ink)'); S('--pd0', zp || okHex(bk.pi) ? 'color-mix(in srgb,var(--pi) 50%,var(--pz))' : 'var(--ink-3)');   // 견본 칸은 지금 종이 위에 그 글자를 얹은 모습
+      $$('[data-p]', d).forEach(x => x.classList.toggle('on', x.dataset.p === '~' ? !!own : !own && x.dataset.p === nm)); { const sw = $('.pp-own', d); sw.classList.toggle('has', !!own); if (own) sw.style.setProperty('--c', mixOn(own, 'var(--sheet)')); else sw.style.removeProperty('--c'); }
+      [['pi', 'data-i', PI], ['pd', 'data-d', PD]].forEach(([k, a, L]) => { const v = okHex(bk[k]).toLowerCase(), set = L.some(x => x[0] === v); $$(`[${a}]`, d).forEach(x => { const q = x.getAttribute(a); x.classList.toggle('on', q === '~' ? !set : q === v); }); const o = $(`[${a}="~"] i`, d); o.classList.toggle('has', !set); if (!set) o.style.setProperty('--c', mixOn(v, 'var(--pz)')); else o.style.removeProperty('--c'); }); };
+    const own = (a, smp) => `<button type="button" ${a}="~" class="own" title="직접 고르기 — 색상 선택기(투명도까지)"><i class="${smp ? 'tx own' : 'pp-own'}">${smp ? `<s>${smp}</s>` : ''}${ic('pick')}</i>직접 고르기</button>`;
+    const txRow = (a, L, smp, d0) => L.map(([v, n]) => `<button type="button" ${a}="${v}"><i class="tx" style="--c:${v || `var(${d0})`}"><s>${smp}</s></i>${n}</button>`).join('') + own(a, smp);
+    await U.dialog({ title: '쪽 꾸미기', text: '이 책의 모든 쪽에.', see: true, cancel: false, ok: '완료', cls: 'zl-paperd',
+      body: `<div class="zl-pset"><div class="r"><span><b>종이</b></span><div class="zl-papers">${PP.map(([k, n]) => `<button type="button" data-p="${k}"><i class="pp-${k}"></i>${n}</button>`).join('')}${own('data-p')}</div></div>
+        <div class="r"><span><b>검은 글자</b><em>제목 · 본문</em></span><div class="zl-papers">${txRow('data-i', PI, '가', '--pi0')}</div></div>
+        <div class="r dim"><span><b>흐린 글자</b><em>안내 · 번호</em></span><div class="zl-papers">${txRow('data-d', PD, '가나', '--pd0')}</div></div></div>`,
+      onMount: d => { draw(d); d.addEventListener('click', ev => { const x = ev.target.closest('.zl-papers button'); if (!x || !H) return; const k = Object.keys(ROW).find(q => x.hasAttribute(ROW[q].a)), v = x.getAttribute(ROW[k].a);
+        if (v === '~') { const dr = d.getBoundingClientRect(), was = Object.assign({}, bk);   // 색상 선택기는 창 옆에(견본 칸을 가리지 않게 — 자리가 없으면 화면 안으로 겹침) · 고르는 동안은 쪽에 바로 비춰 보이고(저장은 [적용]에서), 취소하면 그대로
+          const v0 = k === 'pp' ? ppOwn(bk) || '#F1E6CF' : okHex(bk[k]) || hexIn(k === 'pi' ? '--ink' : '--ink-3') || '#242321';
+          Picker.open({ x: dr.right + 10, y: dr.top, value: v0, title: ROW[k].t, onPreview: hex => paperOn(page(), Object.assign({}, was, { [k]: hex })), onCancel: () => paperOn(page(), bk), onPick: hex => { if (!H || !PPC.test(hex || '')) { paperOn(page(), bk); return; } bk[k] = hex; H.changed(null, { paper: true }); draw(d); } }); return; }
+        if (!v || v === 'plain') delete bk[k]; else bk[k] = v; H.changed(null, { paper: true }); draw(d); }); } });
     if (Picker.isOpen()) Picker.close(); if (H && H.root) paperOn(page(), H.book());
   }
 
@@ -397,6 +423,7 @@ const Zine = (() => {
     if (!H || !t) return; const e = t.closest('.zb'), fl = t.closest('.zb-flow'); if (!e || !fl || e.matches('.zb-f, .zb-pt')) return; const side = fl.dataset.zs, L = H.list(side, true), b = L && L.find(x => x.id === e.dataset.zid); if (!b) return;
     if (t.hasAttribute('data-zrich')) b.html = clean(t.innerHTML).slice(0, 20000);
     else if (t.dataset.zf) b[t.dataset.zf] = t.textContent.slice(0, 2000);
+    else if (QL[t.dataset.zn]) { const k = t.dataset.zn, v = t.textContent.replace(/\s+/g, ' ').trim().slice(0, 24), m = Object.assign({}, b.nm); if (v && v !== QL[k]) m[k] = v; else delete m[k]; if (Object.keys(m).length) b.nm = m; else delete b.nm; }
     else if (t.dataset.zl) { const li = t.closest('[data-zi]'), A = Array.isArray(b.items) ? b.items : b.rows; if (li && A && A[+li.dataset.zi]) A[+li.dataset.zi][t.dataset.zl] = t.textContent.slice(0, 400); }
     H.changed(side, { soft: true });
   }
@@ -406,9 +433,9 @@ const Zine = (() => {
     const r = s.getRangeAt(0).getBoundingClientRect(); if (!r.width && !r.height) { fmtClose(); return; }
     if (!fmt) { fmt = el(`<div class="zl-fmt" role="toolbar" aria-label="서식"><button type="button" data-c="bold" title="굵게"><b>가</b></button><button type="button" class="i" data-c="italic" title="기울임">가</button><button type="button" class="u" data-c="underline" title="밑줄">가</button><i></i><button type="button" data-c="hl" title="형광펜"><span class="sw" style="background:#F4D35E"></span></button><button type="button" data-c="acc" title="포인트 색 글자"><span class="sw" style="background:var(--accent)"></span></button><button type="button" data-c="dim" title="옅은 글자"><span class="sw" style="background:var(--ink-3)"></span></button><i></i><button type="button" data-c="clear" title="서식 지우기">${ic('x')}</button></div>`);
       document.body.appendChild(fmt);
-      fmt.addEventListener('pointerdown', e => { e.preventDefault(); const c = (e.target.closest('button') || {}).dataset; if (!c || !c.c) return; const cs = getComputedStyle(document.documentElement);
+      fmt.addEventListener('pointerdown', e => { e.preventDefault(); const c = (e.target.closest('button') || {}).dataset; if (!c || !c.c) return;
         document.execCommand('styleWithCSS', false, true);
-        if (c.c === 'hl') document.execCommand('hiliteColor', false, 'rgba(244, 211, 94, 0.62)'); else if (c.c === 'acc') document.execCommand('foreColor', false, cs.getPropertyValue('--accent').trim() || '#3A5BA0'); else if (c.c === 'dim') document.execCommand('foreColor', false, cs.getPropertyValue('--ink-3').trim() || '#8a867c'); else if (c.c === 'clear') document.execCommand('removeFormat'); else document.execCommand(c.c);
+        if (c.c === 'hl') document.execCommand('hiliteColor', false, 'rgba(244, 211, 94, 0.62)'); else if (c.c === 'acc') document.execCommand('foreColor', false, hexIn('--accent') || '#3A5BA0'); else if (c.c === 'dim') document.execCommand('foreColor', false, hexIn('--ink-3') || '#8a867c'); else if (c.c === 'clear') document.execCommand('removeFormat'); else document.execCommand(c.c);
         const h = richOf(getSelection().anchorNode); if (h) saveText(h); }); }
     fmt.style.left = Math.max(8, Math.min(innerWidth - fmt.offsetWidth - 8, r.left + r.width / 2 - fmt.offsetWidth / 2)) + 'px'; fmt.style.top = Math.max(8, r.top - fmt.offsetHeight - 8) + 'px';
   });
@@ -437,7 +464,7 @@ const Zine = (() => {
       const pt = ev.target.closest('.zb-flow .zb-pt [data-plate], .zb-flow .zb-pt [data-cv]'); if (pt) { const e = pt.closest('.zb'), side = e.closest('.zb-flow').dataset.zs, nid = act(side, e.dataset.zid, 'toimg'); if (nid) crop(side, nid); } });   // 틀의 그림을 두 번 누르면 — 그림 조각으로 바꾸고 바로 자르기
     root.addEventListener('input', ev => { const t = ev.target.closest && ev.target.closest('.zb-flow [contenteditable]'); if (t && !t.closest('.zb-f, .zb-pt')) saveText(t); });
     root.addEventListener('focusin', ev => { const t = ev.target; if (H && t.closest && t.closest('.zb-flow') && !t.closest('.zb-f, .zb-pt') && t.matches('[contenteditable], .zb-add')) H.mark(); });
-    root.addEventListener('focusout', ev => { const t = ev.target; if (!H || !t.closest || !t.closest('.zb-flow') || t.closest('.zb-f, .zb-pt') || !t.matches('[contenteditable], .zb-add')) return; H.unmark(); if (t.closest('.zb-link') && t.dataset.zf === 'url') { const fl = t.closest('.zb-flow'); setTimeout(() => { if (H && fl.isConnected && !fl.contains(document.activeElement)) H.changed(fl.dataset.zs, { quiet: true }); }, 0); } });
+    root.addEventListener('focusout', ev => { const t = ev.target; if (!H || !t.closest || !t.closest('.zb-flow') || t.closest('.zb-f, .zb-pt') || !t.matches('[contenteditable], .zb-add')) return; H.unmark(); if (QL[t.dataset.zn] && !t.textContent.trim()) t.textContent = QL[t.dataset.zn]; if (t.closest('.zb-link') && t.dataset.zf === 'url') { const fl = t.closest('.zb-flow'); setTimeout(() => { if (H && fl.isConnected && !fl.contains(document.activeElement)) H.changed(fl.dataset.zs, { quiet: true }); }, 0); } });
     root.addEventListener('paste', ev => { const t = ev.target.closest && ev.target.closest('.zb-flow [contenteditable]'); if (!t || t.closest('.zb-f, .zb-pt')) return; ev.preventDefault(); const s = (ev.clipboardData || window.clipboardData).getData('text/plain'); document.execCommand('insertText', false, t.hasAttribute('data-zrich') ? s : s.replace(/\s*\n+\s*/g, ' ')); });
     root.addEventListener('keydown', ev => {
       const t = ev.target; if (!H || !t.closest || !t.closest('.zb-flow') || t.closest('.zb-f, .zb-pt') || ev.isComposing || ev.keyCode === 229) return;
@@ -463,5 +490,5 @@ const Zine = (() => {
     if (ev.key === 'Escape' && (selS || sel)) { ev.preventDefault(); ev.stopPropagation(); clearSel(); return true; }
     return false;
   }
-  return { wire, flow, after, clear, key, palette, stick, paper, putImage, clean, plain, text, pics, paperCls, paperOn, ruleHtml, RULES, ORN, NAME, uid, get sel() { return sel; }, get selS() { return selS; } };
+  return { wire, flow, after, clear, key, palette, stick, paper, putImage, clean, plain, text, pics, paperCls, paperOn, hexIn, ruleHtml, RULES, ORN, NAME, uid, get sel() { return sel; }, get selS() { return selS; } };
 })();
