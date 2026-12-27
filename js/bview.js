@@ -375,7 +375,7 @@ const BView = (() => {
     const q = Fmt.part(p); if (!q || !Zine.plain(q.html).trim()) return null; const A = q.A.replace(/(<br>\s*)+$/, ''), Z = q.Z.replace(/^(\s*<br>)+/, ''); return { html: q.html.replace(/^(<br>)+/, ''), rest: A + (Zine.plain(A).trim() && Zine.plain(Z).trim() ? '<br>' : '') + Z };
   }
   function place(id) {
-    const p = lgP(), sel = p && id && H.V.lg === id ? selIn(p) : null; if (p) { lgPull(); id = id || H.V.lg; } const e = id ? ent(id) : null; if (!e || !lgTx(e).trim()) { U.toast(e && inPg(e) ? '쪽에 적은 글은 이미 제자리에 있어요 — 여기에 더 쓴 글을 놓을 때 눌러 주세요' : '여기에 글을 쓴 뒤에 누르면, 책의 어디에 놓을지 골라요', 4200); if (p) p.focus({ preventScroll: true }); return; }
+    const p = lgP(), sel = p && id && H.V.lg === id ? selIn(p) : null; if (p) { lgPull(); id = id || H.V.lg; } const e = id ? ent(id) : null; if (!e || !lgTx(e).trim()) { if (e && inPg(e)) U.toast('이 글은 이미 쪽에 놓여 있어요', 6000, { label: '쪽에서 옮기기', fn: () => H.edit(e.id) }); else U.toast('여기에 글을 쓴 뒤에 누르면, 책의 어디에 놓을지 골라요', 4200); if (p) p.focus({ preventScroll: true }); return; }   // 쪽에 적은 것뿐이면 놓을 새 글이 없음 — 막다른 말로 끝내지 않고 그 쪽의 [편집]으로(v10.2.1)
     H.hold(id, { html: sel ? sel.html : Zine.clean(lgOf(e)), rest: sel && Zine.plain(sel.rest).trim() ? sel.rest : null });
   }
 

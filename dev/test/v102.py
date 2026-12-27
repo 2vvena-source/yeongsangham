@@ -74,8 +74,8 @@ with sync_playwright() as pw:
     book(page, z, 'bkidea', IDEA, 's1'); off(page); page.click('.dx-pg.l .bk-st [data-s="plan"]'); page.wait_for_timeout(300); t1 = W(TST); page.click('#toast .tact:has-text("보러 가기")'); page.wait_for_timeout(450)
     BT = "[...document.querySelectorAll('.dx-pg.r .bv-cft button')].map(x => x.textContent)"; b1 = W(BT)
     check('③ 되돌린 씨앗의 [상세] — 맨 아래에 네 단계 · [어디에 둘까] · [새로 쓰기] · [펼쳐서 쓰기]([키우기] 하나만 있던 것)', t1 == ['‘편지가 늘 한 화 늦게 도…’를 ‘적어 둠’으로 옮겼어요 — 적은 글은 그대로예요', ['보러 가기', '되돌리기']] and b1 == ['적어 둠', '키우는 중', '쓰기로 함', '묵힘', '어디에 둘까', '새로 쓰기', '펼쳐서 쓰기'] and W("document.querySelector('.dx-pg.r .bv-fst .on').dataset.s") == 'plan', [t1, b1])
-    page.click('.dx-pg.r [data-place]'); page.wait_for_timeout(200); t2 = W(TST); a1 = W("document.activeElement.className"); page.keyboard.insert_text('집사가 서랍을 닫는다.'); page.wait_for_timeout(250); c1 = [W("document.querySelector('.dx-pg.r .bv-lgn').textContent"), W("document.querySelector('.bv-ln.sel .bv-p.lg').textContent"), W("(document.querySelector('.dx-pg.r .bv-lgpv') || {}).textContent || ''")]; n0 = W("BView.cnt('독자가 먼저 안다.') + BView.cnt('집사가 서랍을 닫는다.')")
-    check('③ 되돌린 씨앗에 이어서 쓰기 — 위에는 쪽에 적은 것 · 아래 종이에 더 · 글자 수는 둘을 더한 것 · 빈 종이에서 [어디에 둘까]를 누르면 무엇을 하면 되는지 말해 줌', t2 and '더 쓴 글을 놓을 때' in t2[0] and 'bv-lgp' in a1 and c1[0] == f'{n0}자' and c1[1] == str(n0) and '왜 끌리나' in c1[2] and '독자가 먼저 안다.' in c1[2], [t2, a1, c1, n0])
+    page.click('.dx-pg.r [data-place]'); page.wait_for_timeout(200); t2 = W(TST); a1 = W("document.activeElement.className"); page.click('#toast .tact:has-text("쪽에서 옮기기")'); page.wait_for_timeout(450); z1 = [W("Book.view.vw"), W("Book.view.eid"), W("Book.view.zm"), W(E, '편지').get('s')]; page.keyboard.press('Escape'); page.wait_for_timeout(300); page.click('.dx-tabs button[data-dst="plan"]'); page.wait_for_timeout(300); page.click('.bv-ln[data-e="s1"] .bv-p.lg'); page.wait_for_timeout(300); page.keyboard.insert_text('집사가 서랍을 닫는다.'); page.wait_for_timeout(250); c1 = [W("document.querySelector('.dx-pg.r .bv-lgn').textContent"), W("document.querySelector('.bv-ln.sel .bv-p.lg').textContent"), W("(document.querySelector('.dx-pg.r .bv-lgpv') || {}).textContent || ''")]; n0 = W("BView.cnt('독자가 먼저 안다.') + BView.cnt('집사가 서랍을 닫는다.')")
+    check('③ 되돌린 씨앗에 이어서 쓰기 — 위에는 쪽에 적은 것 · 아래 종이에 더 · 글자 수는 둘을 더한 것 · 쪽의 글뿐일 때 [어디에 둘까]를 누르면 [쪽에서 옮기기](그 쪽의 편집이 켜짐 — v10.2.1)', t2 == ['이 글은 이미 쪽에 놓여 있어요', ['쪽에서 옮기기']] and z1 == ['', 's1', True, 'plan'] and 'bv-lgp' in a1 and c1[0] == f'{n0}자' and c1[1] == str(n0) and '왜 끌리나' in c1[2] and '독자가 먼저 안다.' in c1[2], [t2, z1, a1, c1, n0])
     page.click('.dx-pg.r [data-place]'); page.wait_for_timeout(600); p1 = [W("!!Book.view.pl"), W("document.querySelector('.bk-plbar b').textContent")]; page.keyboard.press('Escape'); page.wait_for_timeout(400); check('③ 그 글을 [어디에 둘까] — 진짜 쪽 위에서 자리 고르기 · Esc면 종이로', p1[0] and '이 글' in p1[1] and [W("Book.view.vw"), W("Book.view.rt")] == ['plan', 'lg'], p1)
     got = []
     for s, nm in (('ing', '키우는 중'), ('done', '쓰기로 함'), ('hold', '묵힘')):
@@ -95,9 +95,9 @@ with sync_playwright() as pw:
     # ---------- ④ 알림의 자리 ----------
     got = []
     page.click('.dx-tabs button[data-dst="plan"]'); page.wait_for_timeout(300); page.click('.bv-ln[data-e="s1"] .bv-p.lg'); page.wait_for_timeout(300)
-    for vw, vh in ((1456, 900), (1180, 820), (1920, 1080), (820, 1180)):
+    for vw, vh in ((1456, 900), (1180, 820), (1920, 1080), (820, 1180), (1040, 992), (1080, 810), (960, 900), (960, 1040)):
         page.set_viewport_size({'width': vw, 'height': vh}); page.wait_for_timeout(250); W("U.toast('‘편지가 늘 한 화 늦게 도…’를 ‘적어 둠’으로 옮겼어요', 5000, [{ label: '펼치기' }, { label: '되돌리기' }])"); page.wait_for_timeout(250); t = W(RC, '#toast'); got.append([vw, hit(t, W(RC, '.dx-pg.r [data-place]')), hit(t, W(RC, '.dx-turn button:last-of-type')), hit(t, W(RC, '.dx-turn button')), t[0] >= 0 and t[2] <= vw and t[3] <= vh])
-    check('④ 책의 알림은 넘기는 줄 오른쪽의 빈 곳(세운 iPad는 책 아래) — [어디에 둘까]도 ‹ ›도 가리지 않고 화면 안', all(g[1:] == [False, False, False, True] for g in got), got); off(page); page.set_viewport_size({'width': 1456, 'height': 900}); shut(page)
+    check('④ 책의 알림은 넘기는 줄 오른쪽의 빈 곳(세운 iPad는 책 아래 · v10.2.1 화면 반쪽짜리 창도) — [어디에 둘까]도 ‹ ›도 가리지 않고 화면 안', all(g[1:] == [False, False, False, True] for g in got), got); off(page); page.set_viewport_size({'width': 1456, 'height': 900}); shut(page)
     N = W("window.__fbNested || []"); ctx.close()
 
     # ---------- ⑤ 이 영상함을 연 기기 ----------

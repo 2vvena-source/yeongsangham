@@ -3888,8 +3888,9 @@ aside.bk-fd.k-side{margin-top:16px;padding:2px 0 4px 13px;border-left:1.5px soli
 body:has(.dx-bd) .toast{bottom:calc(max(16px,(100vh - 880px)/2) + 70px)}
 @media (max-width:760px){body:has(.dx-bd) .toast{bottom:70px}}
 /* v10.2 넓은 화면에서는 넘기는 줄의 오른쪽 빈 곳으로 — 쪽 맨 아래의 단추([어디에 둘까] …)도 ‹ ›도 가리지 않게(작가 12/27 22:59 ‘[어디에 둘까]가 어디인지?’ — 알림이 그 단추를 8초 덮고 있었음) */
-@media (min-width:1100px){body:has(.dx-bd):not(:has(.zl-paperd)) .toast{--tr:max(16px,(100vw - 1300px)/2);left:auto;right:calc(var(--tr) + 24px);bottom:calc(max(16px,(100vh - 880px)/2) + 13px);margin:0;max-width:calc(50vw - 36px - var(--tr));border-radius:19px;text-wrap:balance}body:has(.dx-bd .dx.bv-on):not(:has(.zl-paperd)) .toast{max-width:calc(50vw - 91px - var(--tr))}}
+@media (min-width:1100px),(min-width:1041px) and (max-height:1009px){body:has(.dx-bd):not(:has(.zl-paperd)) .toast{--tr:max(16px,(100vw - 1300px)/2);left:auto;right:calc(var(--tr) + 24px);bottom:calc(max(16px,(100vh - 880px)/2) + 13px);margin:0;max-width:calc(50vw - 139px - var(--tr));border-radius:19px;text-wrap:balance}}
 @media (min-width:761px) and (max-width:1099px) and (min-height:1010px){body:has(.dx-bd):not(:has(.zl-paperd)) .toast{bottom:calc((100vh - 880px)/2 - 52px)}}   /* 세로로 세운 iPad — 책 아래에 남는 자리로 */
+@media (min-width:761px) and (max-width:1040px) and (max-height:1009px){body:has(.dx-bd):not(:has(.zl-paperd)) .toast{left:41px;right:auto;margin:0;max-width:calc(50vw - 53px);border-radius:19px;text-wrap:balance}}   /* v10.2.1 화면 반쪽짜리 창 — 넘기는 줄 옆이 좁아 왼쪽 쪽의 맨 아래로(단추가 있는 오른쪽 쪽은 가리지 않게) */
 body:has(.dx-bd) .toast.act.on{pointer-events:none}body:has(.dx-bd) .toast.act.on .tact{pointer-events:auto}   /* 쪽 위에 떠 있으므로 글 자리는 눌림을 아래(쪽의 단추 · 글)로 보내고 단추만 눌림 */
 /* 쪽 꾸미기 창은 색을 고르는 곳 — 뒤를 어둡게 하지 않음(그룹 색 창 때 작가 12/02 ‘화면이 옅게 검게 변하는 거는 없었으면’과 같은 결) · 그동안 알림은 위로(창의 [완료]를 가리지 않게) */
 .backdrop.see:has(> .zl-paperd){background:transparent}
@@ -4033,6 +4034,7 @@ body.vb-dragging .bk-zm .zb:hover{outline-color:transparent}body.vb-dragging .bk
 .zb-p.c2 .tx{column-count:2;column-gap:26px;column-rule:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
 .zb .tx.s-s{--zk:.88}.zb .tx.s-l{--zk:1.18}.zb-p .tx.s-s{--zk:.82}.zb-p .tx.s-l{--zk:1.1}   /* 제 글씨 크기에 곱함(v10.1 — 전에는 바깥의 14px에 곱해져, 큰 제목을 ‘크게’로 하면 오히려 작아졌음). 본문은 전에 보이던 크기 그대로 */
 .zb .tx.a-c{text-align:center}.zb .tx.a-r{text-align:right}
+:not(.bt) > br + .r:is(.hd1,.hd2,.hd3)::before{content:'';display:inline-block;width:0;height:calc(1em + 8px)}   /* v10.3 글 가운데의 제목 줄 — 위를 조금 띄움(제목 1 · 2 · 3에 10 · 7 · 3px쯤). 문서의 제목은 제 여백이 따로 있음 */
 .zb-p.cap .tx::first-letter{float:left;font:400 3.1em/.86 var(--font-title);padding:4px 8px 0 0}
 .zb-quote{padding:14px 0 14px;border-top:1px solid color-mix(in srgb,var(--ink) 22%,transparent);border-bottom:1px solid color-mix(in srgb,var(--ink) 22%,transparent)}
 .zb-quote .tx{font:400 calc(25px*var(--zk,1))/1.4 var(--font-title);word-break:keep-all;padding-left:46px;position:relative}
