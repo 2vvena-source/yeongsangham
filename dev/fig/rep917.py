@@ -54,8 +54,8 @@ with sync_playwright() as pw:
         if want(2):
             nb, sl, pr, rt, plc = R(W, '.bv-ln.new .bv-lgb'), R(W, '.bv-ln.sel'), R(W, '.dx-pg.r .bv-lgp'), R(W, '.bv-md.rt'), R(W, '[data-place]'); lgn = R(W, '.bv-ln.sel .bv-p.lg')
             shot(page, W, '02 - 바로 길게 쓰기', [26, 8, 1374, 900], [(1, nb[0] - 14, mid(nb)[1]), (2, pr[0] + 330, pr[1] + 179), (3, lgn[0] - 14, mid(lgn)[1]), (4, rt[0] - 16, mid(rt)[1]), (5, plc[2] + 16, plc[1] - 6)],
-                 ['<b>[길게]</b>를 누르면 오른쪽이 넓은 종이가 돼요', '<b>생각나는 대로 길게</b> — 저절로 저장돼요. 길어지면 막대 없이 굴러가고 끝만 흐려져요(투명 스크롤). 글자를 긁으면 굵게 · 형광펜', '<b>왼쪽에 한 줄이 생겨요</b> — 제목을 비워 두면 첫 문장이 이름이 되고, 옆의 숫자를 누르면 다시 그 종이로',
-                  '<b>끌림 | 길게 쓰기</b> — 오른쪽 쪽을 오가요', '<b>[어디에 둘까]</b> — 자리는 다 쓰고 나서 정해요(그림 03)'])
+                 ['<b>[상세]</b>를 누르면 오른쪽이 넓은 종이가 돼요', '<b>생각나는 대로 길게</b> — 저절로 저장돼요. 길어지면 막대 없이 굴러가고 끝만 흐려져요(투명 스크롤). 글자를 긁으면 굵게 · 형광펜', '<b>왼쪽에 한 줄이 생겨요</b> — 제목을 비워 두면 첫 문장이 이름이 되고, 옆의 숫자를 누르면 다시 그 종이로',
+                  '<b>끌림 | 상세</b> — 오른쪽 쪽을 오가요', '<b>[어디에 둘까]</b> — 자리는 다 쓰고 나서 정해요(그림 03)'])
         if want(3):
             page.click('[data-place]'); page.wait_for_timeout(500); page.locator('.bv-plc .p-pg.l .p-in').nth(2).hover(); page.wait_for_timeout(250); D = R(W, '.bv-pld'); w_, bk = R(W, '.bv-plc .p-top'), RN(W, '.bv-plc .p-pg.l .p-in', 2); tx = R(W, '.bv-plc .p-pg.r .p-bx.tx'); it = R(W, '.bv-plc .p-its button')
             shot(page, W, '03 - 어디에 둘까', [D[0] - 34, D[1] - 30, D[2] + 34, D[3] + 26], [(1, w_[0] - 14, w_[1] + 17), (2, bk[2] + 2, mid(bk)[1]), (3, tx[0] + 8, tx[3] + 3), (4, it[2] + 16, mid(it)[1])],
