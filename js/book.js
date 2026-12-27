@@ -28,6 +28,7 @@ const Book = (() => {
   const choOf = s => { const c = String(s || '').trim().charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 ? CHO[Math.floor((c - 0xAC00) / 588)] : 'A'; };
   const jc = v => JSON.parse(JSON.stringify(v));
   const one = s => String(s || '').replace(/\s*\n+\s*/g, ' ').replace(/\s+/g, ' ').trim();
+  const nip = (s, n) => (s.length > n ? s.slice(0, n).trim() + '…' : s);   // 알림 · 메뉴 머리의 긴 이름
   const tail = s => String(s || '').replace(/\r/g, '').replace(/\s+$/, '');
   const iga = w => (eulOf(w) === '을' ? '이' : '가');
   const ro = w => { const t = String(w || '').replace(/[\s)\]}'"’”」』>.…!?~·-]+$/, ''), c = t.charCodeAt(t.length - 1); if (!(c >= 0xAC00 && c <= 0xD7A3)) return '로'; const j = (c - 0xAC00) % 28; return j === 0 || j === 8 ? '로' : '으로'; };   // (으)로 — 받침 없음 · ㄹ받침은 ‘로’
@@ -454,7 +455,7 @@ const Book = (() => {
   function jump(id) { const e = V.body.ents.find(x => x.id === id); if (e && stOf(e) === 'plan' && planOn(tplB(V.body))) { commit(); V.vw = 'plan'; V.eid = id; paintAll(); const x = $(`.bv-ln[data-e="${CSS.escape(id)}"]`, V.root); if (x) x.scrollIntoView({ block: 'center' }); } else goEnt(id, null); }   // 이름으로 갈 때 — 예정의 줄이면 예정 쪽의 그 줄로
   // 상태 바꾸기 — 한 곳(펼친 쪽의 단추 · 줄의 표 · 색인 귀에 놓기). 완료한 날을 적어 둠
   function setSt(id, s) {
-    const b = V.body, e = b.ents.find(x => x.id === id); if (!e || !ST.some(x => x[0] === s) || stOf(e) === s) return; if (V.zm) ZH.snap(); else commit(); const was = { s: e.s, da: e.da }, s0 = stOf(e), wid = V.wid, T = tplB(b), nm = one(e.h).slice(0, 18) || `이름 없는 ${T.ent}`, hb = s0 === 'plan' && planOn(T) ? BView.hand(e) : null;
+    const b = V.body, e = b.ents.find(x => x.id === id); if (!e || !ST.some(x => x[0] === s) || stOf(e) === s) return; if (V.zm) ZH.snap(); else commit(); const was = { s: e.s, da: e.da }, s0 = stOf(e), wid = V.wid, T = tplB(b), nm = nip(one(e.h), 18) || `이름 없는 ${T.ent}`, hb = s0 === 'plan' && planOn(T) ? BView.hand(e) : null;
     const put = (x, o) => { ['s', 'da'].forEach(k => { if (o[k] == null) delete x[k]; else x[k] = o[k]; }); x.at = Date.now(); }; put(e, { s: s === 'ing' ? null : s, da: s === 'done' ? today() : null }); touch(); const vw = V.vw; if (vw === 'plan' && V.eid === id) V.eid = null; paintAll(); if (!vw) return;
     U.toast(s === 'ing' && s0 === 'plan' && !T.st ? `‘${nm}’ 시작 — 진행 중이에요` : `‘${nm}’ — ${stName(e)}`, 6000, [...(s === 'ing' ? [{ label: '펼치기', fn: () => { if (V && V.wid === wid && V.body.ents.includes(e)) goEnt(id, null); } }] : []), { label: '되돌리기', fn: () => { const bb = cache.get(wid), x = bb && bb.ents.find(y => y.id === id); if (!x) return; put(x, was); if (hb) hb(bb); saveSoon(wid); if (V && V.wid === wid) { if (V.vw) V.eid = id; paintAll(); } } }]);
   }
@@ -490,7 +491,7 @@ const Book = (() => {
     if (e.s === 'plan' && (e !== s || whole)) { if (planOn(T)) BView.hand(e); delete e.s; }   // 자리를 다 정하면 쪽이 됨(구상 노트는 ‘키우는 중’) — 나눠 옮기는 동안에는 적어 둔 자리에 그대로 e.at = now; if (it) it.at = it.at || now;
     BView.relist(); if (vw) { if (whole) { V.lg = null; V.rt = ''; } V.eid = whole ? (vw === 'list' ? e.id : null) : sid; } touch(); if (vw) paintAll(); else { zRepaint(); paintTabs(cur()); }
     const go = () => { if (!V || V.wid !== wid || !V.body.ents.includes(e)) return; goEnt(e.id, it ? it.id : null); const z = $(`.dx-pg.${it ? 'r' : 'l'} :is([data-zid="${CSS.escape(pid)}"], [data-f="${CSS.escape(pid.slice(2))}"])`, V.root); if (z) { z.scrollIntoView({ block: 'center' }); z.classList.add('bk-here'); setTimeout(() => z.classList.remove('bk-here'), 1600); } }, here = !vw && (V.eid === e.id) && (!it || V.iid === it.id);
-    const nm = one(e.h).slice(0, 18) || `이름 없는 ${T.ent}`; if (here) go();
+    const nm = nip(one(e.h), 18) || `이름 없는 ${T.ent}`; if (here) go();
     U.toast(`${q1(nm)}의 ${it ? '오른쪽' : '왼쪽'} 쪽에 놓았어요${x.rest == null ? '' : ` — 남은 글 ${fmt(BView.cnt(Zine.plain(x.rest)))}자`}`, 8000, [...(here ? [] : [{ label: '펼치기', fn: go }]), { label: '되돌리기', fn: () => {
       const bb = cache.get(wid); if (!bb) return; const old = new Set(ids); if (V && V.wid === wid) { commit(); BView.relist(); } bb.ents = bb.ents.filter(y => old.has(y.id)); was.forEach((v, id) => { const y = bb.ents.find(q => q.id === id), v1 = jc(v); if (y) { Object.keys(y).forEach(k => { delete y[k]; }); Object.assign(y, v1); } else bb.ents.splice(Math.min(ids.indexOf(id), bb.ents.length), 0, v1); });
       saveSoon(wid); if (V && V.wid === wid) { V.gap = gap0; if (V.vw) { V.eid = V.lg = sid; V.rt = 'lg'; } else if (!vw) { V.eid = eid0; V.iid = iid0; } paintAll(); } } }]);

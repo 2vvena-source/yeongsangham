@@ -60,7 +60,7 @@ const Zine = (() => {
   const FK = [['dots', '점'], ['hatch', '빗금'], ['lines', '줄'], ['grid', '모눈'], ['solid', '민무늬'], ['none', '비움']], FH = [['a', '옆에 맞춤'], ['s', '낮게'], ['m', '보통'], ['l', '높게']];   // v9.12 무늬 칸 — 반쪽 폭 옆의 남은 자리를 꾸미는 조각(‘비움’ = 스티커만 올려 두는 빈 칸)
   const fkOf = b => (FK.some(x => x[0] === b.k) ? b.k : 'dots'), fhOf = b => (/^[asml]$/.test(b.h || '') ? b.h : 'a');
   const bdOf = b => fkOf(b) === 'none' && b.bd !== 0;   // v9.13 ‘비움’ 칸의 테두리 — 기본은 켬 · 도구 줄 [테두리]로 끔(bd: 0). 편집과 평소 화면에 똑같이 보임(v9.12에서는 편집에서만 보이는 안내선이라 헷갈렸음 — 작가 12/26 ‘도장 비움 > 테두리는 off 가능하게’)
-  const scOf = b => (/^[sml]$/.test(b.sc || '') ? b.sc : ''), SCN = { s: '낮게', m: '보통', l: '높게' }, scOk = (b, fi) => b.t === 'p' || (b.t === 'f' && !!fi && /^(text|side)$/.test(fi.k) && fi.cols !== 2);   // v9.17 투명 스크롤 — 긴 글을 정한 높이 안에서 굴림(막대 없이 끝만 흐리게). 작가 12/24 · 12/27 ‘투명 스크롤도 적용 가능하게’
+  const scOf = b => (/^[sml]$/.test(b.sc || '') ? b.sc : ''), SCN = { s: '낮게', m: '보통', l: '높게' }, SCH = { s: 150, m: 270, l: 430 }, scOk = (b, fi) => b.t === 'p' || (b.t === 'f' && !!fi && /^(text|side)$/.test(fi.k) && fi.cols !== 2);   // v9.17 투명 스크롤 — 긴 글을 정한 높이 안에서 굴림(막대 없이 끝만 흐리게). 작가 12/24 · 12/27 ‘투명 스크롤도 적용 가능하게’
   const cropCss = b => { const im = b.im || {}, c = b.crop || {}, x = clampN(num(c.x, 0), 0, .95), y = clampN(num(c.y, 0), 0, .95), w = clampN(num(c.w, 1), .05, 1 - x), h = clampN(num(c.h, 1), .05, 1 - y), nw = num(im.w, 3) || 3, nh = num(im.h, 2) || 2; return { ar: `${(w * nw).toFixed(1)} / ${(h * nh).toFixed(1)}`, img: `width:${(100 / w).toFixed(3)}%;left:${(-x / w * 100).toFixed(3)}%;top:${(-y / h * 100).toFixed(3)}%` }; };
   const sz = b => (/^[sml]$/.test(b.sz || '') ? b.sz : 'm'), al = b => (/^[lcr]$/.test(b.al || '') ? b.al : 'l');
   const arr = v => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : []);
@@ -129,7 +129,7 @@ const Zine = (() => {
   function clear() { if (H && H.root) clearSel(); else { sel = null; selS = null; } fmtClose(); }
   function select(side, id) {
     clearSel(); if (!H.on()) return; const f = find(side, id), e = blockEl(side, id); if (!f || !e) return; sel = id; selSide = lastSide = side; const b = f.b; e.classList.add('sel');
-    const B = (a, label, icon, on, title) => `<button type="button" data-zo="${a}" class="${on ? 'on' : ''}" title="${esc(title || label)}">${icon ? ic(icon) : ''}${label ? `<span>${esc(label)}</span>` : ''}</button>`, SC = x => B('sc', '투명 스크롤' + (scOf(x) ? ' ' + SCN[scOf(x)] : ''), '', !!scOf(x), '투명 스크롤 — 긴 글을 이 높이 안에서 굴려요(막대 없이). 누를 때마다 보통 · 높게 · 낮게 · 끄기'), out = [];
+    const B = (a, label, icon, on, title) => `<button type="button" data-zo="${a}" class="${on ? 'on' : ''}" title="${esc(title || label)}">${icon ? ic(icon) : ''}${label ? `<span>${esc(label)}</span>` : ''}</button>`, SC = x => B('sc', '투명 스크롤' + (scOf(x) ? ' ' + SCN[scOf(x)] : ''), '', !!scOf(x), '투명 스크롤 — 긴 글을 이 높이 안에서 굴려요(막대 없이). 누를 때마다 높이가 바뀌고 마지막은 끄기'), out = [];
     if (isFrame(b)) { if (b.t === '@' && H.partIm(b, side)) out.push(B('toimg', '그림 조각으로', 'crop', false, '그림 조각으로 바꾸기 — 자르기 · 사진 틀 · 테이프 · 설명을 쓸 수 있게(틀의 그림은 그대로 남아 있어요)')); if (b.t === 'f') { const fi = H.field(b, side); if (scOk(b, fi)) out.push(SC(b)); if (fi && FREEK.test(fi.k)) out.push(B('free', '서식 쓰기', 'type', false, '글 조각으로 바꾸기 — 글자를 긁어 굵게 · 색 · 형광펜을 줄 수 있게(틀 칸의 글은 남아 있어요)')); } out.push(B('half', '반쪽 폭', 'cols', b.w === 'half', '반쪽 폭 — 반쪽 둘은 나란히 서요')); if (b.id !== '@top') out.push(`<button type="button" data-zo="drop" class="dz" title="이 쪽에서 빼기 — 적어 둔 글은 남아 있고, [＋ 넣기]에서 다시 넣어요">${ic('x')}<span>이 쪽에서 빼기</span></button>`); }
     else {
       const t = b.t, txt = (!!PH[t] && t !== 'kick') || t === 'side' || t === 'note';
@@ -166,8 +166,11 @@ const Zine = (() => {
       H.snap(); const L = H.list(side, true), i = L ? L.findIndex(x => x.id === id) : -1; if (i < 0) return; H.drop(side, id); const L2 = H.list(side, true); L2.splice(Math.min(i, L2.length), 0, nb); sel = nb.id; selSide = side; H.changed(side);
       U.toast(`‘${fi.n || '칸'}’${eulOf(fi.n || '칸')} 글 조각으로 바꿨어요 — 글자를 긁으면 서식 풍선이 떠요(틀 칸의 글은 남아 있어요)`, 5600, { label: '되돌리기', fn: () => H.undo() }); return; }
     if (a === 'drop') { if (!isFrame(b0) || b0.id === '@top') return; H.snap(); H.drop(side, id); sel = null; H.changed(side); U.toast(`‘${H.label(b0, side)}’${eulOf(H.label(b0, side))} 이 쪽에서 뺐어요 — 적어 둔 글은 남아 있어요`, 4200, { label: '되돌리기', fn: () => H.undo() }); return; }
+    if (a === 'sc') {   // v9.17.1 투명 스크롤 — 처음 누를 때 지금 글이 정말 굴러가는 높이부터(짧은 글은 낮게부터). 아직 다 들어오는 높이면 눌러도 달라 보이지 않으니 한 줄 알림
+      const e = blockEl(side, id), x = e && ($('.zsc', e) || $('[data-v], .tx', e)), h = x ? x.scrollHeight : 0, n = NEXT(h > SCH.m ? ['', 'm', 'l', 's'] : ['', 's', 'm', 'l'], scOf(b0));
+      edit(side, id, (L, i, b) => { if (n) b.sc = n; else delete b.sc; }); if (n && h <= SCH[n] + 2) U.toast('지금 글은 이 높이 안에 다 들어와요 — 더 길어지면 이 높이에서 굴러가요', 3600); return; }
     edit(side, id, (L, i, b) => {
-      if (a === 'half') { if (b.w === 'half') delete b.w; else b.w = 'half'; return; } if (a === 'sc') { const n = NEXT(['', 'm', 'l', 's'], scOf(b)); if (n) b.sc = n; else delete b.sc; return; }
+      if (a === 'half') { if (b.w === 'half') delete b.w; else b.w = 'half'; return; }
       if (isFrame(b)) return;
       if (a === 'sz') b.sz = NEXT(['m', 'l', 's'], sz(b)); else if (a === 'al') b.al = NEXT(['l', 'c', 'r'], al(b));
       else if (a === 'cols') { if (b.cols === 2) delete b.cols; else b.cols = 2; } else if (a === 'cap') { if (b.cap) delete b.cap; else b.cap = 1; }

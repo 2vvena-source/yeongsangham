@@ -68,9 +68,9 @@ with sync_playwright() as pw:
         w = seeds('소재 창고', ''); W("(h) => { const e = Book.view.body.ents[0]; e.z = [{ id: '@top', t: '@', p: 'top' }, { id: '@state', t: '@', p: 'state' }, { id: 'f:mean', t: 'f', f: 'mean' }, { id: 'zp', t: 'p', html: h, sc: 'm' }, { id: 'f:snag', t: 'f', f: 'snag' }, { id: 'f:todo', t: 'f', f: 'todo' }, { id: '@list', t: '@', p: 'list' }]; Book.zMode(false); }", HT()); page.wait_for_timeout(400); W("document.activeElement && document.activeElement.blur()"); quiet()
         W("document.querySelector('.zb-p > .zsc').scrollTop = 0"); page.wait_for_timeout(200); pg = R(W, '.dx-pg.l'); r1 = [pg[0] + 6, pg[1] + 4, pg[2] - 4, pg[1] + 660]; page.mouse.move(700, 1150); a = cut(page, r1); z1 = R(W, '.zb-p')
         page.click('.bk-zed'); page.wait_for_timeout(350); page.click('.zb-p .tx', position={'x': 60, 'y': 14}); page.wait_for_timeout(300); W("getSelection().removeAllRanges()"); pg2 = R(W, '.dx-pg.l'); r2 = [pg2[0] + 6, pg2[1] + 4, pg2[2] - 4, pg2[1] + 660 if pg2[3] > pg2[1] + 660 else pg2[3]]; page.mouse.move(700, 1150); page.wait_for_timeout(150); c = cut(page, r2); bt = R(W, '.zb-tools [data-zo="sc"]')
-        p, ka, kb = two(a, c, '평소', '편집', r1, r2); m1, m2, m3 = at(p[0], r1, ka, z1[2] - 60, z1[1] + 90), at(p[0], r1, ka, z1[2] - 26, z1[3] - 12), at(p[1], r2, kb, mid(bt)[0], bt[1] - 14)
+        p, ka, kb = two(a, c, '평소', '편집', r1, r2); m1, m2, m3 = at(p[0], r1, ka, z1[2] - 60, z1[1] + 160), at(p[0], r1, ka, z1[2] - 26, z1[3] - 12), at(p[1], r2, kb, mid(bt)[0], bt[1] - 14)
         shot(page, W, '04 - 투명 스크롤', [0, 0, 1400, max(p[0][3], p[1][3]) + 26], [(1, *m1), (2, *m2), (3, *m3)],
-             ['<b>긴 글이 정한 높이 안에서 굴러가요</b> — 막대는 없고, 아래의 다른 칸이 밀려나지 않아요', '<b>아래에 더 있으면</b> 끝이 흐려지고 작은 꺾쇠가 보여요', '<b>[편집]에서 글을 누르고 [투명 스크롤]</b> — 누를 때마다 보통 · 높게 · 낮게 · 끄기. 틀에 있던 글 칸(걸리는 것 …)에도 돼요. 600자가 넘는 글을 [어디에 둘까]로 놓으면 처음부터 켜져 있어요'])
+             ['<b>긴 글이 정한 높이 안에서 굴러가요</b> — 막대는 없고, 아래의 다른 칸이 밀려나지 않아요', '<b>아래에 더 있으면</b> 끝이 흐려지고 작은 꺾쇠가 보여요', '<b>[편집]에서 글을 누르고 [투명 스크롤]</b> — 누를 때마다 높이가 바뀌고 마지막은 끄기. 틀에 있던 글 칸(걸리는 것 …)에도 돼요. 600자가 넘는 글을 [어디에 둘까]로 놓으면 처음부터 켜져 있어요'])
         done()
 
     # ---- 5 태그 우클릭
