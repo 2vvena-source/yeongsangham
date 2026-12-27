@@ -793,7 +793,7 @@ const Canvas = (() => {
     else if (K === 'doc') items.push({ id: 'opendoc', label: '문서 창으로 열기', icon: 'full' });
     else if (K === 'file') { const ok = Scrap.fileState(w) === 'ok'; items.push({ id: 'open', label: '열기(새 탭)', icon: 'out', dim: !ok }, ...(rich ? [] : [{ id: 'memo', label: '메모 쓰기', svg: 'memo' }]), mwin, { id: 'copy', label: '받는 주소 복사', icon: 'copy', dim: !ok }); }
     else if (K === 'shots') items.push({ id: 'sopen', label: '펼쳐서 넘겨 보기', icon: 'full' });   // v9.0 장면 묶음
-    else if (K === 'book') items.push({ id: 'bopen', label: '책 펼치기', icon: 'full' });   // v9.9 책
+    else if (K === 'book') items.push({ id: 'bopen', label: '책 펼치기', icon: 'full' }, { id: 'blist', label: '목록부터 펼치기', icon: 'layers', hint: matchMedia('(hover: hover) and (pointer: fine)').matches ? 'Shift' : '' });   // v9.9 책 · v9.17 목록부터(표지의 Shift+누르기 — 손가락은 이 길로)
     else if (K === 'text') items.push({ id: 'big', label: '창으로 크게 쓰기', icon: 'full' });   // v8.2 조각글 상태는 화로(zone.pst)
     if (typeof Labels !== 'undefined' && Labels.canW(w)) items.push({ id: 'lbl', label: '라벨…', svg: 'tag', hint: Labels.hintW(w) });   // v9.5 위젯에도 라벨(같은 라벨 · 찾기에서 #라벨)
     if (typeof Story !== 'undefined' && Story.menuItems) { const sm = Story.menuItems(w); if (fam && sm.length) items.push('sep'); items.push(...sm); }   // v8.4 그 위젯의 묶음은 구분선 아래(작가 12/18 ‘배열부터 새 그룹처럼’)   // v8.2 원고에서 쓰기 · 원고에 넣기 · 무드보드 · 메모 보드 · 작품 내내   // v3 글 위젯 — 작가 건의(12/8) ‘창으로 크게 쓰기’ · v8.0 조각글 상태 ›
@@ -808,6 +808,7 @@ const Canvas = (() => {
     if (r === 'lbl') { Labels.pickW(id, { x, y }); return; }   // v9.5
     if (r === 'sopen') { Shots.open(id); return; }   // v9.0
     if (r === 'bopen') { Book.open(id); return; }   // v9.9
+    if (r === 'blist') { Book.open(id, { view: 'list' }); return; }   // v9.17
     if (typeof Story !== 'undefined' && Story.onMenu(id, r)) return;   // v8.0 조각글 상태
     if (r === 'mwin' || (r === 'memo' && typeof Memo !== 'undefined' && Memo.rich(wNow(id)))) { if (typeof Watch !== 'undefined') Watch.edit(id); }   // v5.1
     else if (r === 'memo') {

@@ -13,6 +13,9 @@
 import os, sys, json
 sys.path.insert(0, os.path.dirname(__file__))
 exec(open(os.path.join(os.path.dirname(__file__), 'v90.py'), encoding='utf-8').read().rsplit("\nwith sync_playwright() as pw:", 1)[0])
+from harness import OLD_OPEN
+_routes0 = install_routes
+def install_routes(ctx, *a, **k): _routes0(ctx, *a, **k); ctx.add_init_script(OLD_OPEN)   # v9.17 펴는 법이 바뀌기 전의 시험들(v99 ~ v916) — 퀘스트는 목록부터 · 견본을 채우면 첫 쪽(harness.py)
 MK = lambda pre, n, hue: f"async (a) => {{ const fs = []; for (let i = 1; i <= {n}; i++) fs.push(await window.__mk(`{pre}${{String(i).padStart(2, '0')}}.jpg`, 400, 560, i * {hue})); Shots.addFiles(a, fs); }}"
 BODY = "(wid => window.__body(wid))"
 TOAST = "(document.querySelector('#toast.on') || {}).textContent || ''"
@@ -21,7 +24,7 @@ PASTE = """async ([name, hue]) => { const f = await window.__mk(name, 400, 560, 
 DROP = """async ([sel, names]) => { const dt = new DataTransfer(); for (const n of names) dt.items.add(await window.__mk(n, 400, 560, 200)); const t = document.querySelector(sel); for (const k of ['dragenter', 'dragover', 'drop']) t.dispatchEvent(new DragEvent(k, { dataTransfer: dt, bubbles: true, cancelable: true })); }"""
 L_PG = "(() => { const p = document.querySelector('.dx-pg.l'); return { rh: [...p.querySelectorAll('.dx-rh > *')].map(x => x.textContent), h1: (p.querySelector('.dx-h1') || {}).textContent, kick: (p.querySelector('.bk-kick') || {}).textContent, caps: [...p.querySelectorAll('.cn')].map(x => x.textContent), ol: [...p.querySelectorAll('.dx-ol button')].map(b => b.textContent.trim()) }; })()"
 R_PG = "(() => { const p = document.querySelector('.dx-pg.r'); const v = s => (p.querySelector(s) || {}).value; return { rh: [...p.querySelectorAll('.dx-rh > *')].map(x => x.textContent), img: p.querySelectorAll('.dx-plate img').length, slot: !!p.querySelector('.bk-slot'), cap: (p.querySelector('.dx-cap2') || {}).textContent, t: v('.dx-t'), y: v('.dx-y'), u: v('.dx-u'), caps: [...p.querySelectorAll('.cn')].map(x => x.textContent) }; })()"
-TABS = "[...document.querySelectorAll('.dx-tabs button')].map(b => [b.textContent, b.classList.contains('on'), b.disabled])"
+TABS = "[...document.querySelectorAll('.dx-tabs button:not(.lst)')].map(b => [b.textContent, b.classList.contains('on'), b.disabled])"
 def typ(page, sel, text, enter=False):
     page.click(sel); page.keyboard.press('Control+A'); page.keyboard.type(text)
     if enter: page.keyboard.press('Enter')
@@ -144,7 +147,7 @@ with sync_playwright() as pw:
     check('④ 되돌리기 = 그 보기가 제자리에', W("Book.view.body.ents.find(e => e.h === '호칭').its.length") == 1 and W(R_PG)['t'] != '')
     page.click('.dx-pg.l .bk-emore'); page.wait_for_timeout(200)
     em = W("[...document.querySelectorAll('body > .menu > button')].map(b => b.textContent.trim())")
-    check('④ 낱말 ⋯ — 사전 틀(가나다)에는 차례 줄 없이 · 이 쪽만 새로 짜기(v9.16) · 지우기', em == ['이 쪽만 새로 짜기', '이 낱말 지우기'], em)
+    check('④ 낱말 ⋯ — 사전 틀(가나다)에는 차례 줄 없이 · 이 쪽만 새로 짜기(v9.16) · 태그(v9.17) · 지우기', em == ['이 쪽만 새로 짜기', '태그…', '이 낱말 지우기'], em)
     menu(page, W, '이 낱말 지우기')
     check('④ 낱말 지우기(딸린 보기도 함께) → 알림', W("Book.view.body.ents.length") == 2 and '호칭' in W(TOAST) and '보기 1' in W(TOAST), W(TOAST))
     page.click('#toast .tact'); page.wait_for_timeout(300)
@@ -202,7 +205,7 @@ with sync_playwright() as pw:
     # 잡지
     mw = new_book('mag'); page.keyboard.type('말하지 않는 고백'); page.keyboard.press('Enter'); page.wait_for_timeout(150)
     mg = W("(() => { const L = document.querySelector('.dx-pg.l'), ce = L.querySelector('.k-text.c2 .bk-ce'); return { caps: [...L.querySelectorAll('.cn')].map(x => x.textContent), ce: !!ce && ce.isContentEditable && getComputedStyle(ce).columnCount, list: !!L.querySelector('.dx-ol, .bk-strip'), rh: L.querySelector('.dx-rh i').textContent, tabs: [...document.querySelectorAll('.dx-tabs button')].map(b => b.textContent) }; })()")
-    check('⑥ 잡지 — 리드 · 본문(두 단) · 뽑은 문장 · 왼쪽에는 목록 없음 · 쪽 머리 No. 1 · 색인은 번호', mg == {'caps': ['리드', '본문', '뽑은 문장'], 'ce': '2', 'list': False, 'rh': 'No. 1', 'tabs': ['1']}, mg)
+    check('⑥ 잡지 — 리드 · 본문(두 단) · 뽑은 문장 · 왼쪽에는 목록 없음 · 쪽 머리 No. 1 · 색인은 목록(v9.17)과 번호', mg == {'caps': ['리드', '본문', '뽑은 문장'], 'ce': '2', 'list': False, 'rh': 'No. 1', 'tabs': ['목록', '1']}, mg)
     page.click('.dx-pg.l .bk-ce'); page.keyboard.type('첫 문단.'); page.keyboard.press('Enter'); page.keyboard.press('Enter'); page.keyboard.type('둘째 문단.')
     W(PASTE, ['m1.jpg', 10]); page.wait_for_timeout(1000); W(PASTE, ['m2.jpg', 60]); page.wait_for_timeout(1000)
     st = W("(() => { const R = document.querySelector('.dx-pg.r'), s = R.querySelector('.bk-strip'); return s && [s.querySelectorAll('button[data-i]').length, s.querySelector('button.on').dataset.i, !!s.querySelector('.bk-addit.sq'), s.querySelectorAll('img[src^=\"data:image\"]').length]; })()")
@@ -212,10 +215,10 @@ with sync_playwright() as pw:
     page.click('.dx-rh'); saved(page)
     check('⑥ 두 단 본문도 줄 바꿈 그대로 저장', W(BODY, mw)['ents'][0]['f'].get('body2') == '첫 문단.\n\n둘째 문단.', W(BODY, mw)['ents'][0]['f'])
     page.click('.bk-add'); page.wait_for_timeout(250); page.keyboard.type('둘째 꼭지'); page.keyboard.press('Enter'); page.wait_for_timeout(200)
-    check('⑥ 잡지 꼭지는 쓴 차례대로(가나다 아님) · 색인 1 2', W("[...document.querySelectorAll('.dx-tabs button')].map(b => [b.textContent, b.classList.contains('on')])") == [['1', False], ['2', True]] and W(L_PG)['rh'][1] == 'No. 2')
+    check('⑥ 잡지 꼭지는 쓴 차례대로(가나다 아님) · 색인 1 2', W("[...document.querySelectorAll('.dx-tabs button')].map(b => [b.textContent, b.classList.contains('on')])") == [['목록', False], ['1', False], ['2', True]] and W(L_PG)['rh'][1] == 'No. 2')
     page.click('.dx-pg.l .bk-emore'); page.wait_for_timeout(200)
     em = W("[...document.querySelectorAll('body > .menu > button')].map(b => b.textContent.trim())")
-    check('⑥ 꼭지 ⋯ — 이 쪽만 새로 짜기(v9.16) · 앞으로 · 뒤로 · 지우기', em == ['이 쪽만 새로 짜기', '앞으로', '뒤로', '이 꼭지 지우기'], em)
+    check('⑥ 꼭지 ⋯ — 이 쪽만 새로 짜기(v9.16) · 앞으로 · 뒤로 · 지우기', em == ['이 쪽만 새로 짜기', '앞으로', '뒤로', '태그…', '이 꼭지 지우기'], em)
     menu(page, W, '앞으로')
     check('⑥ 앞으로 = 첫 꼭지가 됨', [e['h'] for e in W("Book.view.body.ents")] == ['둘째 꼭지', '말하지 않는 고백'] and W(L_PG)['rh'][1] == 'No. 1')
     page.keyboard.press('Escape'); page.wait_for_timeout(600)
@@ -240,7 +243,7 @@ with sync_playwright() as pw:
     cv = W("(w) => [...Canvas.elOf(w).querySelectorAll('.bk-rows li')].map(l => [l.querySelector('b').textContent, (l.querySelector(':scope > em') || {}).textContent || ''])", qw)
     check('⑥ 퀘스트 표지 — 진행 중인 것이 먼저 · 끝낸 것에는 ‘완료’ 표', cv == [['자료 모으기', ''], ['첫 문장 정하기', '완료']], cv)
     # 구상 노트 · 빈 책
-    iw = new_book('idea')
+    iw = new_book('idea'); page.click('.bk-add'); page.wait_for_timeout(250)   # v9.17 새 구상 노트는 쏟아 적는 쪽에서 시작 — [＋ 씨앗]이면 바로 한 쪽
     check('⑥ 구상 노트 — 씨앗 · 왜 끌리나 · 걸리는 것 · 키우려면 / 가지 · 한 줄 자리 ‘만약에 —’', W("document.querySelector('.bk-add').textContent.trim()") == '씨앗' and W(L_PG)['caps'] == ['왜 끌리나', '걸리는 것', '키우려면'] and W("document.querySelector('.dx-pg.l .bk-addit').textContent.trim()") == '가지', W(L_PG))
     page.keyboard.type('편지가 늘 한 화 늦게 도착한다'); page.keyboard.press('Enter'); page.click('.dx-pg.l .bk-addit'); page.wait_for_timeout(250)
     check('⑥ (가지의 한 줄 자리 글)', W("document.querySelector('.dx-pg.r .dx-t').placeholder") == '만약에 —')
@@ -368,8 +371,8 @@ with sync_playwright() as pw:
     page.click('.dx-pg.l .bk-emore'); menu(page, W, '이 씨앗 지우기'); page.wait_for_timeout(4200)
     em = W("(() => { const L = document.querySelector('.dx-pg.l .dx-none'); return L && [L.querySelector('b').textContent, [...L.querySelectorAll('button')].map(b => b.textContent.trim())]; })()")
     check('⑩ 빈 책 — [첫 씨앗 쓰기] · [견본 내용으로 채워 보기]', em == ['아직 빈 책이에요', ['첫 씨앗 쓰기', '견본 내용으로 채워 보기']], em)
-    page.click('.bk-fillsmp'); page.wait_for_timeout(500)
-    check('⑩ 채워 보기 = 그 틀의 예시(씨앗 둘 · 가지 · 할 일)', W("Book.view.body.ents.length") == 2 and W("document.querySelectorAll('.dx-pg.l .bk-ck li').length") == 2 and W("document.querySelectorAll('.dx-pg.l .dx-ol button').length") == 2)
+    page.click('.bk-fillsmp'); page.wait_for_timeout(500); page.click('.dx-tabs [data-st="done"]'); page.wait_for_timeout(300)   # v9.17 견본에 쏟아 적은 씨앗 여섯과 묵힌 것 하나가 더 — ‘쓰기로 함’의 씨앗을 봄
+    check('⑩ 채워 보기 = 그 틀의 예시(씨앗 아홉 · 가지 · 할 일)', W("Book.view.body.ents.length") == 9 and W("document.querySelectorAll('.dx-pg.l .bk-ck li').length") == 2 and W("document.querySelectorAll('.dx-pg.l .dx-ol button').length") == 2)
     page.keyboard.press('Escape'); page.wait_for_timeout(600)
 
     # ---------- ⑪ 다른 곳과 ----------

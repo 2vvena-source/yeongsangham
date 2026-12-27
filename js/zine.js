@@ -18,7 +18,7 @@ const Zine = (() => {
   const isFrame = b => !!b && (b.t === '@' || b.t === 'f');
 
   /* ---------- 글 걸러 내기 — 굵게 · 기울임 · 밑줄 · 형광펜 · 글자색만 남김(DOMParser — 그림 · script가 움직이지 않는 문서에서) ---------- */
-  const CL = new Map();
+  const CL = new Map(), HTMAX = 400000; let CLN = 0;   // 걸러 낸 글을 잠깐 외워 둠(글자 수로도 비움 — 긴 글을 쓰는 동안 글쇠마다 한 벌씩 쌓이지 않게) · HTMAX = 글 조각 하나의 끝(책 한 권의 한도가 먼저 옴)
   const KEEP = { B: 'b', STRONG: 'b', I: 'i', EM: 'i', U: 'u', MARK: 'mark', SPAN: 'span' }, DROP = /^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|TEMPLATE|NOSCRIPT|SVG|MATH|TITLE|HEAD|META|LINK|IMG|VIDEO|AUDIO|FORM|INPUT|TEXTAREA|SELECT|BUTTON)$/;
   const COL = /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%/]+\)|[a-z]{3,20})$/i;
   function clean(html) {
@@ -35,7 +35,7 @@ const Zine = (() => {
       if (k === 'span') { const s = c.style; if (COL.test(s.color || '')) st += `color:${s.color};`; if (COL.test(s.backgroundColor || '')) st += `background-color:${s.backgroundColor};`; if (/^(bold|[5-9]00)$/.test(s.fontWeight || '')) st += 'font-weight:700;'; if (s.fontStyle === 'italic') st += 'font-style:italic;'; if (/underline/.test(s.textDecorationLine || s.textDecoration || '')) st += 'text-decoration:underline;'; if (!st) { walk(c); return; } }
       out.push(`<${k}${st ? ` style="${esc(st)}"` : ''}>`); walk(c); out.push(`</${k}>`);
     });
-    walk(doc.body); const r = out.join('').replace(/^(<br>)+/, ''); if (CL.size > 600) CL.clear(); CL.set(html, r); return r;
+    walk(doc.body); const r = out.join('').replace(/^(<br>)+/, ''); CLN += html.length + r.length; if (CL.size > 600 || CLN > 3e6) { CL.clear(); CLN = 0; } CL.set(html, r); return r;
   }
   const plain = html => String(html || '').replace(/<br>/g, '\n').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 
@@ -60,6 +60,7 @@ const Zine = (() => {
   const FK = [['dots', '점'], ['hatch', '빗금'], ['lines', '줄'], ['grid', '모눈'], ['solid', '민무늬'], ['none', '비움']], FH = [['a', '옆에 맞춤'], ['s', '낮게'], ['m', '보통'], ['l', '높게']];   // v9.12 무늬 칸 — 반쪽 폭 옆의 남은 자리를 꾸미는 조각(‘비움’ = 스티커만 올려 두는 빈 칸)
   const fkOf = b => (FK.some(x => x[0] === b.k) ? b.k : 'dots'), fhOf = b => (/^[asml]$/.test(b.h || '') ? b.h : 'a');
   const bdOf = b => fkOf(b) === 'none' && b.bd !== 0;   // v9.13 ‘비움’ 칸의 테두리 — 기본은 켬 · 도구 줄 [테두리]로 끔(bd: 0). 편집과 평소 화면에 똑같이 보임(v9.12에서는 편집에서만 보이는 안내선이라 헷갈렸음 — 작가 12/26 ‘도장 비움 > 테두리는 off 가능하게’)
+  const scOf = b => (/^[sml]$/.test(b.sc || '') ? b.sc : ''), SCN = { s: '낮게', m: '보통', l: '높게' }, scOk = (b, fi) => b.t === 'p' || (b.t === 'f' && !!fi && /^(text|side)$/.test(fi.k) && fi.cols !== 2);   // v9.17 투명 스크롤 — 긴 글을 정한 높이 안에서 굴림(막대 없이 끝만 흐리게). 작가 12/24 · 12/27 ‘투명 스크롤도 적용 가능하게’
   const cropCss = b => { const im = b.im || {}, c = b.crop || {}, x = clampN(num(c.x, 0), 0, .95), y = clampN(num(c.y, 0), 0, .95), w = clampN(num(c.w, 1), .05, 1 - x), h = clampN(num(c.h, 1), .05, 1 - y), nw = num(im.w, 3) || 3, nh = num(im.h, 2) || 2; return { ar: `${(w * nw).toFixed(1)} / ${(h * nh).toFixed(1)}`, img: `width:${(100 / w).toFixed(3)}%;left:${(-x / w * 100).toFixed(3)}%;top:${(-y / h * 100).toFixed(3)}%` }; };
   const sz = b => (/^[sml]$/.test(b.sz || '') ? b.sz : 'm'), al = b => (/^[lcr]$/.test(b.al || '') ? b.al : 'l');
   const arr = v => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : []);
@@ -69,7 +70,7 @@ const Zine = (() => {
     const t = b.t;
     if (isFrame(b)) return H.part(b, side);
     if (t === 'kick') return `<div class="zk" data-zf="text" ${CE(PH.kick)}>${esc(b.text || '')}</div>`;
-    if (PH[t]) return `<div class="tx s-${sz(b)} a-${al(b)}" data-zrich ${CE(PH[t], true)}>${clean(b.html)}</div>`;
+    if (PH[t]) { const h = `<div class="tx s-${sz(b)} a-${al(b)}" data-zrich ${CE(PH[t], true)}>${clean(b.html)}</div>`; return t === 'p' && scOf(b) ? `<div class="zsc">${h}</div>` : h; }   // 두 단은 글 칸이, 굴리는 것은 바깥 칸이
     if (t === 'side') return `<b class="lb" data-zf="lb" ${CE('곁글 이름')}>${esc(b.lb || '')}</b><div class="tx s-${sz(b)} a-${al(b)}" data-zrich ${CE('옆에 덧붙이는 말', true)}>${clean(b.html)}</div>`;
     if (t === 'note') return `<div class="zn"><div class="tx s-${sz(b)} a-${al(b)}" data-zrich ${CE('붙여 둘 한마디', true)}>${clean(b.html)}</div></div>`;
     if (t === 'img') {
@@ -92,7 +93,7 @@ const Zine = (() => {
   function cls(b) {
     const t = b.t, c = ['zb'];
     if (t === '@') c.push('zb-pt', 'p-' + String(b.p || '').replace(/[^a-z]/g, '')); else if (t === 'f') c.push('zb-f'); else c.push('zb-' + (NAME[t] ? t : 'x'));
-    if (b.w === 'half') c.push('w-half');
+    if (b.w === 'half') c.push('w-half'); if (scOf(b) && (t === 'p' || t === 'f')) c.push('sc-' + scOf(b));
     if (t === 'p') { if (b.cols === 2) c.push('c2'); if (b.cap) c.push('cap'); }
     if (t === 'rule') { c.push('l-' + (/^[smf]$/.test(b.len || '') ? b.len : 'f'), 't-' + (/^(ink|acc|dim)$/.test(b.tone || '') ? b.tone : 'ink')); }
     if (t === 'gap') c.push('h-' + (/^[sml]$/.test(b.h || '') ? b.h : 'm'));
@@ -128,12 +129,12 @@ const Zine = (() => {
   function clear() { if (H && H.root) clearSel(); else { sel = null; selS = null; } fmtClose(); }
   function select(side, id) {
     clearSel(); if (!H.on()) return; const f = find(side, id), e = blockEl(side, id); if (!f || !e) return; sel = id; selSide = lastSide = side; const b = f.b; e.classList.add('sel');
-    const B = (a, label, icon, on, title) => `<button type="button" data-zo="${a}" class="${on ? 'on' : ''}" title="${esc(title || label)}">${icon ? ic(icon) : ''}${label ? `<span>${esc(label)}</span>` : ''}</button>`, out = [];
-    if (isFrame(b)) { if (b.t === '@' && H.partIm(b, side)) out.push(B('toimg', '그림 조각으로', 'crop', false, '그림 조각으로 바꾸기 — 자르기 · 사진 틀 · 테이프 · 설명을 쓸 수 있게(틀의 그림은 그대로 남아 있어요)')); if (b.t === 'f') { const fi = H.field(b, side); if (fi && FREEK.test(fi.k)) out.push(B('free', '서식 쓰기', 'type', false, '글 조각으로 바꾸기 — 글자를 긁어 굵게 · 색 · 형광펜을 줄 수 있게(틀 칸의 글은 남아 있어요)')); } out.push(B('half', '반쪽 폭', 'cols', b.w === 'half', '반쪽 폭 — 반쪽 둘은 나란히 서요')); if (b.id !== '@top') out.push(`<button type="button" data-zo="drop" class="dz" title="이 쪽에서 빼기 — 적어 둔 글은 남아 있고, [＋ 넣기]에서 다시 넣어요">${ic('x')}<span>이 쪽에서 빼기</span></button>`); }
+    const B = (a, label, icon, on, title) => `<button type="button" data-zo="${a}" class="${on ? 'on' : ''}" title="${esc(title || label)}">${icon ? ic(icon) : ''}${label ? `<span>${esc(label)}</span>` : ''}</button>`, SC = x => B('sc', '투명 스크롤' + (scOf(x) ? ' ' + SCN[scOf(x)] : ''), '', !!scOf(x), '투명 스크롤 — 긴 글을 이 높이 안에서 굴려요(막대 없이). 누를 때마다 보통 · 높게 · 낮게 · 끄기'), out = [];
+    if (isFrame(b)) { if (b.t === '@' && H.partIm(b, side)) out.push(B('toimg', '그림 조각으로', 'crop', false, '그림 조각으로 바꾸기 — 자르기 · 사진 틀 · 테이프 · 설명을 쓸 수 있게(틀의 그림은 그대로 남아 있어요)')); if (b.t === 'f') { const fi = H.field(b, side); if (scOk(b, fi)) out.push(SC(b)); if (fi && FREEK.test(fi.k)) out.push(B('free', '서식 쓰기', 'type', false, '글 조각으로 바꾸기 — 글자를 긁어 굵게 · 색 · 형광펜을 줄 수 있게(틀 칸의 글은 남아 있어요)')); } out.push(B('half', '반쪽 폭', 'cols', b.w === 'half', '반쪽 폭 — 반쪽 둘은 나란히 서요')); if (b.id !== '@top') out.push(`<button type="button" data-zo="drop" class="dz" title="이 쪽에서 빼기 — 적어 둔 글은 남아 있고, [＋ 넣기]에서 다시 넣어요">${ic('x')}<span>이 쪽에서 빼기</span></button>`); }
     else {
       const t = b.t, txt = (!!PH[t] && t !== 'kick') || t === 'side' || t === 'note';
       if (txt) out.push(B('sz', '글자 ' + { s: '작게', m: '보통', l: '크게' }[sz(b)], '', false, '글자 크기'), B('al', { l: '왼쪽', c: '가운데', r: '오른쪽' }[al(b)], 'alignL', false, '줄 맞춤'));
-      if (t === 'p') out.push(B('cols', '두 단', 'cols', b.cols === 2), B('cap', '첫 글자 크게', '', !!b.cap));
+      if (t === 'p') out.push(B('cols', '두 단', 'cols', b.cols === 2), B('cap', '첫 글자 크게', '', !!b.cap), SC(b));
       if (t === 'img' && b.im && b.im.b) out.push(B('crop', '자르기', 'crop'));
       if (t === 'img') out.push(B('pick', b.im ? '바꾸기' : '그림 고르기', 'image', false, '그림 고르기'), B('look', { p: '반듯하게', r: '둥글게', f: '사진 틀' }[lookOf(b)], '', false, '그림 모양'), B('capt', '설명', '', b.cap != null));
       if (t === 'note') out.push(B('tone', { y: '노랑', g: '풀빛', p: '분홍', b: '하늘' }[/^[ygpb]$/.test(b.tone || '') ? b.tone : 'y'], 'pal', false, '쪽지 색'));
@@ -160,13 +161,13 @@ const Zine = (() => {
       H.snap(); const L = H.list(side, true), i = L ? L.findIndex(x => x.id === id) : -1; if (i < 0) return null; H.drop(side, id); const L2 = H.list(side, true); L2.splice(Math.min(i, L2.length), 0, nb); sel = nb.id; selSide = side; H.changed(side);
       U.toast('그림 조각으로 바꿨어요 — 자르기 · 사진 틀 · 테이프를 써 보세요(틀의 그림은 남아 있어요)', 5600, { label: '되돌리기', fn: () => H.undo() }); return nb.id; }
     if (a === 'free') {   // 틀 칸(리드 · 본문 · 곁글 · 뽑은 문장)을 글 조각으로 — 틀 칸은 줄글이라 서식이 안 됨. 그 자리에 같은 글의 조각을 놓고 틀 칸은 이 쪽에서 뺌(글은 남음)
-      if (b0.t !== 'f') return; const fi = H.field(b0, side); if (!fi || !FREEK.test(fi.k)) return; const html = esc(String(fi.v == null ? '' : fi.v)).replace(/\r?\n/g, '<br>').slice(0, 20000);
+      if (b0.t !== 'f') return; const fi = H.field(b0, side); if (!fi || !FREEK.test(fi.k)) return; const html = esc(String(fi.v == null ? '' : fi.v)).replace(/\r?\n/g, '<br>').slice(0, HTMAX);
       const nb = fi.k === 'lead' ? { t: 'lead', html } : fi.k === 'quote' ? { t: 'quote', html } : fi.k === 'side' ? { t: 'side', lb: String(fi.n || '곁글').slice(0, 40), html } : Object.assign({ t: 'p', html }, fi.cols === 2 ? { cols: 2 } : {}); nb.id = uid(); if (b0.w === 'half') nb.w = 'half';
       H.snap(); const L = H.list(side, true), i = L ? L.findIndex(x => x.id === id) : -1; if (i < 0) return; H.drop(side, id); const L2 = H.list(side, true); L2.splice(Math.min(i, L2.length), 0, nb); sel = nb.id; selSide = side; H.changed(side);
       U.toast(`‘${fi.n || '칸'}’${eulOf(fi.n || '칸')} 글 조각으로 바꿨어요 — 글자를 긁으면 서식 풍선이 떠요(틀 칸의 글은 남아 있어요)`, 5600, { label: '되돌리기', fn: () => H.undo() }); return; }
     if (a === 'drop') { if (!isFrame(b0) || b0.id === '@top') return; H.snap(); H.drop(side, id); sel = null; H.changed(side); U.toast(`‘${H.label(b0, side)}’${eulOf(H.label(b0, side))} 이 쪽에서 뺐어요 — 적어 둔 글은 남아 있어요`, 4200, { label: '되돌리기', fn: () => H.undo() }); return; }
     edit(side, id, (L, i, b) => {
-      if (a === 'half') { if (b.w === 'half') delete b.w; else b.w = 'half'; return; }
+      if (a === 'half') { if (b.w === 'half') delete b.w; else b.w = 'half'; return; } if (a === 'sc') { const n = NEXT(['', 'm', 'l', 's'], scOf(b)); if (n) b.sc = n; else delete b.sc; return; }
       if (isFrame(b)) return;
       if (a === 'sz') b.sz = NEXT(['m', 'l', 's'], sz(b)); else if (a === 'al') b.al = NEXT(['l', 'c', 'r'], al(b));
       else if (a === 'cols') { if (b.cols === 2) delete b.cols; else b.cols = 2; } else if (a === 'cap') { if (b.cap) delete b.cap; else b.cap = 1; }
@@ -418,10 +419,10 @@ const Zine = (() => {
   }
 
   /* ---------- 글자 서식 풍선(고른 글에) ---------- */
-  const richOf = n => { const e = n && (n.nodeType === 1 ? n : n.parentElement); return e && e.closest ? e.closest('.zb-flow [data-zrich]') : null; };
+  const richOf = n => { const e = n && (n.nodeType === 1 ? n : n.parentElement); return e && e.closest ? e.closest('.zb-flow [data-zrich], .bv-lgp') : null; };   // .bv-lgp = 길게 쓰는 종이(bview.js)
   function saveText(t) {
-    if (!H || !t) return; const e = t.closest('.zb'), fl = t.closest('.zb-flow'); if (!e || !fl || e.matches('.zb-f, .zb-pt')) return; const side = fl.dataset.zs, L = H.list(side, true), b = L && L.find(x => x.id === e.dataset.zid); if (!b) return;
-    if (t.hasAttribute('data-zrich')) b.html = clean(t.innerHTML).slice(0, 20000);
+    if (!H || !t) return; if (t.matches('.bv-lgp')) { t.dispatchEvent(new Event('input', { bubbles: true })); return; } const e = t.closest('.zb'), fl = t.closest('.zb-flow'); if (!e || !fl || e.matches('.zb-f, .zb-pt')) return; const side = fl.dataset.zs, L = H.list(side, true), b = L && L.find(x => x.id === e.dataset.zid); if (!b) return;
+    if (t.hasAttribute('data-zrich')) b.html = clean(t.innerHTML).slice(0, HTMAX);
     else if (t.dataset.zf) b[t.dataset.zf] = t.textContent.slice(0, 2000);
     else if (QL[t.dataset.zn]) { const k = t.dataset.zn, v = t.textContent.replace(/\s+/g, ' ').trim().slice(0, 24), m = Object.assign({}, b.nm); if (v && v !== QL[k]) m[k] = v; else delete m[k]; if (Object.keys(m).length) b.nm = m; else delete b.nm; }
     else if (t.dataset.zl) { const li = t.closest('[data-zi]'), A = Array.isArray(b.items) ? b.items : b.rows; if (li && A && A[+li.dataset.zi]) A[+li.dataset.zi][t.dataset.zl] = t.textContent.slice(0, 400); }
@@ -442,7 +443,7 @@ const Zine = (() => {
 
   /* ---------- 눌림 · 글 ---------- */
   function wire(root, host) {
-    H = host; sel = null; selS = null; lastSide = 'L';
+    H = host; sel = null; selS = null; lastSide = 'L'; ['scroll', 'input'].forEach(k => root.addEventListener(k, ev => { const t = ev.target, x = !t.matches ? null : t.matches(SCS) ? t : k === 'input' && t.closest('.zsc'); if (x) scFade(x); }, true));
     root.addEventListener('click', ev => {
       const t = ev.target; if (!H || !t.closest) return;
       { const o = t.closest('[data-zo]'); if (o && sel) { act(selSide, sel, o.dataset.zo, o); return; } } { const o = t.closest('[data-zso]'); if (o && selS) { stAct(o.dataset.zso, o); return; } }
@@ -476,8 +477,9 @@ const Zine = (() => {
     root.addEventListener('pointerdown', ev => { if (!H || !H.on() || !ev.target.closest) return; const g = ev.target.closest('.zb-flow .zb-grip'); if (g) { dragBlock(ev, g); return; } const s = ev.target.closest('.zb-flow .zs'); if (s) dragSt(ev, s); });
   }
   // 책이 쪽을 다시 그린 뒤 — 고른 것의 도구 줄을 되살림
+  const SCS = '.zb[class*=" sc-"] > .zsc, .zb-f[class*=" sc-"] [data-v]', scFade = x => { const m = x.scrollHeight - x.clientHeight, a = x.scrollTop; x.classList.toggle('sf-s', m > 2 && a > 2); x.classList.toggle('sf-e', m > 2 && a < m - 2); };
   function after() {
-    if (!H || !H.root) return; if (!H.on()) { clearSel(); return; }
+    if (!H || !H.root) return; $$(SCS, H.root).forEach(scFade); if (!H.on()) { clearSel(); return; }
     if (selS) { const S0 = selS; if (stFind(S0.side, S0.bid, S0.sid)) selectSt(S0.side, S0.bid, S0.sid); else { selS = null; clearSel(); } }
     else if (sel) { if (find(selSide, sel) && blockEl(selSide, sel)) select(selSide, sel); else { sel = null; clearSel(); } }
   }
@@ -490,5 +492,5 @@ const Zine = (() => {
     if (ev.key === 'Escape' && (selS || sel)) { ev.preventDefault(); ev.stopPropagation(); clearSel(); return true; }
     return false;
   }
-  return { wire, flow, after, clear, key, palette, stick, paper, putImage, clean, plain, text, pics, paperCls, paperOn, hexIn, ruleHtml, RULES, ORN, NAME, uid, get sel() { return sel; }, get selS() { return selS; } };
+  return { PLAIN: /^(kick|h1|h2|lead|p|quote|side|note|check|quest|tags|table|link)$/, wire, flow, after, clear, key, palette, stick, paper, putImage, clean, plain, text, pics, paperCls, paperOn, hexIn, ruleHtml, RULES, ORN, NAME, uid, get sel() { return sel; }, get selS() { return selS; } };
 })();

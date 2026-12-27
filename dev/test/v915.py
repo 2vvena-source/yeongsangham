@@ -108,7 +108,7 @@ with sync_playwright() as pw:
     page.wait_for_timeout(250); s1 = W(ES)
     check('④ 쓰고 Enter — 줄이 쌓이고 커서는 다음 줄에 그대로 · #태그와 ‘내일까지’는 글에서 빠져 붙음', s1 == [['장갑 장면 다시', 'plan', '', 0, 0, ''], ['제목 후보 스무 개', 'plan', '', 0, 0, '원고'], ['표지 작가님께 답장', 'plan', D(1), 0, 0, '연락'], ['연재 요일 정하기', 'plan', near(1, 5), 0, 0, '']] and 'bv-nw' in W(ACT)[0] and W(LN) == [x[0] for x in s1] and W("document.querySelector('.bv-n').textContent") == '4', [s1, W(ACT)])
     paste(page, '- 온실 사진 열 장\n- 겨울 외투 이름 #조사\n\n- 5화 끝'); s2 = W(LN)
-    check('④ 여러 줄을 붙여넣으면 줄마다 하나 · 알림에 몇 줄인지', s2[4:] == ['온실 사진 열 장', '겨울 외투 이름', '5화 끝'] and W(ES)[5][5] == '조사' and '3줄을 예정에' in W(TOAST), [s2, W(TOAST)])
+    check('④ 여러 줄을 붙여넣으면 줄마다 하나 · 알림에 몇 줄인지', s2[4:] == ['온실 사진 열 장', '겨울 외투 이름', '5화 끝'] and W(ES)[5][5] == '조사' and '예정에 3줄을' in W(TOAST), [s2, W(TOAST)])
     n = ln(page, '제목 후보 스무 개'); page.click(f'.bv-ln:nth-child({n}) .bv-t'); page.keyboard.press('End'); page.keyboard.type(' — 짧은 것만 #급함'); page.keyboard.press('Enter'); page.wait_for_timeout(200)
     a1 = W(ACT); page.keyboard.type('끼워 넣은 줄'); page.keyboard.press('ArrowUp'); page.wait_for_timeout(150); a2 = W(ACT)
     check('④ 있던 줄에서 Enter = 바로 아래에 새 줄 · 덧붙인 #태그도 알아들음 · ↑ 로 윗줄', a1[1] == '' and W(LN)[1:3] == ['제목 후보 스무 개 — 짧은 것만', '끼워 넣은 줄'] and W(ES)[1][5] == '원고/급함' and a2[1] == '제목 후보 스무 개 — 짧은 것만', [a1, a2, W(ES)[:3]])
@@ -179,7 +179,7 @@ with sync_playwright() as pw:
     tp1 = W("[...document.querySelectorAll('.bv-tp .bv-tg')].map(b => [b.textContent, b.classList.contains('on')])"); page.click('.bv-tp [data-t="연락"]'); page.wait_for_timeout(200); g1 = W(ONE, '장갑 장면 다시')[4]; page.click('.bv-tp [data-t="연락"]'); page.wait_for_timeout(200); page.keyboard.press('Escape'); page.wait_for_timeout(200)
     check('⑥ 태그 창 — 쓰고 Enter로 붙임(#과 빈칸은 떼고) · 이 책의 태그를 눌러 붙이고 뗌 · Esc는 창만', ['#원고', True] in tp1 and ['#새태그', True] in tp1 and g1 == '원고/새태그/연락' and W(ONE, '장갑 장면 다시')[4] == '원고/새태그' and W("[!!document.querySelector('.bv-tp'), !!Book.view]") == [False, True], [tp1, g1, W(ONE, '장갑 장면 다시')])
     page.click(f".bv-ln:nth-child({ln(page, '5화 끝')}) .bv-t", button='right'); page.wait_for_timeout(300); mr = W("[...document.querySelectorAll('body > .menu > button')].map(b => b.querySelector('span') ? b.querySelector('span').textContent : b.textContent)"); page.keyboard.press('Escape'); page.wait_for_timeout(200)
-    check('⑥ 줄 우클릭 — 상태 · 기한 · 우선도 · 중요도 · 태그 · 펼쳐서 쓰기 · 별표 · 지우기', all(any(k in m for m in mr) for k in ('상태', '기한', '우선도', '중요도', '태그', '펼쳐서 쓰기', '별표', '지우기')) and len(mr) == 8, mr)
+    check('⑥ 줄 우클릭 — 상태 · 기한 · 우선도 · 중요도 · 태그 · 위에 빈칸(v9.17) · 펼쳐서 쓰기 · 별표 · 지우기(길게 쓰기는 퀘스트에 없음)', all(any(k in m for m in mr) for k in ('상태', '기한', '우선도', '중요도', '태그', '위에 빈칸 넣기', '펼쳐서 쓰기', '별표', '지우기')) and len(mr) == 9, mr)
 
     # ---------- ⑦ 상태 ----------
     n = ln(page, '5화 끝'); page.click(f'.bv-ln:nth-child({n}) .bv-mk'); page.wait_for_timeout(250); ms = W("[...document.querySelectorAll('body > .menu > button')].map(b => (b.querySelector('span') || b).textContent)"); menu(page, W, '진행 중'); t1 = W(TST)
@@ -241,7 +241,7 @@ with sync_playwright() as pw:
     tab(page, 'plan'); W("document.activeElement.blur(); Book.view.eid = null"); W(PASTE, ['p.jpg', 90]); page.wait_for_timeout(500); check('⑪ 고른 것이 없으면 어디에 붙일지 알려 줌(아무 일도 안 생김)', '펼친 쪽에' in W(TOAST) and W(VW) == 'plan', W(TOAST))
     # 틀 바꾸기 · 되돌리기
     n = W("Book.view.body.ents.length"); page.click('.bk-tplb'); page.wait_for_timeout(300); menux(page, W, '구상 노트 틀'); page.wait_for_timeout(400); m1 = [W(VW), W("document.querySelectorAll('.bv-ln, .bv-row').length"), W("Book.view.body.ents.length")]; page.click('.bk-tplb'); page.wait_for_timeout(300); menux(page, W, '퀘스트 수첩 틀'); page.wait_for_timeout(400)
-    check('⑪ 틀을 바꾸면 그 틀의 화면으로 · 도로 바꾸면 목록 · 기한 · 태그가 그대로', m1[0] == '' and m1[1] == 0 and m1[2] == n and W(VW) == 'list' and W(ONE, '1화 첫 문장 정하기')[1:] == [D(3), 1, 3, '원고'], [m1, W(VW), W(ONE, '1화 첫 문장 정하기')])
+    check('⑪ 틀을 바꾸면 그 틀의 화면으로(v9.17 — 예정 쪽이던 것은 구상 노트의 ‘적어 둔 씨앗’으로) · 도로 바꾸면 예정 · 기한 · 태그가 그대로', m1[0] == 'plan' and m1[1] > 0 and m1[2] == n and W(VW) == 'plan' and W(ONE, '1화 첫 문장 정하기')[1:] == [D(3), 1, 3, '원고'], [m1, W(VW), W(ONE, '1화 첫 문장 정하기')])
     page.click('.bk-zed'); page.wait_for_timeout(500); z1 = W("[Book.view.vw, Book.view.zm, document.querySelector('.dx-h1').textContent, !!document.querySelector('.dx-pg.l .zb')]"); selz(page, 'l', '@state'); page.click('.dx-pg.l .bv-st [data-ps="pr:3"]'); page.wait_for_timeout(250); z2 = W("Book.view.body.ents.find(e => e.h === document.querySelector('.dx-h1').textContent).pr"); page.keyboard.press('Control+Z'); page.wait_for_timeout(300); z3 = W("Book.view.body.ents.find(e => e.h === document.querySelector('.dx-h1').textContent).pr"); edit_off(page)
     check('⑪ 목록에서 [편집] → 고른 퀘스트를 펼쳐서 켬 · 편집 중에 바꾼 우선도도 Ctrl+Z로', z1[0] == '' and z1[1] is True and z1[3] and z2 == 3 and z3 != 3, [z1, z2, z3])
 
@@ -281,7 +281,7 @@ with sync_playwright() as pw:
         {'id': 'x2"><i>', 'h': '정상', 's': evil, 'due': evil, 'pr': '2', 'im': 3.2, 'tg': 'x', 'f': {}, 'its': [], 'at': now}, {'id': 'x3', 'h': '완료한 것', 's': 'done', 'da': '어제', 'f': {}, 'its': [], 'at': now}]}
     w = raw_open(page, W, z, 'quest', '나쁜 값', badb)
     for m in ('due', 'pr', 'im', 'tg', 'state'): mode(page, m)
-    page.click('.bv-g[data-g="done"] .bv-gh'); page.wait_for_timeout(150); tab(page, 'plan'); bx = W("(() => { const l = [...document.querySelectorAll('.bv-ln[data-e]')].find(x => x.querySelector('.bv-t').value.startsWith('<img')); return [[...l.querySelectorAll('.bv-tg')].map(t => t.textContent), l.querySelector('.bv-p.pr').classList.contains('no'), l.querySelectorAll('.bv-p.im b.on').length, l.querySelector('.bv-p.due').classList.contains('no')]; })()")
+    page.click('.bv-g[data-g="done"] .bv-gh'); page.wait_for_timeout(150); tab(page, 'plan'); bx = W("(() => { const l = [...document.querySelectorAll('.bv-ln[data-e]')].find(x => x.querySelector('.bv-t').value.startsWith('<img')); return [[...l.querySelectorAll('.bv-tg:not(.n)')].map(t => t.textContent), l.querySelector('.bv-p.pr').classList.contains('no'), l.querySelectorAll('.bv-p.im b.on').length, l.querySelector('.bv-p.due').classList.contains('no')]; })()")
     check('⑫ 저장소의 나쁜 값 — 글은 글로만 · 없는 날짜 · 범위 밖의 우선도는 안 정한 것으로 · 이상한 상태는 진행 중으로 · 심은 코드가 돌지 않음', not W("window.__xss || 0") and bx[1:] == [True, 0, True] and len(bx[0]) == 2 and W("document.querySelectorAll('.dx-book img[src=\"x\"]').length") == 0 and W("BView.prOf({ pr: '2' })") == 2 and W("BView.imOf({ im: 3.2 })") == 3, [bx, W("window.__xss || 0")])
     W("(w) => { Book.close(); return Book.flush(w); }", w); page.wait_for_timeout(500); W("(w) => { const d = Object.assign({}, S.items[w], { cv: [{ id: 'x', h: '" + evil.replace('"', '\\"') + "', l: '', s: '\"><b>', d: '\"><b>', r: 'x' }], ns: ['<b>', 1, null, {}] }); window.__fbRemote('items', w, d); }", w); page.wait_for_timeout(700)
     check('⑫ 표지의 나쁜 값도 글로만', not W("window.__xss || 0") and W("(w) => Canvas.elOf(w).querySelectorAll('.bk-rows img, .bk-cn b, .bk-rows b b').length", w) == 0, W("(w) => Canvas.elOf(w).querySelector('.bk-cov').innerHTML.slice(0, 400)", w))

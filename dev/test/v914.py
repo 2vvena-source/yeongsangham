@@ -45,7 +45,9 @@ def pick(page, hexv, pct=None):
 def ed(page, on=True): page.click('.bk-edit' if on else '.bk-edend'); page.wait_for_timeout(350)
 def newbook(page, W, z, tpl, nm, fill=True):
     w = W("([z, t, n]) => Book.create(z, t, { open: false, name: n })", [z, tpl, nm]); page.wait_for_timeout(300); W("(w) => Book.open(w)", w); page.wait_for_timeout(600)
-    if fill: page.click('.bk-fillsmp'); page.wait_for_timeout(500)
+    if fill:
+        page.click('.bk-fillsmp'); page.wait_for_timeout(500)   # v9.17 견본에 사람 둘(테오 · 헬렌)과 쏟아 적은 씨앗이 늘어남 — 그전 시험은 늘기 전의 견본(인물 둘 · 씨앗 둘)으로
+        W("(() => { const v = Book.view, b = v.body, n = { people: 2, idea: 2 }[b.tpl]; if (!n || b.ents.length <= n) return; b.ents = b.ents.slice(0, n); if (b.tpl === 'idea') b.ents.forEach(e => { delete e.s; }); v.vw = ''; v.eid = null; Book.zMode(false); })()"); page.wait_for_timeout(150)
     W(CLR); return w
 
 with sync_playwright() as pw:

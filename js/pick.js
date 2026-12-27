@@ -352,6 +352,7 @@ const Pick = (() => {
     if (P && P.modal) { ev.stopPropagation(); if (ev.pointerType === 'mouse') ev.preventDefault(); return; }   // 손가락은 막지 않음(판 굴리기)
     modDown = null;
     if (P && !(ev.shiftKey || ev.ctrlKey || ev.metaKey) && ev.pointerType !== 'touch' && ev.button === 0 && !P.ids.has(e.dataset.wb)) { stop(); return; }   // 고르지 않은 위젯을 그냥 누르면 그것 하나만(윈도우 · 본앱) — 손가락은 판 굴리기일 수 있어 누름(click)에서
+    if (!P && ev.shiftKey && !ev.ctrlKey && !ev.metaKey && ev.target.closest && ev.target.closest('.bk-cov')) return;   // v9.17 책 표지의 Shift+누르기 = 목록부터 펼치기(book.js — 작가 12/27 ‘Shift+누르고 클릭하면 목록부터’). 고르기는 이름 줄에서 · Ctrl+누르기로
     if (!(ev.shiftKey || ev.ctrlKey || ev.metaKey) || ev.altKey || ev.pointerType === 'touch' || ev.button !== 0 || e.classList.contains('editing') || busy() || !deskOn()) return;   // 글을 쓰는 중의 Shift+누르기는 글 고르기 그대로
     ev.preventDefault(); ev.stopPropagation(); modDown = e.dataset.wb;
   }, true);
