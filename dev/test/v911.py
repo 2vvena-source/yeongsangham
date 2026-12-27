@@ -129,7 +129,7 @@ with sync_playwright() as pw:
     check('⑥ 넣기 창에 ‘이 틀의 조각 — 뺀 것 다시 넣기’(리드)', W("[...document.querySelectorAll('.zl-pal [data-back]')].map(b => b.textContent)") == ['리드적어 둔 글 그대로'], W("[...document.querySelectorAll('.zl-pal [data-back]')].map(b => b.textContent)"))
     page.click('.zl-pal [data-back="f:mean"]'); page.wait_for_timeout(500)
     check('⑥ 다시 넣으면 적어 둔 글 그대로', 'f:mean' in W(ZL) and W("document.querySelector('.dx-pg.l .zb[data-zid=\"f:mean\"] textarea').value") == '리드를 고쳐 씀')
-    page.click('.bk-edit'); page.wait_for_timeout(400); page.click('.bk-addf[data-side="l"]'); page.wait_for_timeout(300); page.click('body > .menu button:has-text("곁글")'); page.wait_for_timeout(500); page.click('.bk-edend'); page.wait_for_timeout(400)
+    page.click('.bk-edit'); page.wait_for_timeout(400); page.click('.bk-pal[data-side="l"] [data-ak="side"]'); page.wait_for_timeout(500); page.click('.bk-edend'); page.wait_for_timeout(400)
     check('⑥ [틀 손보기]로 책에 칸을 더하면 — 굳힌 쪽에도 저절로 끝에 붙음', W("(() => { const L = [...document.querySelectorAll('.dx-pg.l .zb')]; return L[L.length - 1].classList.contains('zb-f') && !!L[L.length - 1].querySelector('.k-side'); })()"), W(ZL))
 
     # ---------- ⑦ 되돌리기 · 글쇠 ----------

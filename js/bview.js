@@ -52,25 +52,40 @@ const BView = (() => {
       + `<div class="c tg"><b>태그</b><span class="v">${T.map(t => `<button type="button" class="bv-tg" data-pp="tg" title="태그 고치기">#${esc(t)}</button>`).join('')}<button type="button" class="bv-tga" data-pp="tg" title="태그 붙이기" aria-label="태그 붙이기">${ic('plus')}</button></span></div></div></div>`;
   }
 
-  /* ---------- 쏟아 적은 글에서 태그와 기한 알아듣기 — ‘3화 초고 #원고 금요일까지’ ---------- */
-  const WD = '일월화수목금토';
-  function dateIn(s) {
-    const t = new Date(), y = t.getFullYear(), mo = t.getMonth(), d = t.getDate(), D = (a, b, c) => new Date(a, b, c), mon = d - ((t.getDay() + 6) % 7), E = '까지(?=[\\s,.]|$)';
-    const near = (a, b) => { if (a < 1 || a > 12 || b < 1 || b > 31) return null; let x = D(y, a - 1, b); if (x.getMonth() !== a - 1) return null; if (x < D(y, mo, d - 7)) x = D(y + 1, a - 1, b); return x; };   // 지난 날이면 내년으로(한 주 안쪽은 그대로 — 막 지난 기한)
-    const R = [[`(오늘|내일|모레|글피)${E}`, m => D(y, mo, d + '오늘내일모레글피'.indexOf(m[2]) / 2)],
-      [`(?:(이번|다음)\\s?주\\s?)?([월화수목금토일])요일${E}`, m => { const w = (WD.indexOf(m[3]) + 6) % 7; if (m[2]) return D(y, mo, mon + w + (m[2] === '다음' ? 7 : 0)); const x = mon + w; return D(y, mo, x < d ? x + 7 : x); }],
-      [`(이번|다음)\\s?주${E}`, m => D(y, mo, mon + 6 + (m[2] === '다음' ? 7 : 0))], [`(이번|다음)\\s?달${E}`, m => D(y, mo + (m[2] === '다음' ? 2 : 1), 0)],
-      [`(\\d{1,2})\\s?/\\s?(\\d{1,2})${E}`, m => near(+m[2], +m[3])], [`(\\d{1,2})월\\s?(\\d{1,2})일${E}`, m => near(+m[2], +m[3])]];
-    for (const [re, fn] of R) { const m = new RegExp('(^|\\s)' + re).exec(s); if (!m) continue; const x = fn(m); if (x && !isNaN(x)) return { due: When.keyOf(x), rest: one(s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length).replace(/^[,.]/, '')) }; }
-    return null;
+  /* ---------- 쏟아 적은 글에서 태그와 기한 알아듣기 — ‘3화 초고 #원고 금요일까지’ ----------
+     v9.16(작가 12/27 12:37 ‘#원고 금요일까지 라고 치면 안됨 · 그냥 #금요일까지 해도 안됨’): 태그와 날짜만 쓴 줄도(제목은 태그의 말) · ‘#금요일까지’처럼 #을 붙여도 · 띄어 써도 · ‘금욜 · 주말 · 5일 · 1월 말 · 사흘 안에 · D-3’도 · 시각은 글에 남김(‘내일 오후 3시까지’ → 내일 + ‘오후 3시까지’) */
+  const WD = '일월화수목금토', SPAN = { 하루: 1, 이틀: 2, 사흘: 3, 나흘: 4, 닷새: 5, 엿새: 6, 이레: 7, 일주일: 7, 열흘: 10, 보름: 15 }, NK = { 한: 1, 두: 2, 세: 3, 네: 4 }, nk = v => NK[v] || +v;
+  const RULES = (() => {
+    const HR = '\\d{1,2}시(?:\\s?(?:반|\\d{1,2}분))?', TM = `(\\s?(?:(?:오전|오후|아침|점심|저녁|밤|낮|새벽)(?:\\s?${HR})?|${HR}|\\d{1,2}:\\d{2}|자정|정오))?`, DW = '(?:\\s?\\([월화수목금토일](?:요일)?\\)|\\s?[월화수목금토일]요일)?', Z = '(?:임|요|는|은|로|용)?(?=[\\s,.!?~)\\]…·]|$)', E1 = `${TM}\\s?까지${Z}`, E2 = `${TM}\\s?(?:까지|안에|안으로|내로)${Z}`, NX = '(이번|다음|다다음|담)\\s?', PT = '\\s?(초|중순|말)?', wk = { 다음: 1, 담: 1, 다다음: 2 };
+    return [
+      [`(\\d{4})\\s?[-./년]\\s?(\\d{1,2})\\s?[-./월]\\s?(\\d{1,2})일?${DW}${E1}`, (m, c) => c.ymd(+m[2], +m[3], +m[4])], [`(\\d{2})[-./](\\d{1,2})[-./](\\d{1,2})${DW}${E1}`, (m, c) => c.ymd(2000 + +m[2], +m[3], +m[4])],
+      [`(\\d{1,2})월\\s?(\\d{1,2})일${DW}${E1}`, (m, c) => c.near(+m[2], +m[3])], [`(\\d{1,2})\\s?/\\s?(\\d{1,2})${DW}${E1}`, (m, c) => c.near(+m[2], +m[3])],
+      [`(\\d{1,2})월${PT}${E2}`, (m, c) => (+m[2] >= 1 && +m[2] <= 12 ? c.part(+m[2] - 1 < c.mo ? 12 + +m[2] - 1 : +m[2] - 1, m[3]) : null)], [`(\\d{1,2})일${DW}${E1}`, (m, c) => (/월\s?$/.test(m.input.slice(0, m.index + m[1].length)) ? null : c.dom(+m[2]))],
+      [`(오늘|내일모레|내일|모레|글피)${E2}`, (m, c) => c.add({ 오늘: 0, 내일: 1, 모레: 2, 내일모레: 2, 글피: 3 }[m[2]])],
+      [`(?:${NX}(?:주\\s?)?)?([월화수목금토일])(?:요일|욜)${E2}`, (m, c) => { const w = c.mon + (WD.indexOf(m[3]) + 6) % 7; return m[2] ? c.day(w + 7 * (wk[m[2]] || 0)) : c.day(w < c.d ? w + 7 : w); }],
+      [`(?:${NX}주\\s?말?|주말)${E2}`, (m, c) => c.day(c.mon + 6 + 7 * (wk[m[2]] || 0))], [`(?:${NX}달|이달)${PT}${E2}`, (m, c) => c.part(c.mo + (wk[m[2]] || 0), m[3])], [`월말${E2}`, (m, c) => c.part(c.mo, '말')], [`(?:연말|년말|올해(?:\\s?말)?)${E2}`, (m, c) => c.part(11, '말')],
+      [`(?:(\\d{1,3})일|(${Object.keys(SPAN).join('|')})|(\\d{1,2}|한|두|세|네)\\s?주일?|(\\d{1,2}|한|두|세|네)\\s?(?:달|개월))\\s?(?:(?:뒤|후)\\s?까지|안에|안으로|내로|이내에?|내에)${Z}()`, (m, c) => (m[5] ? c.month(nk(m[5])) : c.add(m[2] ? +m[2] : m[3] ? SPAN[m[3]] : nk(m[4]) * 7))],
+      [`[Dd]\\s?-\\s?(\\d{1,3}|[Dd]ay)(?:\\s?까지)?${Z}()`, (m, c) => c.add(+m[2] || 0)]
+    ].map(([re, fn]) => [new RegExp('(^|[\\s,(\\[])#?' + re), fn]);
+  })();
+  function dateIn(s, now) {   // 글 속의 첫 기한 → { due, rest(그 말을 뺀 글), w(그 말) }
+    const t = now ? new Date(now) : new Date(), y = t.getFullYear(), mo = t.getMonth(), d = t.getDate(), D = (a, b, e) => new Date(a, b, e), c = { mo, d, mon: d - ((t.getDay() + 6) % 7), day: n => D(y, mo, n), add: n => D(y, mo, d + n),
+      ymd: (a, b, e) => { const x = D(a, b - 1, e); return x.getMonth() === b - 1 && x.getDate() === e ? x : null; }, near: (b, e) => { let x = c.ymd(y, b, e); if (!x && b === 2 && e === 29) x = c.ymd(y + 1, b, e); return x && x < D(y, mo, d - 7) ? c.ymd(y + 1, b, e) : x; },   // 지난 날이면 내년으로(한 주 안쪽은 그대로 — 막 지난 기한)
+      dom: n => { for (let k = n >= d ? 0 : 1; k < 4; k++) { const x = D(y, mo + k, n); if (x.getDate() === n) return x; } return null; }, part: (b, p) => (p === '초' ? D(y, b, 10) : p === '중순' ? D(y, b, 20) : D(y, b + 1, 0)), month: n => { const x = D(y, mo + n, d); return x.getDate() === d ? x : D(y, mo + n + 1, 0); } };
+    let hit = null; RULES.forEach(([re, fn]) => { const m = re.exec(s); if (!m) return; const at = m.index + m[1].length; if (hit && (hit.at < at || (hit.at === at && hit.m[0].length >= m[0].length))) return; const x = fn(m, c); if (x && !isNaN(x)) hit = { at, m, x }; });
+    if (!hit) return null; const m = hit.m, tm = one(m[m.length - 1]); let b = s.slice(m.index + m[0].length).replace(/^[,.!?~]+/, ''); if (/[(\[]/.test(m[1])) b = b.replace(/^\s*[)\]]/, '');
+    return { due: When.keyOf(hit.x), rest: trimSep(`${s.slice(0, m.index)} ${tm ? tm + '까지 ' : ''}${b}`), w: one(m[0].slice(m[1].length)).replace(/^#/, '') };
   }
-  function read(line) {   // 한 줄 → { h, tg, due } — 남는 글이 없으면(‘#원고’만 쓴 줄) 쓴 그대로
-    const raw = one(line).slice(0, 400), tg = []; let h = one(raw.replace(/(^|\s)#(?!\d+(?:\s|$))([^\s#,]{1,16})/g, (m, a, t) => { tg.push(tagIn(t)); return a; })); const q = dateIn(h); if (q) h = q.rest;
-    return h ? { h: h.slice(0, HMAX), tg: tg.filter(Boolean), due: q ? q.due : '' } : { h: raw.slice(0, HMAX), tg: [], due: '' };
+  const trimSep = s => one(s).replace(/^[\s,·–—-]+|[\s,·–—-]+$/g, '').trim();
+  function read(line, now) {   // 한 줄 → { h, tg, due }. 태그 · 날짜만 쓴 줄은 그 말이 제목이 됨(빈 줄이 되지 않게)
+    const raw = one(line).slice(0, 400), tg = []; let h = raw.replace(/([가-힣ㄱ-ㅎㅏ-ㅣ)\]}”’」』!?.…,])#(?=[^\s#])/g, '$1 #'); const q = dateIn(h, now); if (q) h = q.rest;   // ‘초고#원고’처럼 붙여 써도(영문 뒤의 #은 C# 같은 말이라 그대로)
+    h = h.replace(/(^|[\s,(\[])#(?!\d+(?:\s|$))([^\s#,]{1,16})(?=[\s#,]|$)/g, (m, a, t) => { const x = tagIn(t.replace(/[.!?~…)\]]+$/, '')); if (!x) return m; tg.push(x); return a; });
+    if (!tg.length && !q) return { h: raw.slice(0, HMAX), tg: [], due: '' }; h = trimSep(h);
+    return { h: (h || (tg.length ? [...new Set(tg)].join(' ') : q.w)).slice(0, HMAX), tg: [...new Set(tg)], due: q ? q.due : '' };
   }
   const lines = s => String(s || '').split(/\r?\n/).map(x => x.replace(/^\s*(?:[-–—•·*▪☐☑□■✓]|\d{1,2}[.)]|\[[ xX]?\])\s+/, '').trim()).filter(Boolean);
   function fresh(line) { const r = read(line), e = { id: U.uid(), h: r.h, s: 'plan', f: {}, its: [], at: Date.now() }; if (r.tg.length) e.tg = r.tg.slice(0, TGMAX); if (r.due) e.due = r.due; return e; }
-  function reread(e) { const r = read(e.h); if (r.h === one(e.h)) { e.h = r.h; return false; } e.h = r.h; if (r.tg.length) e.tg = [...new Set(tgOf(e).concat(r.tg))].slice(0, TGMAX); if (r.due) e.due = r.due; return true; }   // 있던 줄을 고치며 덧붙인 #태그 · ‘까지’도
+  function reread(e, now) { const r = read(e.h, now); e.h = r.h; if (!r.tg.length && !r.due) return false; if (r.tg.length) e.tg = [...new Set(tgOf(e).concat(r.tg))].slice(0, TGMAX); if (r.due) e.due = r.due; return true; }   // 있던 줄 · 의뢰서 제목을 고치며 덧붙인 #태그 · ‘까지’도(부르는 쪽이 글을 고쳤을 때만 물음 — 제목이 된 ‘금요일까지’를 누를 때마다 다시 읽지 않게)
 
   /* ---------- 예정 — 줄공책 ---------- */
   const ent = id => { const b = H.body(); return b ? b.ents.find(e => e.id === id) || null : null; };
@@ -79,8 +94,8 @@ const BView = (() => {
   function planL() {
     const V = H.V, L = plans(), n = L.length;
     return `<div class="dx-rh"><span>${esc(H.name())}</span><i>예정</i></div><div class="bv-hd"><h1 class="bv-h1">예정</h1><em class="bv-n">${n ? fmt(n) : ''}</em></div>`
-      + `<div class="bv-pad"><ol class="bv-lines">${L.map(lineH).join('')}<li class="bv-ln new"><span class="bv-mk" aria-hidden="true">${ic('plus')}</span><textarea class="bv-t bv-nw" rows="1" spellcheck="false" placeholder="떠오르는 대로 — 쓰고 Enter" aria-label="새로 적기" enterkeyhint="next">${esc(V.draft || '')}</textarea></li></ol><div class="bv-blank" aria-hidden="true"></div></div>`
-      + `<div class="bv-tip"><span>줄 끝에 <b>#태그</b> · <b>금요일까지</b> · <b>1/5까지</b>를 쓰면 저절로 붙어요</span>${H.body().ents.length ? '' : `<button type="button" class="bk-fillsmp" title="이 수첩을 어떻게 쓰는지 보여 주는 예시를 넣어요 — 지우고 쓰면 돼요">견본 내용으로 채워 보기</button>`}</div>`;
+      + `<div class="bv-pad"><ol class="bv-lines">${L.map(lineH).join('')}<li class="bv-ln new"><span class="bv-mk" aria-hidden="true">${ic('plus')}</span><textarea class="bv-t bv-nw" rows="1" spellcheck="false" placeholder="떠오르는 대로 — 쓰고 Enter" aria-label="새로 적기" enterkeyhint="next">${esc(V.draft || '')}</textarea><span class="bv-ps pv" aria-live="polite" hidden></span></li></ol><div class="bv-blank" aria-hidden="true"></div></div>`
+      + `<div class="bv-tip"><span><b>3화 초고 #원고 금요일까지</b> — 이렇게 쓰면 태그와 기한이 저절로 붙어요</span>${H.body().ents.length ? '' : `<button type="button" class="bk-fillsmp" title="이 수첩을 어떻게 쓰는지 보여 주는 예시를 넣어요 — 지우고 쓰면 돼요">견본 내용으로 채워 보기</button>`}</div>`;
   }
   const slip = e => { const du = dd(dueOf(e), false), half = !prOf(e) || !imOf(e); return `<button type="button" class="bv-slip${half ? ' half' : ''}${H.V.eid === e.id ? ' sel' : ''}" data-e="${esc(e.id)}" title="${esc(one(e.h) || '이름 없음')}${half ? ` — ${prOf(e) ? '중요도' : '우선도'}는 아직` : ''}"><span>${esc(one(e.h) || '이름 없음')}</span>${du ? `<i class="qs-due ${du.cls}">${esc(du.txt)}</i>` : ''}</button>`; };
   function planR() {
@@ -94,8 +109,8 @@ const BView = (() => {
   /* ---------- 목록 — 전부를 훑는 쪽 ---------- */
   const mem = () => { const w = H.V.wid, a = UI.bv && typeof UI.bv === 'object' ? UI.bv : {}, o = a[w] && typeof a[w] === 'object' ? a[w] : {}; return { m: MODES.some(x => x[0] === o.m) ? o.m : 'state', f: Array.isArray(o.f) ? o.f.filter(t => typeof t === 'string') : [], x: Object.assign({ done: 1 }, o.x && typeof o.x === 'object' ? o.x : {}) }; };
   const setMem = p => { const w = H.V.wid; UI.bv = Object.assign({}, UI.bv, { [w]: Object.assign(mem(), p) }); saveUI(); };
-  const checkOf = e => { const b = H.body(), d = b.L.find(x => x.k === 'check' && Array.isArray(e.f[x.id])), v = d ? e.f[d.id].filter(c => c && c.id) : []; return { id: d ? d.id : '', L: v, n: v.length, d: v.filter(c => c.d).length }; };
-  const leadOf = e => { const d = H.body().L.find(x => x.k === 'lead'); return d ? one(e.f[d.id]) : ''; };
+  const checkOf = e => { const d = H.defs(e).find(x => x.k === 'check' && Array.isArray(e.f[x.id])), v = d ? e.f[d.id].filter(c => c && c.id) : []; return { id: d ? d.id : '', L: v, n: v.length, d: v.filter(c => c.d).length }; };
+  const leadOf = e => { const d = H.defs(e).find(x => x.k === 'lead'); return d ? one(e.f[d.id]) : ''; };
   const INF = '9999', byDue = (a, z) => (dueOf(a) || INF).localeCompare(dueOf(z) || INF), byPr = (a, z) => (prOf(a) || 9) - (prOf(z) || 9), byIm = (a, z) => imOf(z) - imOf(a);
   function groups() {   // [묶음 열쇠, 이름, 줄들, 표] — 미룸 · 완료는 어느 보기에서나 맨 뒤에 따로
     const q = mem(), tags = new Set(allTags(H.body()).map(x => x[0])), F = q.f.filter(t => tags.has(t)), all = H.order().filter(e => !F.length || tgOf(e).some(t => F.includes(t)));
@@ -122,12 +137,12 @@ const BView = (() => {
   // 오른쪽 — 고른 것의 의뢰서(상태 · 네 칸 · 할 일은 여기서 바로 · 글은 펼쳐서)
   function listR() {
     const e = ent(H.V.eid), T = H.T(), rh = `<div class="dx-rh"><i>${esc(T.ent)}</i><span></span></div>`; if (!e) return rh; const b = H.body(), s = H.stOf(e);
-    const F = b.L.map(d => { const v = e.f[d.id], n = esc(H.title(d, e)); if (v == null || v === '') return '';
+    const F = H.defs(e).map(d => { const v = e.f[d.id], n = esc(H.title(d, e)); if (v == null || v === '') return '';
       if (d.k === 'check') { const L = checkOf(e); return d.id === L.id && L.n ? `<div class="bv-cf"><h6 class="dx-cap">${n}<em>${L.d} / ${L.n}</em></h6><ul class="bk-ck ro">${L.L.map(c => `<li class="${c.d ? 'on' : ''}" data-c="${esc(c.id)}"><button type="button" class="b" role="checkbox" aria-checked="${!!c.d}" aria-label="다 했어요"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.4 8.4l3 3 6.2-6.6"/></svg></button><span class="t">${esc(c.t || '')}</span></li>`).join('')}</ul></div>` : ''; }
       if (d.k === 'table') { const R = (Array.isArray(v) ? v : []).filter(r => r && one(r.v)); return R.length ? `<div class="bv-cf"><h6 class="dx-cap">${n}</h6><div class="bv-tb">${R.map(r => `<div><b>${esc(r.k || '')}</b><span>${esc(r.v || '')}</span></div>`).join('')}</div></div>` : ''; }
       return typeof v === 'string' && v.trim() ? `<div class="bv-cf${d.half ? ' half' : ''}${d.tone ? ' tone-' + esc(d.tone) : ''}"><h6 class="dx-cap">${n}</h6><p class="${d.k}">${esc(v)}</p></div>` : ''; }).join('');
     const nz = [e].concat(e.its).reduce((n, o) => n + (Array.isArray(o.z) ? o.z.filter(x => x && x.t !== '@' && x.t !== 'f').length : 0), 0);
-    return `${rh}${e.c ? `<div class="bv-ban">${H.pic(e.c)}</div>` : ''}<div class="bv-chd"><button type="button" class="bv-ct" data-open title="펼치기">${esc(one(e.h) || `이름 없는 ${T.ent}`)}</button>${one(e.k) ? `<span class="bv-ck0">「${esc(one(e.k))}」</span>` : ''}</div>`
+    return `${rh}${e.c && H.banner(e) ? `<div class="bv-ban">${H.pic(e.c)}</div>` : ''}<div class="bv-chd"><button type="button" class="bv-ct" data-open title="펼치기">${esc(one(e.h) || `이름 없는 ${T.ent}`)}</button>${one(e.k) ? `<span class="bv-ck0">「${esc(one(e.k))}」</span>` : ''}</div>`
       + H.stateHtml(e) + `<div class="bv-cfs">${F}</div>${nz ? `<p class="bv-nz">넣은 조각 ${fmt(nz)} — 펼치면 보여요</p>` : ''}<div class="bv-cft">${s === 'plan' ? `<button type="button" class="ibtn primary" data-start>${sIc('ing')}<span>시작하기</span></button>` : ''}<button type="button" class="ibtn${s === 'plan' ? '' : ' primary'}" data-open>${ic('bookw')}<span>펼쳐서 쓰기</span></button>${e.its.length ? `<em>${esc(T.it)} ${fmt(e.its.length)}</em>` : ''}</div>`;
   }
 
@@ -165,13 +180,19 @@ const BView = (() => {
   async function askLv(e, k, r) { const v = await U.menu([{ header: k === 'pr' ? '우선도 — 먼저 할 차례' : '중요도 — 얼마나 무거운 일인지' }, ...lvItems(k === 'pr' ? PR : IM, k === 'pr' ? prOf(e) : imOf(e), k === 'pr' ? rib : dots)], r.left - 8, r.bottom + 4); if (v != null && H.V) setP(e.id, k, +v); else rest(); }
   async function askSt(e, r) { const s = H.stOf(e), v = await U.menu(H.ST.map(([k, n]) => ({ id: k, label: n, ihtml: sIc(k), on: k === s, hint: s === 'plan' && k === 'ing' ? '시작' : '' })), r.left - 8, r.bottom + 4); if (v && H.V) H.setSt(e.id, v); rest(); }
   function askP(btn, id) { const e = ent(id), k = btn.dataset.pp; if (!e) return; if (k === 'due') askDue(e, btn); else if (k === 'tg') askTag(e, btn); else askLv(e, k, btn.getBoundingClientRect()); }
+  // 치는 동안 알아들은 태그와 기한을 그 줄 끝에 미리 보임(v9.16 — 무엇이 되는지 Enter 전에 보이게)
+  function pv(t) {
+    const li = t.closest('.bv-ln'), nw = t.matches('.bv-nw'), L = nw ? lines(t.value) : [t.value], r = read(L[L.length - 1] || ''), got = r.tg.length || r.due, box = $('.bv-ps', li), e = nw ? null : ent(li.dataset.e); if (!box || (!nw && (!e || t._was == null))) return;
+    const h = !nw ? slots(got && t.value !== t._was ? Object.assign({}, e, { tg: tgOf(e).concat(r.tg), due: r.due || e.due }) : e) : !got ? '' : r.tg.slice(0, 2).map(tagH).join('') + (r.tg.length > 2 ? `<i class="bv-tg n">+${r.tg.length - 2}</i>` : '') + (du => (du ? `<span class="qs-due ${du.cls}">${esc(du.txt)}</span>` : ''))(dd(r.due, false));
+    if (t._pv === h) return; t._pv = h; box.innerHTML = h; if (nw) box.hidden = !h; grow(t);
+  }
   // 태그 — 책 안에서 쓰는 것만. 쓰고 Enter = 새로 · 눌러서 붙이고 떼기
   function tagClose() { if (!tp) return; const p = tp; tp = null; p.box.remove(); document.removeEventListener('pointerdown', p.out, true); document.removeEventListener('keydown', p.key, true); rest(); }
   function askTag(e, anchor) {
     tagClose(); const id = e.id, box = el(`<div class="bv-tp" role="dialog" aria-label="태그"><label>#<input type="text" maxlength="16" placeholder="태그 — 쓰고 Enter" aria-label="새 태그"></label><div class="l"></div></div>`), inp = $('input', box), r = anchor.getBoundingClientRect();
     const draw = () => { const x = ent(id), on = tgOf(x), L = allTags(H.body()).map(t => t[0]), q = tagIn(inp.value); $('.l', box).innerHTML = L.filter(t => !q || t.includes(q)).map(t => `<button type="button" class="bv-tg${on.includes(t) ? ' on' : ''}" data-t="${esc(t)}" aria-pressed="${on.includes(t)}">#${esc(t)}</button>`).join(''); };
     const flip = t => { const x = ent(id), L = tgOf(x); if (!t) return; if (!L.includes(t) && L.length >= TGMAX) { U.toast(`태그는 하나에 ${TGMAX}개까지예요`, 2400); return; } setP(id, 'tg', L.includes(t) ? L.filter(y => y !== t) : L.concat(t)); inp.value = ''; draw(); };
-    const out = ev => { if (!box.contains(ev.target)) tagClose(); }, key = ev => { if (ev.isComposing || ev.keyCode === 229) return; if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); tagClose(); } else if (ev.key === 'Enter' && ev.target === inp) { ev.preventDefault(); ev.stopPropagation(); const t = tagIn(inp.value); if (t && !tgOf(ent(id)).includes(t)) flip(t); else if (!t) tagClose(); else { inp.value = ''; draw(); } } };
+    const out = ev => { if (!box.contains(ev.target)) tagClose(); }, key = ev => { if (ev.isComposing || ev.keyCode === 229) return; if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); tagClose(); } else if (ev.key === 'Enter' && ev.target === inp) { ev.preventDefault(); ev.stopPropagation(); const q = dateIn(inp.value); if (q) { inp.value = q.rest; setP(id, 'due', q.due); } const t = tagIn(inp.value); if (t && !tgOf(ent(id)).includes(t)) flip(t); else if (q && !t) draw(); else if (!t) tagClose(); else { inp.value = ''; draw(); } } };
     inp.addEventListener('input', draw); box.addEventListener('click', ev => { const t = ev.target.closest('[data-t]'); if (t) { flip(t.dataset.t); inp.focus({ preventScroll: true }); } });
     document.body.appendChild(box); draw(); tp = { box, out, key }; document.addEventListener('pointerdown', out, true); document.addEventListener('keydown', key, true);
     const w = box.offsetWidth, h = box.offsetHeight; box.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + 'px'; box.style.top = (r.bottom + 6 + h > innerHeight - 8 ? Math.max(8, r.top - 6 - h) : r.bottom + 6) + 'px'; inp.focus({ preventScroll: true });
@@ -192,12 +213,12 @@ const BView = (() => {
     H.V.star = false; const b = H.body(), E = texts.map(fresh); let i = afterId ? b.ents.findIndex(e => e.id === afterId) + 1 : b.ents.length; if (i <= 0) i = b.ents.length; b.ents.splice(i, 0, ...E); H.touch(); return E;
   }
   function take(t) {   // 맨 아래 칸에 쓴 것 → 한 줄(칸은 그대로 — 이어서 쓰게)
-    const L = lines(t.value), st = H.V.star; H.V.draft = ''; t.value = ''; grow(t); if (!L.length) return []; const E = put(L), li = t.closest('.bv-ln'); if (st) { H.repaint(); return E; } E.forEach(e => { const x = el(lineH(e)); li.before(x); grow($('.bv-t', x)); }); side(); H.chrome(); li.scrollIntoView({ block: 'nearest' }); return E;
+    const L = lines(t.value), st = H.V.star; H.V.draft = ''; t.value = ''; pv(t); grow(t); if (!L.length) return []; const E = put(L), li = t.closest('.bv-ln'); if (st) { H.repaint(); return E; } E.forEach(e => { const x = el(lineH(e)); li.before(x); grow($('.bv-t', x)); }); side(); H.chrome(); li.scrollIntoView({ block: 'nearest' }); return E;
   }
   function settle(t) {   // 줄에서 손을 뗌 — 빈 줄은 사라지고, 덧붙인 #태그 · ‘까지’를 알아들음
     const li = t.closest('.bv-ln'), e = li && ent(li.dataset.e); if (!e) return; e.h = one(t.value).slice(0, HMAX);
     if (!e.h && !tgOf(e).length && !dueOf(e) && !e.its.length && !Object.keys(e.f || {}).length) { const b = H.body(); b.ents = b.ents.filter(x => x !== e); if (H.V.eid === e.id) H.V.eid = null; H.touch(); li.remove(); side(); H.chrome(); return; }
-    const ch = reread(e); if (t.value !== e.h) { t.value = e.h; grow(t); } if (ch) { $('.bv-ps', li).innerHTML = slots(e); H.touch(e); } side();
+    const ch = (one(t._was) !== one(t.value) || /#/.test(e.h)) && reread(e); if (t.value !== e.h) { t.value = e.h; grow(t); } if (ch || t._pv != null) $('.bv-ps', li).innerHTML = slots(e); if (ch) H.touch(e); t._was = t.value; t._pv = null; side();
   }
   function lineKey(ev, t) {
     if (ev.isComposing || ev.keyCode === 229) return false; const li = t.closest('.bv-ln'), nw = t.matches('.bv-nw'), a = t.selectionStart, z = t.selectionEnd, prev = li.previousElementSibling, next = li.nextElementSibling, go = (x, at) => { const q = x && $('.bv-t', x); if (!q) return false; q.focus(); const n = at === 'end' ? q.value.length : Math.min(at || 0, q.value.length); q.setSelectionRange(n, n); return true; };
@@ -287,8 +308,8 @@ const BView = (() => {
     H = host; wireDrag(root);
     root.addEventListener('input', ev => { const t = ev.target; if (!t.matches || !t.matches('.bv-t')) return;
       if (/[\r\n]/.test(t.value) && !t.matches('.bv-nw')) { const at = t.value.search(/[\r\n]/), br = ev.inputType === 'insertLineBreak'; t.value = br ? t.value.replace(/[\r\n]+/, '') : t.value.replace(/\s*[\r\n]+\s*/g, ' '); if (br) { t.setSelectionRange(at, at); lineKey({ key: 'Enter', preventDefault() {} }, t); return; } }   // 글쇠 없이 들어온 Enter(폰 자판 · 한글을 조합하던 중의 Enter)도 있던 줄에서는 ‘아래에 새 줄’
-      if (t.matches('.bv-nw') && /\n/.test(t.value)) { take(t); return; } grow(t); if (t.matches('.bv-nw')) { H.V.draft = t.value; return; } const e = ent(t.closest('.bv-ln').dataset.e); if (e) { e.h = t.value.slice(0, HMAX); H.touch(e); } });
-    root.addEventListener('focusin', ev => { const t = ev.target; if (t.matches && t.matches('.bv-t:not(.bv-nw)') && H.V) pick(t.closest('.bv-ln').dataset.e); });
+      if (t.matches('.bv-nw') && /\n/.test(t.value)) { take(t); return; } grow(t); if (t.matches('.bv-nw')) { H.V.draft = t.value; pv(t); return; } const e = ent(t.closest('.bv-ln').dataset.e); if (e) { e.h = t.value.slice(0, HMAX); H.touch(e); pv(t); } });
+    root.addEventListener('focusin', ev => { const t = ev.target; if (t.matches && t.matches('.bv-t:not(.bv-nw)') && H.V) { t._was = t.value; t._pv = null; pick(t.closest('.bv-ln').dataset.e); } });
     root.addEventListener('focusout', ev => { const t = ev.target; if (!H.V || H.V.busy || !t.matches || !t.matches('.bv-t') || !t.isConnected || !document.hasFocus()) return; if (!t.matches('.bv-nw')) { settle(t); return; } if (one(t.value) && ev.relatedTarget !== t) take(t); });
     root.addEventListener('paste', ev => { const t = ev.target; if (!t.matches || !t.matches('.bv-t')) return; const L = lines((ev.clipboardData && ev.clipboardData.getData('text/plain')) || ''); if (L.length < 2) return; ev.preventDefault(); ev.stopPropagation();   // 여러 줄 = 줄마다 하나(글머리표 · 번호 · 네모는 떼고)
       if (t.matches('.bv-nw')) { t.value = one(t.value + ' ' + L[0]); const h = t.value; t.value = [h].concat(L.slice(1)).join('\n'); take(t); t.focus(); }
@@ -302,5 +323,5 @@ const BView = (() => {
   function commit() { if (!H || !H.V || !H.V.vw) return; const a = document.activeElement, n = newBox(); if (n && one(n.value)) take(n); if (a && a.matches && a.matches('.bv-t:not(.bv-nw)') && H.V.root.contains(a)) settle(a); }   // 닫을 때 · 넘길 때 — 쓰던 줄까지 받음
   const focusNew = () => { const n = H && H.V ? newBox() : null; if (n) { n.focus({ preventScroll: true }); n.scrollIntoView({ block: 'nearest' }); } };
   // 판의 표지에서 바로 적기 — 책을 펴지 않고(book.js dump)
-  return { PR, IM, wire, paint, side, click, key, commit, strip, slots, sIc, rib, dots, dd, prOf, imOf, dueOf, tgOf, read, lines, fresh, focusNew, tagClose, fades, get pop() { return !!tp; } };
+  return { PR, IM, wire, paint, side, click, key, commit, strip, slots, sIc, rib, dots, dd, prOf, imOf, dueOf, tgOf, read, reread, dateIn, lines, fresh, focusNew, tagClose, fades, get pop() { return !!tp; } };
 })();

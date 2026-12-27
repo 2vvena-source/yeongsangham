@@ -9,6 +9,7 @@
      돌아보기: 메모해 둔 장 전부에서 오래 안 본 것부터(같은 주 안에서는 섞어서) 열 장 — 넘기면 그 장에 ‘다시 본 날’(p.sn · p.sc)이 남아 다음에는 뒤로 감.
      v9.8.1 돌아가는 길(작가 12/23 20:12 ‘장면 묶음 등으로 이동했을 때 원래 있던 사전으로 돌아가는 버튼’): 그림 · 쓴 곳 · 그 자리로 · 가서 보기로 사전을 떠나면 자리를 기억(BK — 표제어 · 장면 · 갈래 · 별표 / 돌아보기는 뽑아 둔 열 장과 본 표시까지)
        → 묶음 창 윗줄 [← 사전](shots.js .sx-dback) · 판 위 아래쪽 알약 [← 사전으로 돌아가기 ×](.dx-ret). 차례에서 새로 열면 잊음.
+     v9.16 도판은 그림만(테두리 · 남는 띠 없음 — 높이가 그림을 따름) · 라벨을 붙인 위젯은 그 위젯이 가진 그림으로(wPic) · 그림이 없는 위젯은 빈 상자 없이.
      Dict.open({ mode: 'dict' | 'again', label }) · Dict.close() · Dict.leave() · Dict.back() · Dict.backLabel()
    ============================================================ */
 Icons.UI.dict = '<path d="M12 6.6C10.2 5.2 7.9 4.8 4.5 5v13.2c3.4-.2 5.7.2 7.5 1.6 1.8-1.4 4.1-1.8 7.5-1.6V5c-3.4-.2-5.7.2-7.5 1.6zM12 6.6v13.2"/><path d="M7.2 9.4h2.2M7.2 12.4h2.2"/>';   // 사전(펼친 책)
@@ -83,7 +84,17 @@ const Dict = (() => {
   function plateOf(e) {
     if (e.k === 'p') return `<button type="button" class="dx-plate" data-go title="묶음에서 이 장 열기 — 원본으로 크게">${thumb(e, e.p)}</button>`;
     if (e.k === 'r') { const P = runPages(e); return `<button type="button" class="dx-plate run" data-go title="묶음에서 이 흐름 열기">${P.slice(0, 4).map(p => `<i>${thumb(e, p)}</i>`).join('')}${P.length > 4 ? `<em>+${fmt(P.length - 4)}</em>` : ''}</button>`; }
-    const src = e.w.kind === 'video' ? M.thumbSrc(e.w) : ''; return `<button type="button" class="dx-plate w${src ? '' : ' none'}" data-go title="그 자리로 가기">${src ? `<img src="${esc(src)}" alt="" draggable="false">` : `<span>${typeof Canvas !== 'undefined' && Canvas.iconOf ? Canvas.iconOf(e.w) : ic('doc')}</span>`}</button>`;
+    const x = wPic(e.w); return x ? `<button type="button" class="dx-plate w" data-go title="그 자리로 가기"><img ${x.src ? `src="${esc(x.src)}"` : `data-bl="${esc(x.b)}"`} alt="" draggable="false" decoding="async"></button>` : '';   // v9.16 그림이 없는 위젯은 빈 상자 없이 바로 제목부터
+  }
+  // v9.16 위젯 도판 = 그 위젯이 가진 그림(영상 썸네일 · 그림 · 링크의 대표 그림 · 그림 파일 · 묶음의 첫 장 · 타래의 첫 장) — { src } 또는 아직 안 불러온 그림이면 { b }
+  function wPic(w) {
+    const p = w && w.kind === 'tarae' && typeof Tarae !== 'undefined' ? Tarae.pages(w.id)[0] : w; if (!p) return null;
+    if (p.kind === 'video') { const s = M.thumbSrc(p); return s ? { src: s } : null; }
+    if (p.kind === 'image' && p.blob) { const s = Scrap.cached(p.blob); return s ? { src: s } : { b: p.blob }; }
+    if (p.kind === 'link') return p.image && Scrap.okUrl(p.image) ? { src: p.image } : null;
+    if (p.kind === 'file') return /^image\//.test(p.type || '') && p.url && p.state !== 'up' ? { src: p.url } : null;
+    if (p.kind === 'shots') { const s = Shots.coverUrl(p); return s ? { src: s } : null; }
+    return null;
   }
   function sheet(e, head, n, total) {   // 오른쪽 — 도판과 풀이
     const pg = $('.dx-pg.r', V.root);
@@ -98,6 +109,8 @@ const Dict = (() => {
       : `<h2 class="dx-wt">${esc(lineOf(e) || KN[e.w.kind] || '')}</h2>${whyOf(e) ? `<p class="dx-wp">${esc(String(whyOf(e)).slice(0, 600))}</p>` : ''}`}
       ${pins.length ? `<h6 class="dx-cap">핀 메모<em>그림 위에 짚어 둔 자리</em></h6><ol class="dx-pins">${pins.map((q, i) => { const d = Shots.pinText(q); return `<li><b>${i + 1}</b><span>${esc(q.t || '')}${d ? `<i>${esc(d.slice(0, 220))}${d.length > 220 ? '…' : ''}</i>` : ''}</span></li>`; }).join('')}</ol>` : ''}
       <div class="dx-ft">${us.length ? `<span class="dx-usl">${Icons.svg('three', 'ic')}내 작품에 보냄</span>${us.map(u => `<button type="button" class="dx-usb" data-w="${esc(u.w)}" title="그 영감 카드로 가기">${esc(Shots.usedPath(u.w))}</button>`).join('')}` : ''}<span class="dx-sp"></span>${e.k === 'p' && typeof Book !== 'undefined' ? `<button type="button" class="dx-bkin" title="이 장을 책(사전 · 잡지 · 인물 잡지 …)의 한 장으로 — 글은 베껴 담고, 온 곳으로 가는 길이 남아요">${ic('bookw')}<span>책에 담기</span></button>` : ''}${e.k === 'p' ? `<button type="button" class="dx-mine" title="이 장을 이야기존 작품의 영감 카드로 — 어느 화에 놓을지 골라요">${Icons.svg('three', 'ic')}<span>내 작품으로</span></button>` : ''}</div>`;
+    $$('img[data-bl]', pg).forEach(i => Scrap.blob(i.dataset.bl).then(d => { if (!i.isConnected) return; if (d) { i.src = d; i.onload = () => fadeY(pg); } else i.closest('.dx-plate').remove(); }));
+    $$('.dx-plate img', pg).forEach(i => { if (!i.complete) i.addEventListener('load', () => fadeY(pg), { once: true }); });
     $$('textarea', pg).forEach(grow); pg.scrollTop = 0; fadeY(pg);
   }
   function paintDict() {
