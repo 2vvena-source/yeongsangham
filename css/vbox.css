@@ -4880,7 +4880,7 @@ button.bv-tg{cursor:pointer}
 .pz-ta{align-self:center;padding:8px!important;color:var(--ink-3)!important}.pz-ta svg{width:15px;height:15px}
 .pz-b{position:relative;flex:1;min-height:0;padding:4px 26px 30px;overflow:auto;scrollbar-width:none}.pz-b::-webkit-scrollbar{display:none}
 .pz-g{margin-top:20px}.pz-g.src{opacity:.35}.pz-gh{display:flex;align-items:baseline;gap:8px;padding-bottom:9px;border-bottom:1px solid var(--line);cursor:grab}.pz-gh .pz-n{font:400 18px/1.2 var(--font-title);cursor:text}.pz-gh i{font:500 12.5px/1 var(--font-body);font-style:normal;color:var(--ink-3)}
-.pz-gr{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px;margin-top:15px}
+.pz-gr{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px;margin-top:15px}.pz-gr:empty{min-height:54px}.pz-gr:empty::after{content:'비어 있어요';font:500 12.5px/1.5 var(--font-ui,sans-serif);color:var(--ink-3)}
 .pz-c{min-width:0;color:var(--ink)}.pz-c.src{opacity:.3}.pz-c .t{position:relative;outline:none;cursor:pointer;touch-action:manipulation}
 .pz-c .bk-th{box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 16%,transparent),0 2px 7px rgba(40,34,20,.1);transition:box-shadow .12s}
 @media (hover:hover) and (pointer:fine){.pz-b:not(.sv) .pz-c:not(.add) .t:hover .bk-th{box-shadow:0 0 0 2.5px var(--accent),0 4px 12px rgba(40,34,20,.16)}}.pz-c .t:focus-visible .bk-th,.pz-c.add .t:focus-visible{box-shadow:0 0 0 2.5px var(--accent)}

@@ -599,8 +599,8 @@ const Book = (() => {
   }
 
   /* ---------- 표제 · 장 ---------- */
-  function addEnt(o = {}) {   // v10 새 쪽은 백지 — 이 책의 첫 쪽만 책의 종류에 맞는 모양으로(그다음 쪽부터는 전부 따로)
-    if (!V || !V.body) return null; commit(); const b = V.body, T = tplB(b), c = V.vw ? null : cur(), first = !CFG.old && !b.ents.length && !o.fr && b.tpl !== 'free'; if (c && c.e) V.from = { e: c.e.id, it: c.it ? c.it.id : '' }; if (V.star) V.star = false; V.vw = '';
+  function addEnt(o = {}, bare) {   // v10 새 쪽은 백지 — 이 책의 첫 쪽만 책의 종류에 맞는 모양으로(그다음 쪽부터는 전부 따로) · bare = 바로 뒤에 다른 모양을 입힐 것이라 첫 쪽이라도 백지로
+    if (!V || !V.body) return null; commit(); const b = V.body, T = tplB(b), c = V.vw ? null : cur(), first = !bare && !CFG.old && !b.ents.length && !o.fr && b.tpl !== 'free'; if (c && c.e) V.from = { e: c.e.id, it: c.it ? c.it.id : '' }; if (V.star) V.star = false; V.vw = '';
     const e = Object.assign({ id: U.uid(), h: '', f: {}, its: [], at: Date.now() }, blank('L', T), o); b.ents.push(e); if (first) lay('L', e, null, Preset.data(Preset.base(b.tpl, 'L')), {}); V.eid = e.id; V.iid = null; touch(); paintAll();
     const h1 = $('.dx-pg.l .dx-h1', V.root); if (h1 && !e.h) h1.focus();
     return e;
@@ -727,7 +727,7 @@ const Book = (() => {
     if (!V || !V.body || !d) return false; if (V.zm) ZH.snap(); else commit(); const c0 = cur(), e = c0.e, wid = V.wid, pl = V.pl; if (!e) return false; const was = jc(e), iid0 = V.iid; let it = c0.it; if (side === 'R' && !it) it = addIt({}, true);
     const o = side === 'L' ? e : it, had = !isBlank(side, o); lay(side, o, spotC(e, side === 'R' ? it : c0.it || null), d, o1); if (o1.text && side === 'L' && o1.src) ['tg', 'pr', 'im'].forEach(k => { if (o1.src[k] != null && e[k] == null) e[k] = jc(o1.src[k]); }); e.at = Date.now(); sprout(e); touch(); if (V.zm) zRepaint(); else paintAll();
     const pg = pgIn(side); if (!V.zm && !pl) pg.scrollTop = 0; if (!V.zm && !pl && matchMedia('(hover:hover) and (pointer:fine)').matches) { const h = side === 'L' ? $('.dx-h1', pg) : $('.dx-t', pg), nx = h && !one(side === 'L' ? e.h : o.t) ? h : had ? null : $$('.bk-fd textarea[data-v], .bk-fd .bk-ce, .zb:not(.zb-pt):not(.zb-f) [data-zrich]', pg).find(x => !one(x.matches('textarea') ? x.value : x.textContent)); if (nx) nx.focus({ preventScroll: true }); }
-    U.toast(o1.say || `모양을 가져왔어요${had ? ' — 적어 둔 글은 그대로예요' : ''}`, 6000, { label: '되돌리기', fn: () => { const bb = pl ? (V && V.pl === pl ? V.body : null) : cache.get(wid), i = bb ? bb.ents.findIndex(x => x.id === was.id) : -1; if (i < 0) return; if (V && V.wid === wid) commit(); bb.ents[i] = was; if (!pl) saveSoon(wid); if (V && V.wid === wid) { V.eid = was.id; V.iid = iid0; paintAll(); } } }); return true;
+    U.toast(o1.say || `모양을 가져왔어요${had ? ' — 적어 둔 글은 그대로예요' : ''}`, 6000, { label: '되돌리기', fn: o1.back || (() => { const bb = pl ? (V && V.pl === pl ? V.body : null) : cache.get(wid), i = bb ? bb.ents.findIndex(x => x.id === was.id) : -1; if (i < 0) return; if (V && V.wid === wid) commit(); bb.ents[i] = was; if (!pl) saveSoon(wid); if (V && V.wid === wid) { V.eid = was.id; V.iid = iid0; paintAll(); } }) }); return true;
   }
   // ‘앞 쪽’ — 새 쪽을 더하기 바로 전에 보던 쪽(없으면 마지막에 손댄 쪽). 오른쪽은 같은 표제의 앞 쪽부터
   function srcOf(side, c) {
@@ -771,11 +771,16 @@ const Book = (() => {
     const c = cur(), e = c.e; if (!e || c.T.cover !== 'face') return; ZH.snap(); const D = defs(c.b, 'L', e), P = [D.find(x => x.k === 'lead'), D.find(x => x.k === 'table')].filter(Boolean).map(x => ({ id: 'f:' + x.id, t: 'f', f: x.id })), L = zLayout('L', c, true), i = L.findIndex(x => x.id === '@top'), ids = new Set(P.map(x => x.id));
     mkOwn('L', e).p = ''; e.z = L.filter(x => !ids.has(x.id)); e.z.splice(i + 1, 0, ...(e.c ? [{ id: Zine.uid(), t: 'img', im: e.c, cap: '', look: 'p' }] : []), ...P); delete e.c; ZH.changed('L'); U.toast('얼굴 옆에 묶여 있던 것을 따로 뗐어요 — 이제 하나씩 옮기고 뺄 수 있어요', 5600, { label: '되돌리기', fn: () => ZH.undo() });
   }
-  // 보관함 — 누르면 그 쪽에 모양이 들어옴 · save = 지금 쪽을 어느 그룹에 저장할지 고르는 것부터
+  // 보관함 — 누르면 그 쪽에 모양이 들어옴 · save = 지금 쪽을 어느 그룹에 저장할지 고르는 것부터 · 펴 둔 쪽이 없으면(적어 둔 씨앗 · 예정 · 빈 책) 누른 모양으로 새 쪽이 생김(v10.0.1 — 전에는 줄이 있어도 ‘하나 쓴 뒤에’라며 열리지 않았고, 쪽이 있으면 첫 쪽으로 가 버렸음)
   async function box(side, save) {
-    if (!V || !V.body || V.pz) return; if (V.vw) { const c = cur(), e = c.e || pagesOf(c.T, c.O)[0]; if (!e) { U.toast(`${c.T.ent}${eulOf(c.T.ent)} 하나 쓴 뒤에 열 수 있어요`, 2800); return; } goEnt(e.id, null); } commit(); const c = cur(); if (!c.e) return; side = side || V.side || 'L'; if (side === 'R' && !c.it && save) side = 'L';
-    const wid = V.wid, at = { wid, ent: V.eid, it: V.iid, star: V.star, restore: true }, v = await Preset.box({ side, save: !!save, name: (S.items[wid] || {}).name || c.T.n, nm: s => one(s === 'R' ? (cur().it || {}).t : (cur().e || {}).h), has: s => s === 'L' || !!cur().it, now: s => { const q = cur(); return copyOf(s, s === 'L' ? q.e : q.it, q); } }); if (!v || !V || V.wid !== wid) return;
-    if (v.edit) { openShape(v.edit, at); return; } if (v.id) { const d = Preset.data(v.id); if (d && putShape(v.side, d, { text: v.text, say: `‘${Preset.info(v.id).n}’ 모양을 가져왔어요` })) Preset.used(v.id); }
+    if (!V || !V.body || V.pz) return; { const e = V.vw === 'list' ? cur().e : null; if (e) goEnt(e.id, null); } commit(); const c = cur(), nw = !!V.vw || !c.e, f = { vw: V.vw, eid: V.eid, iid: V.iid }; if (nw && save) return; side = nw ? 'L' : side || V.side || 'L'; if (side === 'R' && !c.it && save) side = 'L';
+    const wid = V.wid, at = { wid, ent: V.eid, it: V.iid, star: V.star, view: V.vw, restore: true }, v = await Preset.box({ side, save: !!save, nw: nw ? c.T.ent : '', name: (S.items[wid] || {}).name || c.T.n, nm: s => one(s === 'R' ? (cur().it || {}).t : (cur().e || {}).h), has: s => s === 'L' || !!cur().it, now: s => { const q = cur(); return copyOf(s, s === 'L' ? q.e : q.it, q); } }); if (!v || !V || V.wid !== wid) return;
+    if (v.edit) { openShape(v.edit, at); return; }
+    if (v.id && nw) {
+      const d = Preset.data(v.id), e = d && addEnt({}, true); if (!e) return; Preset.used(v.id);
+      putShape('L', d, { text: v.text, say: `‘${Preset.info(v.id).n}’ 모양으로 새 ${c.T.ent}${eulOf(c.T.ent)} 만들었어요`, back: () => { const bb = cache.get(wid); if (!bb) return; if (V && V.wid === wid) commit(); bb.ents = bb.ents.filter(x => x.id !== e.id); saveSoon(wid); if (V && V.wid === wid) { V.vw = f.vw; V.eid = f.eid; V.iid = f.iid; paintAll(); } } }); return;
+    }
+    if (v.id) { const d = Preset.data(v.id); if (d && putShape(v.side, d, { text: v.text, say: `‘${Preset.info(v.id).n}’ 모양을 가져왔어요` })) Preset.used(v.id); }
   }
 
   /* ---------- 넘기기 · 찾기 ---------- */
