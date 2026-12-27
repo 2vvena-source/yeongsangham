@@ -90,6 +90,22 @@ const Book = (() => {
   const LOOK = ['pp', 'pi', 'pd'], PPOK = /^(cream|mist|rose|#[0-9a-f]{6}([0-9a-f]{2})?)$/i, HXOK = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;   // 책 한 권의 색(종이 · 검은 글자 · 흐린 글자)
   const pack = b => lookTo(b, { bk: 1, tpl: b.tpl, L: b.L, R: b.R, X: b.X || [], ents: b.ents });   // 백업 파일에 넣을 꼴(app.js — 종이 · 글자 색과 이름까지. v9.14 전에는 종이 색이 빠졌음)
   const lookTo = (b, o) => { LOOK.concat('nm', 'qv', 'fp').forEach(k => { if (b[k]) o[k] = b[k]; }); return o; };
+  /* ---------- 바로 앞의 짜임(v9.16.1) ----------
+      책 전체의 모양이 한 번에 바뀌는 자리([책 전체에] · 틀 바꾸기)에서, 바뀌기 전의 것을 책의 pv에 한 벌 남김(12/27 진짜 사이트에서 만져 보다: [책 전체에]를 누르고 다른 쪽을 넘겨 보는 사이에 알림이 사라지면 칸을 하나하나 되살려야 했음).
+       알림의 [되돌리기]가 사라진 뒤에도 같은 메뉴의 ‘바로 앞의 짜임으로’가 지금 것과 맞바꿈(한 번 더 누르면 다시 지금 것).
+       돌아간 짜임에 없는 칸이라도 글이 적혀 있으면 뺀 칸으로(안 보이는 글이 없게) · 색(pp …)과, 틀이 같으면 부르는 이름은 건드리지 않음 · me = 짜임을 퍼뜨린 쪽 — 돌아가면 그 쪽은 다시 따로 짠 쪽(fx → fr). */
+  const fpIn = v => { const f = v && typeof v === 'object' ? v : {}, p = {}; if (/^(face|banner|)$/.test(typeof f.L === 'string' ? f.L : '-')) p.L = f.L; if (f.R === '') p.R = ''; return Object.keys(p).length ? p : null; };
+  const frameOf = b => { const o = { tpl: b.tpl, L: jc(b.L), R: jc(b.R), X: jc(b.X || []) }; ['nm', 'fp'].forEach(k => { if (b[k]) o[k] = jc(b[k]); }); return o; };
+  const putFrame = (b, p) => { b.tpl = p.tpl; b.L = jc(p.L); b.R = jc(p.R); b.X = jc(p.X || []); ['nm', 'fp'].forEach(k => { if (p[k]) b[k] = jc(p[k]); else delete b[k]; }); if (b.tpl === 'quest') b.qv = 2; };
+  const byId = (b, id) => { for (const e of b.ents) { if (e.id === id) return e; const i = e.its.find(x => x.id === id); if (i) return i; } return null; };
+  function swapFrame(b) {
+    const p = b.pv; if (!p) return; const now = frameOf(b), nm = p.tpl === b.tpl ? b.nm : p.nm; putFrame(b, Object.assign({}, p, { nm }));
+    const has = new Set(b.L.concat(b.R, b.X).map(d => d.id)), tx = v => (Array.isArray(v) ? v.some(r => one(r && (r.v || r.t))) : !!one(v));
+    const keep = (d, side) => { if (has.has(d.id) || !(side === 'L' ? b.ents : b.ents.flatMap(e => e.its)).some(o => tx(o.f[d.id]))) return; has.add(d.id); b.X.push(Object.assign({}, d, { side })); };
+    now.L.forEach(d => keep(d, 'L')); now.R.forEach(d => keep(d, 'R')); now.X.forEach(d => keep(d, d.side));
+    if (p.me) { const o = byId(b, p.me.id), on = p.me.on; if (o && on && !o.fr && o.fx) { o.fr = o.fx; delete o.fx; } else if (o && !on && o.fr) { o.fx = o.fr; delete o.fr; } now.me = { id: p.me.id, on: on ? 0 : 1 }; }
+    b.pv = now;
+  }
   function norm(b, tpl) {
     const ok = Array.isArray, id = b && TPL[b.tpl] ? b.tpl : (TPL[tpl] ? tpl : 'free'), T = TPL[id];
     const fd = a => (ok(a) ? a.filter(f => f && f.id && KINDS[f.k]).map(f => Object.assign({}, f, { n: typeof f.n === 'string' ? f.n.slice(0, TMAX) : '' })) : null);
@@ -98,7 +114,8 @@ const Book = (() => {
       ['fr', 'fx'].forEach(k => { const f = o[k], F = f && typeof f === 'object' ? fd(f.F) : null; if (!F) { delete o[k]; return; } const n = { F }, X = fd(f.X); if (X && X.length) n.X = X; if (/^(face|banner|plate|)$/.test(typeof f.p === 'string' ? f.p : '-')) n.p = f.p; o[k] = n; }); };   // v9.14 nm = 이 쪽만의 구역 제목 · v9.16 fr = 이 쪽만의 짜임   // v9.11 쪽의 조각 줄(없으면 틀 그대로)
     ents.forEach(e => { e.f = tf(e.f && typeof e.f === 'object' ? e.f : {}); e.its = ok(e.its) ? e.its.filter(i => i && i.id) : []; zz(e); e.its.forEach(i => { i.f = tf(i.f && typeof i.f === 'object' ? i.f : {}); zz(i); }); });
     const o = { tpl: id, L: fd(b && b.L) || jc(T.L), R: fd(b && b.R) || jc(T.R), X: fd(b && b.X) || [], ents }; LOOK.forEach(k => { if (b && (k === 'pp' ? PPOK : HXOK).test(b[k] || '')) o[k] = b[k]; });   // v9.13 종이 색 pp — 이름 셋 또는 직접 고른 색(#rrggbb · #rrggbbaa) · v9.14 검은 글자 pi · 흐린 글자 pd. 테(pe)는 없앰 — 읽을 때 버림
-    { const m = nmIn(b && b.nm, T); if (m) o.nm = m; } { const f = b && b.fp && typeof b.fp === 'object' ? b.fp : {}, p = {}; if (/^(face|banner|)$/.test(typeof f.L === 'string' ? f.L : '-')) p.L = f.L; if (f.R === '') p.R = ''; if (Object.keys(p).length) o.fp = p; }
+    { const m = nmIn(b && b.nm, T), p = fpIn(b && b.fp); if (m) o.nm = m; if (p) o.fp = p; }
+    { const q = b && b.pv && typeof b.pv === 'object' ? b.pv : {}, QT = TPL[q.tpl], L = QT && fd(q.L), R = QT && fd(q.R); if (L && R) { const v = { tpl: q.tpl, L, R, X: fd(q.X) || [] }, m = nmIn(q.nm, QT), p = fpIn(q.fp); if (m) v.nm = m; if (p) v.fp = p; if (q.me && typeof q.me.id === 'string') v.me = { id: q.me.id, on: q.me.on ? 1 : 0 }; o.pv = v; } }
     if (id === 'quest') { const qv = (b && +b.qv) || 0; if (qv < 1) dueUp(o); if (qv < 2) tagUp(o); o.qv = 2; }
     return o;
   }
@@ -152,7 +169,7 @@ const Book = (() => {
     clearTimeout(saveT.get(wid)); saveT.delete(wid);
     const b = cache.get(wid); if (!b || !S.items[wid]) return Promise.resolve();
     syncDoc(wid);
-    const v = { bk: 1, tpl: b.tpl, L: b.L, R: b.R, ents: b.ents, at: Date.now() }; if (b.X && b.X.length) v.X = b.X; lookTo(b, v);
+    const v = { bk: 1, tpl: b.tpl, L: b.L, R: b.R, ents: b.ents, at: Date.now() }; if (b.X && b.X.length) v.X = b.X; if (b.pv) v.pv = b.pv; lookTo(b, v);
     b._at = v.at; seenAt.set(wid, v.at);
     let n = 0; try { n = new TextEncoder().encode(JSON.stringify(v)).length; } catch (e) { n = 0; }
     if (n > BODY_MAX) { const now = Date.now(); if (now - (fullAt.get(wid) || 0) > 60000) { fullAt.set(wid, now); U.toast('이 책에 적은 글이 너무 많아 더는 저장되지 않아요 — 책을 두 권으로 나눠 주세요', 10000); } return Promise.resolve(false); }
@@ -556,7 +573,7 @@ const Book = (() => {
   // 부르는 이름 — 책 한 권에. 틀의 기본 구역 제목 속 이름(‘이 순간에 보이는 것’)도 따라 바꿈(손본 제목은 그대로)
   function rename(b, k, nv) {
     const T0 = TPL[b.tpl] || TPL.free, was = tplB(b)[k], m = Object.assign({}, b.nm); if (nv === T0[k]) delete m[k]; else m[k] = nv; if (Object.keys(m).length) b.nm = m; else delete b.nm;
-    if (k !== 'n') ['L', 'R'].forEach(S => { const A = [b[S]].concat(b.ents.flatMap(e => (S === 'L' ? [e] : e.its)).filter(own).flatMap(o => [o.fr.F, o.fr.X || []])); T0[S].forEach(t0 => { if (!t0.n.includes(T0[k])) return; const mk = v => t0.n.replace(T0[k], () => v).slice(0, TMAX); A.forEach(L => { const d = L.find(x => x.id === t0.id); if (d && d.n === mk(was)) d.n = mk(nv); }); }); });   // 따로 짠 쪽의 기본 제목도
+    if (k !== 'n') ['L', 'R'].forEach(S => { const A = [b[S]].concat(b.ents.flatMap(e => (S === 'L' ? [e] : e.its)).filter(own).flatMap(o => [o.fr.F, o.fr.X || []]), b.pv && b.pv.tpl === b.tpl ? [b.pv[S], b.pv.X] : []); T0[S].forEach(t0 => { if (!t0.n.includes(T0[k])) return; const mk = v => t0.n.replace(T0[k], () => v).slice(0, TMAX); A.forEach(L => { const d = L.find(x => x.id === t0.id); if (d && d.n === mk(was)) d.n = mk(nv); }); }); });   // 따로 짠 쪽의 기본 제목도
   }
   // 책 이름을 아직 짓지 않은 책(‘인물 잡지’ · ‘인물 잡지 2’)은 틀 이름을 바꿀 때 책 이름도 함께 — 따로 지은 이름은 그대로(v9.14.1)
   const unnamed = (w, was) => !!w && !!w.name && (w.name === was || (w.name.startsWith(was + ' ') && /^\d+$/.test(w.name.slice(was.length + 1))));
@@ -679,7 +696,15 @@ const Book = (() => {
   }
   // [쪽 새로 짜기] · 머리의 ‘이 쪽만의 짜임’ · 쪽의 … 메뉴
   const tplKids = side => ORDER.filter(k => k !== V.body.tpl).map(k => ({ id: 't:' + k, label: `${TPL[k].n} 틀`, hint: TPL[k][side].map(d => d.n).slice(0, 3).join(' · ') }));
-  const reItems = (side, o, T) => { const f = own(o), who = side === 'L' ? T.ent : T.it; return [{ id: 'now', label: f ? '고치기' : '지금 모양에서 고치기', icon: 'tools' }, { id: 'blank', label: '빈 쪽에서 새로', icon: 'paper' }, { id: 'tpl', label: '다른 틀의 쪽으로', icon: 'bookw', kids: tplKids(side) }, ...(o.fx ? [{ id: 'fx', label: '전에 짜 둔 모양으로', icon: 'restore' }] : []), ...(f ? ['sep', { id: 'all', label: '이 짜임을 책 전체에', icon: 'layers', hint: `모든 ${who}` }, { id: 'off', label: '책의 틀로 되돌리기', icon: 'restore' }] : [])]; };
+  const fkey = F => JSON.stringify(F.map(d => [d.id, d.n]));   // 지금 모양과 똑같으면 ‘전에 짜 둔 모양으로’를 보이지 않음(책 전체에 퍼뜨린 바로 뒤)
+  const reItems = (side, o, T) => { const f = own(o), who = side === 'L' ? T.ent : T.it; return [{ id: 'now', label: f ? '고치기' : '지금 모양에서 고치기', icon: 'tools' }, { id: 'blank', label: '빈 쪽에서 새로', icon: 'paper' }, { id: 'tpl', label: '다른 틀의 쪽으로', icon: 'bookw', kids: tplKids(side) }, ...(o.fx && fkey(o.fx.F) !== fkey(defs(V.body, side, o)) ? [{ id: 'fx', label: '전에 짜 둔 모양으로', icon: 'restore' }] : []), ...(f || V.body.pv ? ['sep'] : []), ...(f ? [{ id: 'all', label: '이 짜임을 책 전체에', icon: 'layers', hint: `모든 ${who}` }, { id: 'off', label: '책의 틀로 되돌리기', icon: 'restore' }] : []), ...(V.body.pv ? [{ id: 'prev', label: '책 전체를 바로 앞의 짜임으로', icon: 'restore' }] : [])]; };
+  // 책 전체를 바로 앞의 짜임으로(v9.16.1) — 틀 바꾸기 목록 · [쪽 새로 짜기]의 맨 아래
+  const prevName = b => withNm(TPL[b.pv.tpl], b.pv.tpl === b.tpl ? b.nm : b.pv.nm).n;
+  function goPrev() {
+    if (!V || !V.body || !V.body.pv) return; commit(); const b = V.body, wid = V.wid, vw0 = V.vw, t0 = b.tpl, id = b.pv.me && b.pv.me.id, o0 = id && byId(b, id), was = { f: frameOf(b), pv: jc(b.pv), o: o0 ? snapO(o0) : null };
+    swapFrame(b); if (b.tpl !== t0) V.vw = views(TPL[b.tpl])[0] || ''; if (V.ed) V.eds = 'all'; flush(wid); paintAll();
+    U.toast(`${t0 === b.tpl ? '책 전체를 바로 앞의 짜임으로' : `바로 앞의 ${tplB(b).n} 틀로`} 되돌렸어요 — 적어 둔 글은 그대로예요`, 8000, { label: '되돌리기', fn: () => { const bb = cache.get(wid); if (!bb) return; if (V && V.wid === wid) commit(); putFrame(bb, was.f); bb.pv = was.pv; const o = was.o && byId(bb, id); if (o) putO(o, was.o); flush(wid); if (V && V.wid === wid) { V.vw = vw0; paintAll(); } } });
+  }
   async function reMenu(btn) {
     const pg = btn.closest('.dx-pg'), side = sideOf(pg), o = ownerIn(side), r = btn.getBoundingClientRect(); if (!o) return;
     const v = await U.menu([{ header: own(o) ? '이 쪽만의 짜임' : '이 쪽만 새로 짜기 — 다른 쪽은 그대로' }, ...reItems(side, o, cur().T)], Math.max(8, r.left - 6), r.bottom + 4); if (V && v) reDo(side, v);
@@ -689,11 +714,11 @@ const Book = (() => {
   function reDo(side, v) {
     if (!V || !V.body) return; commit(); const b = V.body, o = ownerIn(side), wid = V.wid; if (!o) return; const T0 = tplB(b), who = side === 'L' ? T0.ent : T0.it, was = snapO(o), oid = o.id;
     const undo = (more, un) => ({ label: '되돌리기', fn: () => { const bb = cache.get(wid), oo = bb && owners(bb, side, true).find(x => x.id === oid); if (un && bb) un(bb); if (oo) putO(oo, was); if (V && V.wid === wid) commit(); saveSoon(wid); if (V && V.wid === wid) paintAll(); } });
-    if (v === 'now') { edMe(); paintAll(); return; }
+    if (v === 'now') { edMe(); paintAll(); return; } if (v === 'prev') { goPrev(); return; }
     if (v === 'all') {
-      const f = own(o); if (!f) return; const w0 = { F: b[side], X: b.X, fp: b.fp }, ids = new Set(f.F.map(d => d.id)), gone = w0.F.filter(d => !ids.has(d.id)).map(d => Object.assign({}, d, { side }));
+      const f = own(o); if (!f) return; const w0 = frameOf(b), pv0 = b.pv, F0 = b[side]; b.pv = Object.assign(frameOf(b), { me: { id: oid, on: 1 } }); { const x = { F: jc(f.F) }; if (f.X) x.X = jc(f.X); if (f.p != null) x.p = f.p; o.fx = x; } const ids = new Set(f.F.map(d => d.id)), gone = F0.filter(d => !ids.has(d.id)).map(d => Object.assign({}, d, { side }));
       b[side] = jc(f.F); b.X = (b.X || []).filter(d => !(d.side === side && ids.has(d.id))).concat(gone); if (f.p != null) { const fp = Object.assign({}, b.fp), def = side === 'L' ? T0.cover || '' : 'plate'; if (f.p === def) delete fp[side]; else fp[side] = f.p; if (Object.keys(fp).length) b.fp = fp; else delete b.fp; } delete o.fr; if (V.ed) V.eds = 'all'; touch(); paintAll();
-      U.toast(`이 짜임을 이 책의 모든 ${who}에 — 적어 둔 글은 지워지지 않아요`, 9000, undo('', bb => { bb[side] = w0.F; bb.X = w0.X; if (w0.fp) bb.fp = w0.fp; else delete bb.fp; })); return;
+      U.toast(`이 짜임을 이 책의 모든 ${who}에 — 글은 그대로예요. 나중에도 책 이름 옆의 틀 단추에서 되돌려요`, 9000, undo('', bb => { putFrame(bb, w0); if (pv0) bb.pv = pv0; else delete bb.pv; })); return;
     }
     if (v === 'off') { const f = own(o); if (!f) return; const x = { F: f.F }; if (f.X) x.X = f.X; if (f.p != null) x.p = f.p; o.fx = x; delete o.fr; touch(); paintAll(); U.toast('이 쪽도 다시 책의 틀대로예요 — 짜 둔 모양은 [쪽 새로 짜기]에 남아 있어요', 7000, undo()); return; }
     // 새로 시작 — 전에 있던 칸(이 쪽에만 있던 것)은 뺀 칸으로 남김. 조각으로 꾸며 둔 것([편집])은 걷음
@@ -708,14 +733,15 @@ const Book = (() => {
   }
   async function tplMenu(btn) {
     const b = V.body, r = btn.getBoundingClientRect();
-    const pick = await U.menu([{ header: '틀 바꾸기 — 적어 둔 글은 그대로' }, ...ORDER.map(k => ({ id: k, label: TPL[k].n + ' 틀', on: b.tpl === k, hint: `${TPL[k].ent} · ${TPL[k].it}` })), 'sep', { id: '~same', label: '이 틀 그대로 빈 책 하나 더', icon: 'plus', hint: '칸 · 이름 · 종이까지' }], Math.max(8, r.left), r.bottom + 4);
+    const pick = await U.menu([{ header: '틀 바꾸기 — 적어 둔 글은 그대로' }, ...ORDER.map(k => ({ id: k, label: TPL[k].n + ' 틀', on: b.tpl === k, hint: `${TPL[k].ent} · ${TPL[k].it}` })), 'sep', ...(b.pv ? [{ id: '~prev', label: '바로 앞의 짜임으로', icon: 'restore', hint: `${prevName(b)} 틀` }] : []), { id: '~same', label: '이 틀 그대로 빈 책 하나 더', icon: 'plus', hint: '칸 · 이름 · 종이까지' }], Math.max(8, r.left), r.bottom + 4);
     if (V && pick === '~same') {   // 손본 틀을 다른 책에도 — 칸(이름 · 차례 · 더한 것)만 가져가고 내용은 비움
       commit(); const w = S.items[V.wid]; if (!w || !S.zones[w.zone]) return; const fr = lookTo(b, { L: jc(b.L), R: jc(b.R), X: jc(b.X || []) }), nm = `${w.name || tplB(b).n} 2`.slice(0, 80), z = w.zone, t = b.tpl;
       close(); create(z, t, { name: nm, frame: fr }); U.toast(`같은 틀의 빈 책을 만들었어요 — ‘${nm}’ · 이름은 윗줄에서 바로 바꿔요`, 4200); return;
     }
-    if (!V || !pick || pick === b.tpl || !TPL[pick]) return; commit();
-    const was = { tpl: b.tpl, L: b.L, R: b.R, X: b.X, nm: b.nm, fp: b.fp }, wid = V.wid, vw0 = V.vw; b.tpl = pick; delete b.fp; b.L = jc(TPL[pick].L); b.R = jc(TPL[pick].R); b.X = []; delete b.nm; if (pick === 'quest') b.qv = 2; V.vw = views(TPL[pick])[0] || ''; flush(wid); paintAll();
-    U.toast(`${TPL[pick].n} 틀로 바꿨어요 — 같은 칸의 글은 그대로 보이고, 이 틀에 없는 칸의 글은 지워지지 않고 남아 있어요`, 8000, { label: '되돌리기', fn: () => { const bb = cache.get(wid); if (!bb) return; Object.assign(bb, was); flush(wid); if (V && V.wid === wid) { V.vw = vw0; paintAll(); } } });
+    if (V && pick === '~prev') { goPrev(); return; }
+    if (!V || !pick || pick === b.tpl || !TPL[pick]) return; if (b.pv && b.pv.tpl === pick) { goPrev(); return; }   // 방금 떠나온 틀을 다시 고르면 손본 그대로(전에는 맨 처음 칸으로 돌아갔음)
+    commit(); const was = { f: frameOf(b), pv: b.pv }, wid = V.wid, vw0 = V.vw; b.pv = frameOf(b); b.tpl = pick; delete b.fp; b.L = jc(TPL[pick].L); b.R = jc(TPL[pick].R); b.X = []; delete b.nm; if (pick === 'quest') b.qv = 2; V.vw = views(TPL[pick])[0] || ''; flush(wid); paintAll();
+    U.toast(`${TPL[pick].n} 틀로 바꿨어요 — 같은 칸의 글은 그대로 보이고, 이 틀에 없는 칸의 글은 지워지지 않고 남아 있어요`, 8000, { label: '되돌리기', fn: () => { const bb = cache.get(wid); if (!bb) return; if (V && V.wid === wid) commit(); putFrame(bb, was.f); if (was.pv) bb.pv = was.pv; else delete bb.pv; flush(wid); if (V && V.wid === wid) { V.vw = vw0; paintAll(); } } });
   }
 
   /* ---------- 넘기기 · 찾기 ---------- */

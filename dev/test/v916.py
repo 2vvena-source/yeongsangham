@@ -4,7 +4,7 @@
 #   작가 12/27 12:37 ‘사전과 돌아보기의 그림도 테두리 없이 >> 이것도 그렇게 해주세요! 그림이 들어가는 모든곳 다 살펴봐주세요’
 #   ① 읽는 표 — 하루를 정해 놓고(12/27 일 · 12/30 수 · 1/31 · 윤년) 사람이 쓰는 꼴 예순 가지   ② 예정 줄 — 치는 동안 알약 · Enter · 태그와 기한만 쓴 줄 · 있던 줄에 덧붙이기 · 여러 줄 붙여넣기 · 잘못 읽지 않기
 #   ③ 다른 곳에서도 — 의뢰서 제목 · [＋ 퀘스트] · 표지의 바로 적기 · 태그 창   ④ v9.15에서 글로 남은 줄 — 책을 펼 때 한 번만 바뀜
-#   ⑤ [쪽 새로 짜기] — 제목 옆 알약 셋 · 지금 모양에서 · 빈 쪽에서(칸 줄 · 제목부터 쓰기) · 차례 · 빼기 · 뺀 칸 다시 · 그림 자리 · 다른 쪽은 그대로   ⑥ 다른 틀에서 · 책 전체에 · 책의 틀로 · 전에 짜 둔 모양으로 · 제목 하나를 모든 쪽에 · 되돌리기
+#   ⑤ [쪽 새로 짜기] — 제목 옆 알약 셋 · 지금 모양에서 · 빈 쪽에서(칸 줄 · 제목부터 쓰기) · 차례 · 빼기 · 뺀 칸 다시 · 그림 자리 · 다른 쪽은 그대로   ⑥ 다른 틀에서 · 책 전체에 · 책의 틀로 · 전에 짜 둔 모양으로 · 제목 하나를 모든 쪽에 · 되돌리기 · 바로 앞의 짜임으로(v9.16.1 — 알림이 사라진 뒤에도)
 #   ⑦ 남는 것 — 저장 · 다시 펼침 · 새로고침 · 베껴 붙이기 · 백업 · 틀 바꾸기 · 저장소의 나쁜 값 · 저장소가 거절한 쓰기 없음   ⑧ 함께 쓰는 곳 — [편집](조각을 놓은 쪽) · 퀘스트의 의뢰서와 목록 · 표지   ⑨ 좁은 화면 · 어두운 화면
 #   ⑩ 그림은 그림만 — 사전 · 돌아보기 · 장면 묶음(위젯 · 큰 그림 · 띠 · 한눈에 · 쟁반) · 그림 · 파일 · 링크 위젯 · 타래(판 · 창) · 보기 창(작게 · 크게) · 상자 · 무드보드 · 퀘스트 배너 · 카드 · 휴지통 — 선 없음 · 테 없음 · 띠 없음   ⑪ 라벨 붙인 그림 위젯이 사전에 그림으로   ⑫ 콘솔 오류 없음
 import os, sys, json, io, re as _re, datetime as dt
@@ -145,6 +145,39 @@ with sync_playwright() as pw:
     # 책의 그림 자리(모든 쪽)
     page.click('.bk-edit'); page.wait_for_timeout(300); check('⑥ 펼친 쪽에 따로 짠 쪽이 있으면 [틀 손보기]는 ‘이 쪽만’부터(책 전체를 모르고 바꾸지 않게)', W("Book.view.eds") == 'me'); page.click('.bk-eds [data-eds="all"]'); page.wait_for_timeout(250); page.click('.dx-pg.l .bk-cvw .bk-px'); page.wait_for_timeout(250); g1 = [W("Book.view.body.fp || null"), W("!!document.querySelector('.dx-pg.l .bk-cv')")]; page.click('.dx-pg.l .bk-pal [data-ak="pic"]'); page.wait_for_timeout(250); g2 = [W("Book.view.body.fp || null"), W("!!document.querySelector('.dx-pg.l .bk-cv.face')")]; page.click('.dx-pg.l .bk-cvw .bk-px'); page.wait_for_timeout(200); page.click('.bk-edend'); page.wait_for_timeout(200)
     check('⑥ ‘모든 쪽’에서 뺀 얼굴 자리는 책 전체에(다시 넣으면 처음대로)', g1 == [{'L': ''}, False] and g2 == [None, True] and W("Book.view.body.fp") == {'L': ''}, [g1, g2])
+
+    # 바로 앞의 짜임으로(v9.16.1) — 알림이 사라진 뒤에도
+    W("Book.close()"); page.wait_for_timeout(300); wp = newbook(page, W, z, 'people', '되돌아갈 책'); page.wait_for_timeout(500); GO = "([e]) => { Book.view.eid = e; Book.zMode(false); }"; LN = "Book.view.body.L.map(d => d.n)"
+    pe = W("Book.view.body.ents.findIndex(e => e.id === document.querySelector('.dx-pg.l').dataset.e)"); po = 1 if pe == 0 else 0; I = [W(f"Book.view.body.ents[{k}].id") for k in (pe, po)]
+    def goto(k): W(GO, [I[k]]); page.wait_for_timeout(300)
+    def tplm(): page.click('.bk-tplb'); page.wait_for_timeout(300); return menu_txt(W)
+    m0 = tplm(); page.keyboard.press('Escape'); page.wait_for_timeout(200)
+    page.click('.dx-pg.l .bk-fd[data-f="gap"] .cn'); page.keyboard.press('Control+A'); page.keyboard.type('첫인상'); page.keyboard.press('Enter'); page.wait_for_timeout(300); BK = ['한 줄 소개', '프로필', '한마디', '첫인상']
+    pill(page, 'l', 'gap', 're'); m1 = menu_txt(W); pick(page, '빈 쪽에서 새로'); page.click('.dx-pg.l .bk-pal [data-ak="text"]'); page.wait_for_timeout(180); page.keyboard.type('한 장면'); page.keyboard.press('Enter'); page.wait_for_timeout(200); page.click('.bk-edend'); page.wait_for_timeout(250); sid = W(FR, pe)['F'][0]['id']
+    page.click('.dx-pg.l .bk-ownt'); page.wait_for_timeout(250); pick(page, '이 짜임을 책 전체에'); tt = W(TOAST); goto(1); c0 = W(CAPS, 'l'); page.fill(f'.dx-pg.l .bk-fd[data-f="{sid}"] [data-v]', '다른 사람의 장면'); page.click('.dx-pg.l .dx-rh'); page.wait_for_timeout(300)
+    check('⑥ 책 전체를 바꾼 적이 없으면 ‘바로 앞의 짜임으로’가 안 보임 · 퍼뜨린 알림이 나중에 되돌릴 자리를 말해 줌', not any('바로 앞' in x for x in m0 + m1) and '책 이름 옆의 틀 단추' in tt and c0 == ['한 장면'], [m0, m1, tt, c0])
+    pill(page, 'l', sid, 're'); m2 = menu_txt(W); pick(page, '책 전체를 바로 앞의 짜임으로')
+    R1 = "([i, o, s]) => { const b = Book.view.body, e = b.ents.find(x => x.id === i), q = b.ents.find(x => x.id === o); return [b.L.map(d => d.n), e.fr ? e.fr.F.map(d => d.n) : null, q.fr || null, q.f[s] || '', b.X.filter(d => d.side === 'L').map(d => d.n), b.pv.L.map(d => d.n)]; }"
+    back = [BK, ['한 장면'], None, '다른 사람의 장면', ['한 장면'], ['한 장면']]; r1 = W(R1, I + [sid]); c1 = W(CAPS, 'l')
+    check('⑥ [쪽 새로 짜기] 맨 아래 ‘책 전체를 바로 앞의 짜임으로’ — 손본 제목까지 그 책의 틀 · 퍼뜨린 쪽은 다시 이 쪽만의 짜임 · 그 사이에 쓴 글은 뺀 칸으로 남음', '책 전체를 바로 앞의 짜임으로' in m2 and r1 == back and c1 == BK, [m2, r1, c1])
+    undo(page); r2 = W(R1, I + [sid]); fw = [['한 장면'], None, None, '다른 사람의 장면', sorted(['한 줄 소개', '프로필', '한마디', '첫인상']), BK]; r2[4] = sorted(r2[4])
+    check('⑥ 그 알림의 되돌리기 — 퍼뜨린 짜임 그대로', r2 == fw, r2)
+    m3 = tplm(); hint = W("(() => { const b = [...document.querySelectorAll('body > .menu button')].find(x => x.textContent.includes('바로 앞의 짜임으로')); return b ? b.textContent : ''; })()"); pick(page, '바로 앞의 짜임으로'); r3 = W(R1, I + [sid]); page.wait_for_timeout(1000)
+    page.reload(); page.wait_for_timeout(1800); W(HELP); W(RGB); page.click('#tabsx .ttab[data-t="scrap"]'); page.wait_for_timeout(700); W("(w) => { Book.open(w); }", wp); page.wait_for_timeout(800); r4 = W(R1, I + [sid]); tplm(); pick(page, '바로 앞의 짜임으로'); r5 = W(R1, I + [sid]); r5[4] = sorted(r5[4])
+    check('⑥ 틀 바꾸기 목록에서도 · 새로고침 뒤에도 — 한 번 더 누르면 다시 퍼뜨린 짜임으로', '바로 앞의 짜임으로' in m3 and '인물 잡지 틀' in hint and r3 == back and r4 == back and r5 == fw, [m3, hint, r3, r4, r5]); tplm(); pick(page, '바로 앞의 짜임으로')
+    # 틀을 바꿨다가 다시 고르면 — 손본 그대로(부르는 이름까지)
+    page.click('.bk-edit'); page.wait_for_timeout(300); W("Book.view.eds === 'me' && document.querySelector('.bk-eds [data-eds=\"all\"]').click()"); page.wait_for_timeout(250); page.click('.bk-nms [data-nm="ent"]'); page.keyboard.press('Control+A'); page.keyboard.type('등장인물'); page.keyboard.press('Enter'); page.wait_for_timeout(300); page.click('.bk-edend'); page.wait_for_timeout(250)
+    tplm(); pick(page, '구상 노트 틀'); page.wait_for_timeout(300); t1 = [W(LN), W("Book.view.body.nm || null"), W(TOAST)]; tplm(); page.click('body > .menu button:has-text("인물 잡지 틀")'); page.wait_for_timeout(400); t2 = [W(LN), W("(Book.view.body.nm || {}).ent"), W("Book.view.body.pv.tpl"), W(TOAST)]; goto(1); c5 = W(CAPS, 'l')
+    check('⑥ 틀을 바꿔 봤다가 전의 틀을 다시 고르면 — 손본 칸 이름 · 부르는 이름까지 그대로(맨 처음 틀로 돌아가지 않음)', t1[0] == ['왜 끌리나', '걸리는 것', '키우려면'] and t1[1] is None and t2[:3] == [BK, '등장인물', 'idea'] and '되돌렸어요' in t2[3] and c5 == BK, [t1, t2, c5]); page.wait_for_timeout(900)
+    pv = W("async (w) => [Object.keys(Book.pack(await Book.load(w))), Object.keys((await Store.getBody(w)) || {})]", wp); check('⑥ 저장에는 남고, 백업 · 다른 책으로는 따라가지 않음', 'pv' not in pv[0] and 'pv' in pv[1], pv); W("Book.close()"); page.wait_for_timeout(250)
+    P1 = W("Book.TPL.people"); ent = [{'id': 'p1', 'h': '하나', 'f': {}, 'its': []}, {'id': 'p2', 'h': '둘', 'f': {}, 'its': []}]
+    got = []
+    for bad in ('글자', {'tpl': '없는 틀', 'L': P1['L'], 'R': P1['R']}, {'tpl': 'people', 'L': 'x', 'R': []}, {'tpl': 'people', 'L': [None, {'id': 'a', 'k': 'evil', 'n': 'x'}, {'id': 'mean', 'k': 'lead', 'n': '<img src=x onerror="window.__x=1">'}], 'R': [], 'X': 7, 'nm': {'ent': '<b>글'}, 'fp': 3, 'me': {'id': 9, 'on': 1}}):
+        raw_open(page, W, z, 'people', '나쁜 앞', {'bk': 1, 'tpl': 'people', 'L': P1['L'], 'R': P1['R'], 'X': [], 'pv': bad, 'ents': ent}); got.append(W("Book.view.body.pv || null")); 
+        if got[-1]: tplm(); pick(page, '바로 앞의 짜임으로'); got.append([W(CAPS, 'l'), W("window.__x || 0"), W("(Book.view.body.nm || {}).ent || ''")])
+        W("Book.close()"); page.wait_for_timeout(250)
+    check('⑥ 저장소의 나쁜 앞 짜임은 버림 · 칸 이름은 글로만', got[:3] == [None, None, None] and [d['id'] for d in got[3]['L']] == ['mean'] and got[3]['X'] == [] and 'fp' not in got[3] and 'me' not in got[3] and got[4][0] == ['<img src=x onerror="window.__x=1">'[:24]] and got[4][1] == 0, got)
+    W("(w) => { Book.open(w); }", w); page.wait_for_timeout(700); W(GO, [W(f"Book.view.body.ents[{ei}].id")]); page.wait_for_timeout(300)
 
     # ---------- ⑦ 남는 것 ----------
     pill(page, 'l', 'gap', 're'); pick(page, '빈 쪽에서 새로'); page.click('.dx-pg.l .bk-pal [data-ak="check"]'); page.wait_for_timeout(200); page.keyboard.type('만나기 전에'); page.keyboard.press('Enter'); page.wait_for_timeout(200); page.click('.dx-pg.l .bk-pal [data-ak="table"]'); page.wait_for_timeout(200); page.keyboard.type('첫 만남'); page.keyboard.press('Enter'); page.wait_for_timeout(200); page.click('.bk-edend'); page.wait_for_timeout(250)
