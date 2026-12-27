@@ -31,7 +31,7 @@ with sync_playwright() as pw:
     ctx = b.new_context(viewport={'width': 1456, 'height': 900}, device_scale_factor=1); install_routes(ctx); page = ctx.new_page()
     page.on('pageerror', lambda e: errs.append('pc: ' + str(e))); page.on('console', lambda m: m.type == 'error' and errs.append('pc: ' + m.text))
     W = page.evaluate; page.set_default_timeout(10000)
-    page.goto(URL); page.wait_for_timeout(1800); W(HELP)
+    page.goto(URL); page.wait_for_timeout(1800); W(HELP); W("Book.cfg.old = true")
     check('판 표시 = 지금 판(v9.12 이상)', W("document.getElementById('ver').textContent") == W("VERSION") and [int(x) for x in W("VERSION")[1:].split('.')] >= [9, 12], W("VERSION"))
     page.click('#tabsx .ttab[data-t="scrap"]'); page.wait_for_timeout(600)
     z = W("Canvas.curZone().id"); w = W("(z) => Book.create(z, 'mag', { open: false, name: '시험 잡지' })", z); page.wait_for_timeout(500)

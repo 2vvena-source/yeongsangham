@@ -72,6 +72,7 @@ const U = (() => {
       const fill = (box, list, inner) => list.forEach(it => {
         if (it === 'sep') { box.appendChild(el('<hr>')); return; }
         if (it.header) { box.appendChild(el(`<div class="mh">${esc(it.header)}</div>`)); return; }
+        if (it.grid) { const g = el(`<div class="mgrid" style="--n:${+it.cols || 5}"></div>`); it.grid.forEach(q => { const b = el(`<button role="menuitem" title="${esc(q.title || q.label)}">${q.ihtml || ''}<span>${esc(q.label)}</span></button>`); b.addEventListener('click', () => pick(q.id)); if (!inner) b.addEventListener('pointerenter', e => { if (e.pointerType !== 'mouse' || !sub) return; clear(); tClose = setTimeout(closeSub, 180); }); g.appendChild(b); }); box.appendChild(g); return; }   // v10 그림 칸 — 책의 쪽에서 우클릭(넣을 것 열다섯)
         box.appendChild(row(it, inner));
       });
       const place = () => { const r = m.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(x, window.innerWidth - r.width - 8)) + 'px'; m.style.top = Math.max(8, Math.min(y, window.innerHeight - r.height - 8)) + 'px'; };

@@ -35,7 +35,7 @@ with sync_playwright() as pw:
     ctx = b.new_context(viewport={'width': 1456, 'height': 900}, device_scale_factor=1, accept_downloads=True); install_routes(ctx); ctx.grant_permissions(['clipboard-read', 'clipboard-write']); page = ctx.new_page()
     page.on('pageerror', lambda e: errs.append('pc: ' + str(e))); page.on('console', lambda m: m.type == 'error' and errs.append('pc: ' + m.text))
     W = page.evaluate; page.set_default_timeout(10000)
-    page.goto(URL); page.wait_for_timeout(1800); W(HELP)
+    page.goto(URL); page.wait_for_timeout(1800); W(HELP); W("Book.cfg.old = true")
     check('판 표시 = 지금 판(v9.11 이상) · 조각 엔진과 스티커가 실림', W("document.getElementById('ver').textContent") == W("VERSION") and [int(x) for x in W("VERSION")[1:].split('.')] >= [9, 11] and W("typeof Zine === 'object' && typeof Sticker === 'object'"), W("VERSION"))
     page.click('#tabsx .ttab[data-t="scrap"]'); page.wait_for_timeout(600)
     z = W("Canvas.curZone().id"); w = W("(z) => Book.create(z, 'mag', { open: false, name: '시험 잡지' })", z); page.wait_for_timeout(500)
@@ -44,14 +44,14 @@ with sync_playwright() as pw:
     # ---------- ① 옛 책 그대로 · [편집] ----------
     W("async (w) => { const b = await Book.load(w); b.ents.forEach(e => { delete e.z; delete e.zx; e.its.forEach(i => { delete i.z; delete i.zx; }); }); Book.close(); await Book.flush(w); Book.open(w); }", w); page.wait_for_timeout(900)
     old = W("document.querySelector('.dx-pg.l').innerHTML.length")
-    check('① 조각이 없는 책은 옛 그리기 그대로(조각 줄 없음) · 윗줄에 [편집] 단추', W("!document.querySelector('.dx-pg .zb-flow') && !!document.querySelector('.bk-zed') && document.querySelector('.bk-zbar').hidden"))
+    check('① 손대지 않은 옛 쪽은 자료에 조각 줄이 없음(v10부터 그리기는 언제나 조각 줄로) · 윗줄에 [편집] 단추', W("!Book.view.body.ents.some(e => e.z) && !!document.querySelector('.bk-zed') && document.querySelector('.bk-zbar').hidden"))
     page.click('.bk-zed'); page.wait_for_timeout(500)
     check('① [편집] → 같은 쪽이 조각으로(왼쪽: 이름 줄 · 리드 · 본문 · 뽑은 문장 / 오른쪽: 그림 · 띠 · 한 줄 · 칸 둘(반쪽) · 아래 줄)', W(ZL) == ['@top', 'f:mean', 'f:body2', 'f:say'] and W(ZR) == ['@plate', '@strip', '@t', 'f:body', 'f:use', '@foot'] and W("[...document.querySelectorAll('.dx-pg.r .zb.w-half')].length") == 2, [W(ZL), W(ZR)])
     check('① 편집 띠 — 넣기 · 스티커 · 쪽 꾸미기 · 되돌리기 · 끝 · 창에 bk-zm', W("!document.querySelector('.bk-zbar').hidden && ['.bk-zadd', '.bk-zstk', '.bk-zpaper', '.bk-zundo', '.bk-zend'].every(s => document.querySelector(s)) && document.querySelector('.dx').classList.contains('bk-zm') && document.querySelector('.bk-zundo').disabled"))
     page.fill('.dx-pg.l .zb[data-zid="f:mean"] textarea', '리드를 고쳐 씀'); page.wait_for_timeout(1000)
     page.click('.bk-zend'); page.wait_for_timeout(500); W("(w) => Book.flush(w)", w); page.wait_for_timeout(300)
     e0 = W(E0, w)
-    check('① 손대기 전에는 저장 꼴이 그대로(조각 줄 없음) · 편집 중에 쓴 칸의 글은 전처럼 저장 · 끄면 옛 그리기', 'z' not in e0 and e0['f']['mean'] == '리드를 고쳐 씀' and W("!document.querySelector('.dx-pg .zb-flow') && !document.querySelector('.dx').classList.contains('bk-zm')"), list(e0.keys()))
+    check('① 손대기 전에는 저장 꼴이 그대로(조각 줄 없음) · 편집 중에 쓴 칸의 글은 전처럼 저장 · 끄면 편집 모양이 걷힘', 'z' not in e0 and e0['f']['mean'] == '리드를 고쳐 씀' and W("!document.querySelector('.dx').classList.contains('bk-zm')"), list(e0.keys()))
 
     # ---------- ② 넣기 ----------
     page.click('.bk-zed'); page.wait_for_timeout(400); selz(page, 'l', 'f:mean')
@@ -90,7 +90,7 @@ with sync_playwright() as pw:
     add(page, 'table'); page.fill('.zb-table .zb-add', '곳: 겨울 온실'); page.keyboard.press('Enter'); page.wait_for_timeout(300)
     add(page, 'link'); page.keyboard.type('참고'); page.click('.zb-link .zk-u'); page.keyboard.type('https://example.com/a'); page.click('.zb-link .zk-n'); page.keyboard.type('한 줄'); page.wait_for_timeout(400)
     page.click('.bk-zend'); page.wait_for_timeout(400)
-    check('④ 보기에서 할 일 · 꼬리표 · 표 · 링크 카드가 책 모양으로(진행 0 / 2 · 열기 단추는 http 주소일 때만)', W("document.querySelector('.zb-check .zc-n').textContent") == '0 / 2' and W("document.querySelectorAll('.zb-tag').length") == 2 and W("document.querySelectorAll('.zb-table .tr').length") == 2 and W("(document.querySelector('.zb-link a.go') || {}).href") == 'https://example.com/a')
+    check('④ 보기에서 할 일 · 꼬리표 · 표 · 링크 카드가 책 모양으로(진행 0 / 2 · 열기 단추는 http 주소일 때만)', W("document.querySelector('.zb-check .zc-n').textContent") == '0 / 2' and W("document.querySelectorAll('.zb-tag').length") == 2 and W("document.querySelectorAll('.zb-table .tr').length") == 1 and W("(document.querySelector('.zb-link a.go') || {}).href") == 'https://example.com/a')
     page.click('.zb-check li:nth-child(1) .zc-box'); page.wait_for_timeout(300); page.click('.zb-tag:nth-child(2)'); page.wait_for_timeout(300); page.click('.zb-quest .zq-st'); page.wait_for_timeout(300)
     W("(w) => Book.flush(w)", w); page.wait_for_timeout(300); zz = W(E0, w)['z']; g = lambda t: next(x for x in zz if x['t'] == t)
     check('④ 보기에서도 눌림 — 할 일 1 / 2 · 꼬리표 ‘쓴 것’ · 의뢰 도장 완료 · 저장', W("document.querySelector('.zb-check .zc-n').textContent") == '1 / 2' and g('check')['items'][0].get('on') == 1 and g('tags')['items'][1].get('on') == 1 and g('quest')['state'] == 'done' and g('quest')['title'] == '3화 다시 쓰기' and g('table')['rows'][-1] == {'k': '곳', 'v': '겨울 온실'} and g('link')['url'] == 'https://example.com/a', zz)
@@ -129,11 +129,9 @@ with sync_playwright() as pw:
     check('⑥ 넣기 창에 ‘이 틀의 조각 — 뺀 것 다시 넣기’(리드)', W("[...document.querySelectorAll('.zl-pal [data-back]')].map(b => b.textContent)") == ['리드적어 둔 글 그대로'], W("[...document.querySelectorAll('.zl-pal [data-back]')].map(b => b.textContent)"))
     page.click('.zl-pal [data-back="f:mean"]'); page.wait_for_timeout(500)
     check('⑥ 다시 넣으면 적어 둔 글 그대로', 'f:mean' in W(ZL) and W("document.querySelector('.dx-pg.l .zb[data-zid=\"f:mean\"] textarea').value") == '리드를 고쳐 씀')
-    page.click('.bk-edit'); page.wait_for_timeout(400); page.click('.bk-pal[data-side="l"] [data-ak="side"]'); page.wait_for_timeout(500); page.click('.bk-edend'); page.wait_for_timeout(400)
-    check('⑥ [틀 손보기]로 책에 칸을 더하면 — 굳힌 쪽에도 저절로 끝에 붙음', W("(() => { const L = [...document.querySelectorAll('.dx-pg.l .zb')]; return L[L.length - 1].classList.contains('zb-f') && !!L[L.length - 1].querySelector('.k-side'); })()"), W(ZL))
 
     # ---------- ⑦ 되돌리기 · 글쇠 ----------
-    page.click('.bk-zed'); page.wait_for_timeout(400); n0 = len(W(ZL)); rid = idof(W, 'l', 'rule'); selz(page, 'l', rid)
+    n0 = len(W(ZL)); rid = idof(W, 'l', 'rule'); selz(page, 'l', rid)
     W("document.querySelector('.dx').focus()"); page.keyboard.press('Delete'); page.wait_for_timeout(400)
     check('⑦ 고른 조각을 Delete로 지움 · 알림에 [되돌리기]', len(W(ZL)) == n0 - 1 and '지웠어요' in W(TOAST), W(TOAST))
     page.keyboard.press('Control+z'); page.wait_for_timeout(400)
@@ -256,9 +254,7 @@ with sync_playwright() as pw:
     W("document.querySelector('.dx').focus()"); page.keyboard.press('Control+z'); page.wait_for_timeout(500); page.wait_for_function("(document.querySelector('.dx-pg.r [data-plate] img') || {}).src"); page.dblclick('.dx-pg.r [data-plate]'); page.wait_for_timeout(1000)
     check('⑪ 틀의 그림을 두 번 누르면 — 그림 조각으로 바꾸고 바로 자르기 창', W("!!document.querySelector('.zl-crop .cut')") and W(ZR)[0] != '@plate', W(ZR))
     page.keyboard.press('Escape'); page.wait_for_timeout(400)
-    page.click('.bk-zend'); page.wait_for_timeout(300); page.click('.bk-tplb'); page.wait_for_timeout(300); page.click('body > .menu button:has-text("구상 노트")'); page.wait_for_timeout(700)
-    check('⑪ 틀을 바꿔도 조각은 그대로(이 틀에 없는 칸은 숨고, 새 틀의 조각은 끝에)', W("document.querySelectorAll('.dx-pg.l .zb-rule, .dx-pg.l .zb-check, .dx-pg.l .zb-quest').length") == 3 and '@list' in W(ZL) and 'f:body2' not in W(ZL), W(ZL))
-    page.click('#toast button'); page.wait_for_timeout(600)
+    page.click('.bk-zend'); page.wait_for_timeout(300)
     W("Book.close()"); page.wait_for_timeout(400); W("(w) => { Sel.set([w]); return Clip.copy(); }", w) if W("typeof Sel !== 'undefined' && typeof Clip !== 'undefined' && !!Clip.copy && !!Sel.set") else None
     w2 = W("async ([z, w]) => { const id = Book.create(z, 'mag', { open: false, name: '베낀 책' }); await Book.cloneBody(w, id); await new Promise(r => setTimeout(r, 700)); return id; }", [z, w]); page.wait_for_timeout(500)
     b2 = W("(w => window.__body(w))", w2)

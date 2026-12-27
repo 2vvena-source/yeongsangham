@@ -11,7 +11,7 @@
 const Zine = (() => {
   const { $, $$, el, esc } = U; const ic = k => Icons.ui(k, 'ic');
   const uid = () => 'z' + U.uid();
-  let H = null, sel = null, selSide = 'L', selS = null, fmt = null, lastSide = 'L';
+  let H = null, sel = null, selSide = 'L', selS = null, fmt = null, lastSide = 'L', many = null, mqAt = 0, pend = null;   // many = 여럿 고른 것 { side, ids }(v10) · pend = 브라우저가 붙여넣기를 막아 Ctrl+V를 기다리는 자리
   const NEXT = (list, v) => list[(list.indexOf(v) + 1) % list.length];
   const num = (v, d) => (Number.isFinite(+v) ? +v : d), clampN = (v, a, b) => Math.max(a, Math.min(b, v));
   const HEXC = /^#[0-9a-fA-F]{3,8}$/, colOf = c => (HEXC.test(c || '') ? c : '');
@@ -62,6 +62,15 @@ const Zine = (() => {
   const bdOf = b => fkOf(b) === 'none' && b.bd !== 0;   // v9.13 ‘비움’ 칸의 테두리 — 기본은 켬 · 도구 줄 [테두리]로 끔(bd: 0). 편집과 평소 화면에 똑같이 보임(v9.12에서는 편집에서만 보이는 안내선이라 헷갈렸음 — 작가 12/26 ‘도장 비움 > 테두리는 off 가능하게’)
   const scOf = b => (/^[sml]$/.test(b.sc || '') ? b.sc : ''), SCN = { s: '낮게', m: '보통', l: '높게' }, SCH = { s: 150, m: 270, l: 430 }, scOk = (b, fi) => b.t === 'p' || (b.t === 'f' && !!fi && /^(text|side)$/.test(fi.k) && fi.cols !== 2);   // v9.17 투명 스크롤 — 긴 글을 정한 높이 안에서 굴림(막대 없이 끝만 흐리게). 작가 12/24 · 12/27 ‘투명 스크롤도 적용 가능하게’
   const cropCss = b => { const im = b.im || {}, c = b.crop || {}, x = clampN(num(c.x, 0), 0, .95), y = clampN(num(c.y, 0), 0, .95), w = clampN(num(c.w, 1), .05, 1 - x), h = clampN(num(c.h, 1), .05, 1 - y), nw = num(im.w, 3) || 3, nh = num(im.h, 2) || 2; return { ar: `${(w * nw).toFixed(1)} / ${(h * nh).toFixed(1)}`, img: `width:${(100 / w).toFixed(3)}%;left:${(-x / w * 100).toFixed(3)}%;top:${(-y / h * 100).toFixed(3)}%` }; };
+  const arOf = b => { const n = +b.ar; return n >= .2 && n <= 6 ? +n.toFixed(3) : 0; };   // 그림 자리의 비율 — 그림을 넣으면 이 비율로 잘라 보임(원본은 그대로 · [자르기]로 다시)
+  function fitCrop(b) { const r = arOf(b), im = b.im; if (!r || !im || !im.b) return; const w = num(im.w, 0), h = num(im.h, 0); if (!w || !h) return; const a = w / h; if (Math.abs(a - r) < .02) { delete b.crop; return; } if (a > r) { const k = r / a; b.crop = { x: +((1 - k) / 2).toFixed(4), y: 0, w: +k.toFixed(4), h: 1 }; } else { const k = a / r; b.crop = { x: 0, y: +((1 - k) * .3).toFixed(4), w: 1, h: +k.toFixed(4) }; } }   // 세로로 긴 사진은 얼굴이 있는 위쪽을 조금 더
+  // 글을 비운 모양만(v10) — 이름표(작은 제목 · 표의 줄 이름 · 곁글 이름 · 할 일의 이름)는 모양으로 침
+  function bare(b) {
+    const t = b.t; if (t === 'kick') b.text = ''; else if (/^(h1|lead|p|quote|side|note)$/.test(t)) b.html = ''; else if (t === 'check' || t === 'tags') b.items = []; else if (t === 'table') b.rows = arr(b.rows).map(r => ({ k: r.k || '', v: '' })); else if (t === 'link') { b.title = b.url = b.note = ''; } else if (t === 'quest') { ['title', 'who', 'due', 'lv', 'reward', 'fail'].forEach(k => { b[k] = ''; }); b.state = 'ing'; }
+    else if (t === 'img') { const im = b.im; if (im && !arOf(b)) { const c = b.crop || {}, w = num(im.w, 0) * num(c.w, 1), h = num(im.h, 0) * num(c.h, 1); b.ar = w && h ? +(w / h).toFixed(3) : 1.5; } delete b.im; delete b.crop; if (b.cap != null) b.cap = ''; } return b;
+  }
+  const filled = (b, slot) => (!b ? false : b.t === 'img' ? !!b.im : b.t === 'table' ? arr(b.rows).some(r => String(r.v || '').trim() || (!slot && String(r.k || '').trim())) : b.t === 'check' || b.t === 'tags' ? arr(b.items).some(x => String(x.t || '').trim()) : b.t === 'link' || b.t === 'quest' ? ['title', 'url', 'note', 'who', 'due', 'reward', 'fail'].some(k => String(b[k] || '').trim()) : b.t === 'kick' ? !!String(b.text || '').trim() : !!plain(clean(b.html)).trim());   // 무엇이든 적혀 있나(slot = 자리로서 — 표는 값이 있어야)
+  const hasHn = b => typeof b.hn === 'string' && /^(p|lead)$/.test(b.t);
   const sz = b => (/^[sml]$/.test(b.sz || '') ? b.sz : 'm'), al = b => (/^[lcr]$/.test(b.al || '') ? b.al : 'l');
   const arr = v => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : []);
   const QL = { top: '의뢰서', who: '의뢰인', due: '기한', lv: '난이도', reward: '보상', fail: '실패 시' };   // v9.14 의뢰 카드 안의 이름표 — 눌러서 바꿈(그 카드의 nm에 · 비우면 원래 이름). 책의 구역 제목과 같은 손길
@@ -70,13 +79,13 @@ const Zine = (() => {
     const t = b.t;
     if (isFrame(b)) return H.part(b, side);
     if (t === 'kick') return `<div class="zk" data-zf="text" ${CE(PH.kick)}>${esc(b.text || '')}</div>`;
-    if (PH[t]) { const h = `<div class="tx s-${sz(b)} a-${al(b)}" data-zrich ${CE(PH[t], true)}>${clean(b.html)}</div>`; return t === 'p' && scOf(b) ? `<div class="zsc">${h}</div>` : h; }   // 두 단은 글 칸이, 굴리는 것은 바깥 칸이
+    if (PH[t]) { const h = `<div class="tx s-${sz(b)} a-${al(b)}" data-zrich ${CE(PH[t], true)}>${clean(b.html)}</div>`; return (hasHn(b) ? `<h6 class="dx-cap"><span class="zcn" data-zf="hn" ${CE('제목 없음')} title="구역 제목 — 누르면 바로 고쳐요">${esc(b.hn)}</span></h6>` : '') + (t === 'p' && scOf(b) ? `<div class="zsc">${h}</div>` : h); }   // 두 단은 글 칸이, 굴리는 것은 바깥 칸이 · hn = 이름 있는 칸에 꾸민 글이 들어간 것(그 칸의 구역 제목을 그대로 달고 있음)
     if (t === 'side') return `<b class="lb" data-zf="lb" ${CE('곁글 이름')}>${esc(b.lb || '')}</b><div class="tx s-${sz(b)} a-${al(b)}" data-zrich ${CE('옆에 덧붙이는 말', true)}>${clean(b.html)}</div>`;
     if (t === 'note') return `<div class="zn"><div class="tx s-${sz(b)} a-${al(b)}" data-zrich ${CE('붙여 둘 한마디', true)}>${clean(b.html)}</div></div>`;
     if (t === 'img') {
       const cap = b.cap == null ? '' : `<figcaption data-zf="cap" ${CE('그림 설명')}>${esc(b.cap)}</figcaption>`, im = b.im;
-      if (!im) return `<button type="button" class="bk-slot zb-slot" data-zpick title="그림 넣기 — 눌러서 고르기">${ic('image')}<b>그림 넣기</b><span>눌러서 고르기 — 고른 채로 붙여넣어도(Ctrl+V) 돼요</span></button>`;
-      if (im.g) return `<figure><div class="zb-ph g" style="aspect-ratio:3 / 2">${H.pic(im)}</div>${cap}</figure>`;
+      if (!im) return `<button type="button" class="bk-slot zb-slot" data-zpick title="그림 넣기 — 눌러서 고르기"${arOf(b) ? ` style="height:auto;aspect-ratio:${arOf(b)}"` : ''}>${ic('image')}<b>그림 넣기</b><span>눌러서 고르기 · 끌어 놓기</span></button>`;
+      if (im.g) return `<figure><div class="zb-ph g" style="aspect-ratio:${arOf(b) || '3 / 2'}">${H.pic(im)}</div>${cap}</figure>`;
       const s = cropCss(b); return `<figure><div class="zb-ph" style="aspect-ratio:${s.ar}"><img data-b="${esc(im.b || '')}" alt="" draggable="false" decoding="async" style="${s.img}"></div>${cap}</figure>`;
     }
     if (t === 'rule') return b.s && typeof Sticker !== 'undefined' ? Sticker.ruleHtml(b) : ruleHtml(b.k);
@@ -109,14 +118,14 @@ const Zine = (() => {
   }
   // v9.12 남은 자리 — 혼자 선 반쪽 옆의 빈 반쪽. 편집에서만 보이는 자리 표시(자료가 아님): ＋로 채우거나 조각을 끌어다 놓으면 그 조각이 반쪽이 되어 나란히 선다
   const restHtml = id => `<div class="zb-rest" data-zrest="${esc(id)}"><button type="button" class="zb-restadd" title="남은 자리 채우기" aria-label="남은 자리 채우기">${ic('plus')}</button></div>`;
-  const flow = (list, side) => {
+  const flow = (list, side, o) => {
     const out = []; let lone = null;   // lone = 지금 줄에 혼자 선 반쪽(다음 반쪽이 오면 짝이 됨 — CSS의 줄 바꿈과 같은 셈)
     (list || []).forEach(b => { const h = blockHtml(b, side); if (!h) return; const half = b.w === 'half'; if (!half && lone) { out.push(restHtml(lone)); lone = null; } out.push(h); if (half) lone = lone ? null : b.id; });
     if (lone) out.push(restHtml(lone));
-    return `<div class="zb-flow" data-zs="${side}"><div class="zb-top"><button type="button" class="zb-ins" title="맨 위에 넣기" aria-label="맨 위에 넣기">${ic('plus')}</button></div>${out.join('')}</div>`;
+    return `<div class="zb-flow${o && o.df ? ' df' : ''}" data-zs="${side}"><div class="zb-top"><button type="button" class="zb-ins" title="맨 위에 넣기" aria-label="맨 위에 넣기">${ic('plus')}</button></div>${out.join('')}</div>`;
   };
   // 찾기 · 표지 줄에 쓸 글 / 조각이 쓰는 그림(blob) — 책이 본문을 저장할 때 맞춰 둠
-  const text = list => arr(list).map(b => [b.text, plain(b.html), b.lb, b.title, b.cap, b.note, b.who, b.due, b.reward, b.fail].concat(arr(b.items).map(x => x.t), arr(b.rows).map(r => `${r.k || ''} ${r.v || ''}`)).filter(Boolean).join(' ')).filter(Boolean).join('\n');
+  const text = list => arr(list).map(b => [b.text, hasHn(b) ? b.hn : '', plain(b.html), b.lb, b.title, b.cap, b.note, b.who, b.due, b.reward, b.fail].concat(arr(b.items).map(x => x.t), arr(b.rows).map(r => `${r.k || ''} ${r.v || ''}`)).filter(Boolean).join(' ')).filter(Boolean).join('\n');
   const pics = list => arr(list).filter(b => b.t === 'img' && b.im && (b.im.b || b.im.sw)).map(b => b.im);
 
   /* ---------- 찾기 · 고르기 ---------- */
@@ -124,13 +133,13 @@ const Zine = (() => {
   const blockEl = (side, id) => { const p = pgOf(side); return p ? $$('.zb', p).find(e => e.dataset.zid === id) || null : null; };
   const find = (side, id) => { const L = H.list(side, false) || [], i = L.findIndex(b => b && b.id === id); return i < 0 ? null : { L, i, b: L[i] }; };
   function edit(side, id, fn, o) { H.snap(); const L = H.list(side, true); if (!L) return false; const i = id == null ? -1 : L.findIndex(b => b && b.id === id); if (id != null && i < 0) return false; fn(L, i, L[i]); H.changed(side, o); return true; }
-  function clearSel(keep) { $$('.zb-tools, .zs-tools', H && H.root ? H.root : document).forEach(x => x.remove()); if (H && H.root) $$('.zb.sel, .zs.sel', H.root).forEach(x => x.classList.remove('sel')); if (!keep) { sel = null; selS = null; } }
+  function clearSel(keep) { $$('.zb-tools, .zs-tools, .zb-mbar', H && H.root ? H.root : document).forEach(x => x.remove()); if (H && H.root) $$('.zb.sel, .zs.sel', H.root).forEach(x => x.classList.remove('sel', 'mn')); if (!keep) { sel = null; selS = null; many = null; } }
   function fmtClose() { if (fmt) { fmt.remove(); fmt = null; } }
-  function clear() { if (H && H.root) clearSel(); else { sel = null; selS = null; } fmtClose(); }
+  function clear() { if (H && H.root) clearSel(); else { sel = null; selS = null; many = null; } pend = null; fmtClose(); }
   function select(side, id) {
     clearSel(); if (!H.on()) return; const f = find(side, id), e = blockEl(side, id); if (!f || !e) return; sel = id; selSide = lastSide = side; const b = f.b; e.classList.add('sel');
     const B = (a, label, icon, on, title) => `<button type="button" data-zo="${a}" class="${on ? 'on' : ''}" title="${esc(title || label)}">${icon ? ic(icon) : ''}${label ? `<span>${esc(label)}</span>` : ''}</button>`, SC = x => B('sc', '투명 스크롤' + (scOf(x) ? ' ' + SCN[scOf(x)] : ''), '', !!scOf(x), '투명 스크롤 — 긴 글을 이 높이 안에서 굴려요(막대 없이). 누를 때마다 높이가 바뀌고 마지막은 끄기'), out = [];
-    if (isFrame(b)) { if (b.t === '@' && H.partIm(b, side)) out.push(B('toimg', '그림 조각으로', 'crop', false, '그림 조각으로 바꾸기 — 자르기 · 사진 틀 · 테이프 · 설명을 쓸 수 있게(틀의 그림은 그대로 남아 있어요)')); if (b.t === 'f') { const fi = H.field(b, side); if (scOk(b, fi)) out.push(SC(b)); if (fi && FREEK.test(fi.k)) out.push(B('free', '서식 쓰기', 'type', false, '글 조각으로 바꾸기 — 글자를 긁어 굵게 · 색 · 형광펜을 줄 수 있게(틀 칸의 글은 남아 있어요)')); } out.push(B('half', '반쪽 폭', 'cols', b.w === 'half', '반쪽 폭 — 반쪽 둘은 나란히 서요')); if (b.id !== '@top') out.push(`<button type="button" data-zo="drop" class="dz" title="이 쪽에서 빼기 — 적어 둔 글은 남아 있고, [＋ 넣기]에서 다시 넣어요">${ic('x')}<span>이 쪽에서 빼기</span></button>`); }
+    if (isFrame(b)) { if (b.t === '@' && H.partIm(b, side)) out.push(B('toimg', '그림 조각으로', 'crop', false, '그림 조각으로 바꾸기 — 자르기 · 사진 틀 · 테이프 · 설명을 쓸 수 있게(지금 그림은 그대로 남아 있어요)')); if (b.t === 'f') { const fi = H.field(b, side); if (scOk(b, fi)) out.push(SC(b)); if (fi && FREEK.test(fi.k)) out.push(B('free', '서식 쓰기', 'type', false, '글 조각으로 바꾸기 — 글자를 긁어 굵게 · 색 · 형광펜을 줄 수 있게(적어 둔 글은 남아 있어요)')); } out.push(B('half', '반쪽 폭', 'cols', b.w === 'half', '반쪽 폭 — 반쪽 둘은 나란히 서요')); if (b.id === '@top' && H.loose(side)) out.push(B('loose', '따로 떼기', 'ungroup', false, '얼굴 옆에 묶인 것(그림 · 한 줄 · 표)을 따로 떼어 하나씩 옮기고 뺄 수 있게')); if (!H.fixed(b, side)) out.push(`<button type="button" data-zo="drop" class="dz" title="이 쪽에서 빼기 — 적어 둔 글은 남아 있고, [＋ 넣기]에서 다시 넣어요">${ic('x')}<span>이 쪽에서 빼기</span></button>`); }
     else {
       const t = b.t, txt = (!!PH[t] && t !== 'kick') || t === 'side' || t === 'note';
       if (txt) out.push(B('sz', '글자 ' + { s: '작게', m: '보통', l: '크게' }[sz(b)], '', false, '글자 크기'), B('al', { l: '왼쪽', c: '가운데', r: '오른쪽' }[al(b)], 'alignL', false, '줄 맞춤'));
@@ -155,17 +164,17 @@ const Zine = (() => {
   function act(side, id, a, btn) {
     const f = find(side, id); if (!f) return; const b0 = f.b;
     if (a === 'fcol') { if (b0.t !== 'fill') return; const rc = (btn && btn.isConnected ? btn : blockEl(side, id)).getBoundingClientRect(); Picker.open({ x: rc.left, y: rc.bottom + 6, value: colOf(b0.c) || '#3A5BA0', title: fkOf(b0) === 'none' ? '테두리 색' : '무늬 색', onPick: hex => { if (H && H.on()) edit(side, id, (L, i, b) => { b.c = hex; }); } }); return; }   // 사이트의 색상 선택기 — 투명도 포함(#rrggbbaa)
-    if (a === 'crop') return crop(side, id); if (a === 'pick') return pickImage(side, id); if (a === 'rule') return ruleDialog(side, id);
+    if (a === 'loose') return H.unface(); if (a === 'crop') return crop(side, id); if (a === 'pick') return pickImage(side, id); if (a === 'rule') return ruleDialog(side, id);
     if (a === 'toimg') {   // 틀의 그림(도판 · 배너)을 그림 조각으로 — 틀의 그림은 자르기가 없음. 같은 그림의 조각을 그 자리에 놓고 틀 조각은 이 쪽에서 뺌(그림은 남음)
       if (b0.t !== '@') return null; const im = H.partIm(b0, side); if (!im) return null; const nb = { id: uid(), t: 'img', im: JSON.parse(JSON.stringify(im)), cap: '', look: 'p' };
       H.snap(); const L = H.list(side, true), i = L ? L.findIndex(x => x.id === id) : -1; if (i < 0) return null; H.drop(side, id); const L2 = H.list(side, true); L2.splice(Math.min(i, L2.length), 0, nb); sel = nb.id; selSide = side; H.changed(side);
-      U.toast('그림 조각으로 바꿨어요 — 자르기 · 사진 틀 · 테이프를 써 보세요(틀의 그림은 남아 있어요)', 5600, { label: '되돌리기', fn: () => H.undo() }); return nb.id; }
+      U.toast('그림 조각으로 바꿨어요 — 자르기 · 사진 틀 · 테이프를 써 보세요(처음 그림은 남아 있어요)', 5600, { label: '되돌리기', fn: () => H.undo() }); return nb.id; }
     if (a === 'free') {   // 틀 칸(리드 · 본문 · 곁글 · 뽑은 문장)을 글 조각으로 — 틀 칸은 줄글이라 서식이 안 됨. 그 자리에 같은 글의 조각을 놓고 틀 칸은 이 쪽에서 뺌(글은 남음)
       if (b0.t !== 'f') return; const fi = H.field(b0, side); if (!fi || !FREEK.test(fi.k)) return; const html = esc(String(fi.v == null ? '' : fi.v)).replace(/\r?\n/g, '<br>').slice(0, HTMAX);
       const nb = fi.k === 'lead' ? { t: 'lead', html } : fi.k === 'quote' ? { t: 'quote', html } : fi.k === 'side' ? { t: 'side', lb: String(fi.n || '곁글').slice(0, 40), html } : Object.assign({ t: 'p', html }, fi.cols === 2 ? { cols: 2 } : {}); nb.id = uid(); if (b0.w === 'half') nb.w = 'half';
       H.snap(); const L = H.list(side, true), i = L ? L.findIndex(x => x.id === id) : -1; if (i < 0) return; H.drop(side, id); const L2 = H.list(side, true); L2.splice(Math.min(i, L2.length), 0, nb); sel = nb.id; selSide = side; H.changed(side);
-      U.toast(`‘${fi.n || '칸'}’${eulOf(fi.n || '칸')} 글 조각으로 바꿨어요 — 글자를 긁으면 서식 풍선이 떠요(틀 칸의 글은 남아 있어요)`, 5600, { label: '되돌리기', fn: () => H.undo() }); return; }
-    if (a === 'drop') { if (!isFrame(b0) || b0.id === '@top') return; H.snap(); H.drop(side, id); sel = null; H.changed(side); U.toast(`‘${H.label(b0, side)}’${eulOf(H.label(b0, side))} 이 쪽에서 뺐어요 — 적어 둔 글은 남아 있어요`, 4200, { label: '되돌리기', fn: () => H.undo() }); return; }
+      U.toast(`‘${fi.n || '칸'}’${eulOf(fi.n || '칸')} 글 조각으로 바꿨어요 — 글자를 긁으면 서식 풍선이 떠요(처음 글은 남아 있어요)`, 5600, { label: '되돌리기', fn: () => H.undo() }); return; }
+    if (a === 'drop') { if (!isFrame(b0) || H.fixed(b0, side)) return; H.snap(); H.drop(side, id); sel = null; H.changed(side); U.toast(`‘${H.label(b0, side)}’${eulOf(H.label(b0, side))} 이 쪽에서 뺐어요 — 적어 둔 글은 남아 있어요`, 4200, { label: '되돌리기', fn: () => H.undo() }); return; }
     if (a === 'sc') {   // v9.17.1 투명 스크롤 — 처음 누를 때 지금 글이 정말 굴러가는 높이부터(짧은 글은 낮게부터). 아직 다 들어오는 높이면 눌러도 달라 보이지 않으니 한 줄 알림
       const e = blockEl(side, id), x = e && ($('.zsc', e) || $('[data-v], .tx', e)), h = x ? x.scrollHeight : 0, n = NEXT(h > SCH.m ? ['', 'm', 'l', 's'] : ['', 's', 'm', 'l'], scOf(b0));
       edit(side, id, (L, i, b) => { if (n) b.sc = n; else delete b.sc; }); if (n && h <= SCH[n] + 2) U.toast('지금 글은 이 높이 안에 다 들어와요 — 더 길어지면 이 높이에서 굴러가요', 3600); return; }
@@ -260,12 +269,12 @@ const Zine = (() => {
   }
   function dragBlock(ev, g) {
     if (ev.pointerType === 'mouse' && ev.button !== 0) return; ev.preventDefault();
-    const me = g.closest('.zb'), id = me.dataset.zid, from = me.closest('.zb-flow').dataset.zs, src = find(from, id); if (!src) return; const frame = isFrame(src.b), meHalf = src.b.w === 'half';
+    const grp = many && (!g || (many.side === g.closest('.zb-flow').dataset.zs && many.ids.includes(g.closest('.zb').dataset.zid))) ? many : null, me = g ? g.closest('.zb') : blockEl(many.side, many.ids[0]); if (!me) return; const id = me.dataset.zid, from = me.closest('.zb-flow').dataset.zs, src = find(from, id); if (!src) return; const set = new Set(grp ? grp.ids : [id]), els = grp ? grp.ids.map(k => blockEl(from, k)).filter(Boolean) : [me], frame = src.L.some(b => b && set.has(b.id) && isFrame(b)), meHalf = !grp && src.b.w === 'half';   // 여럿을 골랐으면 그 가운데 하나만 끌어도 모두 함께(v10)
     const mark = el('<i class="zb-drop" aria-hidden="true"></i>'); let drop = null, moved = false, over = null, ghost = null; const y0 = ev.clientY, x0 = ev.clientX;
-    const name = isFrame(src.b) ? H.label(src.b, from) : NAME[src.b.t] || '조각';
+    const name = grp ? `${grp.ids.length}개` : isFrame(src.b) ? H.label(src.b, from) : NAME[src.b.t] || '조각';
     const none = () => { mark.remove(); if (over) { over.classList.remove('over'); over = null; } drop = null; };
     const move = e => {
-      if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < 5) return; if (!moved) { moved = true; clearSel(true); me.classList.add('drag'); document.body.classList.add('vb-dragging'); ghost = el(`<div class="zb-ghost">${ic('grip')}<span>${esc(name)}</span></div>`); document.body.appendChild(ghost); }   // 사이트의 끌기 문법 — 손을 따라오는 이름표 알약 + 포인트 색 표시(퀘스트 · 장면 묶음과 같게)
+      if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < 5) return; if (!moved) { moved = true; clearSel(true); els.forEach(x => x.classList.add('drag')); document.body.classList.add('vb-dragging'); ghost = el(`<div class="zb-ghost">${ic('grip')}<span>${esc(name)}</span></div>`); document.body.appendChild(ghost); }   // 사이트의 끌기 문법 — 손을 따라오는 이름표 알약 + 포인트 색 표시(퀘스트 · 장면 묶음과 같게)
       ghost.style.transform = `translate(${Math.round(e.clientX + 12)}px,${Math.round(e.clientY - 14)}px)`;
       const pg = (document.elementFromPoint(e.clientX, e.clientY) || H.root).closest('.dx-pg'), fl = pg ? $('.zb-flow', pg) : null; if (!fl || (frame && fl.dataset.zs !== from)) { none(); return; }   // 쪽 밖 · 틀 조각을 옆 쪽으로 = 놓을 곳 없음(놓으면 제자리)
       const r0 = pg.getBoundingClientRect(); if (e.clientY > r0.bottom - 40) pg.scrollTop += 14; else if (e.clientY < r0.top + 40) pg.scrollTop -= 14;
@@ -277,7 +286,8 @@ const Zine = (() => {
         else mark.style.cssText = `left:${clampN(d.x - fr.left - 1.5, -14, fr.width + 11).toFixed(1)}px;top:${(d.y - fr.top).toFixed(1)}px;height:${Math.max(18, d.h).toFixed(1)}px`; }
       drop = { side: fl.dataset.zs, before: d.before || null, after: d.kind === 'rest' ? d.after : null };
     };
-    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); const to = drop; none(); me.classList.remove('drag'); document.body.classList.remove('vb-dragging'); if (ghost) ghost.remove();
+    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); const to = drop; none(); els.forEach(x => x.classList.remove('drag')); document.body.classList.remove('vb-dragging'); if (ghost) ghost.remove();
+      if (grp) { if (!moved || !to) { after(); return; } moveMany(grp, to); return; }
       if (!moved) { select(from, id); return; } if (!to || to.before === id || to.after === id) { after(); return; }
       { const A0 = H.list(from, false) || [], i0 = A0.findIndex(b => b && b.id === id); if (i0 < 0) { after(); return; }   // 놓아도 그 자리면 아무 일도 하지 않음(되돌리기에 빈 걸음이 쌓이지 않게)
         if (to.side === from) { const W = A0.filter(b => b && b.id !== id); let j0 = to.after ? W.findIndex(b => b.id === to.after) + 1 : to.before ? W.findIndex(b => b.id === to.before) : W.length; if (j0 < 0 || (to.after && !j0)) j0 = W.length; if (j0 === i0 && !(to.after && !meHalf)) { sel = id; selSide = lastSide = from; selS = null; after(); return; } } }
@@ -288,6 +298,83 @@ const Zine = (() => {
       else { j = to.before ? B.findIndex(x => x.id === to.before) : B.length; if (j < 0) j = B.length; }
       B.splice(j, 0, b); sel = id; selSide = lastSide = to.side; selS = null; H.changed(null); };
     addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  }
+
+  /* ---------- 여럿을 한 번에(v10 설계 그림 04) — 작가 12/27 15:51 ‘편집모드를 들어가면 한번에 자리 옮기거나 삭제하는 등의 편의성’ ----------
+     빈 곳에서 끌면 네모 안의 것이 모두 · Shift+누르기로 하나씩 더하거나 빼기 · Ctrl+A로 그 쪽 전부 → 고른 것 위의 띠(끌어서 옮기기 · 하나 더 · 반쪽 폭 · 지우기). 한 쪽 안에서 고르고, 옮기는 것은 옆 쪽으로도(틀의 칸이 끼어 있으면 제 쪽 안에서만). 되돌리기는 한 걸음. */
+  function pickMany(side, ids) {
+    ids = [...new Set(ids)].filter(k => find(side, k) && blockEl(side, k)); if (ids.length < 2) { if (ids[0]) select(side, ids[0]); else clearSel(); return; }
+    clearSel(); if (!H.on()) return; const L = H.list(side, false) || []; ids.sort((a, z) => L.findIndex(b => b.id === a) - L.findIndex(b => b.id === z)); many = { side, ids }; lastSide = selSide = side; const E = ids.map(k => blockEl(side, k)); E.forEach(x => x.classList.add('sel', 'mn'));
+    const fl = E[0].closest('.zb-flow'), pg = fl.closest('.dx-pg'), M = (a, icon, t, c) => `<button type="button" data-zm="${a}" class="${c || ''}">${ic(icon)}<span>${t}</span></button>`, half = ids.every(k => find(side, k).b.w === 'half'), bar = el(`<div class="zb-mbar" role="toolbar" aria-label="고른 것 ${ids.length}개"><b>${ids.length}개 고름</b>${M('move', 'grip', '끌어서 옮기기', 'mv')}${M('dup', 'copy', '하나 더')}${M('half', 'cols', '반쪽 폭', half ? 'on' : '')}${M('del', 'trash', '지우기', 'dz')}</div>`); fl.appendChild(bar);
+    const fr = fl.getBoundingClientRect(), pr = pg.getBoundingClientRect(), top = Math.min(...E.map(x => x.getBoundingClientRect().top)), h = bar.offsetHeight; bar.style.top = (Math.max(pr.top + 8, Math.min(top - h - 12, pr.bottom - h - 8)) - fr.top) + 'px'; bar.style.left = clampN((fr.width - bar.offsetWidth) / 2, -20, fr.width) + 'px';
+  }
+  function manyAct(a) {
+    const m = many; if (!m) return; const set = new Set(m.ids), n = m.ids.length;
+    if (a === 'half') { const all = m.ids.every(k => find(m.side, k).b.w === 'half'); edit(m.side, null, L => L.forEach(b => { if (!set.has(b.id)) return; if (all) delete b.w; else b.w = 'half'; })); return; }
+    if (a === 'dup') { const N = []; edit(m.side, null, L => { const C = L.filter(b => set.has(b.id) && !isFrame(b)).map(b => { const c = JSON.parse(JSON.stringify(b)); c.id = uid(); arr(c.st).forEach(s => { s.id = uid(); }); return c; }), i = L.reduce((k, b, j) => (set.has(b.id) ? j : k), 0); L.splice(i + 1, 0, ...C); N.push(...C.map(c => c.id)); }); if (N.length) pickMany(m.side, N); return; }
+    if (a === 'del') { H.snap(); const L = H.list(m.side, true); let k = 0; m.ids.forEach(id => { const i = L.findIndex(b => b.id === id), b = L[i]; if (!b || H.fixed(b, m.side)) return; k++; if (isFrame(b)) H.drop(m.side, id); else L.splice(i, 1); }); many = null; sel = null; H.changed(m.side); U.toast(k ? `${k}개를 지웠어요${k < n ? ' — 이름 줄은 남겨 두었어요' : ''}` : '이름 줄은 지울 수 없어요', 5000, k ? { label: '되돌리기', fn: () => H.undo() } : undefined); }
+  }
+  function moveMany(m, to) {
+    const A0 = H.list(m.side, false) || [], set = new Set(m.ids); let bf = to.after ? (A0[A0.findIndex(b => b.id === to.after) + 1] || {}).id || null : to.before; if (to.side === m.side && bf && set.has(bf)) { const i = A0.findIndex(b => b.id === bf); bf = (A0.slice(i).find(b => !set.has(b.id)) || {}).id || null; }
+    if (to.side === m.side) { const R = A0.filter(b => !set.has(b.id)), j = bf ? R.findIndex(b => b.id === bf) : R.length, N = R.slice(0, j).concat(A0.filter(b => set.has(b.id)), R.slice(j)); if (N.every((b, i) => b === A0[i])) { many = m; after(); return; } }
+    H.snap(); const A = H.list(m.side, true), mv = A.filter(b => set.has(b.id)), B = to.side === m.side ? A : H.list(to.side, true); if (!B) { H.changed(null); return; } for (let i = A.length - 1; i >= 0; i--) if (set.has(A[i].id)) A.splice(i, 1);
+    const j = bf ? B.findIndex(b => b.id === bf) : endOf(B); B.splice(j < 0 ? B.length : j, 0, ...mv); many = { side: to.side, ids: m.ids }; lastSide = selSide = to.side; H.changed(null);
+  }
+  const endOf = L => { const i = L.findIndex(b => b.id === '@foot'); return i < 0 ? L.length : i; };   // 맨 아래 — 옛 오른쪽 쪽의 아래 줄(차례 · 별표)은 늘 끝에
+  function marquee(ev) {   // 빈 곳에서 끌어 네모로
+    const pg = ev.target.closest('.dx-pg'), fl = pg && $('.zb-flow', pg); if (!fl) return; const side = fl.dataset.zs, x0 = ev.clientX, y0 = ev.clientY + pg.scrollTop, had = ev.shiftKey && many && many.side === side ? many.ids.slice() : []; let box = null, ids = []; ev.preventDefault(); { const a = document.activeElement; if (a && a !== document.body && H.root.contains(a) && a.matches('input, textarea, [contenteditable]')) a.blur(); }
+    const move = e => { if (!box) { if (Math.hypot(e.clientX - x0, e.clientY + pg.scrollTop - y0) < 5) return; clearSel(); box = el('<i class="zb-mq" aria-hidden="true"></i>'); document.body.appendChild(box); document.body.classList.add('vb-dragging'); }
+      const r = pg.getBoundingClientRect(); if (e.clientY > r.bottom - 30) pg.scrollTop += 10; else if (e.clientY < r.top + 30) pg.scrollTop -= 10; const ya = y0 - pg.scrollTop, L = Math.max(r.left, Math.min(x0, e.clientX)), R = Math.min(r.right, Math.max(x0, e.clientX)), T = Math.max(r.top, Math.min(ya, e.clientY)), Bt = Math.min(r.bottom, Math.max(ya, e.clientY)); box.style.cssText = `left:${L}px;top:${T}px;width:${Math.max(0, R - L)}px;height:${Math.max(0, Bt - T)}px`; ids = [];
+      $$(':scope > .zb', fl).forEach(k => { const q = k.getBoundingClientRect(), on = q.right > L && q.left < R && q.bottom > Math.min(ya, e.clientY) && q.top < Math.max(ya, e.clientY); k.classList.toggle('mq', on); if (on) ids.push(k.dataset.zid); }); };
+    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); document.body.classList.remove('vb-dragging'); if (!box) return; box.remove(); mqAt = Date.now(); $$('.zb.mq', fl).forEach(k => k.classList.remove('mq')); pickMany(side, had.concat(ids)); };
+    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  }
+
+  /* ---------- 누른 자리에 넣기(v10 설계 그림 03) — 작가 12/27 15:51 ‘페이지 전체에 우클릭하면 마우스클릭 위치 인식해서 요소 추가할 수 있으면 좋겠고요’ ----------
+     쪽 어디서나 우클릭(손가락은 길게) → 누른 자리에 파란 선 + 넣을 것 열다섯. 편집을 켜지 않아도 됨. 글을 긁어 둔 채면 브라우저의 메뉴(복사)가 그대로, 태그와 줄의 우클릭 메뉴(bview.js)가 먼저.
+     백지에서는 아래의 빈 곳을 누르고 바로 써도 됨(write) — 글자가 들어오는 순간 글 조각이 되고, 안 쓰고 떠나면 흔적이 없음. */
+  const CTX = [['p', '글', '<path d="M3 5h18M3 10h18M3 15h11"/>'], ['h2', '제목', '<path d="M4 4h16M12 4v13" stroke-width="2.4"/>'], ['lead', '한 줄', '<path d="M3 7h18" stroke-width="2.6"/><path d="M3 13h10" stroke-width="2.6"/>'], ['quote', '뽑은 문장', '<path d="M5 11c0-3.4 1.4-5.4 3.8-6.4M12 11c0-3.4 1.4-5.4 3.8-6.4" stroke-width="1.9"/><circle cx="6.8" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="13.8" cy="12" r="2.1" fill="currentColor" stroke="none"/>'], ['side', '곁글', '<path d="M4 3v14" stroke-width="2.2"/><path d="M9 6h12M9 10h12M9 14h8"/>'],
+    ['img', '그림', '<rect x="3" y="3" width="18" height="14" rx="1.8"/><path d="M4 15l5.4-5.4 4 3.8 3-2.8 4.6 4.4"/><circle cx="16" cy="7" r="1.4"/>'], ['note', '쪽지', '<path d="M4 3h16v10l-4 4H4z"/><path d="M20 13h-4v4"/>'], ['table', '표', '<path d="M3 4h18M3 10h18M3 16h18M9 4v12"/>'], ['check', '할 일', '<rect x="3" y="3" width="5" height="5" rx="1.2"/><rect x="3" y="12" width="5" height="5" rx="1.2"/><path d="M12 5.5h9M12 14.5h7"/>'], ['quest', '의뢰 카드', '<rect x="3" y="3" width="18" height="14" rx="1.4"/><path d="M3 7.4h18M7 11h6M7 14h9"/>'],
+    ['rule', '구분선', '<path d="M2 10h6M16 10h6"/><path d="M12 6.6l3.4 3.4-3.4 3.4L8.6 10z"/>'], ['tags', '꼬리표', '<path d="M3 10l6-6h10v12H9z"/><circle cx="9" cy="10" r="1.2"/>'], ['link', '링크', '<path d="M10 12.5l4-4M8.5 14l-1.6 1.6a3 3 0 0 1-4.2-4.2L6 8.2M13.4 6.4L15 4.8A3 3 0 0 1 19.2 9l-3.2 3.2"/>'], ['fill', '무늬', '<path d="M4 4h16v12H4z" stroke-dasharray="1 3"/><circle cx="9" cy="10" r=".9"/><circle cx="15" cy="10" r=".9"/>'], ['~stk', '도장', '<circle cx="12" cy="10" r="7"/><circle cx="12" cy="10" r="4.6"/>']];
+  function spotAt(side, x, y) {   // 그 자리 = 줄과 줄 사이, 또는 혼자 선 반쪽 옆의 빈 반쪽
+    const pg = pgOf(side), fl = pg && $('.zb-flow', pg); if (!fl) return { side, before: null }; const d = dropAt(fl, { dataset: {} }, x, y, false), fr = fl.getBoundingClientRect(), hs = $$(':scope > .zb', fl), L = H.list(side, false) || [];
+    { let lone = null; for (const k of hs) { const r = k.getBoundingClientRect(), half = k.classList.contains('w-half') && r.width < fr.width * .75; if (!half) { lone = null; continue; } if (lone) { lone = null; continue; } const nx = k.nextElementSibling, n = nx && nx.classList.contains('zb') && nx.classList.contains('w-half'); lone = n ? k : null; if (!n && y >= r.top - 4 && y <= r.bottom + 4 && x > r.right + 6) return { side, after: k.dataset.zid, half: 1, box: [r.right - fr.left + 22, r.top - fr.top, fr.right - r.right - 22, r.height], fl }; } }
+    if (d.kind !== 'h') return { side, before: null, y: 4, fl }; const ft = L[L.length - 1]; if (d.before == null && ft && ft.id === '@foot') { const f = blockEl(side, '@foot'); return { side, before: '@foot', y: f ? f.getBoundingClientRect().top - fr.top - 4 : d.y - fr.top, fl }; } return { side, before: d.before, y: d.y - fr.top, fl };
+  }
+  function mark(sp) { if (!sp.fl) return null; const m = el(`<i class="zb-here${sp.half ? ' bx' : ''}" aria-hidden="true"></i>`); m.style.cssText = sp.half ? `left:${sp.box[0]}px;top:${sp.box[1]}px;width:${sp.box[2]}px;height:${sp.box[3]}px` : `top:${(sp.y - 1.5).toFixed(1)}px`; sp.fl.appendChild(m); return m; }
+  function drop1(sp, b) {   // 그 자리에 조각 하나 — 오른쪽 쪽이 아직 없으면 만들어서
+    H.snap(); H.page(sp.side); const L = H.list(sp.side, true); if (!L) { H.changed(sp.side); return null; } let i = sp.next ? L.findIndex(x => x.id === sp.next) + 1 : sp.after ? L.findIndex(x => x.id === sp.after) + 1 : sp.before ? L.findIndex(x => x.id === sp.before) : endOf(L); if (i < 0 || (sp.after && !i)) i = endOf(L); if (sp.after) b.w = 'half';
+    L.splice(i, 0, b); lastSide = sp.side; clearSel(); if (H.on()) { sel = b.id; selSide = sp.side; } H.changed(sp.side); return b.id;
+  }
+  const land = (side, id, focus) => { const e = blockEl(side, id); if (!e) return; const r = e.getBoundingClientRect(), p = e.closest('.dx-pg').getBoundingClientRect(); if (r.top < p.top + 8 || r.bottom > p.bottom - 8) e.scrollIntoView({ block: r.height > p.height * .7 ? 'start' : 'nearest' }); const c = focus && ($('.zb-add', e) || $('[data-zrich]', e) || $('[contenteditable]:not([data-zn])', e)); if (c) c.focus({ preventScroll: true }); else { e.classList.add('bk-here'); setTimeout(() => e.classList.remove('bk-here'), 1200); } };
+  async function putKind(sp, t, pt) {
+    if (t === '~stk') { const r = await Sticker.pick({}); if (!r || !H || !H.live) return; if (r.kind === 'rule') { const m = /^b:r-([a-z]+)$/.exec(r.id), id = drop1(sp, m ? { id: uid(), t: 'rule', k: m[1], len: 'f', tone: 'ink' } : { id: uid(), t: 'rule', s: r.id, fit: 'mid', len: 'f' }); if (id) land(sp.side, id); return; }
+      const s = { id: uid(), s: r.id, x: .5, y: .5, z: r.kind === 'stamp' ? 96 : 60 }; if (r.kind === 'stamp') { s.r = -8; s.c = '#B4523F'; } if (pt && pt.id && find(sp.side, pt.id)) { s.x = pt.x; s.y = pt.y; edit(sp.side, pt.id, (L, i, b) => { (b.st = arr(b.st)).push(s); }); return; } const id = drop1(sp, { id: uid(), t: 'fill', k: 'none', bd: 0, h: 'm', st: [s] }); if (id) land(sp.side, id); return; }   // 누른 자리에 조각이 있으면 거기에 붙이고, 빈 곳이면 도장만 있는 칸으로
+    if (!MAKE[t]) return; const id = drop1(sp, Object.assign({ id: uid(), t }, MAKE[t]())); if (!id) return; land(sp.side, id, t !== 'img' && t !== 'rule' && t !== 'fill'); if (t === 'img') pickImage(sp.side, id);
+  }
+  const textPiece = s => ({ id: uid(), t: 'p', html: esc(String(s).replace(/\r\n?/g, '\n').replace(/\s+$/, '')).replace(/\n/g, '<br>').slice(0, HTMAX) });
+  async function putFiles(side, fs, pt) { if (pt && pt.slot && find(side, pt.slot)) { const im = await H.keep(fs[0]); if (im && H && H.live) { edit(side, pt.slot, (L, i, b) => { b.im = im; delete b.crop; fitCrop(b); }); fs = [...fs].slice(1); if (!fs.length) return; } } const sp = pt ? spotAt(side, pt.x, pt.y) : { side, before: null }; let last = null; for (const f of fs) { if (!/^image\//.test(f.type || '')) continue; const im = await H.keep(f); if (!im || !H || !H.live) continue; last = drop1(last ? { side, next: last } : sp, { id: uid(), t: 'img', im, cap: '', look: 'p' }); } if (last) land(side, last); else U.toast('그림을 읽지 못했어요 — 다른 그림으로 해 보세요', 3200); }
+  function pasteHere(fs, text, typing) {   // Ctrl+V — 메뉴의 [붙여넣기]를 브라우저가 막은 뒤이거나, 새 쪽에서 아무 데도 쓰고 있지 않을 때
+    const p = pend && Date.now() - pend.at < 60000 ? pend.sp : null; pend = null; if (!H || !H.live) return false; if (p) { if (fs.length) putFiles(p.side, fs, null); else if (String(text).trim()) { const id = drop1(p, textPiece(text)); if (id) land(p.side, id); } else return false; return true; }
+    if (typing || fs.length || !String(text).trim() || !H.fresh(lastSide)) return false; const id = drop1({ side: lastSide, before: null }, textPiece(text)); if (id) land(lastSide, id); return true;
+  }
+  async function pasteAt(sp) {
+    try { const C = navigator.clipboard; if (C && C.read) { const I = await C.read(); for (const it of I) { const t = it.types.find(x => /^image\//.test(x)); if (t) { const bl = await it.getType(t), im = await H.keep(new File([bl], 'paste.png', { type: t })); if (im && H && H.live) { const id = drop1(sp, { id: uid(), t: 'img', im, cap: '', look: 'p' }); if (id) land(sp.side, id); return; } } } for (const it of I) if (it.types.includes('text/plain')) { const s = await (await it.getType('text/plain')).text(); if (s.trim() && H && H.live) { const id = drop1(sp, textPiece(s)); if (id) land(sp.side, id); return; } } } else { const s = await C.readText(); if (s.trim() && H && H.live) { const id = drop1(sp, textPiece(s)); if (id) land(sp.side, id); return; } } U.toast('붙여 넣을 것이 없어요', 2400); }
+    catch (e) { pend = { sp, at: Date.now() }; U.toast('Ctrl+V를 누르면 여기에 붙어요', 6000); }   // 브라우저가 단추로 붙여넣기를 막음 — 글쇠로는 됨
+  }
+  function pageMenu(ev) {
+    const t = ev.target, pg = t && t.closest ? t.closest('.dx-pg') : null; if (!pg || !H || !H.live || t.closest('.bk-start')) return false; const g = getSelection(); if (g.rangeCount && !g.isCollapsed && String(g).trim() && H.root.contains(g.anchorNode)) return false; if (t.matches('input, textarea') && t.selectionStart !== t.selectionEnd) return false;
+    const side = pg.classList.contains('r') ? 'R' : 'L', x = ev.clientX, y = ev.clientY, sp = spotAt(side, x, y), e = t.closest('.zb'), f = e ? find(side, e.dataset.zid) : null, br = e ? e.getBoundingClientRect() : null, pt = f ? { id: f.b.id, x: +clampN((x - br.left) / br.width, 0, 1).toFixed(4), y: +clampN((y - br.top) / Math.max(1, br.height), 0, 1).toFixed(4) } : null; lastSide = side; const on = H.on(), m = mark(sp), nm = f ? (isFrame(f.b) ? H.label(f.b, side) : NAME[f.b.t] || '조각') : '';
+    U.menu([{ header: '여기에 넣기' }, { cols: 5, grid: CTX.map(([k, n, d]) => ({ id: 'in:' + k, label: n, ihtml: `<svg viewBox="0 0 24 20" aria-hidden="true">${d}</svg>` })) }, 'sep', { id: 'paste', label: '붙여넣기', icon: 'paste', hint: 'Ctrl+V' }, ...(H.pz ? [] : [{ id: 'pg:box', label: '프리셋에서 가져오기', icon: 'layers' }, 'sep', { id: 'pg:dup', label: '이 쪽 복제', icon: 'copy', hint: '새 쪽으로', kids: [{ id: 'pg:dup:shape', label: '모양만' }, { id: 'pg:dup:all', label: '글까지' }] }, { id: 'pg:save', label: '이 쪽을 프리셋으로 저장', icon: 'plus' }, { id: 'zm', label: on ? '편집 끄기' : '편집 켜기', icon: 'edit' }]), ...(f && !H.fixed(f.b, side) ? ['sep', { id: 'del', label: `‘${nm}’ 지우기`, icon: 'trash', danger: true }] : [])], x + 8, y + 8).then(v => {
+      if (m) m.remove(); if (!v || !H || !H.live) return; if (v.startsWith('in:')) putKind(sp, v.slice(3), pt); else if (v === 'paste') pasteAt(sp); else if (v === 'del') { const q = find(side, pt.id); if (!q) return; if (isFrame(q.b)) act(side, pt.id, 'drop'); else act(side, pt.id, 'del'); } else H.ctx(side, v); });
+    return true;
+  }
+  function ctx(root) { root.addEventListener('contextmenu', ev => { if (!ev.defaultPrevented && pageMenu(ev)) ev.preventDefault(); }); $$('.dx-pg', root).forEach(p => U.longPress(p, ev => { if (!ev.target.closest || ev.target.closest('.bv-tl, .bv-st, input, textarea, [contenteditable]')) return; pageMenu(ev); })); }
+  // 아래의 빈 곳에 바로 쓰기
+  function write(side, sp) {
+    if (!H || !H.live || H.on()) return; const pg = pgOf(side), fl = pg && $('.zb-flow', pg); if (!fl) return; const g = el(`<div class="zb zb-p nw0"><div class="tx s-m a-l" data-zrich contenteditable="true" spellcheck="false" aria-label="글"></div></div>`), t = $('.tx', g), bf = sp && sp.before ? blockEl(side, sp.before) : null; if (bf) bf.before(g); else fl.appendChild(g); pg.classList.add('wr'); lastSide = side;
+    t.addEventListener('input', () => { if (g.dataset.zid || !t.textContent.trim()) return; const L = H.list(side, true); if (!L) return; const b = { id: uid(), t: 'p', html: '' }, i = sp && sp.before ? L.findIndex(x => x.id === sp.before) : endOf(L); L.splice(i < 0 ? L.length : i, 0, b); g.dataset.zid = b.id; g.classList.remove('nw0'); });
+    t.addEventListener('blur', () => { setTimeout(() => { pg.classList.remove('wr'); if (!g.isConnected) return; if (!g.dataset.zid) g.remove(); else $$('.bk-start, .bk-hint', pg).forEach(x => x.remove()); }, 0); }); t.focus({ preventScroll: true }); const r = g.getBoundingClientRect(), p = pg.getBoundingClientRect(); if (r.bottom > p.bottom - 12) g.scrollIntoView({ block: 'nearest' });
   }
 
   /* ---------- 넣기 창 — 그림 카드 ---------- */
@@ -303,7 +390,7 @@ const Zine = (() => {
     let i = at ? at.i : sel && selSide === side ? L0.findIndex(b => b.id === sel) + 1 : L0.length; if (!at && i <= 0) i = L0.length; { const j = L0.findIndex(b => /^@(list|foot)$/.test(b.id)); if (!at && !(sel && selSide === side) && j >= 0) i = j; }
     const back = H.missing(side), half = !!(at && at.half);   // half = 남은 자리(혼자 선 반쪽 옆)를 채우는 넣기 — 넣는 조각이 반쪽 폭이 되어 나란히 선다
     const v = await U.dialog({ title: half ? '남은 자리에 무엇을 넣을까요' : `${side === 'R' ? '오른쪽' : '왼쪽'} 쪽에 무엇을 넣을까요`, text: half ? '고른 조각이 반쪽 폭으로 옆에 나란히 서요.' : '', wide: true, cls: 'zl-pald', cancel: false, ok: '닫기',
-      body: `<div class="zl-pal">${PAL.map(([g, A]) => `<h5>${esc(g)}</h5><div class="g">${A.map(([t, nm, sub, pv, c]) => `<button type="button" data-t="${t}"><span class="pv ${c || ''}">${c === 'sk' ? Sticker.html(Sticker.get('b:s-done'), { c: '#B4523F' }) : pv}</span><b>${esc(nm)}</b><em>${esc(sub)}</em></button>`).join('')}</div>`).join('')}${back.length ? `<h5>이 틀의 조각 — 이 쪽에서 뺀 것 다시 넣기</h5><div class="g bk">${back.map(x => `<button type="button" data-back="${esc(x.id)}"><b>${esc(x.n)}</b><em>적어 둔 글 그대로</em></button>`).join('')}</div>` : ''}</div>`,
+      body: `<div class="zl-pal">${PAL.map(([g, A]) => `<h5>${esc(g)}</h5><div class="g">${A.map(([t, nm, sub, pv, c]) => `<button type="button" data-t="${t}"><span class="pv ${c || ''}">${c === 'sk' ? Sticker.html(Sticker.get('b:s-done'), { c: '#B4523F' }) : pv}</span><b>${esc(nm)}</b><em>${esc(sub)}</em></button>`).join('')}</div>`).join('')}${back.length ? `<h5>이 쪽에서 뺀 것 — 다시 넣기</h5><div class="g bk">${back.map(x => `<button type="button" data-back="${esc(x.id)}"><b>${esc(x.n)}</b><em>적어 둔 글 그대로</em></button>`).join('')}</div>` : ''}</div>`,
       onMount: (d, done) => d.addEventListener('click', ev => { const b = ev.target.closest('.zl-pal button'); if (b) done(b.dataset.back ? { back: b.dataset.back } : { t: b.dataset.t }); }) });
     if (!v || !H || !H.on()) return;
     if (v.back) { H.snap(); H.back(side, v.back, i); if (half) { const L = H.list(side, true), fb = L && L.find(x => x.id === v.back); if (fb) fb.w = 'half'; } sel = v.back; selSide = side; H.changed(side); return; }
@@ -340,11 +427,11 @@ const Zine = (() => {
   /* ---------- 그림 — 고르기 · 자르기 ---------- */
   async function pickImage(side, id) {
     const fs = await H.pickFiles(false); if (!fs.length || !H) return; const im = await H.keep(fs[0]); if (!im) { U.toast('그림을 읽지 못했어요'); return; }
-    edit(side, id, (L, i, b) => { b.im = im; delete b.crop; }); U.toast('그림을 넣었어요 — [자르기]로 보일 곳을 정해요', 3200);
+    edit(side, id, (L, i, b) => { b.im = im; delete b.crop; fitCrop(b); }); if (H.on()) U.toast('그림을 넣었어요 — [자르기]로 보일 곳을 정해요', 3200);
   }
   async function putImage(file) {   // 고른 그림 조각이 있으면 거기에, 아니면 고른 조각 아래에 새 그림 조각
     if (!H || !H.on() || !sel) return false; const side = selSide, f = find(side, sel); if (!f) return false; const im = await H.keep(file); if (!im || !H) return true;
-    if (f.b.t === 'img') edit(side, sel, (L, i, b) => { b.im = im; delete b.crop; }); else edit(side, sel, (L, i) => { const b = { id: uid(), t: 'img', im, cap: '', look: 'p' }; L.splice(i + 1, 0, b); sel = b.id; });
+    if (f.b.t === 'img') edit(side, sel, (L, i, b) => { b.im = im; delete b.crop; fitCrop(b); }); else edit(side, sel, (L, i) => { const b = { id: uid(), t: 'img', im, cap: '', look: 'p' }; L.splice(i + 1, 0, b); sel = b.id; });
     return true;
   }
   async function crop(side, id) {
@@ -449,8 +536,10 @@ const Zine = (() => {
     H = host; sel = null; selS = null; lastSide = 'L'; ['scroll', 'input'].forEach(k => root.addEventListener(k, ev => { const t = ev.target, x = !t.matches ? null : t.matches(SCS) ? t : k === 'input' && t.closest('.zsc'); if (x) scFade(x); }, true));
     root.addEventListener('click', ev => {
       const t = ev.target; if (!H || !t.closest) return;
+      if (Date.now() - mqAt < 80) return; { const o = t.closest('[data-zm]'); if (o && many) { if (o.dataset.zm !== 'move') manyAct(o.dataset.zm); return; } }
       { const o = t.closest('[data-zo]'); if (o && sel) { act(selSide, sel, o.dataset.zo, o); return; } } { const o = t.closest('[data-zso]'); if (o && selS) { stAct(o.dataset.zso, o); return; } }
-      const fl = t.closest('.zb-flow'); if (!fl) { if (H.on() && (sel || selS) && t.closest('.dx-pg')) clearSel(); return; }
+      if (!H.on() && H.live && ev.button === 0 && t.matches('.dx-pg, .zb-flow, .bk-hint, .bk-sc, .bk-start, .bk-sr') && getSelection().isCollapsed) { const pg = t.closest('.dx-pg'), f0 = $('.zb-flow', pg), k = f0 ? $$(':scope > .zb', f0) : [], side = pg.classList.contains('r') ? 'R' : 'L', ft = k.length && k[k.length - 1].dataset.zid === '@foot' ? k.pop() : null, z = k[k.length - 1]; if (z && ev.clientY > z.getBoundingClientRect().bottom + 2 && !(ft && ev.clientY > ft.getBoundingClientRect().top) && (H.fresh(side) || matchMedia('(hover:hover) and (pointer:fine)').matches)) write(side, ft ? { before: '@foot' } : null); return; }   // v10 아래의 빈 곳을 누르면 바로 씀
+      const fl = t.closest('.zb-flow'); if (!fl) { if (H.on() && (sel || selS || many) && t.closest('.dx-pg')) clearSel(); return; }
       const side = fl.dataset.zs, e = t.closest('.zb'), f = e ? find(side, e.dataset.zid) : null;
       { const rs = t.closest('.zb-rest'); if (rs) { if (!H.on()) return; const L = H.list(side, false) || [], j = L.findIndex(b => b && b.id === rs.dataset.zrest); if (j >= 0) palette({ side, i: j + 1, half: true }); return; } }   // v9.12 남은 자리의 ＋
       if (t.closest('.zb-ins')) { if (!H.on()) return; const L = H.list(side, false) || []; palette({ side, i: e && f ? f.i + 1 : 0 }); return; }
@@ -462,6 +551,7 @@ const Zine = (() => {
         if (t.closest('[data-zq]')) { edit(side, f.b.id, (L, i, b) => { b.state = NEXT(['ing', 'done', 'hold'], /^(ing|done|hold)$/.test(b.state || '') ? b.state : 'ing'); }); return; }
         if (t.closest('[data-zpick]')) { pickImage(side, f.b.id); return; }
       }
+      if (H.on() && ev.shiftKey && e && f) { const now = many && many.side === side ? many.ids : sel && selSide === side ? [sel] : []; pickMany(side, now.includes(f.b.id) ? now.filter(k => k !== f.b.id) : now.concat(f.b.id)); return; }   // Shift+누르기 — 하나씩 더하기 · 빼기
       if (H.on()) { if (e && f) { if (sel !== f.b.id || selSide !== side || !$('.zb-tools', e)) select(side, f.b.id); } else clearSel(); }
     });
     root.addEventListener('dblclick', ev => { if (!H || !H.on() || !ev.target.closest) return; const ph = ev.target.closest('.zb-flow .zb-ph'); if (ph) { const e = ph.closest('.zb'); crop(e.closest('.zb-flow').dataset.zs, e.dataset.zid); return; }
@@ -473,27 +563,31 @@ const Zine = (() => {
     root.addEventListener('keydown', ev => {
       const t = ev.target; if (!H || !t.closest || !t.closest('.zb-flow') || t.closest('.zb-f, .zb-pt') || ev.isComposing || ev.keyCode === 229) return;
       if (t.matches('.zb-add') && ev.key === 'Enter') { ev.preventDefault(); const v = t.value.trim(), e = t.closest('.zb'), side = t.closest('.zb-flow').dataset.zs, id = e.dataset.zid; if (!v) return;
-        edit(side, id, (L, i, b) => { if (b.t === 'table') { const m = /^([^:：]+)[:：]\s*(.*)$/.exec(v); (b.rows = arr(b.rows)).push(m ? { k: m[1].trim().slice(0, 40), v: m[2].slice(0, 400) } : { k: v.slice(0, 40), v: '' }); } else (b.items = arr(b.items)).push({ t: v.slice(0, 400) }); });
+        edit(side, id, (L, i, b) => { if (b.t === 'table') { if (arr(b.rows).length === 1 && !b.rows[0].k && !b.rows[0].v) b.rows = []; const m = /^([^:：]+)[:：]\s*(.*)$/.exec(v); (b.rows = arr(b.rows)).push(m ? { k: m[1].trim().slice(0, 40), v: m[2].slice(0, 400) } : { k: v.slice(0, 40), v: '' }); } else (b.items = arr(b.items)).push({ t: v.slice(0, 400) }); });
         const n = blockEl(side, id); if (n && $('.zb-add', n)) $('.zb-add', n).focus(); return; }
       if (t.isContentEditable && ev.key === 'Enter' && !t.hasAttribute('data-zrich')) { ev.preventDefault(); t.blur(); }
     });
-    root.addEventListener('pointerdown', ev => { if (!H || !H.on() || !ev.target.closest) return; const g = ev.target.closest('.zb-flow .zb-grip'); if (g) { dragBlock(ev, g); return; } const s = ev.target.closest('.zb-flow .zs'); if (s) dragSt(ev, s); });
+    root.addEventListener('pointerdown', ev => { if (!H || !H.on() || !ev.target.closest) return; const g = ev.target.closest('.zb-flow .zb-grip'); if (g) { dragBlock(ev, g); return; } if (many && ev.target.closest('.zb-mbar [data-zm="move"]')) { dragBlock(ev, null); return; } const s = ev.target.closest('.zb-flow .zs'); if (s) { dragSt(ev, s); return; }
+      if (ev.shiftKey && ev.target.closest('.zb-flow .zb')) { ev.preventDefault(); return; } if (ev.button === 0 && ev.pointerType !== 'touch' && ev.target.closest('.dx-pg') && !ev.target.closest('.zb, .zb-ins, .zb-rest, .zb-mbar, button, input, textarea, [contenteditable]')) marquee(ev); });
+    root.addEventListener('mousedown', ev => { if (H && H.on() && ev.shiftKey && ev.target.closest && ev.target.closest('.zb-flow .zb')) ev.preventDefault(); });   // Shift+누르기가 글을 긁지 않게
   }
   // 책이 쪽을 다시 그린 뒤 — 고른 것의 도구 줄을 되살림
   const SCS = '.zb[class*=" sc-"] > .zsc, .zb-f[class*=" sc-"] [data-v]', scFade = x => { const m = x.scrollHeight - x.clientHeight, a = x.scrollTop; x.classList.toggle('sf-s', m > 2 && a > 2); x.classList.toggle('sf-e', m > 2 && a < m - 2); };
   function after() {
     if (!H || !H.root) return; $$(SCS, H.root).forEach(scFade); if (!H.on()) { clearSel(); return; }
+    if (many) { const m = many; pickMany(m.side, m.ids); return; }
     if (selS) { const S0 = selS; if (stFind(S0.side, S0.bid, S0.sid)) selectSt(S0.side, S0.bid, S0.sid); else { selS = null; clearSel(); } }
     else if (sel) { if (find(selSide, sel) && blockEl(selSide, sel)) select(selSide, sel); else { sel = null; clearSel(); } }
   }
   // 책의 글쇠 길목(onKey)에서 먼저 물음 — 가져가면 true
   function key(ev, typing) {
-    if (!H || !H.on()) return false;
-    if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && String(ev.key).toLowerCase() === 'z' && !typing) { ev.preventDefault(); ev.stopPropagation(); H.undo(); return true; }
+    if (!H) return false; const k = String(ev.key).toLowerCase(), cm = (ev.ctrlKey || ev.metaKey) && !ev.altKey;
+    if (cm && !ev.shiftKey && k === 'z' && !typing && (H.on() || H.can())) { ev.preventDefault(); ev.stopPropagation(); H.undo(); return true; } if (!H.on()) return false;
+    if (cm && !ev.shiftKey && k === 'a' && !typing) { ev.preventDefault(); ev.stopPropagation(); pickMany(lastSide, (H.list(lastSide, false) || []).map(b => b.id)); return true; }
     if (typing || ev.ctrlKey || ev.metaKey || ev.altKey) return false;
-    if ((ev.key === 'Delete' || ev.key === 'Backspace') && (selS || sel)) { ev.preventDefault(); ev.stopPropagation(); if (selS) stAct('del'); else { const f = find(selSide, sel); if (f) act(selSide, sel, isFrame(f.b) ? 'drop' : 'del'); } return true; }
-    if (ev.key === 'Escape' && (selS || sel)) { ev.preventDefault(); ev.stopPropagation(); clearSel(); return true; }
+    if ((ev.key === 'Delete' || ev.key === 'Backspace') && (selS || sel || many)) { ev.preventDefault(); ev.stopPropagation(); if (many) manyAct('del'); else if (selS) stAct('del'); else { const f = find(selSide, sel); if (f) act(selSide, sel, isFrame(f.b) ? 'drop' : 'del'); } return true; }
+    if (ev.key === 'Escape' && (selS || sel || many)) { ev.preventDefault(); ev.stopPropagation(); clearSel(); return true; }
     return false;
   }
-  return { PLAIN: /^(kick|h1|h2|lead|p|quote|side|note|check|quest|tags|table|link)$/, wire, flow, after, clear, key, palette, stick, paper, putImage, clean, plain, text, pics, paperCls, paperOn, hexIn, ruleHtml, RULES, ORN, NAME, uid, get sel() { return sel; }, get selS() { return selS; } };
+  return { host: h => { const was = H; H = h; return was; }, PLAIN: /^(kick|h1|h2|lead|p|quote|side|note|check|quest|tags|table|link)$/, wire, ctx, flow, spotAt, after, clear, key, palette, stick, paper, putImage, putFiles, pasteHere, write, bare, filled, fitCrop, clean, plain, text, pics, paperCls, paperOn, hexIn, ruleHtml, RULES, ORN, NAME, uid, get sel() { return sel; }, get selS() { return selS; } };
 })();

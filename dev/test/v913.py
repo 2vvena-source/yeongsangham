@@ -28,7 +28,7 @@ with sync_playwright() as pw:
     ctx = b.new_context(viewport={'width': 1456, 'height': 900}, device_scale_factor=1); install_routes(ctx); page = ctx.new_page()
     page.on('pageerror', lambda e: errs.append('pc: ' + str(e))); page.on('console', lambda m: m.type == 'error' and errs.append('pc: ' + m.text))
     W = page.evaluate; page.set_default_timeout(10000)
-    page.goto(URL); page.wait_for_timeout(1800); W(HELP)
+    page.goto(URL); page.wait_for_timeout(1800); W(HELP); W("Book.cfg.old = true")
     check('판 표시 = 지금 판(v9.13 이상)', W("document.getElementById('ver').textContent") == W("VERSION") and [int(x) for x in W("VERSION")[1:].split('.')] >= [9, 13], W("VERSION"))
     page.click('#tabsx .ttab[data-t="scrap"]'); page.wait_for_timeout(600)
     z = W("Canvas.curZone().id"); w = W("(z) => Book.create(z, 'mag', { open: false, name: '시험 잡지' })", z); page.wait_for_timeout(500)
@@ -38,7 +38,7 @@ with sync_playwright() as pw:
 
     # ---------- ② 긴 설명 — 편집 띠는 단추만 ----------
     band = W("""(() => { const b = document.querySelector('.bk-zbar'), r = b.getBoundingClientRect(), q = s => b.querySelector(s).getBoundingClientRect(); return { n: [...b.querySelectorAll('button')].map(x => x.textContent.trim()), t: b.textContent.replace(/\\s+/g, ''), h: Math.round(r.height), l: Math.round(q('.bk-zadd').left - r.left), e: Math.round(r.right - q('.bk-zend').right), gap: Math.round(q('.bk-zend').left - q('.bk-zundo').right) }; })()""")
-    check('② 편집 띠는 단추만 — 넣기 · 스티커 · 쪽 꾸미기 · 되돌리기 · 완료(긴 설명 없음 · 한 줄)', band['n'] == ['넣기', '스티커', '쪽 꾸미기', '되돌리기', '완료'] and band['t'] == '넣기스티커쪽꾸미기되돌리기완료' and band['h'] <= 52, band)
+    check('② 편집 띠는 단추만 — 넣기 · 스티커 · 쪽 꾸미기 · 되돌리기 · 프리셋으로 저장(v10) · 완료(긴 설명 없음 · 한 줄)', band['n'] == ['넣기', '스티커', '쪽 꾸미기', '되돌리기', '프리셋으로 저장', '완료'] and band['t'] == '넣기스티커쪽꾸미기되돌리기프리셋으로저장완료' and band['h'] <= 52, band)
     check('② 도구는 왼쪽부터 · [완료]는 오른쪽 끝', band['l'] < 60 and band['e'] < 16 and band['gap'] > 300, band)
     check('② 단추에 손을 올리면 한 줄(title)이 뜸 — 쓰는 법은 단추와 안내로', W("['.bk-zadd', '.bk-zstk', '.bk-zpaper', '.bk-zundo', '.bk-zend', '.bk-zed'].every(s => (document.querySelector(s).title || '').length >= 4)") and '테' not in W("document.querySelector('.bk-zpaper').title"))
 
@@ -100,11 +100,7 @@ with sync_playwright() as pw:
     W("(w) => Book.flush(w)", w); page.wait_for_timeout(300); qs = [x for x in W(E0, w)['z'] if x['id'] == q1][0]
     check('③ 의뢰 카드의 상태 — 진행 중 → 완료(‘끝냄’이 아님) · 저장 값은 done 그대로', [st0, st1] == ['진행 중', '완료'] and qs.get('state') == 'done', [st0, st1, qs.get('state')])
     check('③ 편집 화면에 ‘끝’이라는 단추가 없음', W(ENDS) == 0, W(ENDS))
-    edit_off(page); page.click('.bk-edit'); page.wait_for_timeout(400)
-    eb = W("(() => { const b = document.querySelector('.bk-edbar:not(.bk-zbar)'); return [b.hidden, b.querySelector('span').textContent, b.querySelector('.bk-edend').textContent.trim(), Math.round(b.getBoundingClientRect().height)]; })()")
-    check('② ③ 틀 손보기 띠 — 한 마디 · [완료]', eb[0] is False and eb[1] == '틀 손보기 — 이 책의 모든 꼭지에 똑같이 적용돼요' and eb[2] == '완료' and eb[3] <= 52 and W(ENDS) == 0, eb)
-    page.click('.bk-edend'); page.wait_for_timeout(350)
-    check('② ③ [완료] → 손보기 모양이 걷힘', W("!document.querySelector('.dx').classList.contains('bk-ed') && document.querySelector('.bk-edbar').hidden"))
+    edit_off(page)
     bad = [os.path.basename(f) for f in glob.glob(os.path.join(ROOT, 'js', '*.js')) + glob.glob(os.path.join(ROOT, 'lab', '*.js')) if re.search(r">끝</(?:button|span)>|ok: '끝'|'편집 끝'|'끝냄'", open(f, encoding='utf-8').read())]
     check('③ 단추 이름에 ‘끝’ · ‘끝냄’이 남아 있지 않음(책 · 고르기 막대 · 상자 · 휴지통 · 사진 맞추기 · 보드 · 연습장)', not bad, bad)
     check('③ 사진 맞추기 · 상자 · 휴지통 · 고르기 막대의 [완료]', 'vb-cx-ok" title="Enter">완료</button>' in open(os.path.join(ROOT, 'js', 'photofit.js'), encoding='utf-8').read() and 'data-pk="end" title="고르기 완료(Esc)">완료</button>' in open(os.path.join(ROOT, 'js', 'box.js'), encoding='utf-8').read() and '<span>완료</span>' in open(os.path.join(ROOT, 'js', 'trash.js'), encoding='utf-8').read() and '<span>완료</span>' in open(os.path.join(ROOT, 'js', 'pick.js'), encoding='utf-8').read())

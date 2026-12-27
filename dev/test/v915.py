@@ -44,7 +44,7 @@ with sync_playwright() as pw:
     ctx = b.new_context(viewport={'width': 1456, 'height': 900}, device_scale_factor=1); install_routes(ctx); page = ctx.new_page()
     page.on('pageerror', lambda e: errs.append('pc: ' + str(e))); page.on('console', lambda m: m.type == 'error' and errs.append('pc: ' + m.text))
     W = page.evaluate; page.set_default_timeout(10000)
-    page.goto(URL); page.wait_for_timeout(1800); W(HELP); W(RGB)
+    page.goto(URL); page.wait_for_timeout(1800); W(HELP); W("Book.cfg.old = true"); W(RGB)
     check('판 표시 = 지금 판(v9.15 이상)', W("document.getElementById('ver').textContent") == W("VERSION") and [int(x) for x in W("VERSION")[1:].split('.')] >= [9, 15], W("VERSION"))
     page.click('#tabsx .ttab[data-t="scrap"]'); page.wait_for_timeout(600); z = W("Canvas.curZone().id")
     MKP = """async ([w, h]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = '#6FA3D8'; x.fillRect(0, 0, w, h); x.fillStyle = '#4E6B52'; x.fillRect(0, h * .65, w, h * .35);
@@ -74,17 +74,12 @@ with sync_playwright() as pw:
     w = newbook(page, W, z, 'mag', '이 쪽만'); W("Book.view.body.ents.length < 2 && document.querySelector('.bk-add').click()"); page.wait_for_timeout(300)
     if W("document.querySelector('.dx-h1').textContent") == '': page.keyboard.type('둘째'); page.keyboard.press('Enter')
     W("(() => { const v = Book.view; v.eid = v.body.ents[0].id; Book.zMode(false); })()"); page.wait_for_timeout(250)
-    vis = lambda s, f: W("([s, f]) => { const b = document.querySelector(`.dx-pg.${s} .bk-fd[data-f=\"${f}\"] .bk-only`); if (!b) return null; const c = getComputedStyle(b); return [+c.opacity, c.pointerEvents, b.classList.contains('on'), b.textContent]; }", [s, f])
-    page.mouse.move(700, 870); page.wait_for_timeout(200); v0 = vis('l', 'mean'); page.hover('.dx-pg.l .bk-fd[data-f="mean"] .cn'); page.wait_for_timeout(250); v1 = vis('l', 'mean')
-    check('② 평소 화면 — 제목에 손을 올리면 바로 옆에 [이 쪽만](평소에는 안 보임)', v0[0] == 0 and v1 == [1, 'auto', False, '이 쪽만'], [v0, v1])
-    page.click('.dx-pg.l .bk-fd[data-f="mean"] .bk-only'); page.wait_for_timeout(300); page.keyboard.press('Control+A'); page.keyboard.type('이 꼭지의 첫 말'); page.keyboard.press('Enter'); page.wait_for_timeout(300)
-    k1 = [W(CAPS, 'l')[0], W("Book.view.body.ents[0].nm"), W("Book.view.body.L.find(d => d.id === 'mean').n")]; W("(() => { const v = Book.view; v.eid = v.body.ents[1].id; Book.zMode(false); })()"); page.wait_for_timeout(250); k2 = W(CAPS, 'l')[0]
-    check('② 켜고 쓰면 그 쪽의 제목만 바뀜 — 다른 쪽과 책의 제목은 그대로', k1 == ['이 꼭지의 첫 말', {'mean': '이 꼭지의 첫 말'}, '리드'] and k2 == '리드', [k1, k2])
+    W("(() => { const v = Book.view; v.body.ents[0].nm = { mean: '이 꼭지의 첫 말' }; Book.zMode(false); })()"); page.wait_for_timeout(200)   # v9.14~v9.17에 그 쪽만 다르게 붙여 둔 제목
+    k1 = [W(CAPS, 'l')[0], W("Book.view.body.L.find(d => d.id === 'mean').n"), W("document.querySelectorAll('.bk-only').length")]; W("(() => { const v = Book.view; v.eid = v.body.ents[1].id; Book.zMode(false); })()"); page.wait_for_timeout(250); k2 = W(CAPS, 'l')[0]
+    check('② 전에 [이 쪽만]으로 붙인 제목은 그대로 보임 — 다른 쪽과 책의 제목은 그대로(v10에서 그 단추는 없어짐)', k1 == ['이 꼭지의 첫 말', '리드', 0] and k2 == '리드', [k1, k2])
     W("(w) => { Book.close(); return Book.flush(w); }", w); page.wait_for_timeout(300); W("(w) => { Book.forget(w); Book.open(w); }", w); page.wait_for_timeout(800)
-    W("(() => { const v = Book.view; v.eid = v.body.ents[0].id; Book.zMode(false); })()"); page.wait_for_timeout(200); page.hover('.dx-pg.l .bk-fd[data-f="mean"] .cn'); page.wait_for_timeout(250); v2 = vis('l', 'mean'); page.click('.dx-pg.l .bk-fd[data-f="mean"] .bk-only'); page.wait_for_timeout(300)
-    check('② 나중에 다시 펴도 켜져 있고, 누르면 책의 제목으로 돌아감', v2 == [1, 'auto', True, '이 쪽만'] and W(CAPS, 'l')[0] == '리드' and not W("Book.view.body.ents[0].nm"), [v2, W(CAPS, 'l')])
-    page.click('.dx-pg.l .bk-fd[data-f="mean"] .cn'); page.mouse.move(700, 870); page.wait_for_timeout(250); v3 = vis('l', 'mean'); page.keyboard.press('Escape'); page.wait_for_timeout(200)
-    check('② 제목을 쓰는 동안에도 옆에 보임(손을 치워도)', v3[0] == 1 and v3[1] == 'auto', v3); W("Book.close()"); page.wait_for_timeout(250)
+    W("(() => { const v = Book.view; v.eid = v.body.ents[0].id; Book.zMode(false); })()"); page.wait_for_timeout(200); page.click('.dx-pg.l .bk-fd[data-f="mean"] .cn'); page.keyboard.press('Control+A'); page.keyboard.type('고친 첫 말'); page.keyboard.press('Enter'); page.wait_for_timeout(250)
+    v2 = W("(() => { const e = Book.view.body.ents[0]; return [e.nm === undefined, e.fr.F[0].n, e.fr.F[1].n, Book.view.body.L[0].n]; })()"); check('② 다시 읽어도 그대로 · 고치면 그 쪽의 것이 됨', v2 == [True, '고친 첫 말', '본문', '리드'], v2); W("Book.close()"); page.wait_for_timeout(250)
 
     # ---------- ③ 책을 펴면 ----------
     q = W("(z) => Book.create(z, 'quest', { name: '연재 준비' })", z); page.wait_for_timeout(1000)
@@ -239,9 +234,8 @@ with sync_playwright() as pw:
     tab(page, 'list'); page.click(f".bv-row[data-e=\"{row(page, '1화 첫 문장 정하기')}\"]"); page.wait_for_timeout(150); W(PASTE, ['p.jpg', 90]); page.wait_for_timeout(1200); pi = W("[Book.view.vw, document.querySelector('.dx-h1').textContent, Book.view.body.ents.find(e => e.h === '1화 첫 문장 정하기').its.length]")
     check('⑪ 목록에서 그림을 붙여넣으면 고른 퀘스트를 펼쳐 거기에', pi == ['', '1화 첫 문장 정하기', 2], pi)
     tab(page, 'plan'); W("document.activeElement.blur(); Book.view.eid = null"); W(PASTE, ['p.jpg', 90]); page.wait_for_timeout(500); check('⑪ 고른 것이 없으면 어디에 붙일지 알려 줌(아무 일도 안 생김)', '펼친 쪽에' in W(TOAST) and W(VW) == 'plan', W(TOAST))
-    # 틀 바꾸기 · 되돌리기
-    n = W("Book.view.body.ents.length"); page.click('.bk-tplb'); page.wait_for_timeout(300); menux(page, W, '구상 노트 틀'); page.wait_for_timeout(400); m1 = [W(VW), W("document.querySelectorAll('.bv-ln, .bv-row').length"), W("Book.view.body.ents.length")]; page.click('.bk-tplb'); page.wait_for_timeout(300); menux(page, W, '퀘스트 수첩 틀'); page.wait_for_timeout(400)
-    check('⑪ 틀을 바꾸면 그 틀의 화면으로(v9.17 — 예정 쪽이던 것은 구상 노트의 ‘적어 둔 씨앗’으로) · 도로 바꾸면 예정 · 기한 · 태그가 그대로', m1[0] == 'plan' and m1[1] > 0 and m1[2] == n and W(VW) == 'plan' and W(ONE, '1화 첫 문장 정하기')[1:] == [D(3), 1, 3, '원고'], [m1, W(VW), W(ONE, '1화 첫 문장 정하기')])
+    # (v10에서 만든 뒤 틀을 바꾸는 단추는 없어짐 — 종류는 새 책을 만들 때 고름)
+    check('⑪ 만든 뒤 틀을 바꾸는 단추가 없음(종류는 새 책을 만들 때 고름)', not W("!!document.querySelector('.bk-tplb')") and W(VW) == 'plan')
     page.click('.bk-zed'); page.wait_for_timeout(500); z1 = W("[Book.view.vw, Book.view.zm, document.querySelector('.dx-h1').textContent, !!document.querySelector('.dx-pg.l .zb')]"); selz(page, 'l', '@state'); page.click('.dx-pg.l .bv-st [data-ps="pr:3"]'); page.wait_for_timeout(250); z2 = W("Book.view.body.ents.find(e => e.h === document.querySelector('.dx-h1').textContent).pr"); page.keyboard.press('Control+Z'); page.wait_for_timeout(300); z3 = W("Book.view.body.ents.find(e => e.h === document.querySelector('.dx-h1').textContent).pr"); edit_off(page)
     check('⑪ 목록에서 [편집] → 고른 퀘스트를 펼쳐서 켬 · 편집 중에 바꾼 우선도도 Ctrl+Z로', z1[0] == '' and z1[1] is True and z1[3] and z2 == 3 and z3 != 3, [z1, z2, z3])
 

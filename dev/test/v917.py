@@ -37,7 +37,7 @@ with sync_playwright() as pw:
     ctx = b.new_context(viewport={'width': 1456, 'height': 900}, device_scale_factor=1); install_routes(ctx); page = ctx.new_page()
     page.on('pageerror', lambda e: errs.append('pc: ' + str(e))); page.on('console', lambda m: m.type == 'error' and errs.append('pc: ' + m.text))
     W = page.evaluate; page.set_default_timeout(10000)
-    page.goto(URL); page.wait_for_timeout(1800); W(HELP); W(RGB)
+    page.goto(URL); page.wait_for_timeout(1800); W(HELP); W("Book.cfg.old = true"); W(RGB)
     check('판 표시 = 지금 판(v9.17 이상)', W("document.getElementById('ver').textContent") == W("VERSION") and [int(x) for x in W("VERSION")[1:].split('.')][:2] >= [9, 17], W("VERSION"))
     page.click('#tabsx .ttab[data-t="scrap"]'); page.wait_for_timeout(600); z = W("Canvas.curZone().id")
 
@@ -95,7 +95,7 @@ with sync_playwright() as pw:
 
     # ---------- ⑤ 씨앗 목록 ----------
     W("(w) => { Book.open(w, { view: 'list' }); }", BK_['idea']); page.wait_for_timeout(700); g5 = W(GS)
-    check('⑤ 상태 — 쓰기로 함 → 키우는 중 → 적어 둠 → 묵힘(접힘) · 윗줄의 수', [[x[0], x[1], len(x[2])] for x in g5] == [['쓰기로 함', 1, 1], ['키우는 중', 2, 2], ['적어 둠', 3, 3], ['묵힘', 1, 0]] and W("document.querySelector('.dx-sub').textContent") == '쓰기로 함 1 · 키우는 중 2 · 적어 둠 3 · 묵힘 1', [g5, W("document.querySelector('.dx-sub').textContent")])
+    check('⑤ 상태 — 쓰기로 함 → 키우는 중 → 적어 둠 → 묵힘(접힘) · 윗줄의 수', [[x[0], x[1], len(x[2])] for x in g5] == [['쓰기로 함', 1, 1], ['키우는 중', 2, 2], ['적어 둠', 3, 3], ['묵힘', 1, 0]] and W("document.querySelector('.dx-sub').textContent") == '씨앗쓰기로 함 1 · 키우는 중 2 · 적어 둠 3 · 묵힘 1', [g5, W("document.querySelector('.dx-sub').textContent")])
     L2 = W("[...document.querySelectorAll('.bv-row')].map(r => [r.querySelector('.bv-l2 em') ? r.querySelector('.bv-l2 em').textContent : null, r.querySelector('.bv-its') ? r.querySelector('.bv-its').textContent : null])")
     check('⑤ 둘째 줄 — 왜 끌리나(없으면 첫 가지)와 가지 수 · 적어 두기만 한 것은 한 줄', L2 == [['규칙이 있어야 어기는 맛이 있다.', '가지 2'], ['독자가 먼저 안다.', '가지 1'], ['친구만 안다면', '가지 1'], [None, None], [None, None], [None, None]], L2)
     sr = W("(() => { const b = document.querySelector('.bv-row .bv-tt b'), s = b.querySelector('.bv-sr').getBoundingClientRect(), n = b.querySelector('.nw').getBoundingClientRect(); return [Math.abs((s.top + s.bottom) / 2 - (n.top + n.bottom) / 2) < 8, b.querySelector('.nw').getClientRects().length]; })()")
@@ -163,19 +163,6 @@ with sync_playwright() as pw:
     page.click(f'.wbw[data-wb="{BK_["idea"]}"] .bk-rows li.q.s-plan'); page.wait_for_timeout(800); v1 = [W(VW), W("(document.querySelector('.bv-ln.sel .bv-t') || {}).value")]; shut(page, W); page.click(f'.wbw[data-wb="{BK_["idea"]}"] .bk-rows li.q.s-ing'); page.wait_for_timeout(800); v2 = [W(VW), W("document.querySelector('.dx-h1').textContent")]; shut(page, W)
     check('⑩ 표지의 적어 둔 줄 → 그 줄로 · 키우는 줄 → 그 씨앗의 쪽으로', v1 == ['plan', '원수의 집에 월말까지 머문다'] and v2 == ['', '먼저 반한 쪽이 끝까지 아닌 척한다'], [v1, v2])
     page.click(f'.wbw[data-wb="{BK_["mag"]}"] .bk-cn'); page.wait_for_timeout(800); v3 = [W(VW), W("document.querySelector('.dx-h1').textContent")]; shut(page, W); check('⑩ 다른 틀의 표지를 누르면 첫 쪽부터(작가 12/27 — Shift+누르면 목록부터: v917b) · 바로 적는 칸은 없음', v3[0] == '' and v3[1] and W("(w) => Canvas.elOf(w).querySelector('.bk-dump').hidden", BK_['mag']), v3)
-
-    # ---------- ⑪ 틀 바꾸기 ----------
-    q = newbook(page, W, z, 'quest', '할 일'); page.click('.bv-g[data-g="done"] .bv-gh'); page.wait_for_timeout(150); tab(page, 'plan')
-    def tpl(name): page.click('.bk-tplb'); page.wait_for_timeout(300); pick(page, name); page.wait_for_timeout(250)
-    tpl('구상 노트 틀'); x1 = [W(VW), W(H1), len(W(LN))]; tab(page, 'list'); x2 = [[g[0], len(g[2])] for g in W(GS)]; W("document.querySelector('.bv-g[data-g=\"hold\"] .bv-gh').click()"); page.wait_for_timeout(150); tpl('사전 틀'); x3 = [W(VW), W(MD), len(W(RW))]
-    check('⑪ 틀을 바꿔도 보던 자리에 — 예정 → 적어 둔 씨앗 · 목록 → 목록 · 묶는 법과 접은 묶음은 그 틀의 처음대로(완료를 펴 둔 것이 따라오지 않음)', x1 == ['plan', '적어 둔 씨앗', 7] and x2 == [['쓰기로 함', 1], ['키우는 중', 2], ['적어 둠', 7], ['묵힘', 0]] and x3[0] == 'list' and x3[1] == ['가나다*', '갈래', '태그'] and x3[2] == 11, [x1, x2, x3])
-    page.keyboard.press('ArrowRight'); page.wait_for_timeout(200); n = 1; seen = [W(PS).split(' ①')[0].split(' ②')[0]]
-    for _ in range(20):
-        if W("document.querySelector('.dx-next').disabled"): break
-        page.keyboard.press('ArrowRight'); page.wait_for_timeout(90); seen.append(W("document.querySelector('.dx-h1').textContent"))
-    check('⑪ 예정이던 것도 사전에서는 한 장씩 넘겨짐(빠지는 것이 없음)', len(set(seen)) == 11, seen)
-    h11 = W("document.querySelector('.dx-h1').textContent"); tpl('잡지 틀'); check('⑪ 쪽을 펴 놓고 바꾸면 그 쪽이 새 틀로', W(VW) == '' and W("document.querySelector('.dx-h1').textContent") == h11, [W(VW), h11]); tpl('바로 앞의 짜임으로'); check('⑪ 바로 앞의 짜임으로 — 그 쪽 그대로', W("Book.view.body.tpl") == 'dict' and W("document.querySelector('.dx-h1').textContent") == h11, W("Book.view.body.tpl")); shut(page, W)
-    e11 = W("(z) => Book.create(z, 'idea', { open: false, name: '빈 노트' })", z); page.wait_for_timeout(250); W("(w) => { Book.open(w, { view: 'list' }); }", e11); page.wait_for_timeout(500); y1 = W(VW); tpl('인물 잡지 틀'); y2 = [W(VW), W("document.querySelector('.dx-none b').textContent")]; shut(page, W); check('⑪ 빈 책 — 구상 노트는 적는 쪽 · 인물 잡지로 바꾸면 ‘첫 인물 쓰기’', y1 == 'plan' and y2 == ['', '아직 빈 책이에요'], [y1, y2])
 
     # ---------- ⑫ 저장 · 이름 · 나쁜 값 ----------
     s0 = W("async (w) => { const b = await Book.load(w); return JSON.stringify(b.ents.map(e => [e.h, e.s || '', e.im || 0, e.tg || [], e.k || ''])); }", BK_['idea']); W("(w) => Book.flush(w)", BK_['idea']); page.wait_for_timeout(300); W("(w) => { Book.forget(w); }", BK_['idea']); s1 = W("async (w) => { const b = await Book.load(w); return JSON.stringify(b.ents.map(e => [e.h, e.s || '', e.im || 0, e.tg || [], e.k || ''])); }", BK_['idea']); check('⑫ 저장소에서 다시 읽어도 그대로(단계 · 끌림 · 태그 · 갈래)', s0 == s1, [s0, s1])
