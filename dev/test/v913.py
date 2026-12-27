@@ -38,7 +38,7 @@ with sync_playwright() as pw:
 
     # ---------- ② 긴 설명 — 편집 띠는 단추만 ----------
     band = W("""(() => { const b = document.querySelector('.bk-zbar'), r = b.getBoundingClientRect(), q = s => b.querySelector(s).getBoundingClientRect(); return { n: [...b.querySelectorAll('button')].map(x => x.textContent.trim()), t: b.textContent.replace(/\\s+/g, ''), h: Math.round(r.height), l: Math.round(q('.bk-zadd').left - r.left), e: Math.round(r.right - q('.bk-zend').right), gap: Math.round(q('.bk-zend').left - q('.bk-zundo').right) }; })()""")
-    check('② 편집 띠는 단추만 — 넣기 · 스티커 · 쪽 꾸미기 · 되돌리기 · 프리셋으로 저장(v10) · 완료(긴 설명 없음 · 한 줄)', band['n'] == ['넣기', '스티커', '쪽 꾸미기', '되돌리기', '프리셋으로 저장', '완료'] and band['t'] == '넣기스티커쪽꾸미기되돌리기프리셋으로저장완료' and band['h'] <= 52, band)
+    check('② 편집 띠는 단추만 — 넣기 · 스티커 · 쪽 꾸미기 · 되돌리기 · 쪽 지우기(v10.2) · 프리셋으로 저장(v10) · 완료(긴 설명 없음 · 한 줄)', band['n'] == ['넣기', '스티커', '쪽 꾸미기', '되돌리기', '쪽 지우기', '프리셋으로 저장', '완료'] and band['t'] == '넣기스티커쪽꾸미기되돌리기쪽지우기프리셋으로저장완료' and band['h'] <= 52, band)
     check('② 도구는 왼쪽부터 · [완료]는 오른쪽 끝', band['l'] < 60 and band['e'] < 16 and band['gap'] > 300, band)
     check('② 단추에 손을 올리면 한 줄(title)이 뜸 — 쓰는 법은 단추와 안내로', W("['.bk-zadd', '.bk-zstk', '.bk-zpaper', '.bk-zundo', '.bk-zend', '.bk-zed'].every(s => (document.querySelector(s).title || '').length >= 4)") and '테' not in W("document.querySelector('.bk-zpaper').title"))
 

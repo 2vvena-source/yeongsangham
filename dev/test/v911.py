@@ -48,14 +48,14 @@ with sync_playwright() as pw:
     page.click('.bk-zed'); page.wait_for_timeout(500)
     check('① [편집] → 같은 쪽이 조각으로(왼쪽: 이름 줄 · 리드 · 본문 · 뽑은 문장 / 오른쪽: 그림 · 띠 · 한 줄 · 칸 둘(반쪽) · 아래 줄)', W(ZL) == ['@top', 'f:mean', 'f:body2', 'f:say'] and W(ZR) == ['@plate', '@strip', '@t', 'f:body', 'f:use', '@foot'] and W("[...document.querySelectorAll('.dx-pg.r .zb.w-half')].length") == 2, [W(ZL), W(ZR)])
     check('① 편집 띠 — 넣기 · 스티커 · 쪽 꾸미기 · 되돌리기 · 끝 · 창에 bk-zm', W("!document.querySelector('.bk-zbar').hidden && ['.bk-zadd', '.bk-zstk', '.bk-zpaper', '.bk-zundo', '.bk-zend'].every(s => document.querySelector(s)) && document.querySelector('.dx').classList.contains('bk-zm') && document.querySelector('.bk-zundo').disabled"))
-    page.fill('.dx-pg.l .zb[data-zid="f:mean"] textarea', '리드를 고쳐 씀'); page.wait_for_timeout(1000)
+    page.fill('.dx-pg.l .zb[data-zid="f:mean"] [data-rich]', '리드를 고쳐 씀'); page.wait_for_timeout(1000)
     page.click('.bk-zend'); page.wait_for_timeout(500); W("(w) => Book.flush(w)", w); page.wait_for_timeout(300)
     e0 = W(E0, w)
     check('① 손대기 전에는 저장 꼴이 그대로(조각 줄 없음) · 편집 중에 쓴 칸의 글은 전처럼 저장 · 끄면 편집 모양이 걷힘', 'z' not in e0 and e0['f']['mean'] == '리드를 고쳐 씀' and W("!document.querySelector('.dx').classList.contains('bk-zm')"), list(e0.keys()))
 
     # ---------- ② 넣기 ----------
     page.click('.bk-zed'); page.wait_for_timeout(400); selz(page, 'l', 'f:mean')
-    check('② 조각을 누르면 고름 — 도구 줄(서식 쓰기 · 반쪽 폭 · 이 쪽에서 빼기) · 손잡이 · 아래 ＋', W("(() => { const e = document.querySelector('.zb.sel'); return e && e.dataset.zid === 'f:mean' && [...e.querySelectorAll('.zb-tools [data-zo]')].map(b => b.dataset.zo).join() === 'free,half,drop' && getComputedStyle(e.querySelector('.zb-grip')).display !== 'none' && getComputedStyle(e.querySelector('.zb-ins')).display !== 'none'; })()"))
+    check('② 조각을 누르면 고름 — 도구 줄(글자 크기 · 줄 맞춤 · 반쪽 폭 · 이 쪽에서 빼기 — v10.1 글 조각과 같게) · 손잡이 · 아래 ＋', W("(() => { const e = document.querySelector('.zb.sel'); return e && e.dataset.zid === 'f:mean' && [...e.querySelectorAll('.zb-tools [data-zo]')].map(b => b.dataset.zo).join() === 'sz,al,half,drop' && getComputedStyle(e.querySelector('.zb-grip')).display !== 'none' && getComputedStyle(e.querySelector('.zb-ins')).display !== 'none'; })()"))
     page.click('.bk-zadd'); page.wait_for_timeout(400)
     check('② 넣기 창 — 그림 카드 열여덟(글 7 · 그림 · 꾸밈 6(v9.12 무늬 칸) · 쓸모 5)', W("[...document.querySelectorAll('.zl-pal .g')].map(g => g.children.length)") == [7, 6, 5])
     page.click('.zl-pal button[data-t="rule"]'); page.wait_for_timeout(500)
@@ -66,14 +66,14 @@ with sync_playwright() as pw:
     add(page, 'note'); page.keyboard.type('붙여 둔 말'); page.wait_for_timeout(300)
     page.click('.bk-zend'); page.wait_for_timeout(300); W("Book.close()"); page.wait_for_timeout(500); W("(w) => Book.open(w)", w); page.wait_for_timeout(800)
     check('② 닫았다 열어도(보기) 조각이 그대로 — 구분선 · 본문 · 붙임쪽지 · 손잡이 · 도구 없음', W(KL) == ['pt', 'f', 'rule', 'p', 'note', 'f', 'f'] and W("document.querySelector('.zb-p .tx').textContent") == '새로 쓴 본문 조각' and W("[...document.querySelectorAll('.zb-grip, .zb > .zb-ins')].every(e => getComputedStyle(e).display === 'none') && !document.querySelector('.zb-tools')"), W(KL))
-    page.fill('.dx-pg.l .zb[data-zid="f:say"] textarea', '뽑은 문장을 고침'); page.click('.dx-pg.l .zb-p .tx'); page.keyboard.press('End'); page.keyboard.type(' — 보기에서도 씀'); page.wait_for_timeout(1000); W("(w) => Book.flush(w)", w); page.wait_for_timeout(300); e0 = W(E0, w)
+    page.fill('.dx-pg.l .zb[data-zid="f:say"] [data-rich]', '뽑은 문장을 고침'); page.click('.dx-pg.l .zb-p .tx'); page.keyboard.press('End'); page.keyboard.type(' — 보기에서도 씀'); page.wait_for_timeout(1000); W("(w) => Book.flush(w)", w); page.wait_for_timeout(300); e0 = W(E0, w)
     check('② 보기에서도 그 자리에서 씀 — 틀 칸(뽑은 문장) · 자유 조각(본문) 둘 다 저장', e0['f']['say'] == '뽑은 문장을 고침' and any(x.get('html') == '새로 쓴 본문 조각 — 보기에서도 씀' for x in e0['z']), [x.get('html') for x in e0['z']])
 
     # ---------- ③ 글 · 서식 · 걸러 내기 ----------
     page.click('.bk-zed'); page.wait_for_timeout(400)
     page.click('.dx-pg.l .zb-p .tx'); page.keyboard.press('Control+a'); page.wait_for_timeout(350)
-    check('③ 글자를 고르면 서식 풍선', W("document.querySelectorAll('.zl-fmt button').length") == 7)
-    page.dispatch_event('.zl-fmt [data-c="bold"]', 'pointerdown'); page.dispatch_event('.zl-fmt [data-c="hl"]', 'pointerdown'); page.wait_for_timeout(300); W("(w) => Book.flush(w)", w); page.wait_for_timeout(200)
+    check('③ 글자를 고르면 꾸밈 막대(v10.1 — 문서와 같은 것)', W("[...document.querySelectorAll('.zl-fmt button')].map(b => b.dataset.a)") == ['bius', 'hd', 'font', 'sz+', 'sz-', 'color', 'hl', 'link', 'clear'])
+    page.keyboard.press('Control+b'); page.click('.zl-fmt [data-a="hl"]'); page.click('.bpop [data-v="n-yellow"]'); page.wait_for_timeout(300); W("(w) => Book.flush(w)", w); page.wait_for_timeout(200)
     ph = next(x for x in W(E0, w)['z'] if x['t'] == 'p')['html']
     check('③ 굵게 + 형광펜이 저장됨(허락한 꾸밈만)', ('font-weight' in ph or '<b>' in ph) and 'background-color' in ph and 'script' not in ph, ph[:140])
     W("(() => { const t = document.querySelector('.dx-pg.l .zb-p .tx'); t.focus(); const dt = new DataTransfer(); dt.setData('text/html', '<h1 onclick=\"x()\">큰<script>1</script></h1>'); dt.setData('text/plain', ' 붙인 글'); t.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); })()"); page.wait_for_timeout(300)
@@ -128,7 +128,7 @@ with sync_playwright() as pw:
     page.click('.bk-zadd'); page.wait_for_timeout(400)
     check('⑥ 넣기 창에 ‘이 틀의 조각 — 뺀 것 다시 넣기’(리드)', W("[...document.querySelectorAll('.zl-pal [data-back]')].map(b => b.textContent)") == ['리드적어 둔 글 그대로'], W("[...document.querySelectorAll('.zl-pal [data-back]')].map(b => b.textContent)"))
     page.click('.zl-pal [data-back="f:mean"]'); page.wait_for_timeout(500)
-    check('⑥ 다시 넣으면 적어 둔 글 그대로', 'f:mean' in W(ZL) and W("document.querySelector('.dx-pg.l .zb[data-zid=\"f:mean\"] textarea').value") == '리드를 고쳐 씀')
+    check('⑥ 다시 넣으면 적어 둔 글 그대로', 'f:mean' in W(ZL) and W("document.querySelector('.dx-pg.l .zb[data-zid=\"f:mean\"] [data-rich]').innerText") == '리드를 고쳐 씀')
 
     # ---------- ⑦ 되돌리기 · 글쇠 ----------
     n0 = len(W(ZL)); rid = idof(W, 'l', 'rule'); selz(page, 'l', rid)
@@ -144,11 +144,12 @@ with sync_playwright() as pw:
     check('⑦ … 편집 끝 · 책은 열린 채', W("!!Book.view && !document.querySelector('.dx').classList.contains('bk-zm')"))
 
     page.click('.bk-zed'); page.wait_for_timeout(400); zl0 = W(ZL); bt = W("(w => window.__body(w).ents[0].f.body2)", w); selz(page, 'l', 'f:body2')
-    check('⑦ 틀의 글 칸(본문)을 고르면 [서식 쓰기] — 표 · 할 일 칸에는 없음', W("[...document.querySelectorAll('.zb.sel .zb-tools [data-zo]')].map(b => b.dataset.zo).join()") == 'free,half,drop', W("[...document.querySelectorAll('.zb.sel .zb-tools [data-zo]')].map(b => b.dataset.zo).join()"))
-    page.click('.zb.sel .zb-tools [data-zo="free"]'); page.wait_for_timeout(500); W("(w) => Book.flush(w)", w); page.wait_for_timeout(300); e0 = W(E0, w); i0 = zl0.index('f:body2'); nb = e0['z'][i0]
-    check('⑦ [서식 쓰기] → 그 자리에 같은 글의 본문 조각(두 단 그대로) · 틀 칸은 이 쪽에서 빠지고 글은 남음', nb['t'] == 'p' and nb.get('cols') == 2 and nb['html'].replace('<br>', chr(10)) == bt and 'f:body2' in e0.get('zx', []) and e0['f']['body2'] == bt and W("document.querySelector('.zb.sel').classList.contains('zb-p')"), [nb.get('t'), nb.get('cols'), e0.get('zx')])
+    ZO = "[...document.querySelectorAll('.zb.sel .zb-tools [data-zo]')].map(b => b.dataset.zo + (b.classList.contains('on') ? '*' : '')).join()"
+    check('⑦ 틀의 글 칸(본문)도 글 조각과 같은 도구 — [서식 쓰기]는 없어짐(v10.1)', W(ZO) == 'sz,al,cols*,cap,half,drop', W(ZO))
+    page.click('.zb.sel .zb-tools [data-zo="cols"]'); page.wait_for_timeout(300); W("(w) => Book.flush(w)", w); page.wait_for_timeout(300); e0 = W(E0, w); nb = next(x for x in e0['z'] if x['id'] == 'f:body2')
+    check('⑦ 두 단이던 칸을 한 단으로 — 칸은 그대로 있고 글도 그대로', nb.get('cols') == 1 and e0['f']['body2'] == bt and W("getComputedStyle(document.querySelector('.zb.sel [data-rich]')).columnCount") == 'auto' and W(ZL) == zl0, nb)
     W("document.querySelector('.dx').focus()"); page.keyboard.press('Control+z'); page.wait_for_timeout(400)
-    check('⑦ … 되돌리면 틀 칸으로', W(ZL) == zl0, W(ZL))
+    check('⑦ … 되돌리면 다시 두 단', W(ZL) == zl0 and W("getComputedStyle(document.querySelector('.dx-pg.l .k-text [data-rich]')).columnCount") == '2', W(ZL))
     W("Book.zMode(false)"); page.wait_for_timeout(300)
 
     # ---------- ⑧ 구분선 창 · 내 구분선(SVG · PNG) ----------

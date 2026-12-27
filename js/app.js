@@ -1,5 +1,7 @@
 /* ============================================================
    app.js · 영상함 틀 — 위 띠(탭 · 저장 점 · 설정) · 주소 줄 · 차례(대분류 구분선 › 소분류 타일 · 공용: 타임라인 · 사전 · 돌아보기 · 휴지통) · 작업대 · 상자 · 레이어 창 · 안내
+     v10.2(v10 · v10.1 검수에서 나온 것 — 작가 12/27 22:59): ‘쪽 삭제도 가능하게 · 반쪽씩 · 우측의 목록에서 우클릭으로’ → 왼쪽만(백지로) · 오른쪽만 · 두 쪽 다(book.js tear · tabMenu — 쪽 우클릭 · ⋯ · 편집 띠 · 색인 우클릭) · ‘파란 선을 좀 더 예쁘게’ → 가는 선 하나 + 작은 마름모(vbox.css · zine.js) · ‘[어디에 둘까]가 어디인지? 상세 하단의 [키우기] 버튼 다른데로도’ → 어느 씨앗의 [상세]에도 네 단계와 [어디에 둘까](bview.js) · ‘알림이 안뜸’ → 단계가 바뀔 때마다 알림 · 알림은 넘기는 줄 오른쪽 빈 곳에 · ‘누가 또 사이트 들어올 가능성은? 확인할 수 있는 방법’ → 톱니 › 이 영상함을 연 기기(seen.js — 새 파일)
+     v10.1(책 다듬기 6단계 — 작가 ‘편집, 서식 등은 우리 사이트에 있는 편집 기능 넣어 주시기 바랍니다(글자 색, 폰트 꾸미기 등등)’): 책의 글을 긁으면 문서 창과 같은 꾸밈 막대 — 글자 모양 · 제목 크기 · 글꼴 · 가+ 가− · 글자색 · 형광(색상 선택기) · 링크 · 지우기 · 단축키(fmt.js — 새 파일). 틀의 글 칸에도 바로([서식 쓰기]는 없앰 · book.js의 fh) · 칸에도 글자 크기 · 줄 맞춤 · 두 단 · 첫 글자 크게 · 큰 제목을 ‘크게’로 하면 오히려 작아지던 것
      v10.0(책 짜임을 새로 — 작가 12/27 15:51 ‘기본적으로 백지에서 시작 · 장마다 새로 모양 짜야 함 · 대신 저장해 둔 프리셋 같은 걸로 쉽게 시작 · 프리셋을 탭 / 그룹으로 추가 · 편집 · 삭제 · 순서 바꾸기 · 우클릭하면 클릭 위치 인식해서 요소 추가 · 한 번에 자리 옮기거나 삭제 · 페이지 추가할 때 이전 페이지 복제’ · 18:35 설계 그림 다섯 통과): 쪽마다 제 짜임 · 백지 · 앞 쪽 복제(book.js) · 프리셋 보관함(preset.js — 새 파일) · 누른 자리에 넣기 · 여럿 고르기(zine.js) · 새 책 고르기를 실제 펼침으로
           + 작가 12/27 19:50 ‘[어디에 둘까] 위치할 페이지 미리보기가 크게 · 배치를 직관적으로’ → 진짜 쪽에서 글이 놓인 모습을 보며(place.js — 새 파일) · ‘적어둠으로 바꾸려하면 아예 글이 사라지는 것 같음’ → 적어 둔 씨앗의 줄과 오른쪽에 그 글이 보임(bview.js)
      v9.17.2: 마구 적는 곳의 [길게]를 [상세]로(작가 12/27 18:35 ‘[길게] 대신 [상세] 로 바꿔주세요’) — 단추 · 오른쪽 종이의 이름 · 메뉴(bview.js)
@@ -18,7 +20,7 @@
      v9.10(작가 12/24 12:18 ‘새 존 — AI로 작업하는 것 목록 · 다른 탭처럼 기능 다 · 기본 화면 외에는 비밀번호’): 위 띠 다섯째 탭 ‘작업존’(M.SPS · 스크랩존 틀) + 차례의 [잠금] 타일(lock.js)
      v9.9(작가 12/24 00:52 ‘전체적으로 안내는 톱니바퀴로 — 차례가 지금 너무 지저분’): 안내는 톱니 메뉴 맨 위 한 곳에서만(차례 ‘공용’의 타일 · 위 띠의 탭은 뺌)
    ============================================================ */
-const VERSION = 'v10.0.1';
+const VERSION = 'v10.2';
 // v2.8 색 고르기 창(Picker)은 작가 앱 picker.js 그대로(js/ed/picker.js — index.html에서 먼저) — util.js 대화상자 · 편집기가 함께 씀
 // v2.9 ↗(새 탭으로 열기) — 작가 12/8 ‘X 옆 박스 아이콘을 써 주신 화살표로(영상함도 전부)’. icons.js는 그대로 두고 영상함이 그림 하나를 더 얹는다
 Icons.UI.out = '<path d="M7 17 17 7"/><path d="M9.5 7H17v7.5"/>';
@@ -92,7 +94,7 @@ const App = (() => {
   }
   let sampled = false;
   function afterSync() { ensureDefaults(); render(); if (typeof Lock !== 'undefined') Lock.nudge(); if (!sampled && typeof Sample !== 'undefined') { sampled = true; Sample.fromUrl(); }   // v9.8.1 주소 끝 ?sample=win = 창 크기 견본
-    if (typeof Scrap !== 'undefined' && Scrap.startSweep) Scrap.startSweep(); if (typeof Trash !== 'undefined') Trash.start(); const sh = typeof Share !== 'undefined' && (Share.has() || Share.wantsSetup); if (Store.fresh && !sh) U.toast('새 영상함을 열었어요 — 톱니 › ‘링크 복사’로 주소를 간직하세요. 그 주소가 열쇠예요', 6000); if (sh) Share.arrive(); }   // v4.7 공유받은 것은 다 읽은 뒤 상자에(새 함이면 어느 함에 담을지 먼저 물음) · QR로 왔으면 이어 놓는 법
+    if (typeof Scrap !== 'undefined' && Scrap.startSweep) Scrap.startSweep(); if (typeof Trash !== 'undefined') Trash.start(); if (typeof Seen !== 'undefined') Seen.start(); const sh = typeof Share !== 'undefined' && (Share.has() || Share.wantsSetup); if (Store.fresh && !sh) U.toast('새 영상함을 열었어요 — 톱니 › ‘링크 복사’로 주소를 간직하세요. 그 주소가 열쇠예요', 6000); if (sh) Share.arrive(); }   // v4.7 공유받은 것은 다 읽은 뒤 상자에(새 함이면 어느 함에 담을지 먼저 물음) · QR로 왔으면 이어 놓는 법
 
   /* ---------- 틀 ---------- */
   function wireShell() {
@@ -101,7 +103,7 @@ const App = (() => {
     $('#brand').addEventListener('click', () => { Guide.open(false); const p = M.pages()[0]; if (p) goPage(p.id); });
     $('#gear').addEventListener('click', async ev => {
       const r = ev.currentTarget.getBoundingClientRect();
-      const items = [{ id: 'guide', label: '안내 — 쓰는 법 · 링크 · 폰 · 앱', icon: 'help', on: !!UI.guide }, 'sep', { id: 'link', label: '이 영상함 링크 복사 — 다른 기기 · 다른 사람', icon: 'copy', dim: typeof FB === 'undefined' }, { id: 'share', label: '폰에서 바로 담기 — 유튜브 공유', icon: 'phone', dim: typeof Share === 'undefined' }, { id: 'theme', label: '테마', icon: 'palette', hint: { light: '밝게', dark: '어둡게' }[UI.theme] || '자동', kids: [{ id: 'theme-auto', label: '자동', on: UI.theme !== 'light' && UI.theme !== 'dark' }, { id: 'theme-light', label: '밝게', on: UI.theme === 'light' }, { id: 'theme-dark', label: '어둡게', on: UI.theme === 'dark' }] }, { id: 'acc', label: '포인트 색', ihtml: accSw(accNow()), hint: ACC.find(a => a[0] === accNow())[1].slice(2), kids: ACC.map(([k, nm]) => ({ id: 'acc-' + k, label: nm, ihtml: accSw(k), on: accNow() === k })) }, { id: 'tags', label: '라벨 · 페이지 표시', svg: 'tag', hint: UI.tags === 'hover' ? '올릴 때만' : '늘 보임', kids: [{ id: 'tags-on', label: '늘 보이기', on: UI.tags !== 'hover' }, { id: 'tags-hover', label: '마우스를 올릴 때만', on: UI.tags === 'hover' }] }];   // v9.9 안내는 맨 위로(여기 한 곳에서만 엶)
+      const items = [{ id: 'guide', label: '안내 — 쓰는 법 · 링크 · 폰 · 앱', icon: 'help', on: !!UI.guide }, 'sep', { id: 'link', label: '이 영상함 링크 복사 — 다른 기기 · 다른 사람', icon: 'copy', dim: typeof FB === 'undefined' }, { id: 'share', label: '폰에서 바로 담기 — 유튜브 공유', icon: 'phone', dim: typeof Share === 'undefined' }, { id: 'seen', label: '이 영상함을 연 기기', icon: 'devpc', hint: typeof Seen !== 'undefined' ? Seen.hint() : '', dim: typeof Seen === 'undefined' || Store.mode !== 'db' }, { id: 'theme', label: '테마', icon: 'palette', hint: { light: '밝게', dark: '어둡게' }[UI.theme] || '자동', kids: [{ id: 'theme-auto', label: '자동', on: UI.theme !== 'light' && UI.theme !== 'dark' }, { id: 'theme-light', label: '밝게', on: UI.theme === 'light' }, { id: 'theme-dark', label: '어둡게', on: UI.theme === 'dark' }] }, { id: 'acc', label: '포인트 색', ihtml: accSw(accNow()), hint: ACC.find(a => a[0] === accNow())[1].slice(2), kids: ACC.map(([k, nm]) => ({ id: 'acc-' + k, label: nm, ihtml: accSw(k), on: accNow() === k })) }, { id: 'tags', label: '라벨 · 페이지 표시', svg: 'tag', hint: UI.tags === 'hover' ? '올릴 때만' : '늘 보임', kids: [{ id: 'tags-on', label: '늘 보이기', on: UI.tags !== 'hover' }, { id: 'tags-hover', label: '마우스를 올릴 때만', on: UI.tags === 'hover' }] }];   // v9.9 안내는 맨 위로(여기 한 곳에서만 엶)
       if (desk.prompt) items.push({ id: 'install', label: narrow() ? '홈 화면에 앱으로 설치' : 'PC 앱으로 설치 — 제 창 · 아이콘', icon: 'download' });
       items.unshift(...M.SPS.filter(k => k !== M.space()).map(k => ({ id: 'sp:' + k, label: `${M.SPN[k]}으로`, ...(k === 'video' ? { svg: 'drawer' } : k === 'story' ? { svg: 'book' } : k === 'input' ? { svg: 'seeds' } : k === 'work' ? { icon: 'tools' } : { icon: 'bookmark' }), hint: '위 띠 탭' })), 'sep');   // v2.6 폰(위 띠 탭이 숨는 폭)에서도 분야를 바꿀 수 있게 · v8.0 셋
       items.push('sep', { id: 'export', label: '내보내기(백업 파일)', icon: 'download' }, { id: 'import', label: '가져오기(백업 파일)', icon: 'upload' }, { id: 'trash', label: '휴지통', icon: 'trash', hint: typeof Trash !== 'undefined' && Trash.count() ? `${Trash.count()}개` : '', dim: typeof Trash === 'undefined' }, { id: 'usage', label: '보관 용량', icon: 'layers', hint: typeof Usage !== 'undefined' ? Usage.sizeText(Usage.total()) : '', dim: typeof Usage === 'undefined' }, 'sep', { id: 'undo', label: '되돌리기', icon: 'restore', hint: 'Ctrl+Z', dim: !Undo.stack.length }, { id: 'redo', label: '다시 하기', icon: 'redo', hint: 'Ctrl+Shift+Z', dim: !Undo.redo.length });   // v3.4
@@ -119,6 +121,7 @@ const App = (() => {
       else if (pick === 'import') importDialog();
       else if (pick === 'trash' && typeof Trash !== 'undefined') Trash.open();   // v4.9
       else if (pick === 'usage' && typeof Usage !== 'undefined') Usage.open();   // v9.3 보관 용량
+      else if (pick === 'seen' && typeof Seen !== 'undefined') Seen.open();   // v10.2 누가 들어왔나
       else if (pick === 'install' && desk.prompt) { if ((await install()) === null) U.toast('설치 창을 열지 못했어요 — 주소창 오른쪽의 설치 아이콘을 눌러 보세요'); }
     });
     $('#sync').addEventListener('click', () => U.toast($('#sync').title, 3200));

@@ -23,7 +23,7 @@ POS = "document.querySelector('.dx-pos').textContent"
 PASTE = """async ([name, hue]) => { const f = await window.__mk(name, 400, 560, hue); const dt = new DataTransfer(); dt.items.add(f); document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); }"""
 DROP = """async ([sel, names]) => { const dt = new DataTransfer(); for (const n of names) dt.items.add(await window.__mk(n, 400, 560, 200)); const t = document.querySelector(sel); for (const k of ['dragenter', 'dragover', 'drop']) t.dispatchEvent(new DragEvent(k, { dataTransfer: dt, bubbles: true, cancelable: true })); }"""
 L_PG = "(() => { const p = document.querySelector('.dx-pg.l'); return { rh: [...p.querySelectorAll('.dx-rh > *')].map(x => x.textContent), h1: (p.querySelector('.dx-h1') || {}).textContent, kick: (p.querySelector('.bk-kick') || {}).textContent, caps: [...p.querySelectorAll('.cn')].map(x => x.textContent), ol: [...p.querySelectorAll('.dx-ol button')].map(b => b.textContent.trim()) }; })()"
-R_PG = "(() => { const p = document.querySelector('.dx-pg.r'); const v = s => (p.querySelector(s) || {}).value; return { rh: [...p.querySelectorAll('.dx-rh > *')].map(x => x.textContent), img: p.querySelectorAll('.dx-plate img').length, slot: !!p.querySelector('.bk-slot'), cap: (p.querySelector('.dx-cap2') || {}).textContent, t: v('.dx-t'), y: v('.dx-y'), u: v('.dx-u'), caps: [...p.querySelectorAll('.cn')].map(x => x.textContent) }; })()"
+R_PG = "(() => { const p = document.querySelector('.dx-pg.r'); const v = s => (p.querySelector(s) || {}).value, tv = s => { const e = p.querySelector(s); return e ? e.innerText : undefined; }; return { rh: [...p.querySelectorAll('.dx-rh > *')].map(x => x.textContent), img: p.querySelectorAll('.dx-plate img').length, slot: !!p.querySelector('.bk-slot'), cap: (p.querySelector('.dx-cap2') || {}).textContent, t: v('.dx-t'), y: tv('.dx-y'), u: tv('.dx-u'), caps: [...p.querySelectorAll('.cn')].map(x => x.textContent) }; })()"
 TABS = "[...document.querySelectorAll('.dx-tabs button:not(.lst)')].map(b => [b.textContent, b.classList.contains('on'), b.disabled])"
 def typ(page, sel, text, enter=False):
     page.click(sel); page.keyboard.press('Control+A'); page.keyboard.type(text)
@@ -83,8 +83,8 @@ with sync_playwright() as pw:
     # ---------- ③ 그 자리에서 쓰기 ----------
     page.keyboard.type('손끝'); page.keyboard.press('Enter'); page.wait_for_timeout(150)
     typ(page, '.dx-pg.l .bk-kick', '몸짓', True)
-    typ(page, '.dx-pg.l textarea.dx-df', '닿기 직전의 한 박자.')
-    typ(page, '.dx-pg.l textarea.dx-y', '손이 주어가 되면 얼굴을 뺄 수 있다.\n둘째 줄.')
+    typ(page, '.dx-pg.l .dx-df', '닿기 직전의 한 박자.')
+    typ(page, '.dx-pg.l .dx-y', '손이 주어가 되면 얼굴을 뺄 수 있다.\n둘째 줄.')
     page.click('.dx-rh'); saved(page)
     bd = W(BODY, wid); e0 = bd['ents'][0]
     check('③ 이름 · 갈래 · 뜻 · 더 풀어서 → 본문 칸에 저장(줄 바꿈 그대로)', bd['bk'] == 1 and bd['tpl'] == 'dict' and e0['h'] == '손끝' and e0['k'] == '몸짓' and e0['f'] == {'mean': '닿기 직전의 한 박자.', 'more': '손이 주어가 되면 얼굴을 뺄 수 있다.\n둘째 줄.'}, e0)
@@ -98,7 +98,7 @@ with sync_playwright() as pw:
     cov = W("(w) => { const e = Canvas.elOf(w); return { t: e.querySelector('.wbw-t').textContent, chip: e.querySelector('.bk-chip').textContent, n: e.querySelector('.bk-cn').textContent, rows: [...e.querySelectorAll('.bk-rows li')].map(l => [l.querySelector('b').textContent, l.querySelector(':scope > span').textContent]), ix: [...e.querySelectorAll('.bk-cix i.on')].map(i => i.textContent), add: e.querySelector('.bk-new').textContent.trim() }; }", wid)
     check('③ Esc로 닫으면 판의 표지 — 틀 이름 · 수 · 색인(ㅅ만 진하게) · 낱말 줄 · [＋ 낱말]', W("!Book.view") and cov == {'t': '설렘 사전', 'chip': '사전', 'n': '낱말 1', 'rows': [['손끝', '닿기 직전의 한 박자.']], 'ix': ['ㅅ'], 'add': '낱말'}, cov)
     page.click(f'.wbw[data-wb="{wid}"] .bk-rows li'); page.wait_for_timeout(800)
-    check('③ 표지의 낱말 줄을 누르면 그 낱말부터 펼쳐짐 — 적은 글 그대로', W(L_PG)['h1'] == '손끝' and W(L_PG)['kick'] == '몸짓' and W("document.querySelector('.dx-pg.l textarea.dx-df').value") == '닿기 직전의 한 박자.')
+    check('③ 표지의 낱말 줄을 누르면 그 낱말부터 펼쳐짐 — 적은 글 그대로', W(L_PG)['h1'] == '손끝' and W(L_PG)['kick'] == '몸짓' and W("document.querySelector('.dx-pg.l .dx-df').innerText") == '닿기 직전의 한 박자.')
 
     # ---------- ④ 딸린 장 ----------
     r0 = W("(() => { const p = document.querySelector('.dx-pg.r'); return [!!p.querySelector('.bk-slot.big'), !!p.querySelector('.bk-addit2')]; })()")
@@ -106,8 +106,8 @@ with sync_playwright() as pw:
     page.click('.dx-pg.l .bk-addit'); page.wait_for_timeout(300)
     check('④ [＋ 보기] → 오른쪽에 한 장 · 한 줄 칸에 커서', W("document.activeElement.classList.contains('dx-t')") and W(R_PG)['caps'] == ['풀이', '내 글에 쓴다면'] and W(R_PG)['slot'], W(R_PG))
     page.keyboard.type('장갑을 건네는 손만 크게'); page.keyboard.press('Enter')
-    typ(page, '.dx-pg.r textarea.dx-y', '얼굴을 보여 주지 않으니 독자가 표정을 채운다.')
-    typ(page, '.dx-pg.r textarea.dx-u', '대사는 한 줄만.')
+    typ(page, '.dx-pg.r .dx-y', '얼굴을 보여 주지 않으니 독자가 표정을 채운다.')
+    typ(page, '.dx-pg.r .dx-u', '대사는 한 줄만.')
     page.click('.dx-pg.l .bk-addit'); page.wait_for_timeout(250); page.keyboard.type('찻잔이 한 번 미끄러진다'); page.keyboard.press('Enter'); page.wait_for_timeout(150)
     page.click('.dx-rh'); saved(page)
     e0 = W(BODY, wid)['ents'][0]
@@ -148,8 +148,8 @@ with sync_playwright() as pw:
     check('④ 되돌리기 = 그 보기가 제자리에', W("Book.view.body.ents.find(e => e.h === '호칭').its.length") == 1 and W(R_PG)['t'] != '')
     page.click('.dx-pg.l .bk-emore'); page.wait_for_timeout(200)
     em = W("[...document.querySelectorAll('body > .menu > button')].map(b => b.textContent.trim())")
-    check('④ 낱말 ⋯ — 사전(가나다)에는 차례 줄 없이 · 이 쪽 복제 · 프리셋(v10) · 태그 · 지우기', em == ['이 쪽 복제새 쪽으로', '프리셋에서 가져오기', '이 쪽을 프리셋으로 저장', '태그…', '이 낱말 지우기'], em)
-    menu(page, W, '이 낱말 지우기')
+    check('④ 낱말 ⋯ — 사전(가나다)에는 차례 줄 없이 · 이 쪽 복제 · 프리셋(v10) · 태그 · 지우기', em == ['이 쪽 복제새 쪽으로', '프리셋에서 가져오기', '이 쪽을 프리셋으로 저장', '태그…', '쪽 지우기'], em)
+    page.hover("body > .menu button:has-text('쪽 지우기')"); page.wait_for_timeout(350); page.click(".msub button:has-text('두 쪽 다')"); page.wait_for_timeout(350)   # v10.2 왼쪽만 · 오른쪽만 · 두 쪽 다
     check('④ 낱말 지우기(딸린 보기도 함께) → 알림', W("Book.view.body.ents.length") == 2 and '호칭' in W(TOAST) and '보기 1' in W(TOAST), W(TOAST))
     page.click('#toast .tact'); page.wait_for_timeout(300)
     check('④ 되돌리기 = 낱말과 보기가 돌아옴', W("Book.view.body.ents.length") == 3 and W(L_PG)['h1'] == '호칭')
@@ -192,7 +192,7 @@ with sync_playwright() as pw:
     top = W("(() => { const t = document.querySelector('.dx-pg.l .bk-top'); return t && { face: !!t.querySelector('.bk-cv.face.none'), inTop: [...t.querySelectorAll('.bk-tt .cn')].map(x => x.textContent), rows: [...t.querySelectorAll('.bk-tr .k')].map(i => i.value), rest: [...document.querySelectorAll('.dx-pg.l > .zb-flow > .zb-f > .bk-fd .cn')].map(x => x.textContent) }; })()")
     check('⑥ 인물 잡지 — 얼굴 자리 옆에 이름 · 한 줄 소개 · 프로필 표(다섯 줄) · 아래에 한마디 · 겉과 속', top == {'face': True, 'inTop': ['한 줄 소개', '프로필'], 'rows': ['나이', '하는 일', '겉모습', '말버릇', '손버릇'], 'rest': ['한마디', '겉과 속']}, top)
     page.click('.dx-pg.l .bk-tr:nth-child(1) .v'); page.keyboard.type('스물일곱'); page.click('.dx-pg.l .bk-tr:nth-child(4) .v'); page.keyboard.type('먼저 가지.')
-    typ(page, '.dx-pg.l textarea.bk-qt', '먼저 가지.')
+    typ(page, '.dx-pg.l .bk-qt', '먼저 가지.')
     page.click('.dx-rh'); saved(page)
     f = W(BODY, pw_)['ents'][0]['f']
     check('⑥ 표 = 이름–값 줄(빈 줄도 차례 그대로 · 저장소가 받는 꼴 [{ k, v }] — 배열 안의 배열 아님) · 한마디', f == {'prof': [{'k': '나이', 'v': '스물일곱'}, {'k': '하는 일', 'v': ''}, {'k': '겉모습', 'v': ''}, {'k': '말버릇', 'v': '먼저 가지.'}, {'k': '손버릇', 'v': ''}], 'say': '먼저 가지.'}, f)
@@ -207,7 +207,7 @@ with sync_playwright() as pw:
     mw = new_book('mag'); page.keyboard.type('말하지 않는 고백'); page.keyboard.press('Enter'); page.wait_for_timeout(150)
     mg = W("(() => { const L = document.querySelector('.dx-pg.l'), ce = L.querySelector('.k-text.c2 .bk-ce'); return { caps: [...L.querySelectorAll('.cn')].map(x => x.textContent), ce: !!ce && ce.isContentEditable && getComputedStyle(ce).columnCount, list: !!L.querySelector('.dx-ol, .bk-strip'), rh: L.querySelector('.dx-rh i').textContent, tabs: [...document.querySelectorAll('.dx-tabs button')].map(b => b.textContent) }; })()")
     check('⑥ 잡지 — 리드 · 본문(두 단) · 뽑은 문장 · 왼쪽에는 목록 없음 · 쪽 머리 No. 1 · 색인은 목록(v9.17)과 번호', mg == {'caps': ['리드', '본문', '뽑은 문장'], 'ce': '2', 'list': False, 'rh': 'No. 1', 'tabs': ['목록', '1']}, mg)
-    page.click('.dx-pg.l .bk-ce'); page.keyboard.type('첫 문단.'); page.keyboard.press('Enter'); page.keyboard.press('Enter'); page.keyboard.type('둘째 문단.')
+    page.click('.dx-pg.l .k-text.c2 .bk-ce'); page.keyboard.type('첫 문단.'); page.keyboard.press('Enter'); page.keyboard.press('Enter'); page.keyboard.type('둘째 문단.')
     W(PASTE, ['m1.jpg', 10]); page.wait_for_timeout(1000); W(PASTE, ['m2.jpg', 60]); page.wait_for_timeout(1000)
     st = W("(() => { const R = document.querySelector('.dx-pg.r'), s = R.querySelector('.bk-strip'); return s && [s.querySelectorAll('button[data-i]').length, s.querySelector('button.on').dataset.i, !!s.querySelector('.bk-addit.sq'), s.querySelectorAll('img[src^=\"data:image\"]').length]; })()")
     check('⑥ 잡지 — 도판 띠는 오른쪽 그림 아래(작은 그림 둘 · 지금 것 표시 · ＋)', st == [2, '1', True, 2], st)
@@ -254,11 +254,11 @@ with sync_playwright() as pw:
 
     # ---------- ⑦ 칸도 조각처럼 — 그 쪽만(v10: 전의 ‘틀 손보기’ · ‘틀 바꾸기’ 자리) ----------
     page.keyboard.type('첫 쪽'); page.keyboard.press('Enter'); page.click('.dx-pg.l .bk-addit'); page.wait_for_timeout(250); page.keyboard.type('첫 장'); page.keyboard.press('Enter')
-    typ(page, '.dx-pg.l textarea.dx-df', '남겨 둘 한 줄'); page.click('.dx-rh'); page.wait_for_timeout(150)
+    typ(page, '.dx-pg.l .dx-df', '남겨 둘 한 줄'); page.click('.dx-rh'); page.wait_for_timeout(150)
     typ(page, '.dx-pg.l .cn[data-fn="mean"]', '로그라인', True); page.click('.bk-zed'); page.wait_for_timeout(300); page.click('.dx-pg.l .zb[data-zid="f:mean"] .dx-cap', position={'x': 300, 'y': 6}); page.wait_for_timeout(200); page.click('.zb-tools [data-zo="drop"]'); page.wait_for_timeout(250)
     check('⑦ [편집]에서 칸을 이 쪽에서 빼기 — 적어 둔 글은 지우지 않음', W(L_PG)['caps'] == ['글'] and W("Book.view.body.ents[0].f.mean") == '남겨 둘 한 줄', W(L_PG)['caps'])
     page.click('.bk-zadd'); page.wait_for_timeout(300); page.click('.zl-pald [data-back="f:mean"]'); page.wait_for_timeout(300)
-    check('⑦ [＋ 넣기]에서 다시 넣으면 고친 이름과 글이 그대로 돌아옴', '로그라인' in W(L_PG)['caps'] and W("document.querySelector('.dx-pg.l textarea.dx-df').value") == '남겨 둘 한 줄', W(L_PG)['caps'])
+    check('⑦ [＋ 넣기]에서 다시 넣으면 고친 이름과 글이 그대로 돌아옴', '로그라인' in W(L_PG)['caps'] and W("document.querySelector('.dx-pg.l .dx-df').innerText") == '남겨 둘 한 줄', W(L_PG)['caps'])
     page.click('.bk-zend'); page.wait_for_timeout(250); page.click('.bk-add'); page.wait_for_timeout(250); page.keyboard.type('둘째 쪽'); page.keyboard.press('Enter'); page.wait_for_timeout(200)
     check('⑦ 한 쪽을 고쳐도 다른 쪽은 그대로', W(L_PG)['caps'] == ['한 줄', '글'], W(L_PG)['caps'])
     page.click('.dx-rh'); saved(page); bd = W(BODY, fw)
@@ -288,7 +288,7 @@ with sync_playwright() as pw:
     page.click('#toast .tact'); page.wait_for_timeout(900)
     rp = W(R_PG)
     check('⑨ [열어 보기] = 묶음 창이 닫히고 책이 그 도판에서 펼쳐짐 — 묶음의 작은 그림 · ‘…에서 담음’ · [묶음에서 열기]', W("!Shots.view && !!Book.view") and W(POS) == '말하지 않는 고백 ③ / ④' and rp['img'] == 1 and '「겨울 온실 1권」 1번째 장에서 담음' in rp['cap'] and W("!!document.querySelector('.dx-pg.r [data-go]')") and W("/^(blob:|https:)/.test(document.querySelector('.dx-plate img').src)"), [W(POS), rp])
-    typ(page, '.dx-pg.r textarea.dx-y', '책에서 고친 글.'); page.click('.dx-rh'); saved(page)
+    typ(page, '.dx-pg.r .dx-y', '책에서 고친 글.'); page.click('.dx-rh'); saved(page)
     check('⑨ 책에서 고쳐도 묶음의 메모는 그대로(베껴 담은 것)', W("async (a) => (await Shots.load(a)).pages[0].y", sid) == '손만 크게 잡는다.')
     page.click('.dx-pg.r [data-go]'); page.wait_for_timeout(1000)
     back = W("(() => { const b = document.querySelector('.sx-dback'); return [!!Shots.view, !Book.view, Shots.view && Shots.view.wid, b && !b.hidden && b.textContent.trim(), !!document.querySelector('.dx-ret.bk-ret')]; })()")
@@ -327,7 +327,7 @@ with sync_playwright() as pw:
     ovl = W("(() => { const R = [...document.querySelectorAll('#st-inner .wbw.k-book')].map(e => e.getBoundingClientRect()); let hit = 0; for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) if (R[i].left < R[j].right - 2 && R[j].left < R[i].right - 2 && R[i].top < R[j].bottom - 2 && R[j].top < R[i].bottom - 2) hit++; return [R.length, hit]; })()")
     check('⑩ 견본 책 여섯이 서로 겹치지 않게 놓임', ovl == [6, 0], ovl)
     page.click('.bk-smp .vb-smp-c[data-k="people"]'); page.wait_for_timeout(900)
-    sp_ = W("(() => { const L = document.querySelector('.dx-pg.l'); return [document.querySelector('.bk-name').textContent, L.querySelector('.dx-h1').textContent, L.querySelectorAll('.bk-tr').length, L.querySelector('textarea.bk-qt').value !== '', document.querySelectorAll('.dx-pg.r .dx-plate .bk-grad').length, document.querySelector('.bk-smp .vb-smp-c[data-k=\"people\"]').classList.contains('ok')]; })()")
+    sp_ = W("(() => { const L = document.querySelector('.dx-pg.l'); return [document.querySelector('.bk-name').textContent, L.querySelector('.dx-h1').textContent, L.querySelectorAll('.bk-tr').length, L.querySelector('.bk-qt').innerText !== '', document.querySelectorAll('.dx-pg.r .dx-plate .bk-grad').length, document.querySelector('.bk-smp .vb-smp-c[data-k=\"people\"]').classList.contains('ok')]; })()")
     check('⑩ 띠의 [인물 잡지] → 그 견본 책이 펼쳐짐(프로필 · 한마디 · 색 칸 그림) · 펼쳐 본 것 ✓', sp_[0] == '겨울 온실 사람들' and sp_[2] == 5 and sp_[3] and sp_[4] == 1 and sp_[5], sp_)
     page.keyboard.press('Escape'); page.wait_for_timeout(500)
     page.click('.bk-smp .vb-smp-rm'); page.wait_for_timeout(900)
@@ -337,7 +337,7 @@ with sync_playwright() as pw:
     W("Book.sample()"); page.wait_for_timeout(700); page.click('.bk-smp .vb-smp-rm'); page.wait_for_timeout(800)
     # 빈 책의 [견본 내용으로 채워 보기]
     W("(w) => Book.open(w)", iw); page.wait_for_timeout(700)
-    page.click('.dx-pg.l .bk-emore'); menu(page, W, '이 씨앗 지우기'); page.wait_for_timeout(4200)
+    page.click('.dx-pg.l .bk-emore'); page.wait_for_timeout(200); page.hover("body > .menu button:has-text('쪽 지우기')"); page.wait_for_timeout(350); page.click(".msub button:has-text('두 쪽 다')"); page.wait_for_timeout(4200)
     em = W("(() => { const L = document.querySelector('.dx-pg.l .dx-none'); return L && [L.querySelector('b').textContent, [...L.querySelectorAll('button')].map(b => b.textContent.trim())]; })()")
     check('⑩ 빈 책 — [첫 씨앗 쓰기] · [견본 내용으로 채워 보기]', em == ['아직 빈 책이에요', ['첫 씨앗 쓰기', '견본 내용으로 채워 보기']], em)
     page.click('.bk-fillsmp'); page.wait_for_timeout(500); page.click('.dx-tabs [data-st="done"]'); page.wait_for_timeout(300)   # v9.17 견본에 쏟아 적은 씨앗 여섯과 묵힌 것 하나가 더 — ‘쓰기로 함’의 씨앗을 봄

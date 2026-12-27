@@ -174,7 +174,7 @@ with sync_playwright() as pw:
     page.click('.bk-find'); page.wait_for_timeout(250); mh = W("[...document.querySelectorAll('body > .menu .mh')].map(x => x.textContent)"); page.keyboard.press('Escape'); page.wait_for_timeout(150)
     page.click('.bk-emore'); page.wait_for_timeout(250); mh += W("[...document.querySelectorAll('body > .menu button span')].map(x => x.textContent)"); page.keyboard.press('Escape'); page.wait_for_timeout(150)
     page.click('.bk-itmore'); page.wait_for_timeout(250); mh += W("[...document.querySelectorAll('body > .menu button span')].map(x => x.textContent)"); page.keyboard.press('Escape'); page.wait_for_timeout(150)
-    check('④ 메뉴의 말도', '제품 찾기' in mh and any('이 제품 지우기' in x for x in mh) and any('다른 제품으로' in x for x in mh) and any('이 사진 지우기' in x for x in mh) and not any('인물' in x or '순간' in x for x in mh), mh)
+    check('④ 메뉴의 말도', '제품 찾기' in mh and '쪽 지우기' in mh and any('다른 제품으로' in x for x in mh) and any('이 사진 지우기' in x for x in mh) and not any('인물' in x or '순간' in x for x in mh), mh)
     # ⑦ 새 쪽은 백지라 처음 정해진 말이 남지 않음
     W("Book.cfg.old = false"); W(CLR); page.click('.bk-add'); page.wait_for_timeout(450); page.click('.dx-pg.r .bk-addit'); page.wait_for_timeout(400); W("document.activeElement.blur()"); page.mouse.move(5, 5); page.wait_for_timeout(200)
     txt = W("""(() => { const r = document.querySelector('.dx'), out = []; const w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const p = w.currentNode.parentElement; if (p.closest('[hidden], svg, .bk-start')) continue; out.push(w.currentNode.nodeValue); } r.querySelectorAll('input, textarea').forEach(x => x.closest('.bk-start') || out.push(x.value, x.placeholder)); r.querySelectorAll('[data-ph]').forEach(x => { if (!x.textContent && !x.closest('.bk-start')) out.push(x.dataset.ph); }); r.querySelectorAll('.dx-book [title], .dx-bar [title]').forEach(x => x.closest('.bk-start') || out.push(x.title)); return out.map(s => String(s || '').trim()).filter(Boolean); })()""")
@@ -195,7 +195,7 @@ with sync_playwright() as pw:
     check('④ 목록 제목 · 오른쪽 쪽 머리를 눌러도 바뀜 · 비우면 원래 이름으로', c3 == ['컷', '컷', '이 컷에 보이는 것', '제품 컷', '순간', True, '이 순간에 보이는 것'], c3)
     tact(page, '되돌리기'); check('④ 알림의 [되돌리기]', [W(SEE)['list'], W(SEE)['rt']] == ['컷', '이 컷에 보이는 것'], W(SEE))
     page.click('.dx-sub .nm[data-nm="ent"]'); page.keyboard.press('Control+A'); page.keyboard.type('물건'); page.click('.dx-pg.l .bk-fd[data-f="mean"] [data-v]'); page.keyboard.type('쓰던 글'); page.wait_for_timeout(300)
-    c4 = W("(() => { const a = document.activeElement; return [a.matches('.dx-df'), a.value.includes('쓰던 글'), document.querySelector('.bk-add span').textContent, document.querySelector('.bk-kick').dataset.ph, document.querySelector('.dx-sub .nm').textContent]; })()")
+    c4 = W("(() => { const a = document.activeElement; return [a.matches('.dx-df'), a.innerText.includes('쓰던 글'), document.querySelector('.bk-add span').textContent, document.querySelector('.bk-kick').dataset.ph, document.querySelector('.dx-sub .nm').textContent]; })()")
     check('④ 이름을 고치고 곧바로 다른 칸에 써도 — 쓰던 자리와 글이 그대로 · 이름은 바뀜', c4 == [True, True, '물건', '물건', '물건'], c4)
     W("document.activeElement.blur()"); page.wait_for_timeout(150)
     name(page, 'ent', '<b>"x"</b>'); c5 = [W("document.querySelector('.bk-add span').textContent"), W("Book.view.body.nm.ent"), W("[...document.querySelectorAll('.dx b b, .dx i b, .dx span b, .dx em b')].filter(x => /x/.test(x.textContent)).map(x => x.parentElement.outerHTML.slice(0, 160))")]; name(page, 'ent', '아주 긴 이름을 적어도 열네 자까지만')
@@ -226,11 +226,12 @@ with sync_playwright() as pw:
 
     # ---------- ⑨ v9.14.1 — 알림 자리 · 쪽 꾸미기 창의 바탕 · 책 이름을 아직 짓지 않은 책 ----------
     GEO = """() => { const t = document.querySelector('#toast.on').getBoundingClientRect(), f = document.querySelector('.dx-turn'), r = f.getBoundingClientRect(), n = f.querySelector('.dx-next').getBoundingClientRect(), h = document.elementFromPoint(n.left + n.width / 2, n.top + n.height / 2);
-      return [Math.round(r.top - t.bottom), t.top > 0, !!(h && h.closest('.dx-next'))]; }"""
+      const p = f.querySelector('.dx-prev').getBoundingClientRect(), hit = q => t.left < q.right && q.left < t.right && t.top < q.bottom && q.top < t.bottom;
+      return [hit(n) || hit(p), t.top > 0 && t.bottom <= innerHeight && t.left >= 0 && t.right <= innerWidth, !!(h && h.closest('.dx-next')), innerWidth < 1100 || t.top >= document.querySelector('.dx-book').getBoundingClientRect().bottom - 3]; }"""   # v10.2 넓은 화면은 넘기는 줄 오른쪽의 빈 곳 — 쪽 아래의 단추도 ‹ ›도 가리지 않게
     w = newbook(page, W, z, 'people', '알림 자리'); g = {}
     for vw, vh in [(1456, 900), (1920, 1080), (1280, 720), (1024, 1366), (820, 1180), (420, 820)]:
         page.set_viewport_size({'width': vw, 'height': vh}); page.wait_for_timeout(250); W("U.toast('‘순간’을 ‘사진’으로 불러요 — ＋ 단추 · 목록 · 표지까지 이 책 전체에', 6000, [{ label: '펼치기', fn() {} }, { label: '되돌리기', fn() {} }])"); page.wait_for_timeout(220); g[f'{vw}x{vh}'] = W(GEO); W(CLR); page.wait_for_timeout(180)
-    check('⑨ 책을 펴 둔 동안의 알림은 쪽 넘기는 줄을 가리지 않음(여섯 화면)', all(4 <= v[0] <= 40 and v[1] and v[2] for v in g.values()), g)
+    check('⑨ 책을 펴 둔 동안의 알림은 ‹ ›를 가리지 않음 · 넓은 화면에서는 쪽도 가리지 않음(여섯 화면)', all(v == [False, True, True, True] for v in g.values()), g)
     page.set_viewport_size({'width': 1456, 'height': 900}); page.wait_for_timeout(250); W("U.toast('단추 하나인 알림', 6000, { label: '되돌리기', fn() {} })"); page.wait_for_timeout(200)
     gp = W("(() => { const t = document.querySelector('#toast.on'), s = t.querySelector('span').getBoundingClientRect(), b = t.querySelector('.tact').getBoundingClientRect(), at = r => document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return [!at(s).closest('#toast'), !!at(b).closest('.tact')]; })()"); W(CLR); check('⑨ 알림의 글 자리는 눌림을 쪽으로 보내고 단추만 눌림', gp == [True, True], gp)
     # 제목 바탕 — 글자가 알약의 가운데(위아래 틈이 비슷)에 · 줄 높이는 그대로
@@ -245,8 +246,8 @@ with sync_playwright() as pw:
     check('⑨ 쪽 꾸미기 창 — 뒤가 어두워지지 않음(고르는 색이 그대로 보임) · 알림은 위로(완료를 가리지 않음)', g2 == ['rgba(0, 0, 0, 0)', 'none', True, True, bg0], g2); W(CLR); page.click('.zl-paperd .btn.primary, .zl-paperd .ibtn.primary, .zl-paperd [data-ok]') if W("!!document.querySelector('.zl-paperd .btn.primary, .zl-paperd .ibtn.primary, .zl-paperd [data-ok]')") else page.keyboard.press('Escape'); page.wait_for_timeout(300)
     if W("!!document.querySelector('.zl-paperd')"): page.keyboard.press('Escape'); page.wait_for_timeout(300)
     edit_off(page); W("Book.close()"); page.wait_for_timeout(250)
-    W("Dict.open({ mode: 'dict' })"); page.wait_for_timeout(600); W("U.toast('사전을 펴 둔 동안의 알림', 5000)"); page.wait_for_timeout(220); gd = W("(() => { const f = document.querySelector('.dx-bd .dx-turn'), t = document.querySelector('#toast.on').getBoundingClientRect(); return f ? Math.round(f.getBoundingClientRect().top - t.bottom) : 'none'; })()"); W(CLR); W("Dict.close()"); page.wait_for_timeout(300)
-    W("U.toast('판의 알림', 3000)"); page.wait_for_timeout(200); gb = W("(() => { const t = document.querySelector('#toast.on').getBoundingClientRect(); return Math.round(innerHeight - t.bottom); })()"); W(CLR); check('⑨ 사전도 같은 자리 · 책을 닫으면 알림은 원래 자리(아래 28px)', (gd == 'none' or 4 <= gd <= 40) and gb == 28, [gd, gb])
+    W("Dict.open({ mode: 'dict' })"); page.wait_for_timeout(600); W("U.toast('사전을 펴 둔 동안의 알림', 5000)"); page.wait_for_timeout(220); gd = W("(() => { const f = document.querySelector('.dx-bd .dx-turn'), t = document.querySelector('#toast.on').getBoundingClientRect(); return f ? [...f.querySelectorAll('button')].some(b => { const q = b.getBoundingClientRect(); return t.left < q.right && q.left < t.right && t.top < q.bottom && q.top < t.bottom; }) : 'none'; })()"); W(CLR); W("Dict.close()"); page.wait_for_timeout(300)
+    W("U.toast('판의 알림', 3000)"); page.wait_for_timeout(200); gb = W("(() => { const t = document.querySelector('#toast.on').getBoundingClientRect(); return Math.round(innerHeight - t.bottom); })()"); W(CLR); check('⑨ 사전도 같은 자리 · 책을 닫으면 알림은 원래 자리(아래 28px)', (gd == 'none' or gd is False) and gb == 28, [gd, gb])
     # 이름을 짓지 않은 책 — 종류의 이름으로
     w1 = W("(z) => Book.create(z, 'people', { open: false })", z); page.wait_for_timeout(250); w2 = W("(z) => Book.create(z, 'people', { open: false })", z); page.wait_for_timeout(250); n = W("([a, b]) => [S.items[a].name, S.items[b].name]", [w1, w2]); W("(w) => Book.open(w)", w1); page.wait_for_timeout(500); h1 = [W("document.querySelector('.bk-name').textContent"), W("document.querySelectorAll('.bk-nms, .bk-tplb').length")]
     page.click('.bk-name'); page.keyboard.press('Control+A'); page.keyboard.type('나의 가게'); page.keyboard.press('Enter'); page.wait_for_timeout(250); h2 = W("(w) => S.items[w].name", w1); W("Book.close()"); page.wait_for_timeout(300)

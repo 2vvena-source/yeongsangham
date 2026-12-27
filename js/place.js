@@ -14,7 +14,7 @@ const Place = (() => {
   // 비어 있는 글 칸 — 글이 그 안으로 들어감(한 줄 · 뽑은 문장 칸은 짧은 글만). 글이 있는 칸은 그 위나 아래에 놓음
   function slots(side) {
     const p = pgOf(side), out = [], ok = k => !/^(lead|quote)$/.test(k) || H.short(); if (!p) return out;
-    $$('.zb-flow .bk-fd[data-f]', p).forEach(x => { const k = (/(?:^| )k-(lead|text|side|quote)(?: |$)/.exec(x.className) || [])[1], v = $('[data-v]', x); if (k && v && ok(k) && !String(v.value == null ? v.textContent : v.value).trim()) out.push({ id: 'f:' + x.dataset.f, el: x, v, k }); });
+    $$('.zb-flow .bk-fd[data-f]', p).forEach(x => { const k = (/(?:^| )k-(lead|text|side|quote)(?: |$)/.exec(x.className) || [])[1], v = $('[data-v]', x); if (k && v && ok(k) && !v.textContent.trim()) out.push({ id: 'f:' + x.dataset.f, el: x, v, k }); });
     $$('.zb-flow > .zb', p).forEach(x => { const k = (/(?:^| )zb-(p|side|note|lead|quote)(?: |$)/.exec(x.className) || [])[1], v = k && $('[data-zrich]', x); if (v && ok(k) && !v.textContent.trim()) out.push({ id: x.dataset.zid, el: x, v, k }); });
     return out;
   }
@@ -40,7 +40,7 @@ const Place = (() => {
   function wipe() { if (g) { g.remove(); g = null; } }
   function draw(see) {
     wipe(); if (!H || !H.on) { to = null; pt = null; return; } if (!live(to)) to = first(); const side = to.side, fl = flowOf(side); if (!fl) return; const G = H.goods(side), r0 = fl.getBoundingClientRect(), s = to.into ? slots(side).find(q => q.id === to.into) : null, lb = touch ? '한 번 더 누르면 놓아요' : s ? '이 칸에 놓기' : side === 'R' && H.made() ? '오른쪽 쪽에 놓기' : '여기에 놓기';
-    const body = s ? `<div class="gh-t">${G.head ? `<b>${esc(G.head)}</b><br>` : ''}${head(/^(lead|quote)$/.test(s.k) ? esc(Zine.plain(G.html).replace(/\s+/g, ' ')) : G.html, 700)}</div>` : `${G.head ? `<div class="zb zb-h2"><div class="tx">${esc(G.head)}</div></div>` : ''}<div class="zb zb-p"><div class="tx s-m a-l">${head(G.html, 700)}</div></div>`;
+    const body = s ? `<div class="gh-t">${G.head ? `<b>${esc(G.head)}</b><br>` : ''}${head(/^(lead|quote)$/.test(s.k) ? G.html.replace(/(<br>)+/g, ' ') : G.html, 700)}</div>` : `${G.head ? `<div class="zb zb-h2"><div class="tx">${esc(G.head)}</div></div>` : ''}<div class="zb zb-p"><div class="tx s-m a-l">${head(G.html, 700)}</div></div>`;
     g = el(`<div class="gh${s ? ' in' : to.after ? ' hf' : ''}" aria-hidden="true"><div class="gh-c"><div class="gh-m">${body}</div></div><b class="gh-b">${lb}</b></div>`);
     if (s) { const e = s.el.getBoundingClientRect(), r = s.v.getBoundingClientRect(), c = getComputedStyle(s.v), t = $('.gh-t', g); g.style.cssText = `left:${(e.left - r0.left).toFixed(1)}px;top:${(e.top - r0.top).toFixed(1)}px;width:${e.width.toFixed(1)}px;min-height:${e.height.toFixed(1)}px`; $('.gh-c', g).style.cssText = `margin:${(r.top - e.top).toFixed(1)}px ${(e.right - r.right).toFixed(1)}px 0 ${(r.left - e.left).toFixed(1)}px;min-height:${r.height.toFixed(1)}px`; ['font', 'letterSpacing', 'color', 'paddingLeft', 'paddingRight', 'paddingTop', 'textAlign'].forEach(k => { t.style[k] = c[k]; }); }   // 칸의 이름은 그대로 보이고, 그 아래 글 자리에 그 칸의 글씨로
     else if (to.after) { const e = $$(':scope > .zb', fl).find(k => k.dataset.zid === to.after), r = e.getBoundingClientRect(); g.style.cssText = `left:${(r.right - r0.left + 22).toFixed(1)}px;top:${(r.top - r0.top).toFixed(1)}px;width:${Math.max(120, r0.right - r.right - 22).toFixed(1)}px`; }

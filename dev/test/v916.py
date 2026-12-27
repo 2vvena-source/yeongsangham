@@ -103,7 +103,7 @@ with sync_playwright() as pw:
         {'id': 'k2', 'h': '세라', 'f': {'mean': '온실의 주인', 'gap': '부탁을 못 한다'}, 'fx': {'F': [{'id': 'zz', 'k': 'text', 'n': '전에 짠 것', 'ph': ''}], 'p': ''}, 'its': [], 'at': 2},
         {'id': 'k3', 'h': '테오', 'f': {'gap': '늘 하루 늦는다'}, 'z': [{'id': '@top', 't': '@', 'p': 'top'}, {'id': 'h1', 't': 'h2', 'html': '편지'}, {'id': 'f:gap', 't': 'f', 'f': 'gap'}, {'id': 'g1', 't': 'p', 'html': '사이에 끼운 글'}, {'id': '@list', 't': '@', 'p': 'list'}], 'zx': ['f:mean'], 'its': [], 'at': 3}]}
     w = raw_open(page, W, z, 'people', '따로 짠 책', own); W(GO, ['k1']); page.wait_for_timeout(300)
-    a1 = [W(CAPS, 'l'), W("!!document.querySelector('.dx-pg.l .bk-cv.face')"), W("document.querySelector('.dx-pg.l .bk-fd[data-f=\"y1\"] [data-v]').value"), W(CAPS, 'r'), W("!!document.querySelector('.dx-pg.r .dx-plate, .dx-pg.r .bk-slot')")]
+    a1 = [W(CAPS, 'l'), W("!!document.querySelector('.dx-pg.l .bk-cv.face')"), W("document.querySelector('.dx-pg.l .bk-fd[data-f=\"y1\"] [data-v]').innerText"), W(CAPS, 'r'), W("!!document.querySelector('.dx-pg.r .dx-plate, .dx-pg.r .bk-slot')")]
     check('⑤ 따로 짠 쪽 — 칸 · 얼굴 자리 · 적어 둔 글 · 그림 자리 없는 오른쪽 쪽까지 그 모양 그대로', a1 == [['두 사람이 처음 만난 날', '관계', '둘만의 말'], True, '비가 오던 날의 온실', ['이 대목에 보이는 것', '살릴 장면'], False], a1)
     W(GO, ['k2']); page.wait_for_timeout(300); a2 = [W(CAPS, 'l'), W("!!document.querySelector('.dx-pg.l .bk-cv')")]
     check('⑤ 책의 짜임을 따르던 쪽 — 손본 책의 칸 그대로 · 책 전체에서 뺀 얼굴 자리도', a2 == [['한 줄 소개', '프로필', '첫인상', '꼭 쓸 장면'], False], a2)
