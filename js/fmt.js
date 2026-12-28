@@ -2,18 +2,22 @@
    js/fmt.js · 글 꾸밈(v10.1) — 책의 글에도 문서와 같은 꾸밈 막대
      작가 ‘편집, 서식 등은 우리 사이트에 있는 편집 기능 넣어 주시기 바랍니다(글자 색, 폰트 꾸미기 등등)’
      글을 긁으면 문서 창의 꾸밈 막대가 뜸(모양 · 차례 · 이름 · 단축키 그대로): B 글자 모양 · H 제목 크기 · 글꼴 · 가+ 가− · 글자색 · 형광 · 링크 · 지우기.
-       쓰는 곳(HOST) = 글 조각(zine.js [data-zrich]) · 틀의 글 칸(book.js [data-rich]) · 상세 종이(bview.js .bv-lgp).
+       쓰는 곳(HOST) = 글 조각(zine.js [data-zrich]) · 틀의 글 칸(book.js [data-rich]).
      문서 편집기(js/ed/editor.js)를 칸마다 앉히지 않고 같은 막대를 여기서 그림 — 한 쪽에 글 칸이 여럿이고, 책의 글은 블록이 아니라 걸러 낸 html로 남아 있음(목록 · 찾기 · 표지 · 백업 · 프리셋이 그대로 읽음).
        글꼴 · 색의 목록은 편집기의 것과 같아야 함 — 편집기는 문서를 열 때에야 불러오므로 여기에도 적어 두고, 시험(v101)이 둘을 견줌.
      덩어리 = [{ t 글, b i u s code, hd 제목 크기(1~3), f 글꼴, sz 글자 크기(한 칸 2px), c 글자색, h 형광, link 주소 }] · 줄 바꿈은 언제나 { t: '\n' } 하나.
        꾸미는 일은 모두 화면 → 덩어리 → 화면(한 겹으로 펴서 다시 씀)이라 겹친 꾸밈이 엉키지 않음.
      줄 머리의 #(v10.3) — 노션처럼 ‘# ’ ‘## ’ ‘### ’를 치면 그 줄이 제목 1 · 2 · 3(#H · #HH · #HHH도). Enter = 다음 줄은 보통 글(Shift+Enter는 제목 그대로) · 줄 머리에서 Backspace = 보통 글로 · 바로 Ctrl+Z = 친 그대로.
        문서 편집기(js/ed)에는 # · ## · ###가 처음부터 있음 — #H 꼴만 맨 아래에서 이어 줌.
+     노션처럼 치기(v11) — 문서에서 치던 것을 책의 글 어디서나 똑같이:
+       줄 머리의 표 — + · * 목록 · 1. 번호 · [] · [x] 할 일 · > 접은글 · " 인용 · --- 구분선(빈칸 없이 셋째 줄표에서 바로) · 빈 줄의 / 메뉴. 줄글이 담지 못하는 모양이라, 치는 순간 그 글이 그 자리에서 블록 글(thread.js slot — 문서 편집기)이 됨. ‘- ’는 문서에서처럼 바꾸지 않음(줄표로 시작하는 대사).
+       자동 대치 — 문서와 같은 규칙(-> → · -- ― · ... … · 따옴표 — 설정에서 끈 것은 그대로) · **굵게** ~~취소선~~ __밑줄__ ==형광== — 닫는 표를 치는 순간. 앞뒤가 붙어 있을 때만(‘안녕~~ 반가워~~’는 그대로).
+       --- 와 ** ~~ __ == 는 문서 · 메모 · 글 위젯에서도(맨 아래 — 바깥에서 이어 줌).
      되돌리기는 글 칸마다 제 것(Ctrl+Z · Ctrl+Shift+Z) — 화면을 여기서 고쳐 쓰므로 브라우저의 되돌리기는 맞지 않게 됨. 치는 글은 잠깐 쉬거나 한참 이어지면 한 걸음.
    ============================================================ */
 const Fmt = (() => {
   const { $, $$, el, esc } = U, ic = k => Icons.ui(k, 'ic');
-  const HOST = '.zb-flow [data-zrich], .bk-fd [data-rich], .bv-lgp';
+  const HOST = '.zb-flow [data-zrich], .bk-fd [data-rich]';
   const FONTS = [['', '기본'], ['gm', '지마켓 산스'], ['sans', '고딕(Noto Sans)'], ['serif', '명조(Noto Serif)'], ['danjung', '단정해'], ['hand', '손글씨']];
   const HUES = [['n-gray', '회색'], ['n-brown', '갈색'], ['n-orange', '주황'], ['n-yellow', '노랑'], ['n-green', '초록'], ['n-blue', '파랑'], ['n-purple', '보라'], ['n-pink', '분홍'], ['n-red', '빨강']];
   const HILITES = [...HUES, ['acc-a', '포인트 남색'], ['acc-b', '테라코타'], ['acc-c', '깊은 초록']], COLORS = [...HILITES, ['ink-2', '먹 옅게'], ['ink-3', '먹 흐리게']];
@@ -94,7 +98,6 @@ const Fmt = (() => {
     const g = getSelection(); if (!g.rangeCount) return null; const r = g.getRangeAt(0); h = h || hostOf(g.anchorNode); if (!h || !r.intersectsNode(h)) return null;
     const A = h.contains(r.startContainer), B = h.contains(r.endContainer), q = read(h, [[r.startContainer, r.startOffset], [r.endContainer, r.endOffset]]); return { h, R: q.R, n: q.n, a: A && q.off[0] >= 0 ? q.off[0] : 0, b: B && q.off[1] >= 0 ? q.off[1] : q.n };
   }
-  function part(h) { const g = getSelection(); if (!g.rangeCount || g.isCollapsed || !h.contains(g.anchorNode) || !h.contains(g.focusNode)) return null; const q = picked(h); return q && q.a < q.b ? { html: out(cut(q.R, q.a, q.b)), A: out(cut(q.R, 0, q.a)), Z: out(cut(q.R, q.b, q.n)) } : null; }   // 고른 부분과 그 앞 · 뒤(어디에 둘까)
   function spot(h, p, end) {   // 글자 차례 → [마디, 자리]. end = 고른 것의 끝(앞 덩어리의 끝에 붙임)
     const w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT); let n = 0, x;
     while ((x = w.nextNode())) {
@@ -110,7 +113,7 @@ const Fmt = (() => {
   function show(h, R, a, b) { h.innerHTML = out(R); caret(h, a, b); say(h); }
   const first = q => cut(q.R, q.a, q.b).find(r => r.t !== '\n') || {};
   function again(h) {   // 창을 띄운 사이 쪽이 다시 그려졌으면 같은 자리의 칸으로
-    const pg = h.closest('.dx-pg'), ps = pg && pg.classList.contains('r') ? '.dx-pg.r ' : '.dx-pg.l ', fd = h.closest('.bk-fd'), z = h.closest('.zb'), s = h.matches('.bv-lgp') ? '.bv-lgp' : fd ? `.bk-fd[data-f="${CSS.escape(fd.dataset.f)}"] [data-rich]` : z ? `.zb[data-zid="${CSS.escape(z.dataset.zid)}"] [data-zrich]` : '';
+    const pg = h.closest('.dx-pg'), ps = pg && pg.classList.contains('r') ? '.dx-pg.r ' : '.dx-pg.l ', fd = h.closest('.bk-fd'), z = h.closest('.zb'), s = fd ? `.bk-fd[data-f="${CSS.escape(fd.dataset.f)}"] [data-rich]` : z ? `.zb[data-zid="${CSS.escape(z.dataset.zid)}"] [data-zrich]` : '';
     return () => (h.isConnected ? h : s && root ? $(ps + s, root) : null);
   }
 
@@ -157,6 +160,30 @@ const Fmt = (() => {
   function enter(h) {   // 제목 줄에서 Enter — 다음 줄은 보통 글(빈 제목 줄이면 그 줄을 보통 글로 · 줄 머리면 위에 빈 줄)
     const q = picked(h); if (!q || q.a !== q.b) return false; const { s, e } = lineOf(q.R, q.a), no = s === e; if (!(no ? hdHere(h) : hdOf(q.R, s, e))) return false; keep(h, ''); if (no) { pend(h, q.R, s, {}); return true; }
     const R = [...cut(q.R, 0, q.a), { t: '\n' }, ...cut(q.R, q.a, 1e9)]; lay(h, q.a === s ? R : mark(R, q.a + 1, e + 1, 'hd', null), q.a + 1); return true;
+  }
+  /* ---------- 노션처럼 치기(v11) — 줄 머리의 표 · 자동 대치 · **굵게** ---------- */
+  const BM = /^(?:([*+•])|\d{1,3}[.)]|\[([xX ]?)\]|(>)|(["“”]))[ \u00a0]$/, LOOKS = Object.assign(Object.create(null), { '***': 'stars', '===': 'double', '~~~': 'wave', '---': '', '―-': '', '—-': '' });   // LOOKS = 그 줄에 이것만 쓰고 Enter — 모양이 다른 구분선(--- 는 Enter 없이도)
+  let turn = null;   // 줄글을 블록 글로 — thread.js가 넣어 둠
+  function sign(h, d) {   // 막 친 것이 줄 머리의 표인가 → { k 그 줄이 될 블록, x 덧붙일 값, R 글, s 표의 처음, a 표의 끝 }
+    if (!turn || h.closest('.zb-h1, .zb-h2')) return null; const q = picked(h); if (!q || q.a !== q.b) return null; const L = lineOf(q.R, q.a), t = L.T.slice(L.s, q.a), o = { R: q.R, s: L.s, a: q.a }; if (!t || cut(q.R, L.s, q.a).some(r => r.link || r.code)) return null;
+    if (d === '/') return t === '/' && L.e === q.a ? Object.assign(o, { k: '/' }) : null; if (d === '-') return /^(?:---|[―—]-)$/.test(t) ? Object.assign(o, { k: 'hr' }) : null; if (d === '\n') return L.e === q.a && t in LOOKS ? Object.assign(o, { k: 'hr', x: LOOKS[t] ? { dv: LOOKS[t] } : null }) : null;
+    const m = d === ' ' || d === '\u00a0' ? BM.exec(t) : null; return !m ? null : Object.assign(o, m[1] ? { k: 'bullet' } : m[2] != null ? { k: 'check', x: /x/i.test(m[2]) ? { checked: true } : null } : m[3] ? { k: 'toggle' } : m[4] ? { k: 'quote' } : { k: 'number' });
+  }
+  const signed = (h, d) => { if (!sign(h, d)) return false; setTimeout(() => { const o = h.isConnected && document.activeElement === h ? sign(h, d) : null; if (o && turn) turn(h, o); }, 0); return true; };   // 한 박자 뒤 — 방금 친 글자까지 그 조각에 저장된 다음에
+  // 자동 대치 — 문서와 같은 규칙(js/ed/editor.js autoReplace와 같은 셈). 편집기는 책을 펼 때 미리 불러 둠
+  const OPENQ = /(^|[\s(\[{「『《〈“‘\-―—\/])$/, RUL = () => { try { return typeof Editor !== 'undefined' && Editor.rulesFrom ? Editor.rulesFrom(Store.settings()) : []; } catch (e) { return []; } };
+  function swap(h, d) {
+    const L0 = RUL(); if (!L0.length) return false; const q = picked(h); if (!q || q.a !== q.b) return false; const L = lineOf(q.R, q.a), bf = L.T.slice(L.s, q.a);
+    for (const u of L0) {
+      let s, e, to; if (u.sp) { if (!/[ \u00a0]$/.test(d) || !bf.replace(/\u00a0/g, ' ').endsWith(u.from + ' ')) continue; s = q.a - u.from.length - 1; e = q.a - 1; to = u.to; } else { if (!bf.endsWith(u.from)) continue; s = q.a - u.from.length; e = q.a; to = u.from.length === 1 && u.to.length === 2 ? (OPENQ.test(bf.slice(0, s - L.s)) ? u.to[0] : u.to[1]) : u.to; }
+      if (to === u.from) continue; const m = Object.assign({}, cut(q.R, s, s + 1)[0] || {}, { t: to }), p = q.a - (e - s) + to.length; keep(h, ''); show(h, [...cut(q.R, 0, s), m, ...cut(q.R, e, 1e9)], p, p); hx(h).t = 0; return true;
+    }
+    return false;
+  }
+  const PAIR = /(^|[\s(\[{「『《〈“‘"'·,.!?…―—-])(\*\*|~~|__|==)(?=[^\s*~_=])([^\n]*?[^\s*~_=])\2$/, PK = { '**': 'b', '~~': 's', '__': 'u', '==': 'h' }, hue = () => (last && last[0] === 'h' ? last[1] : 'n-yellow');
+  function pair(h, d) {   // 닫는 표를 친 순간 — 두 표를 걷고 그 사이를 꾸밈. 이어서 쓰는 글은 꾸밈 없이
+    if (!/[*~_=]$/.test(d)) return false; const q = picked(h); if (!q || q.a !== q.b) return false; const L = lineOf(q.R, q.a), m = PAIR.exec(L.T.slice(L.s, q.a)); if (!m) return false; const n = m[2].length, s = L.s + m.index + m[1].length, k = PK[m[2]], was = Object.assign({}, cut(q.R, s, s + 1)[0]); delete was.t; delete was[k];
+    keep(h, ''); pend(h, [...cut(q.R, 0, s), ...mark(cut(q.R, s + n, q.a - n), 0, 1e9, k, k === 'h' ? hue() : 1), ...cut(q.R, q.a, 1e9)], q.a - 2 * n, was); return true;
   }
   function bare(h) { const w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT); let x; while ((x = w.nextNode())) for (let i; bareT(x.nodeValue) && (i = x.nodeValue.indexOf(NIL)) >= 0;) x.deleteData(i, 1); }   // 글이 들어온 줄에서는 붙잡아 두던 글자를 걷음(화살표가 헛걸음하지 않게)
   const lines = (t, m) => String(t).replace(/\r\n?/g, '\n').split(/(\n)/).filter(Boolean).map(s => (s === '\n' ? { t: s } : Object.assign({}, m, { t: s })));
@@ -235,10 +262,10 @@ const Fmt = (() => {
   const br1 = c => !!c && !c.nextSibling && c.nodeType === 1 && (c.tagName === 'BR' || (c.tagName === 'DIV' && br1(c.firstChild))), tidy = h => { if (br1(h.firstChild)) h.textContent = ''; };   // 다 지운 칸 — 남은 빈 줄을 걷어 옅은 안내가 다시 보이게
   function wire(r) {
     root = r; hide(); let px = 0, py = 0; r.addEventListener('pointerdown', ev => { px = ev.clientX; py = ev.clientY; }, true);
-    r.addEventListener('beforeinput', ev => { const h = hostOf(ev.target), t = ev.inputType || ''; if (!h) return; if (/^history(Undo|Redo)$/.test(t)) { ev.preventDefault(); step(h, t === 'historyUndo' ? -1 : 1); return; } if (ev.isComposing || t === 'insertCompositionText') { hx(h).t = Date.now(); return; } if ((t === 'deleteContentBackward' && back(h)) || (t === 'insertParagraph' && enter(h))) { ev.preventDefault(); return; } keep(h, /^delete(Content|Word|Soft|Hard)/.test(t) ? 'd' : t === 'insertText' ? 'i' : '', !getSelection().isCollapsed); });
+    r.addEventListener('beforeinput', ev => { const h = hostOf(ev.target), t = ev.inputType || ''; if (!h) return; if (/^history(Undo|Redo)$/.test(t)) { ev.preventDefault(); step(h, t === 'historyUndo' ? -1 : 1); return; } if (ev.isComposing || t === 'insertCompositionText') { hx(h).t = Date.now(); return; } if ((t === 'deleteContentBackward' && back(h)) || (t === 'insertParagraph' && (enter(h) || signed(h, '\n')))) { ev.preventDefault(); return; } keep(h, /^delete(Content|Word|Soft|Hard)/.test(t) ? 'd' : t === 'insertText' ? 'i' : '', !getSelection().isCollapsed); });
     r.addEventListener('compositionstart', ev => { const h = hostOf(ev.target); if (h) keep(h, 'i', !getSelection().isCollapsed); });
     r.addEventListener('compositionend', ev => { const h = hostOf(ev.target); if (h) setTimeout(() => { if (h.isConnected) tidy(h); }, 0); });
-    r.addEventListener('input', ev => { const h = hostOf(ev.target); if (!h || ev.isComposing || !ev.inputType) return; if (ev.inputType === 'insertText' && ev.data === ' ' && heading(h)) return; if (ev.inputType === 'insertFromDrop') { const q = picked(h); if (q) { h.innerHTML = out(q.R); caret(h, q.a, q.b); } } else tidy(h); }, true);
+    r.addEventListener('input', ev => { const h = hostOf(ev.target); if (!h || ev.isComposing || !ev.inputType) return; if (ev.inputType === 'insertText' && ev.data && ((ev.data === ' ' && heading(h)) || signed(h, ev.data) || swap(h, ev.data) || pair(h, ev.data))) return; if (ev.inputType === 'insertFromDrop') { const q = picked(h); if (q) { h.innerHTML = out(q.R); caret(h, q.a, q.b); } } else tidy(h); }, true);
     r.addEventListener('keydown', key);
     const take = ev => { const h = hostOf(ev.target), q = h && picked(h); if (!q || q.a === q.b) return; const R = cut(q.R, q.a, q.b); CLIP = { R, k: bald(text(R)) }; };   // 클립보드에는 브라우저가 넣던 그대로 — 이 책에 다시 붙일 때만 꾸밈째
     r.addEventListener('copy', take); r.addEventListener('cut', take);
@@ -249,11 +276,24 @@ const Fmt = (() => {
     r.addEventListener('click', ev => { const a = ev.target.closest && ev.target.closest('a.lk'), h = a && hostOf(a); if (!h) return; ev.preventDefault(); if (h.closest('.bk-zm') || ev.detail > 1 || Math.hypot(ev.clientX - px, ev.clientY - py) > 4) return; linkMenu(a, h, ev); });   // 끌어서 고른 것 · 두 번 누른 것은 글을 고르는 손길
     r.addEventListener('focusout', ev => { const h = hostOf(ev.target); if (!h || document.activeElement === h || (!$('font, span, b', h) && !h.textContent.includes(NIL))) return; const v = document.createElement('div'); v.innerHTML = out(read(h).R); if (v.innerHTML !== h.innerHTML) h.innerHTML = v.innerHTML; });   // 줄을 합칠 때 브라우저가 적어 넣는 셈한 글씨 따위 — 보이는 것이 저장된 것과 같게
   }
-  // 문서 편집기(문서 · 글 위젯 · 메모 …)에서도 #H · #HH · #HHH — ‘# ’꼴로 바꿔 주면 나머지는 편집기가 하던 대로(js/ed는 고치지 않음). 코드 · 한 줄 칸은 빼고
+  /* ---------- 문서 편집기(문서 · 글 위젯 · 메모 · 책의 타래 …)에서도 — js/ed는 고치지 않고, 편집기가 듣기 전에 바깥에서 이어 줌. 코드 · 한 줄 칸은 빼고 ----------
+     #H · #HH · #HHH는 ‘# ’꼴로 바꿔 주면 나머지는 편집기가 하던 대로 · --- 는 빈칸까지 친 셈으로 · ** ~~ __ ==는 화면의 글에 꾸밈을 입힌 뒤 편집기가 읽게(readRuns가 data-m을 읽음) */
+  const say1 = (b, d) => b.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: d }));
+  function rng(b, x, y) { const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), r = document.createRange(); let n = 0, t, A = false; while ((t = w.nextNode())) { const l = t.nodeValue.length; if (!A && x <= n + l) { r.setStart(t, x - n); A = true; } if (A && y <= n + l) { r.setEnd(t, y - n); return r; } n += l; } return null; }
+  let held = null;
+  function pairEd(b, t) {
+    const m = PAIR.exec(t); if (!m) return false; const n = m[2].length, s = m.index + m[1].length, z = t.length, k = PK[m[2]], c = rng(b, z - n, z), o = rng(b, s, s + n); if (!c || !o) return false; c.deleteContents(); rng(b, s, s + n).deleteContents(); const r = rng(b, s, z - 2 * n); if (!r) return false;
+    const v = k === 'h' ? hue() : true, x = document.createElement('span'); x.className = 'r' + (k === 'h' ? '' : ' ' + k); x.dataset.m = JSON.stringify({ [k]: v }); if (k === 'h') x.style.background = hlOut(v); x.appendChild(r.extractContents()); r.insertNode(x); [...x.childNodes].forEach(q => { if (q.nodeType === 3 && !q.nodeValue) q.remove(); });
+    const nx = held = document.createTextNode(NIL); x.after(nx); getSelection().collapse(nx, 1); say1(b, ''); return true;
+  }
   document.addEventListener('input', ev => {
-    if (ev.inputType !== 'insertText' || ev.data !== ' ' || ev.isComposing) return; const g = getSelection(), n = g.anchorNode, i = g.anchorOffset; if (!g.isCollapsed || !n || n.nodeType !== 3) return; const b = n.parentElement && n.parentElement.closest('.edoc:not(.one) .blk > .bt'); if (!b || b.parentElement.matches('.k-code')) return;
-    const r = document.createRange(); r.selectNodeContents(b); r.setEnd(n, i); const t = r.toString(), m = /^#([Hhㅗ]{1,3})[ \u00a0]$/.exec(t); if (!m || n.nodeValue.slice(0, i) !== t) return; n.replaceData(1, m[1].length, '#'.repeat(m[1].length - 1)); g.collapse(n, i - 1);
+    if (ev.inputType !== 'insertText' || !ev.data || ev.isComposing) return; const g = getSelection(); let n = g.anchorNode, i = g.anchorOffset; if (!g.isCollapsed || !n || n.nodeType !== 3) return; const b = n.parentElement && n.parentElement.closest('.edoc:not(.one) .blk > .bt'); if (!b || b.parentElement.matches('.k-code, .t-hr')) return;
+    if (held) { if (held === n && n.nodeValue.includes(NIL) && bareT(n.nodeValue)) { const k = bareT(n.nodeValue.slice(0, i)).length; n.nodeValue = bareT(n.nodeValue); g.collapse(n, i = Math.min(k, n.nodeValue.length)); held = null; } else if (!held.isConnected) held = null; }   // 꾸밈을 끊으려고 붙잡아 두던 글자(여기서 둔 것만 — 시각 링크 뒤의 것은 vtime.js의 것)는 글이 들어오는 대로 걷음
+    if (!/^[ *~_=-]$/.test(ev.data)) return; const r = document.createRange(); r.selectNodeContents(b); r.setEnd(n, i); const t = r.toString();
+    if (ev.data === ' ') { const m = /^#([Hhㅗ]{1,3})[ \u00a0]$/.exec(t); if (!m || n.nodeValue.slice(0, i) !== t) return; n.replaceData(1, m[1].length, '#'.repeat(m[1].length - 1)); g.collapse(n, i - 1); return; }
+    if (ev.data === '-') { if (!/^(?:---|[―—]-)$/.test(t) || b.textContent !== t || n.nodeValue.slice(0, i) !== t) return; ev.stopImmediatePropagation(); n.insertData(i, ' '); g.collapse(n, i + 1); say1(b, ' '); return; }
+    if (pairEd(b, t)) ev.stopImmediatePropagation();
   }, true);
   document.addEventListener('selectionchange', paint); document.addEventListener('scroll', ev => { if (bar && !(pop && pop.contains(ev.target))) { closePop(); place(); } }, true); addEventListener('resize', () => { if (bar) { closePop(); place(); } });
-  return { FONTS, COLORS, HILITES, HD, SZ, clean, plain, styled, read, out, take: h => { const q = read(h); return { html: out(q.R), text: text(q.R) }; }, part, wire, hide, get on() { return !!bar; }, get pop() { return !!pop; } };
+  return { FONTS, COLORS, HILITES, HD, SZ, clean, plain, styled, read, out, cut, text, caret, NIL, LOOKS, at: () => { const q = picked(); return q ? { h: q.h, a: q.a } : null; }, onTurn: f => { turn = f; }, take: h => { const q = read(h); return { html: out(q.R), text: text(q.R) }; }, wire, hide, get on() { return !!bar; }, get pop() { return !!pop; } };
 })();

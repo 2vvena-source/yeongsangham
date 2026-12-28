@@ -125,7 +125,7 @@ const Dict = (() => {
       <div class="dx-hw"><h1 class="dx-h1" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="표제어 — 라벨 이름(누르면 바로 고쳐요)" title="누르면 라벨 이름을 바로 고쳐요 — 붙어 있던 곳 전부에 그대로">${esc(h.l.n)}</h1><span>「라벨」</span><em>${V.star ? '별표한 ' : ''}장면 ${fmt(E.length)}${bundles ? ` · 묶음 ${fmt(bundles)}에서` : ''}</em></div>
       <h6 class="dx-cap">뜻<em>이 라벨이 나에게 무엇인지</em></h6>
       <textarea class="dx-df" rows="1" maxlength="80" placeholder="한 줄로 적어 두면 붙일 때마다 같이 보여요" aria-label="뜻">${esc(h.l.d || '')}</textarea>
-      <h6 class="dx-cap">이 라벨을 붙인 장면<em>누르면 오른쪽에 펼쳐져요</em></h6>
+      <h6 class="dx-cap">이 라벨을 붙인 장면</h6>
       <ol class="dx-ol">${E.map((e, i) => `<li><button type="button" data-i="${i}" class="${i === V.ei ? 'on' : ''}"${i === V.ei ? ' aria-current="true"' : ''}><b>${num(i)}</b><span>${e.k === 'r' ? `<i class="k">이어진 장면</i>` : e.k === 'w' ? `<i class="k">${esc(KN[e.w.kind] || '위젯')}</i>` : ''}${esc(lineOf(e) || String(whyOf(e)).split('\n')[0].slice(0, 60) || '(한 줄 없음)')} <cite>¶ ${esc(srcOf(e))}</cite></span></button></li>`).join('')}</ol>
       ${see.length ? `<div class="dx-see">☞ 함께 붙인 라벨 ${see.map(id => `<button type="button" data-l="${esc(id)}">${esc(Labels.byId(id).n)}</button>`).join('<i>,</i> ')}</div>` : ''}`;
     $$('textarea', L).forEach(grow); fadeY(L);
@@ -148,15 +148,13 @@ const Dict = (() => {
     paintTurn(); paintTabs();
   }
   function paintTurn() {
-    const r = V.root, pos = $('.dx-pos', r), hint = $('.dx-hint', r), pv = $('.dx-prev', r), nx = $('.dx-next', r);
+    const r = V.root, pos = $('.dx-pos', r), pv = $('.dx-prev', r), nx = $('.dx-next', r);
     if (V.mode === 'again') {
       const n = V.sess.length; pos.textContent = !n ? '' : V.end ? `${num(n - 1)} / ${num(n - 1)}` : `${num(V.si)} / ${num(n - 1)}`;
-      hint.textContent = !n ? '' : V.end ? '다 봤어요' : V.si === n - 1 ? '→ 로 넘기면 끝 — 이 장에도 다시 본 날이 남아요' : '← →로 넘겨요 — 넘긴 장에 다시 본 날이 남아요';
       pv.disabled = !n || (!V.end && V.si === 0); nx.disabled = !n || V.end; return;
     }
     const h = V.heads[V.hi], n = V.ents.length, nh = V.heads[V.hi + 1];
     pos.textContent = h && n ? `${h.l.n} ${num(V.ei)} / ${num(n - 1)}` : '';
-    hint.textContent = !h ? '' : nh ? `← →로 넘기고, 다 넘기면 다음 표제어 ‘${nh.l.n}’로` : '← →로 넘겨요 — 마지막 표제어예요';
     pv.disabled = !h || (V.hi === 0 && V.ei <= 0); nx.disabled = !h || (!nh && V.ei >= n - 1);
   }
   function paintTabs() {
@@ -261,7 +259,7 @@ const Dict = (() => {
         <button type="button" class="ibtn dx-star dx-only" aria-pressed="false" title="별표한 장면만">${ic('star')}<span>별표한 것만</span></button>
         <button type="button" class="ibtn dx-x" aria-label="닫기" title="닫기 (Esc)">${ic('x')}</button></header>
       <div class="dx-book"><section class="dx-pg l" aria-label="표제어"></section><section class="dx-pg r" aria-label="도판과 풀이"></section><nav class="dx-tabs" aria-label="색인"></nav></div>
-      <footer class="dx-turn"><button type="button" class="dx-prev" aria-label="앞으로 넘기기" title="앞 (←)">${ic('back')}</button><i class="dx-pos"></i><button type="button" class="dx-next" aria-label="다음으로 넘기기" title="다음 (→ · 스페이스)">${ic('fwd')}</button><em class="dx-hint"></em></footer>
+      <footer class="dx-turn"><button type="button" class="dx-prev" aria-label="앞으로 넘기기" title="앞 (←)">${ic('back')}</button><i class="dx-pos"></i><button type="button" class="dx-next" aria-label="다음으로 넘기기" title="다음 (→ · 스페이스)">${ic('fwd')}</button></footer>
     </div></div>`);
     document.body.appendChild(root);
     V = { root, mode: o.mode === 'again' ? 'again' : 'dict', pack: null, star: false, heads: [], hi: 0, ents: [], ei: 0, pool: [], sess: [], si: 0, seen: new Set(), end: false, t: 0, tk: 0, want: o.label || null, wantE: null };

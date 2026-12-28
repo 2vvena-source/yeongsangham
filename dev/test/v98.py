@@ -73,7 +73,7 @@ with sync_playwright() as pw:
     check('② 표제어 = 붙인 것이 있는 라벨만 · 가나다(장 · 흐름 · 위젯을 합친 수)', heads == ['관계성:6', '눈맞춤:1', '손끝:2', '장면:1', '전개:2'], heads)
     lp = W(L_PG)
     check('② 왼쪽 — 머리 줄(갈래 · ㄱ) · 표제어 ‘관계성’ · 장면 6 · 묶음 2에서', lp['rh'] == ['작가님 일곱 갈래', 'ㄱ'] and lp['h1'] == '관계성' and lp['meta'] == '장면 6 · 묶음 2에서', lp)
-    check('② 작은 머리글 — ‘뜻’ · ‘이 라벨을 붙인 장면’(무엇인지 칸마다 적혀 있음)', lp['caps'] == ['뜻', '이 라벨을 붙인 장면'] and '누르면 오른쪽에' in W("document.querySelector('.dx-pg.l').innerText"), lp['caps'])
+    check('② 작은 머리글 — ‘뜻’ · ‘이 라벨을 붙인 장면’(무엇인지 칸마다 적혀 있음 · 누르라는 안내는 없음)', lp['caps'] == ['뜻', '이 라벨을 붙인 장면'] and '누르면 오른쪽에' not in W("document.querySelector('.dx-pg.l').innerText"), lp['caps'])
     check('② 뜻 = 라벨의 뜻 한 줄', lp['df'] == W(f"Labels.byId('{ids['관계성']}').d"), lp['df'])
     check('② 항목 여섯 — 장(묶음 A 넷 · B 하나) + 위젯(영상) · 한 줄과 ¶ 출처 · 첫 항목이 골라짐', len(lp['ol']) == 6 and lp['on'] == 0 and lp['ol'][0] == '장갑을 건네는 손 ¶ 「겨울 온실 1권」 1번째 장 · 1권 37쪽' and lp['ol'][4].startswith('영수증의 시각 ¶ 「편지는 한 화 늦게」 1번째 장') and lp['ol'][5].startswith('영상비 오는 날의 고백 장면 ¶ 영상 · 영상함'), lp['ol'])
     check('② ☞ 함께 붙인 라벨(같은 장에 붙은 것 — 많이 겹친 차례)', set(lp['see']) == {'손끝', '전개', '눈맞춤'}, lp['see'])
@@ -85,7 +85,7 @@ with sync_playwright() as pw:
     check('② 색인 — ㄱ(지금) · ㄴ · ㅅ · ㅈ만 켜지고 나머지는 흐림', tabs == 'ㄱ* ㄴ ㄷ- ㄹ- ㅁ- ㅂ- ㅅ ㅇ- ㅈ ㅊ- ㅋ- ㅌ- ㅍ- ㅎ- A-', tabs)
 
     # ---------- ③ 넘기기 ----------
-    check('③ 넘기기 줄 — ‘관계성 ① / ⑥’ · 다음 표제어 안내 · 앞 단추는 흐림', W(POS) == '관계성 ① / ⑥' and '다음 표제어 ‘눈맞춤’' in W("document.querySelector('.dx-hint').textContent") and W("[document.querySelector('.dx-prev').disabled, document.querySelector('.dx-next').disabled]") == [True, False])
+    check('③ 넘기기 줄 — ‘관계성 ① / ⑥’ · 앞 단추는 흐림 · 넘기는 법 안내 글은 없음(v11)', W(POS) == '관계성 ① / ⑥' and W("document.querySelector('.dx-hint')") is None and '넘기' not in W("document.querySelector('.dx-turn').textContent") and W("[document.querySelector('.dx-prev').disabled, document.querySelector('.dx-next').disabled]") == [True, False])
     page.keyboard.press('ArrowRight'); page.wait_for_timeout(300)
     check('③ → — 다음 장면(왼쪽 목록의 표시도 옮겨 감)', W(POS) == '관계성 ② / ⑥' and W(L_PG)['on'] == 1 and W(R_PG)['t'] == '이름을 처음 부르는 순간')
     page.click('.dx-ol button[data-i="5"]'); page.wait_for_timeout(300)

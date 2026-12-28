@@ -57,7 +57,7 @@ with sync_playwright() as pw:
     page.click('.bk-zed'); page.wait_for_timeout(400); selz(page, 'l', 'f:mean')
     check('② 조각을 누르면 고름 — 도구 줄(글자 크기 · 줄 맞춤 · 반쪽 폭 · 이 쪽에서 빼기 — v10.1 글 조각과 같게) · 손잡이 · 아래 ＋', W("(() => { const e = document.querySelector('.zb.sel'); return e && e.dataset.zid === 'f:mean' && [...e.querySelectorAll('.zb-tools [data-zo]')].map(b => b.dataset.zo).join() === 'sz,al,half,drop' && getComputedStyle(e.querySelector('.zb-grip')).display !== 'none' && getComputedStyle(e.querySelector('.zb-ins')).display !== 'none'; })()"))
     page.click('.bk-zadd'); page.wait_for_timeout(400)
-    check('② 넣기 창 — 그림 카드 열여덟(글 7 · 그림 · 꾸밈 6(v9.12 무늬 칸) · 쓸모 5)', W("[...document.querySelectorAll('.zl-pal .g')].map(g => g.children.length)") == [7, 6, 5])
+    check('② 넣기 창 — 그림 카드 열아홉(글 8(v11 타래) · 그림 · 꾸밈 6(v9.12 무늬 칸) · 쓸모 5)', W("[...document.querySelectorAll('.zl-pal .g')].map(g => g.children.length)") == [8, 6, 5])
     page.click('.zl-pal button[data-t="rule"]'); page.wait_for_timeout(500)
     check('② 구분선이 고른 조각 바로 아래에 · 고른 채', W(KL) == ['pt', 'f', 'rule', 'f', 'f'] and W("document.querySelector('.zb.sel').classList.contains('zb-rule')"), W(KL))
     W("(w) => Book.flush(w)", w); page.wait_for_timeout(300); e0 = W(E0, w)

@@ -145,7 +145,7 @@ with sync_playwright() as pw:
     W("Book.close()"); page.wait_for_timeout(300)
     Q = W("Book.TPL.quest"); qo = {'bk': 1, 'tpl': 'quest', 'qv': 2, 'L': Q['L'], 'R': Q['R'], 'X': [], 'ents': [{'id': 'q1', 'h': '3화 초고', 'pr': 2, 'f': {'c1': [{'id': 'a', 't': '첫 문단', 'd': 1}, {'id': 'b', 't': '둘째 문단', 'd': 0}]}, 'fr': {'F': [{'id': 'c1', 'k': 'check', 'n': '오늘 할 것', 'ph': ''}], 'p': ''}, 'its': [], 'at': 1}, {'id': 'q2', 'h': '콘티', 'f': {}, 'its': [], 'at': 2}]}
     w = raw_open(page, W, z, 'quest', '의뢰서도', qo); W("Book.view.vw = ''"); W(GO, ['q1']); page.wait_for_timeout(300); hs = [W(CAPS, 'l'), W("!!document.querySelector('.dx-pg.l .bv-st')"), W("!!document.querySelector('.dx-pg.l .bk-cv, .dx-pg.l .bk-cvw')")]
-    page.click('.dx-tabs [data-vw="list"]'); page.wait_for_timeout(300); W("(id) => { const r = document.querySelector(`.bv-row[data-e=\"${id}\"]`); r.click(); }", 'q1'); page.wait_for_timeout(300); pr = W("(id) => document.querySelector(`.bv-row[data-e=\"${id}\"]`).textContent", 'q1'); rr = W("document.querySelector('.dx-pg.r').textContent")
+    page.click('.dx-tabs [data-vw="list"]'); page.wait_for_timeout(300); W("(id) => { const r = document.querySelector(`.bv-row[data-e=\"${id}\"]`); r.click(); }", 'q1'); page.wait_for_timeout(300); pr = W("(id) => document.querySelector(`.bv-row[data-e=\"${id}\"]`).textContent", 'q1'); rr = W("(R => R.textContent + [...R.querySelectorAll('.bk-ck .t')].map(x => x.value).join(' '))(document.querySelector('.dx-pg.r'))")
     check('⑧ 퀘스트의 따로 짠 의뢰서 — 상태 · 기한 · 우선도 칸은 그대로 · 배너 자리는 걷힌 채 · 목록의 진행(1/2)과 오른쪽 의뢰서가 그 칸을 따라옴', hs == [['오늘 할 것'], True, False] and '1/2' in pr.replace(' ', '') and '오늘 할 것' in rr and '첫 문단' in rr, [hs, pr])
     W("Book.close()"); page.wait_for_timeout(400)
 

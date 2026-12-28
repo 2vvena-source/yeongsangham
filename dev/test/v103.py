@@ -2,7 +2,7 @@
 #   ① 책의 글 조각 — ‘# ’ ‘## ’ ‘### ’ · #H · #HH · #HHH · 한글 자판(#ㅗ) · 이미 쓴 줄의 머리에서 · 한글 조합
 #   ② Enter = 다음 줄은 보통 글 · Shift+Enter = 제목 그대로 · 빈 제목 줄의 Enter = 보통 글 · 줄 머리의 Enter = 위에 빈 줄
 #   ③ Backspace = 보통 글로 · 그다음은 윗줄과 합침 · 바로 Ctrl+Z = 친 그대로   ④ 저장 · 새로고침 — 보이지 않는 글자가 남지 않음
-#   ⑤ 틀의 글 칸 · 상세 종이에서도   ⑥ 문서 · 글 위젯 · 메모에서도 #H(코드 블록 · 한 줄 칸은 그대로)   ⑦ 아닌 것 — 줄 가운데의 # · #태그 · 네 개   ⑧ 첫 화면에 검색에서 빼는 표시
+#   ⑤ 틀의 글 칸 · 상세에서도   ⑥ 문서 · 글 위젯 · 메모에서도 #H(코드 블록 · 한 줄 칸은 그대로)   ⑦ 아닌 것 — 줄 가운데의 # · #태그 · 네 개   ⑧ 첫 화면에 검색에서 빼는 표시
 import os, sys, json, re
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
@@ -72,9 +72,9 @@ with sync_playwright() as pw:
     # ---------- ⑤ 틀의 글 칸 · 상세 종이 ----------
     W("Book.close()"); page.wait_for_timeout(300); w1 = mk(page, W, z, 'dict', '설렘 사전', "(() => { %s return [E('손끝', '몸짓', { mean: '뜻', more: '덧붙인 말' }, [{ t: '장', f: { body: '본문' } }])]; })()" % G_, '')
     F = '.dx-pg.l .bk-fd[data-f="more"] [data-rich]'; fresh(F); ime('#H 큰 갈래'); KEY('Enter'); ime('풀어 쓴 말'); page.wait_for_timeout(700); check('⑤ 사전 같은 틀의 글 칸에서도 · 목록에 쓰는 줄글에는 기호 없이', got(F) == H(1, '큰 갈래') + '<br>풀어 쓴 말' and W("Book.view.body.ents[0].f.more") == '큰 갈래\n풀어 쓴 말', [got(F), W("Book.view.body.ents[0].f")])
-    W("Book.close()"); page.wait_for_timeout(300); w2 = mk(page, W, z, 'idea', '구상 노트', "(() => { %s return [P('우산 하나', { lg: '처음 적은 말', ha: 0 })]; })()" % G_, 'plan'); page.click('.bv-ln:nth-child(1) .bv-p.lg'); page.wait_for_timeout(350); L = '.bv-lgp'; page.click(L); KEY('Control+End'); KEY('Enter'); ime('## 갈래 하나'); KEY('Enter'); ime('비가 그치지 않는다.'); page.wait_for_timeout(700)
-    check('⑤ 구상 노트의 상세에서도', got(L) == '처음 적은 말<br>' + H(2, '갈래 하나') + '<br>비가 그치지 않는다.' and W("Book.view.body.ents[0].lg") == got(L), [got(L), W("Book.view.body.ents[0].lg")])
-    cnt_ = W("document.querySelector('.dx-pg.r .bv-lgn') && document.querySelector('.dx-pg.r .bv-lgn').textContent"); check('⑤ 글자 수에 기호 · 보이지 않는 글자가 섞이지 않음', cnt_ is None or str(len('처음 적은 말갈래 하나비가 그치지 않는다.')) in cnt_, cnt_)
+    W("Book.close()"); page.wait_for_timeout(300); w2 = mk(page, W, z, 'idea', '구상 노트', "(() => { %s return [P('우산 하나', { lg: '처음 적은 말', ha: 0 })]; })()" % G_, 'plan'); page.click('.bv-ln:nth-child(1) .bv-p.lg'); page.wait_for_timeout(700); KEY('Enter'); ime('## 갈래 하나'); KEY('Enter'); ime('비가 그치지 않는다.'); page.wait_for_timeout(900)
+    l5 = W("(() => { const t = Book.view.body.ents[0].z.find(x => x.t === 'th'); return [t.bl.map(b => [b.type, Thread.txt(b)]), t.html]; })()"); check('⑤ 구상 노트의 상세(첫 쪽의 막메모)에서도 — 줄글로 편 것에는 제목 글씨로', l5[0] == [['p', '처음 적은 말'], ['h2', '갈래 하나'], ['p', '비가 그치지 않는다.']] and l5[1] == '처음 적은 말<br>' + H(2, '갈래 하나') + '<br>비가 그치지 않는다.', l5)
+    cnt_ = W("document.querySelector('.dx-pg.r .dt-n').textContent"); check('⑤ 글자 수에 기호 · 보이지 않는 글자가 섞이지 않음', cnt_ == str(len('처음 적은 말갈래 하나비가 그치지 않는다.')) + '자', cnt_)
     W("Book.close()"); page.wait_for_timeout(400)
 
     W("""async (z) => { const id = 'bktitle', w = { id, kind: 'book', zone: z, name: '제목 조각', tpl: 'blank', view: 'card', w: 30, h: 24, x: 0, y: 0, createdAt: Date.now() }; Store.write('items', id, w);
