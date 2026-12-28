@@ -295,8 +295,9 @@ with sync_playwright() as pw:
     gi = [i for i, s in enumerate(gm) if s.startswith('라벨 · 페이지 표시')]
     check('⑥ 톱니 메뉴 — ‘라벨 · 페이지 표시 · 늘 보임’(포인트 색 다음)', len(gi) == 1 and '늘 보임' in gm[gi[0]] and gm[gi[0] - 1].startswith('포인트 색'), gm)
     page.click('body > .menu button:has-text("라벨 · 페이지 표시")'); page.wait_for_timeout(300)
-    sub = W("[...document.querySelectorAll('.menu.msub button')].map(b => [b.innerText.trim(), b.classList.contains('on')])")
-    check('⑥ 작은 메뉴 — 늘 보이기(지금) · 마우스를 올릴 때만', sub == [['늘 보이기', True], ['마우스를 올릴 때만', False]], sub)
+    SUB = "(() => { const o = {}; let h = ''; document.querySelectorAll('.menu.msub > *').forEach(e => { if (e.matches('.mh')) { h = e.textContent.trim(); o[h] = []; } else if (e.matches('button')) (o[h] = o[h] || []).push([e.innerText.trim(), e.classList.contains('on')]); }); return o; })()"   # v11부터 작은 메뉴에 두 묶음(위젯 · 책 목차의 아래 탭)
+    sub = W(SUB); ALW = [['늘 보이기', True], ['마우스를 올릴 때만', False]]
+    check('⑥ 작은 메뉴 — 위젯의 라벨 · 책 목차의 아래 탭(v11)을 따로: 늘 보이기(지금) · 마우스를 올릴 때만', sub == {'위젯의 라벨 · 페이지': ALW, '책의 목차 — 아래 탭': ALW}, sub)
     page.click('.menu.msub button:has-text("마우스를 올릴 때만")'); page.wait_for_timeout(400)
     check('⑥ 고르면 — 이 기기에 적어 둠(UI.tags) · 알림', W("[UI.tags, document.documentElement.classList.contains('vb-tagh'), JSON.parse(localStorage.getItem('vbox.ui')).tags]") == ['hover', True, 'hover'] and '마우스를 올릴 때만' in W(TOAST), W(TOAST)); W(HIDE)
     page.mouse.move(5, 5); page.wait_for_timeout(350)
@@ -313,7 +314,7 @@ with sync_playwright() as pw:
     page.click('#gear'); page.wait_for_timeout(300)
     gh = [x for x in W("[...document.querySelectorAll('body > .menu button')].map(b => b.innerText.replace(/\\s+/g, ' ').trim())") if x.startswith('라벨 · 페이지 표시')]
     page.click('body > .menu button:has-text("라벨 · 페이지 표시")'); page.wait_for_timeout(300)
-    check('⑥ 톱니 줄 끝 = ‘올릴 때만’ · 작은 메뉴 표시가 옮겨 감', gh and '올릴 때만' in gh[0] and W("[...document.querySelectorAll('.menu.msub button')].map(b => b.classList.contains('on'))") == [False, True], gh)
+    sub = W(SUB); check('⑥ 톱니 줄 끝 = ‘올릴 때만’ · 작은 메뉴 표시가 옮겨 감 · 아래 탭은 그대로', gh and '올릴 때만' in gh[0] and [x[1] for x in sub.get('위젯의 라벨 · 페이지', [])] == [False, True] and sub.get('책의 목차 — 아래 탭') == ALW, [gh, sub])
     page.click('.menu.msub button:has-text("늘 보이기")'); page.wait_for_timeout(400)
     check('⑥ 늘 보이기로 되돌림', W("[UI.tags, document.documentElement.classList.contains('vb-tagh')]") == ['on', False]); W(HIDE)
 

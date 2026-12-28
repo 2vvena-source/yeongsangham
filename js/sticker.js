@@ -5,6 +5,9 @@
    · SVG는 들어올 때 · 그릴 때 걸러 냄(clean — script · 바깥 주소 · style 없음 · 허락한 태그와 속성만). PNG는 투명을 살려 저장(색은 ‘한 색으로’만).
    · Claude와 함께: 사이트 안에서 Claude를 바로 부르지는 못한다(열쇠를 넣을 수 없는 공개 사이트) → [주문서 복사] → Claude 대화에 붙여넣기 → 받은 SVG를 [받은 SVG 붙여넣기](또는 Ctrl+V)로 반영.
    · 색 고르기는 Picker(브라우저 기본 색 칸을 쓰지 않음).
+   · v11.1 있는 것을 고칠 때는 단추가 둘(작가 12/25) — [편집] = 있는 것만 바뀜(새로 생기지 않음) · [내 스티커에 저장] = 서랍에 새로 하나.
+       쪽에 붙여 둔 것에서 열면 [편집]은 그 한 장만(조각의 st[].v · 구분선은 b.v에 그림을 담음 — 서랍의 것은 그대로), 서랍에서 열면 그 스티커 자체가(붙여 둔 곳 모두에).
+       기본 것도 서랍에서 고칠 수 있음 — 고친 그림이 conf/stickers의 list에 같은 id(‘b:…’)로 들어가 기본 것을 덮음. [처음 모양으로]가 그것을 걷어 냄.
    ============================================================ */
 const Sticker = (() => {
   const { $, $$, el, esc } = U; const ic = k => Icons.ui(k, 'ic');
@@ -49,11 +52,14 @@ const Sticker = (() => {
     { id: 'b:d-tape', kind: 'deco', n: '마스킹 테이프', w: 120, h: 36, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 36"><path d="M4 4l4 4.700-4 4.700 4 4.600-4 4.700 4 4.700L4 32h112l-4-4.600 4-4.700-4-4.700 4-4.600-4-4.700L116 4z" fill="currentColor" fill-opacity=".32"/><path d="M14 13h92M14 23h92" stroke="currentColor" stroke-opacity=".4" stroke-width="1" stroke-dasharray="3 5" fill="none"/></svg>` }
   ]);
   const SEED = { rule: 'b:r-diamond', stamp: 'b:s-done', deco: 'b:d-star' };
-  const mine = () => { const c = (S.conf && S.conf.stickers) || {}; return (Array.isArray(c.list) ? c.list : []).filter(x => x && x.id && KIND[x.kind] && (typeof x.svg === 'string' || typeof x.b === 'string')); };
-  const list = () => BI.concat(mine());
-  const get = id => (id ? BI.find(x => x.id === id) || mine().find(x => x.id === id) || null : null);
+  const all = () => { const c = (S.conf && S.conf.stickers) || {}; return (Array.isArray(c.list) ? c.list : []).filter(x => x && x.id); }, ok = x => !!KIND[x.kind] && (typeof x.svg === 'string' || typeof x.b === 'string');   // 저장은 늘 all()에서 — 모르는 것도 그대로 남김
+  const mine = () => all().filter(x => ok(x) && !builtin(x)), over = id => (builtin({ id }) ? all().find(x => x.id === id && ok(x) && typeof x.svg === 'string') || null : null);   // over = 고쳐 쓰는 기본 것
+  const list = () => BI.map(b => over(b.id) || b).concat(mine());
+  const get = id => (id ? over(id) || BI.find(x => x.id === id) || mine().find(x => x.id === id) || null : null);
+  const ownOf = (v, d0) => (v && typeof v === 'object' && typeof v.svg === 'string' ? { id: 'own', n: String(v.n || (d0 && d0.n) || ''), kind: KIND[v.kind] ? v.kind : (d0 && d0.kind) || 'stamp', svg: v.svg, w: v.w, h: v.h } : null);   // 붙여 둔 그 한 장만 고친 그림
   function save(L) { let n = 0; try { n = new Blob([JSON.stringify(L)]).size; } catch (e) { n = 0; } if (n > 900000) {   // 함의 한 칸(문서)은 1MB까지 — 넉넉히 아래에서 막음
-    U.toast('내 스티커가 너무 많아요 — 안 쓰는 것을 지운 뒤 다시 저장해 주세요', 6000); return false; } Store.write('conf', 'stickers', { id: 'stickers', list: L, at: Date.now() }); return true; }
+    U.toast('내 스티커가 너무 많아요 — 안 쓰는 것을 지운 뒤 다시 저장해 주세요', 6000); return false; } Store.write('conf', 'stickers', { id: 'stickers', list: L, at: Date.now() }); Zine.redraw(); if (live) live(); return true; }   // 펼쳐 둔 책과 서랍에도 바로(v11.1 — 알림의 [되돌리기]도)
+  let live = null;
   const refs = () => mine().filter(x => x.b).map(x => 'b:' + x.b);
 
   /* ---------- SVG 걸러 내기 — 허락한 태그 · 속성만, 바깥 주소 · script · 손잡이(on…) 없이 ---------- */
@@ -92,7 +98,7 @@ const Sticker = (() => {
     return { svg, w: +vb[2].toFixed(2), h: +vb[3].toFixed(2) };
   }
   function clean(text, pfx) { const k = (pfx || '') + '\u0001' + text; if (CC.has(k)) return CC.get(k); const r = cleanFull(text, pfx), s = r ? r.svg : ''; if (CC.size > 300) CC.clear(); CC.set(k, s); return s; }
-  const svgOf = d => (!d || typeof d.svg !== 'string' ? '' : builtin(d) ? d.svg : clean(d.svg, ''));
+  const svgOf = d => (!d || typeof d.svg !== 'string' ? '' : BI.includes(d) ? d.svg : clean(d.svg, ''));   // 이 파일에 있는 것만 그대로 — 저장소에서 온 것은(고친 기본 것도) 걸러서
   const pageHex = v => (typeof Zine !== 'undefined' && Zine.hexIn(v)) || (getComputedStyle(document.documentElement).getPropertyValue(v) || '').trim(), inkOf = () => pageHex('--ink') || '#2B2A26';   // v9.14 책의 글자색을 바꾼 쪽이면 그 색
   const dataUrl = (d, c) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgOf(d).replace(/currentColor/g, colOf(c) || inkOf()));
 
@@ -104,7 +110,7 @@ const Sticker = (() => {
     const s = svgOf(d); return s ? s.replace('<svg ', '<svg class="zs-sv" aria-hidden="true" focusable="false" ') : '';
   }
   function ruleHtml(b) {
-    const d = get(b.s); if (!d) return Zine.ruleHtml(b.k || 'line'); const fit = /^(mid|line|rep)$/.test(b.fit || '') ? b.fit : 'mid', c = colOf(b.c);
+    const d = b.s === 'own' ? ownOf(b.v) : get(b.s); if (!d) return Zine.ruleHtml(b.k || 'line'); const fit = /^(mid|line|rep)$/.test(b.fit || '') ? b.fit : 'mid', c = colOf(b.c);
     if (fit === 'line') return `<span class="zr zr-s f-line"><i class="ln"></i>${html(d, { c })}<i class="ln"></i></span>`;
     if (fit === 'rep') return d.b ? `<span class="zr zr-s f-rep" data-rb="${esc(d.b)}" style="--zra:${(num(d.w, 1) / (num(d.h, 1) || 1)).toFixed(3)}"></span>` : `<span class="zr zr-s f-rep" style="--zra:${(num(d.w, 1) / (num(d.h, 1) || 1)).toFixed(3)};background-image:url(&quot;${esc(dataUrl(d, c || (b.tone === 'acc' ? pageHex('--accent') : b.tone === 'dim' ? pageHex('--ink-3') : '')))}&quot;)"></span>`;
     return `<span class="zr zr-s f-mid">${html(d, { c })}</span>`;
@@ -132,23 +138,24 @@ const Sticker = (() => {
         else U.toast('PNG · SVG 파일만 넣을 수 있어요', 3600);
       } catch (e) { U.toast(`‘${f.name || '파일'}’${eulOf(f.name || '파일')} 읽지 못했어요`, 4200); }
     }
-    if (made.length) { if (!save(mine().concat(made))) return []; U.toast(`내 스티커에 ${made.length}개를 넣었어요`, 3200); }
+    if (made.length) { if (!save(all().concat(made))) return []; U.toast(`내 스티커에 ${made.length}개를 넣었어요`, 3200); }
     return made;
   }
   function remove(id) {
-    const L = mine(), d = L.find(x => x.id === id); if (!d) return; save(L.filter(x => x.id !== id));
+    const L = all(), d = L.find(x => x.id === id); if (!d) return; save(L.filter(x => x.id !== id));
+    if (builtin(d)) { const n = (BI.find(x => x.id === id) || d).n || ''; U.toast(`‘${n}’${eulOf(n)} 처음 모양으로 되돌렸어요`, 6000, { label: '되돌리기', fn: () => save(all().filter(x => x.id !== id).concat([d])) }); return; }
     if (d.b) Store.write('gone', 'stk~' + d.b, { id: 'stk~' + d.b, ref: 'b:' + d.b, item: 'stickers', at: Date.now() });   // 그림 칸은 하루 뒤 정리(되돌리면 sweep이 표에서 지움)
-    U.toast(`‘${d.n || KIND[d.kind]}’${eulOf(d.n || KIND[d.kind])} 서랍에서 지웠어요 — 붙여 둔 곳에서는 보이지 않게 돼요`, 6000, { label: '되돌리기', fn: () => { if (!mine().some(x => x.id === d.id)) save(mine().concat([d])); } });
+    U.toast(`‘${d.n || KIND[d.kind]}’${eulOf(d.n || KIND[d.kind])} 서랍에서 지웠어요 — 붙여 둔 곳에서는 보이지 않게 돼요`, 6000, { label: '되돌리기', fn: () => { if (!all().some(x => x.id === d.id)) save(all().concat([d])); } });
   }
   const pickFiles = () => new Promise(res => { const inp = el('<input type="file" accept="image/png,image/svg+xml,.png,.svg" multiple hidden>'); document.body.appendChild(inp); inp.addEventListener('change', () => { const fs = [...inp.files]; inp.remove(); res(fs); }, { once: true }); inp.addEventListener('cancel', () => { inp.remove(); res([]); }, { once: true }); inp.click(); setTimeout(() => { if (inp.isConnected && !inp.files.length) { inp.remove(); res([]); } }, 120000); });
 
   /* ---------- 서랍 — 갈래 셋 · 기본 것과 내 것 · 파일 넣기 · 스티커 제작 ---------- */
   async function pick(o = {}) {
     let kind = KIND[o.kind] ? o.kind : 'stamp';
-    const card = x => `<div class="zs-card${builtin(x) ? '' : ' mine'}" role="button" tabindex="0" data-id="${esc(x.id)}" title="${esc(x.n || '')}"><span class="zcv k-${x.kind}"${x.kind === 'stamp' && !x.b ? ' style="color:#B4523F"' : ''}>${html(x, {})}</span><b>${esc(x.n || KIND[x.kind])}</b><i class="ops"><button type="button" data-op="edit" title="${builtin(x) ? '베껴서 고치기 — 스티커 제작' : '스티커 제작에서 고치기'}" aria-label="고치기">${ic('edit')}</button>${builtin(x) ? '' : `<button type="button" data-op="del" title="서랍에서 지우기" aria-label="지우기">${ic('trash')}</button>`}</i></div>`;
+    const card = x => `<div class="zs-card${builtin(x) ? '' : ' mine'}" role="button" tabindex="0" data-id="${esc(x.id)}" title="${esc(x.n || '')}"><span class="zcv k-${x.kind}"${x.kind === 'stamp' && !x.b ? ' style="color:#B4523F"' : ''}>${html(x, {})}</span><b>${esc(x.n || KIND[x.kind])}</b><i class="ops"><button type="button" data-op="edit" title="스티커 제작에서 고치기" aria-label="고치기">${ic('edit')}</button>${builtin(x) ? (BI.includes(x) ? '' : `<button type="button" data-op="del" title="처음 모양으로" aria-label="처음 모양으로">${ic('restore')}</button>`) : `<button type="button" data-op="del" title="서랍에서 지우기" aria-label="지우기">${ic('trash')}</button>`}</i></div>`;
     const body = () => `<div class="zs-shelf"><div class="zs-tabs"><span class="seg">${KINDS.map(k => `<button type="button" data-kind="${k}" class="${k === kind ? 'on' : ''}">${KIND[k]}</button>`).join('')}</span><span class="sp"></span><button type="button" class="ibtn" data-do="file" title="PNG · SVG 파일을 내 스티커로">${ic('upload')}<span>파일 넣기 — PNG · SVG</span></button><button type="button" class="ibtn primary" data-do="make" title="스티커 제작 — 새로 그리거나 Claude에게 맡겨요">${ic('edit')}<span>스티커 제작</span></button></div><div class="zs-grid k-${kind}">${list().filter(x => x.kind === kind).map(card).join('')}</div><p class="zs-help">${kind === 'rule' ? '구분선은 조각으로 들어가요.' : '고른 조각에 붙어요 — 끌어서 옮겨요.'}</p></div>`;
     const r = await U.dialog({ title: '스티커 서랍', wide: true, cls: 'zs-shelfd', cancel: false, ok: '닫기', body: body(),
-      onMount: (d, done) => { const redo = () => { const h = $('.dlg-body', d); if (h) { h.innerHTML = body(); hydrate(h); if (typeof Book !== 'undefined' && Book.hydrate) Book.hydrate(h); } }; redo();
+      onMount: (d, done) => { const redo = () => { const h = $('.dlg-body', d); if (h) { h.innerHTML = body(); hydrate(h); if (typeof Book !== 'undefined' && Book.hydrate) Book.hydrate(h); } }; redo(); live = () => { if (d.isConnected) redo(); else live = null; };
         d.addEventListener('click', async ev => { const t = ev.target, b = t.closest('.dlg-body button, .zs-card'); if (!b) return;
           if (b.dataset.kind) { kind = b.dataset.kind; redo(); return; }
           if (b.dataset.do === 'file') { const made = await fromFiles(await pickFiles(), kind); if (made.length) redo(); return; }
@@ -169,13 +176,14 @@ const Sticker = (() => {
   const down = (name, href) => { const a = el('<a hidden></a>'); a.href = href; a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500); };
   const fileName = n => (String(n || '').replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim().slice(0, 40) || '스티커');
   function toPng(svg, w, h, color) { return new Promise((res, rej) => { const k = Math.max(1, Math.min(8, 1024 / Math.max(w, h))), W = Math.round(w * k), HH = Math.round(h * k), s = svg.replace(/currentColor/g, colOf(color) || '#2B2A26').replace('<svg ', `<svg width="${W}" height="${HH}" `), im = new Image(); im.onload = () => { try { const c = document.createElement('canvas'); c.width = W; c.height = HH; c.getContext('2d').drawImage(im, 0, 0, W, HH); res(c.toDataURL('image/png')); } catch (e) { rej(e); } }; im.onerror = () => rej(new Error('bad')); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s); }); }
+  // o.one = 쪽에 붙여 둔 한 장(조각의 구분선도)에서 연 것 — [편집]이면 { one: 그림 }을 돌려줌(서랍에는 저장하지 않음). 그 밖에는 서랍에 저장한 스티커를 돌려줌
   async function make(src, o = {}) {
-    const base = src && !builtin(src) ? src : null; let kind = (src && src.kind) || (KIND[o.kind] ? o.kind : 'deco');
+    let kind = (src && src.kind) || (KIND[o.kind] ? o.kind : 'deco');
     if (src && src.b) return makePng(src);
-    const start = (src && svgOf(src)) || svgOf(get(SEED[kind])); if (!start) return null;
-    const id = base ? base.id : 'k' + U.uid(), hist = []; let cur = null, bg = 'paper', stage = null, D = null, dirty = !base;
+    const start = (src && svgOf(src)) || svgOf(BI.find(x => x.id === SEED[kind])); if (!start) return null;
+    const hist = []; let cur = null, bg = 'paper', stage = null, D = null;
     const svgEl = () => $('svg', stage), ser = () => { const s = svgEl(); if (!s) return ''; $$('[data-zsel]', s).forEach(x => x.removeAttribute('data-zsel')); return new XMLSerializer().serializeToString(s); };
-    const snap = () => { hist.push(ser()); if (hist.length > 30) hist.shift(); dirty = true; };
+    const snap = () => { hist.push(ser()); if (hist.length > 30) hist.shift(); };
     const put = text => { const c = cleanFull(text, ''); if (!c) return false; stage.innerHTML = c.svg.replace('<svg ', '<svg class="zs-sv" '); cur = null; paint(); return true; };
     const swHtml = prop => SW.map(([v, n]) => `<button type="button" class="sw${v === 'none' ? ' no' : v === 'currentColor' ? ' cc' : ''}" data-sw="${v}" data-prop="${prop}" title="${esc(n)}" style="${/^#/.test(v) ? `background:${v}` : ''}"></button>`).join('') + `<button type="button" class="sw pk" data-sw="~" data-prop="${prop}" title="직접 고르기">${ic('pick')}</button>`;
     const valOf = (e, p) => { let n = e; while (n && n.nodeType === 1 && n !== stage) { const v = n.getAttribute(p); if (v) return v; n = n.parentNode; } return p === 'fill' ? '#000000' : 'none'; };
@@ -192,13 +200,13 @@ const Sticker = (() => {
       const texts = s ? $$('text', s) : []; $('.zs-texts', D).innerHTML = texts.length ? texts.map((t, i) => `<button type="button" data-ti="${i}" class="${t === cur ? 'on' : ''}">${esc((t.textContent || '').trim().slice(0, 12) || '글자')}</button>`).join('') : '';
       $('.zs-textsw', D).hidden = !texts.length;
     }
-    const res = await U.dialog({ title: '스티커 제작', text: base ? '고쳐서 저장하면 이 스티커를 붙여 둔 곳 모두에 반영돼요.' : src ? '기본 것을 베껴 왔어요 — 고쳐서 저장하면 내 스티커가 돼요.' : '여기서 고치거나, Claude에게 맡겨 받은 그림을 붙여넣어요.', wide: true, cls: 'zs-mkd', ok: base ? '저장' : '내 스티커에 저장',
+    const res = await U.dialog({ title: '스티커 제작', text: !src ? '여기서 고치거나, Claude에게 맡겨 받은 그림을 붙여넣어요.' : o.one ? (kind === 'rule' ? '이 구분선만 고쳐요.' : '붙여 둔 이 한 장만 고쳐요.') : '붙여 둔 곳에서도 함께 바뀌어요.', wide: true, cls: 'zs-mkd', ok: src ? '편집' : '내 스티커에 저장', extra: src ? [{ id: 'new', label: '내 스티커에 저장' }] : [],
       body: `<div class="zs-maker"><div class="zs-pv"><div class="zs-st" data-bg="paper"><i class="zs-box" hidden></i></div><div class="zs-pvb"><span class="seg" title="바탕">${[['paper', '종이'], ['dark', '어두운 바탕'], ['grid', '투명']].map(([k, n]) => `<button type="button" data-bg="${k}">${n}</button>`).join('')}</span><button type="button" class="ibtn" data-do="undo" title="되돌리기">${ic('restore')}<span>되돌리기</span></button></div>
           <div class="zs-ai"><h6>Claude에게 맡기기 <em>바라는 것을 적고 주문서를 복사해 대화에 붙여넣어요</em></h6>
             <textarea class="zs-req" rows="2" maxlength="600" placeholder="예: 가운데 마름모를 작은 하트로 바꾸고 양옆 선은 점선으로" aria-label="Claude에게 바라는 것"></textarea>
             <div class="zs-btns"><button type="button" class="ibtn zs-ask" data-do="ask" title="주문서를 복사하고 Claude 새 대화를 새 탭으로 열어요">${ic('out')}<span>Claude 대화 열기</span></button><button type="button" class="ibtn" data-do="paste">${ic('clip')}<span>받은 SVG 붙여넣기</span></button><button type="button" class="ibtn" data-do="order" title="주문서만 복사 — 이미 열어 둔 대화에 붙여넣을 때">${ic('copy')}<span>주문서만 복사</span></button></div>
             <p class="zs-help">① 바라는 것을 적고 [Claude 대화 열기] — 새 대화에 주문서가 들어가 있어요(비어 있으면 Ctrl+V) → ② 보내고, 받은 SVG 코드를 복사 → ③ 여기로 돌아와 [받은 SVG 붙여넣기](이 창에서 Ctrl+V도 돼요). 받은 그림에서 script · 바깥 주소는 걸러 내고 그려요.</p></div></div>
-        <div class="zs-side"><div class="zs-row"><span>이름</span><input class="zs-name" maxlength="30" value="${esc(base ? base.n || '' : '')}" placeholder="${esc(src && !base ? (src.n || '') + ' 2' : '이름')}" aria-label="이름"></div>
+        <div class="zs-side"><div class="zs-row"><span>이름</span><input class="zs-name" maxlength="30" value="${esc((src && src.n) || '')}" placeholder="이름" aria-label="이름"></div>
           <div class="zs-row"><span>갈래</span><span class="seg">${KINDS.map(k => `<button type="button" data-kind="${k}">${KIND[k]}</button>`).join('')}</span></div>
           <h6>조각 더하기 <em>누르면 가운데에 생겨요 — 끌어서 옮겨요</em></h6>
           <div class="zs-btns zs-adds">${[['text', '글자'], ['line', '선'], ['circle', '동그라미'], ['rect', '네모'], ['star', '별'], ['heart', '하트']].map(([k, n]) => `<button type="button" class="ibtn" data-add="${k}">${n}</button>`).join('')}</div>
@@ -215,9 +223,9 @@ const Sticker = (() => {
           <div class="zs-row"><span>색</span><div class="zs-btns"><button type="button" class="ibtn" data-do="mono" title="색을 전부 ‘따라가는 색’으로 — 붙인 곳에서 색을 바꿀 수 있게">전부 ‘따라가는 색’으로</button></div></div>
           <div class="zs-row"><span>처음부터</span><div class="zs-btns"><button type="button" class="ibtn" data-do="blank" title="그림을 비우고 빈 판에서 — [조각 더하기]로 하나씩 놓아요">빈 판으로</button></div></div>
           <h6>파일로</h6><div class="zs-btns"><button type="button" class="ibtn" data-do="svg">${ic('download')}<span>SVG 내려받기</span></button><button type="button" class="ibtn" data-do="png">${ic('download')}<span>PNG 내려받기</span></button><button type="button" class="ibtn" data-do="file">${ic('upload')}<span>SVG 열기</span></button></div></div></div>`,
-      onMount: d => { D = d; stage = el('<div class="zs-stage"></div>'); $('.zs-st', d).insertBefore(stage, $('.zs-box', d)); put(start);
+      onMount: d => { D = d; twin(d); stage = el('<div class="zs-stage"></div>'); $('.zs-st', d).insertBefore(stage, $('.zs-box', d)); put(start);
         const setAttr = (p, v) => { if (!cur) return; snap(); if (v == null) cur.removeAttribute(p); else cur.setAttribute(p, v); paint(); };
-        const applyText = text => { const before = ser(); if (!/<svg/i.test(text || '')) { U.toast('붙여넣은 글에서 SVG를 찾지 못했어요 — <svg …> 로 시작하는 코드를 복사해 주세요', 5000); return; } if (!put(text)) { stage.innerHTML = ''; put(before); U.toast('이 SVG는 그릴 수 없어요 — 주문서의 ‘지킬 것’대로 다시 받아 주세요', 5000); return; } hist.push(before); dirty = true; paint(); U.toast('받은 그림을 반영했어요 — 마음에 안 들면 [되돌리기]', 3600); };
+        const applyText = text => { const before = ser(); if (!/<svg/i.test(text || '')) { U.toast('붙여넣은 글에서 SVG를 찾지 못했어요 — <svg …> 로 시작하는 코드를 복사해 주세요', 5000); return; } if (!put(text)) { stage.innerHTML = ''; put(before); U.toast('이 SVG는 그릴 수 없어요 — 주문서의 ‘지킬 것’대로 다시 받아 주세요', 5000); return; } hist.push(before); paint(); U.toast('받은 그림을 반영했어요 — 마음에 안 들면 [되돌리기]', 3600); };
         // 조각 옮기기 · 크기 · 돌리기 — 조각의 transform을 matrix 하나로 모아 적음(되돌리기는 그림 전체를 되돌림)
         const fx = n => +(+n).toFixed(2), I = () => svgEl().createSVGMatrix();
         const matOf = e => { let c = null; try { c = e.transform.baseVal.consolidate(); } catch (err) { c = null; } return c ? c.matrix : I(); };
@@ -248,7 +256,7 @@ const Sticker = (() => {
         d.addEventListener('focusout', ev => { if (ev.target.matches('.zs-text')) delete ev.target.dataset.s; });
         d.addEventListener('paste', ev => { const t = (ev.clipboardData || window.clipboardData).getData('text/plain') || ''; if (/<svg[\s\S]*<\/svg>/i.test(t)) { ev.preventDefault(); ev.stopPropagation(); applyText(t); } });
         d.addEventListener('click', async ev => { const b = ev.target.closest('.dlg-body button'); if (!b) return; const ds = b.dataset;
-          if (ds.bg) { bg = ds.bg; paint(); return; } if (ds.kind) { kind = ds.kind; dirty = true; paint(); return; }
+          if (ds.bg) { bg = ds.bg; paint(); return; } if (ds.kind) { kind = ds.kind; paint(); return; }
           if (ds.ti) { cur = $$('text', svgEl())[+ds.ti] || null; paint(); const inp = $('.zs-text', d); if (cur && inp) { inp.focus(); inp.select(); } return; }
           if (ds.sw) { if (!cur) return; if (ds.sw === '~') { const rc = b.getBoundingClientRect(), p = ds.prop, was = cur.getAttribute(p), tgt = cur; let first = true; Picker.open({ x: rc.left, y: rc.bottom + 6, value: /^#/.test(valOf(cur, p)) ? valOf(cur, p) : '#3A5BA0', alpha: false, title: p === 'fill' ? '채움 색' : '선 색', onPreview: hex => { if (first) { snap(); first = false; } tgt.setAttribute(p, hex); }, onPick: hex => { if (first) snap(); tgt.setAttribute(p, hex); paint(); }, onCancel: () => { if (!first) { if (was == null) tgt.removeAttribute(p); else tgt.setAttribute(p, was); hist.pop(); } paint(); } }); return; } setAttr(ds.prop, ds.sw); return; }
           if (ds.eop) { setAttr('opacity', +ds.eop >= 1 ? null : ds.eop); return; }
@@ -273,19 +281,26 @@ const Sticker = (() => {
         });
         new ResizeObserver(() => paint()).observe($('.zs-st', d)); } });
     if (!res || !D) return null;
-    const c = cleanFull(ser(), id + '-'); if (!c) { U.toast('저장할 그림이 없어요'); return null; }
-    const nm = ($('.zs-name', D).value || '').trim().slice(0, 30) || (base ? base.n : src ? `${src.n || KIND[kind]} 2` : KIND[kind]);
-    const def = { id, n: nm, kind, svg: c.svg, w: c.w, h: c.h, at: Date.now() }, L = mine();
-    if (!save(base ? L.map(x => (x.id === id ? def : x)) : L.concat([def]))) return null;
-    U.toast(base ? `‘${nm}’${eulOf(nm)} 저장했어요 — 붙여 둔 곳에도 반영돼요` : `내 스티커에 ‘${nm}’${eulOf(nm)} 넣었어요`, 3600); return def;
+    let fresh = !src || res.__extra === 'new', id = 'k' + U.uid(), c = cleanFull(ser(), id + '-'); if (!c) { U.toast('저장할 그림이 없어요'); return null; }
+    const big = !fresh && !!o.one && c.svg.length > OWNMAX; if (big) fresh = true;   // 붙여 둔 한 장의 그림은 책 안에 담김 — 너무 크면 서랍에 두고 붙임
+    const t = ($('.zs-name', D).value || '').trim().slice(0, 30), nm = fresh && src && (!t || t === src.n) ? nameOf(`${src.n || KIND[kind]}`) : t || (src && src.n) || KIND[kind];
+    if (!fresh && o.one) return { one: { n: nm, kind, svg: c.svg, w: c.w, h: c.h } };
+    if (!fresh) { id = src.id; c = cleanFull(ser(), id.replace(/[^\w-]/g, '') + '-') || c; }
+    const def = { id, n: nm, kind, svg: c.svg, w: c.w, h: c.h, at: Date.now() }, L = all(), was = L.find(x => x.id === id);
+    if (!save(was ? L.map(x => (x.id === id ? def : x)) : L.concat([def]))) return null;
+    if (fresh) U.toast(big ? `그림이 커서 내 스티커에도 넣어 두었어요 — ‘${nm}’` : `내 스티커에 ‘${nm}’${eulOf(nm)} 넣었어요`, 3600);
+    else U.toast(`‘${nm}’${eulOf(nm)} 고쳤어요 — 붙여 둔 곳에서도 바뀌었어요`, 6000, { label: '되돌리기', fn: () => { const M = all(); save(was ? M.map(x => (x.id === id ? was : x)) : M.filter(x => x.id !== id)); } });
+    return def;
   }
+  const OWNMAX = 30000, nameOf = n => { const T = new Set(list().map(x => x.n)); let i = 2; while (T.has(`${n} ${i}`)) i++; return `${n} ${i}`; };   // 새로 하나 — ‘둥근 도장 2’, 있으면 3 …
+  const twin = d => { const f = $('.dlg-ft', d), x = f && f.children.length > 3 ? f.firstElementChild : null; if (x) { x.classList.add('line'); f.insertBefore(x, f.lastElementChild); } };   // 단추 둘을 나란히 — [취소] [내 스티커에 저장] [편집]
   async function makePng(d0) {   // PNG는 이름 · 갈래만(색 · 조각은 SVG에서)
-    let kind = d0.kind; const base = !builtin(d0) ? d0 : null; if (!base) return null;
-    const v = await U.dialog({ title: '스티커 — PNG', text: 'PNG는 이름과 갈래만 고쳐요. 색은 붙인 곳의 [색]에서 ‘한 색으로’, 투명도도 붙인 곳에서 정해요. 조각을 고치려면 SVG로 넣어 주세요.', ok: '저장', cls: 'zs-pngd',
+    let kind = d0.kind; if (builtin(d0)) return null;
+    const v = await U.dialog({ title: '스티커 — PNG', text: 'PNG는 이름과 갈래만 고쳐요. 색은 붙인 곳의 [색]에서 ‘한 색으로’, 투명도도 붙인 곳에서 정해요. 조각을 고치려면 SVG로 넣어 주세요.', ok: '편집', extra: [{ id: 'new', label: '내 스티커에 저장' }], cls: 'zs-pngd',
       body: `<div class="zs-maker one"><div class="zs-pv"><div class="zs-st" data-bg="grid">${html(d0, {})}</div></div><div class="zs-side"><div class="zs-row"><span>이름</span><input class="zs-name" maxlength="30" value="${esc(d0.n || '')}" aria-label="이름"></div><div class="zs-row"><span>갈래</span><span class="seg">${KINDS.map(k => `<button type="button" data-kind="${k}" class="${k === kind ? 'on' : ''}">${KIND[k]}</button>`).join('')}</span></div></div></div>`,
-      onMount: d => { if (typeof Book !== 'undefined' && Book.hydrate) Book.hydrate(d); d.addEventListener('click', ev => { const b = ev.target.closest('[data-kind]'); if (b) { kind = b.dataset.kind; $$('[data-kind]', d).forEach(x => x.classList.toggle('on', x === b)); } }); d.addEventListener('input', ev => { if (ev.target.matches('.zs-name')) d.dataset.nm = ev.target.value; }); d.dataset.nm = d0.n || ''; makePng.d = d; } });
-    if (!v) return null; const nm = ((makePng.d && makePng.d.dataset.nm) || d0.n || '').trim().slice(0, 30) || KIND[kind], def = Object.assign({}, d0, { n: nm, kind, at: Date.now() });
-    if (!save(mine().map(x => (x.id === d0.id ? def : x)))) return null; return def;
+      onMount: d => { twin(d); if (typeof Book !== 'undefined' && Book.hydrate) Book.hydrate(d); d.addEventListener('click', ev => { const b = ev.target.closest('[data-kind]'); if (b) { kind = b.dataset.kind; $$('[data-kind]', d).forEach(x => x.classList.toggle('on', x === b)); } }); d.addEventListener('input', ev => { if (ev.target.matches('.zs-name')) d.dataset.nm = ev.target.value; }); d.dataset.nm = d0.n || ''; makePng.d = d; } });
+    if (!v) return null; const fresh = v.__extra === 'new', t = ((makePng.d && makePng.d.dataset.nm) || '').trim().slice(0, 30), nm = fresh && (!t || t === d0.n) ? nameOf(d0.n || KIND[kind]) : t || d0.n || KIND[kind], def = Object.assign({}, d0, { n: nm, kind, at: Date.now() }, fresh ? { id: 'k' + U.uid() } : {});
+    if (!save(fresh ? all().concat([def]) : all().map(x => (x.id === d0.id ? def : x)))) return null; if (fresh) U.toast(`내 스티커에 ‘${nm}’${eulOf(nm)} 넣었어요`, 3600); return def;
   }
-  return { KIND, list, get, html, ruleHtml, hydrate, pick, make, fromFiles, remove, clean, cleanFull, refs, ruleSvg, orderText, toPng, _mine: mine };
+  return { KIND, list, get, over, ownOf, html, ruleHtml, hydrate, pick, make, fromFiles, remove, clean, cleanFull, refs, ruleSvg, orderText, toPng, _mine: mine };
 })();
