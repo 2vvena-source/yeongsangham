@@ -318,7 +318,7 @@ const BView = (() => {
   }
   function tagName(t, r) {   // 이름 바꾸기 — 태그 창과 같은 작은 칸
     tagClose(); const box = el(`<div class="bv-tp" role="dialog" aria-label="태그 이름 바꾸기"><label>#<input type="text" maxlength="16" value="${esc(t)}" aria-label="태그 이름"></label></div>`), inp = $('input', box);
-    const done = ok => { const v = tagIn(inp.value); tagClose(); if (!ok || !v || v === t || !H.V) return; const both = tagN(v); tagSet(t, v, both ? `이미 있는 ‘#${v}’ 태그에 합쳤어요 — ${fmt(tagN(t))}곳` : `이제 ‘#${v}’예요 — ${fmt(tagN(t))}곳의 이름을 바꿨어요`); };
+    const done = ok => { const v = tagIn(inp.value); tagClose(); if (!ok || !v || v === t || !H.V) return; const both = tagN(v); tagSet(t, v, both ? `이미 있는 ‘#${v}’ 태그에 합쳤어요 — ${fmt(tagN(t))}곳` : `이제 ‘#${v}’${eulOf(v) === '을' ? '이에요' : '예요'} — ${fmt(tagN(t))}곳의 이름을 바꿨어요`); };
     const out = ev => { if (!box.contains(ev.target)) done(true); }, key = ev => { if (ev.isComposing || ev.keyCode === 229) return; if (ev.key === 'Escape' || ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); done(ev.key === 'Enter'); } };
     document.body.appendChild(box); tp = { box, out, key }; document.addEventListener('pointerdown', out, true); document.addEventListener('keydown', key, true); const w = box.offsetWidth, h = box.offsetHeight; box.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px'; box.style.top = Math.max(8, Math.min(innerHeight - h - 8, r.bottom + 6)) + 'px'; inp.focus({ preventScroll: true }); inp.select();
   }
