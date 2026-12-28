@@ -4878,6 +4878,7 @@ button.bv-tg{cursor:pointer}
 .th.k-memo .th-ed > .blk.k0[data-w]:not(.xin)::after,.th.k-num .th-ed > .blk.kn[data-w]:not(.xin)::after{opacity:0;transition:opacity .15s}.th:is(.k-memo,.k-num):hover .th-ed > .blk.kn[data-w]:not(.xin)::after{opacity:.85}
 .th.k-memo .th-ed > .blk.k0[data-w]:not(.xin)::after{top:-14px;right:82px}.th.k-num .th-ed > .blk.kn[data-w]:not(.xin)::after{top:4px}.th.k-num .th-ed > .blk.k0[data-w]:not(.xin)::after{top:-14px;right:70px}
 .th.k-memo .th-ed > .blk.kh:not(.k0){margin-top:2px;padding-top:4px}.th.k-memo .th-ed > .blk.kh:not(.k0)::before{display:none}.th.k-memo .th-ed > .blk.kh:not(.k0) > .bh{margin-top:4px}
+.th .th-ed.edoc > .blk.kn{--h1-mt:0px;--h2-mt:0px;--h3-mt:0px}   /* 토막의 첫 줄이 제목이면 위로 띄우지 않음 — 번호 · 때와 나란히 */
 /* 쪽지 — 토막마다 종이 한 장(종이는 .th-bg 층에) */
 .th.k-slip .th-ed.edoc{--dfont:var(--font-hand);--dsz:21px;--lp:29px;--h1-sz:27px;--h2-sz:25px;--h3-sz:23px}
 .th.k-slip .th-ed > .blk{box-sizing:border-box;padding:0 17px;max-width:92%}.th.k-slip .th-ed > .blk.kn{padding-top:9px;margin-top:9px}.th.k-slip .th-ed > .blk.kn.k0{margin-top:2px}.th.k-slip .th-ed > .blk.ke{padding-bottom:9px}.th.k-slip .th-ed > .blk.kn > .bh{margin-top:9px}

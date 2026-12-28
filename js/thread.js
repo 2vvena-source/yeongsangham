@@ -61,7 +61,7 @@ const Thread = (() => {
   }
   // 토막 나누기 — 블록마다 { k 토막의 처음, z 끝, n 몇째 토막, w 떠오른 때(앞 토막과 같으면 비움) } · o = { n0 앞 조각에 이미 있던 토막 수 } — 그림이 토막 한가운데에 끼어 나뉘었으면 뒤쪽의 첫 블록은 앞 토막의 이어짐(kn 없음)
   function knots(L, lk, o = {}) {
-    if (!lk) return L.map(() => ({ n: 0 })); let n = o.n0 || 0, was = o.w0 || ''; const K = L.map((b, i) => { const h = i > 0 && L[i - 1].type === 'hr' && b.type !== 'hr', k = (!i && !o.n0) || (!!b.kn && b.type !== 'hr') || h; let w = ''; if (k) { n++; const t = when(b.kn); if (t && t !== was) w = t; if (t) was = t; } return { k, n, w, h, f: !i }; }); K.forEach((x, i) => { x.z = i === K.length - 1 || K[i + 1].k; }); return K;
+    if (!lk) return L.map(() => ({ n: 0 })); let n = o.n0 || 0, was = o.w0 || ''; const K = L.map((b, i) => { const h = i > 0 && L[i - 1].type === 'hr' && b.type !== 'hr', k = (!i && !o.n0) || (!!b.kn && b.type !== 'hr') || h; let w = ''; if (k) { n++; const t = when(b.kn); if (t && t !== was) w = t; if (t) was = t; } return { k, n, w, h, f: !i }; }); K.forEach((x, i) => { x.z = i === K.length - 1 || K[i + 1].k || (lk === 'slip' && L[i + 1].type === 'hr'); }); return K;   // 쪽지에서는 구분선이 보이지 않으므로(종이가 갈리는 것이 곧 구분) 그 앞이 토막의 끝
   }
 
   /* ---------- 그리기(편집기를 불러오기 전 · 작은 그림) — 문서 편집기의 생김새(app.css .blk) 그대로 ---------- */
@@ -125,10 +125,11 @@ const Thread = (() => {
     const no = !has(L); r.box.classList.toggle('no', no); { const bt = D.length === 1 && D[0].querySelector(':scope > .bt'); if (bt && no) bt.dataset.ph = r.lk || !r.h.dataset.p0 ? PHT[r.lk] : r.h.dataset.p0; } const a = $(':scope > .th-add', r.box); if (a) a.dataset.n = n0 + (K.filter(x => x.k).length || 1) + 1; look1(r.box);
   }
   // 쪽지 — 토막마다 종이 한 장. 폭은 글에 맞추고 하나씩 엇갈려 놓음(종이는 편집기 뒤의 층에 그림)
+  const seenB = d => !(d.classList.contains('t-hr') && d.closest('.k-slip'));   // 쪽지에서 숨는 구분선은 자리가 없음 — 자리를 잴 때 건너뜀
   const look1 = box => { if (box.dataset.lk === 'slip') slips(box); };
   function slips(box) {
-    const h = $(':scope > .th-ed', box), bg = $(':scope > .th-bg', box); if (!h || !bg || !h.clientWidth) return; const D = tops(h), W = h.clientWidth, G = []; D.forEach(d => { if (d.classList.contains('kn') || !G.length) G.push([]); G[G.length - 1].push(d); d.style.marginLeft = ''; d.style.width = ''; });
-    const R = document.createRange(), w = G.map(g => { let m = 0; g.forEach(d => { const l = d.getBoundingClientRect().left; if (d.matches('.t-table, .t-cols, .t-image, .t-bookmark, .t-callout, .t-code, .t-hr')) { m = W * .9; return; } d.querySelectorAll('.bt').forEach(x => { R.selectNodeContents(x); [...R.getClientRects()].forEach(q => { m = Math.max(m, q.right - l); }); }); }); return Math.ceil(clampN(m + 18, 74, W)); });
+    const h = $(':scope > .th-ed', box), bg = $(':scope > .th-bg', box); if (!h || !bg || !h.clientWidth) return; const D = tops(h).filter(seenB), W = h.clientWidth, G = []; D.forEach(d => { if (d.classList.contains('kn') || !G.length) G.push([]); G[G.length - 1].push(d); d.style.marginLeft = ''; d.style.width = ''; });
+    const R = document.createRange(), w = G.map(g => { let m = 0; g.forEach(d => { const l = d.getBoundingClientRect().left; if (d.matches('.t-table, .t-cols, .t-image, .t-bookmark, .t-callout, .t-code')) { m = W * .9; return; } d.querySelectorAll('.bt').forEach(x => { R.selectNodeContents(x); [...R.getClientRects()].forEach(q => { m = Math.max(m, q.right - l); }); }); }); return Math.ceil(clampN(m + 18, 74, W)); });
     G.forEach((g, i) => { const x = g[0].classList.contains('kb') ? W - w[i] : 0; g.forEach(d => { d.style.width = w[i] + 'px'; d.style.marginLeft = x + 'px'; }); }); const y0 = bg.getBoundingClientRect().top;
     const P = G.map((g, i) => { const a = g[0].getBoundingClientRect(), z = g[g.length - 1].getBoundingClientRect(); return `<i class="${g[0].classList.contains('kb') ? 'b' : 'a'}" style="left:${(g[0].classList.contains('kb') ? W - w[i] : 0)}px;top:${(a.top - y0).toFixed(1)}px;width:${w[i]}px;height:${(z.bottom - a.top).toFixed(1)}px"></i>`; }).join(''); if (bg.innerHTML !== P) bg.innerHTML = P;
   }
@@ -204,8 +205,8 @@ const Thread = (() => {
   }
   // 누른 높이에 가까운 토막 사이 — { i 몇째 블록 앞, y 화면의 자리 } · all = 토막이 아니라 블록 사이까지(그냥 글)
   function gapAt(box, y) {
-    const h = $('.th-ed', box), D = h ? tops(h) : [], lk = box.dataset.lk; if (D.length < 2) return null; const S = []; D.forEach((d, i) => { if (i && (!lk || d.classList.contains('kn'))) { const a = D[i - 1].getBoundingClientRect(), r = d.getBoundingClientRect(), pad = lk && lk !== 'slip' ? parseFloat(getComputedStyle(d).paddingTop) || 0 : 0; S.push({ i, y: (a.bottom + r.top + pad) / 2 }); } });
-    const a = D[0].getBoundingClientRect().top, z = D[D.length - 1].getBoundingClientRect().bottom; S.unshift({ i: 0, y: a }); S.push({ i: D.length, y: z }); return S.reduce((p, q) => (Math.abs(q.y - y) < Math.abs(p.y - y) ? q : p));
+    const h = $('.th-ed', box), D = h ? tops(h) : [], lk = box.dataset.lk; if (D.length < 2) return null; const S = []; const V = D.filter(seenB); if (!V.length) return null; D.forEach((d, i) => { const v = V.indexOf(d); if (v > 0 && (!lk || d.classList.contains('kn'))) { const a = V[v - 1].getBoundingClientRect(), r = d.getBoundingClientRect(), pad = lk && lk !== 'slip' ? parseFloat(getComputedStyle(d).paddingTop) || 0 : 0; S.push({ i, y: (a.bottom + r.top + pad) / 2 }); } });
+    const a = V[0].getBoundingClientRect().top, z = V[V.length - 1].getBoundingClientRect().bottom; S.unshift({ i: 0, y: a }); S.push({ i: D.length, y: z }); return S.reduce((p, q) => (Math.abs(q.y - y) < Math.abs(p.y - y) ? q : p));
   }
   // 붙여넣은 · 끌어 놓은 그림 — 커서가 있던 블록 아래(끌어 놓은 자리)에 그림 조각으로. 그 아래로 이어 쓸 줄을 남김
   function caretAt(ev) { const r = recAt(ev.target); if (!r) return null; const d = ev.target.closest('.blk'), t = d && tops(r.h).find(x => x.contains(d)), i = t ? tops(r.h).indexOf(t) : r.ed.blocks.length - 1; return { r, i: i + 1, bare: !!(r.ed.blocks[i] && r.ed.blocks[i].type === 'p' && !txt(r.ed.blocks[i])) }; }

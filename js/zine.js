@@ -61,7 +61,7 @@ const Zine = (() => {
     const t = b.t;
     if (isFrame(b)) return H.part(b, side); if (t === 'th') return Thread.html(b, x);
     if (t === 'kick') return `<div class="zk" data-zf="text" ${CE(PH.kick)}>${esc(b.text || '')}</div>`;
-    if (PH[t]) { let h = `<div class="tx s-${sz(b)} a-${al(b)}" data-zrich ${CE(PH[t], true)}>${clean(b.html)}</div>`; if (blk(b)) h = Thread.slot(b.bl, `tx s-${sz(b)} a-${al(b)}`, PH[t]); return (hasHn(b) ? `<h6 class="dx-cap"><span class="zcn" data-zf="hn" ${CE('제목 없음')} title="구역 제목 — 누르면 바로 고쳐요">${esc(b.hn)}</span></h6>` : '') + (t === 'p' && scOf(b) ? `<div class="zsc">${h}</div>` : h); }   // 두 단은 글 칸이, 굴리는 것은 바깥 칸이 · hn = 이름 있는 칸에 꾸민 글이 들어간 것(그 칸의 구역 제목을 그대로 달고 있음)
+    if (PH[t]) { const ph = b.sm === 's' ? '한 문장으로 말하면' : PH[t]; let h = `<div class="tx s-${sz(b)} a-${al(b)}" data-zrich ${CE(ph, true)}>${clean(b.html)}</div>`; if (blk(b)) h = Thread.slot(b.bl, `tx s-${sz(b)} a-${al(b)}`, ph); return (hasHn(b) ? `<h6 class="dx-cap"><span class="zcn" data-zf="hn" ${CE('제목 없음')} title="구역 제목 — 누르면 바로 고쳐요">${esc(b.hn)}</span></h6>` : '') + (t === 'p' && scOf(b) ? `<div class="zsc">${h}</div>` : h); }   // 두 단은 글 칸이, 굴리는 것은 바깥 칸이 · hn = 이름 있는 칸에 꾸민 글이 들어간 것(그 칸의 구역 제목을 그대로 달고 있음)
     if (t === 'side') return `<b class="lb" data-zf="lb" ${CE('곁글 이름')}>${esc(b.lb || '')}</b>${blk(b) ? Thread.slot(b.bl, `tx s-${sz(b)} a-${al(b)}`, '옆에 덧붙이는 말') : `<div class="tx s-${sz(b)} a-${al(b)}" data-zrich ${CE('옆에 덧붙이는 말', true)}>${clean(b.html)}</div>`}`;
     if (t === 'note') return `<div class="zn">${blk(b) ? Thread.slot(b.bl, `tx s-${sz(b)} a-${al(b)}`, '붙여 둘 한마디') : `<div class="tx s-${sz(b)} a-${al(b)}" data-zrich ${CE('붙여 둘 한마디', true)}>${clean(b.html)}</div>`}</div>`;
     if (t === 'img') {
