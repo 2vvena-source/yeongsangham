@@ -39,6 +39,8 @@ def files_test(route):
 
 # 책을 펴는 법이 판마다 바뀌었음 — v9.15 ~ v9.16 퀘스트는 [목록]부터 · v9.17 어느 틀이든 첫 쪽부터(표지를 Shift+누르면 [목록]부터 — 작가 12/27 15:51). 그전 시험(v99 ~ v916)은 ‘퀘스트는 목록부터 · 견본을 채우면 첫 쪽’을 전제로 쓰였으므로
 # 이것을 끼우면 코드로 여는 길(Book.open)만 전처럼 됨(앱 코드와 표지를 눌러 여는 길은 그대로). 새로 바뀐 것은 v917이 봄
+# v12 — 책 아래 줄이 쪽 번호로 바뀜: 펼쳐 둔 곳을 예전 꼴의 글(‘손끝 ② / ②’)로 읽음(모아 보는 쪽에서는 그 줄의 글 그대로)
+BPOS = "(() => { const V = typeof Book !== 'undefined' && Book.view; if (!V || !V.body || V.vw) return (document.querySelector('.dx-pos') || {}).textContent || ''; const e = V.body.ents.find(x => x.id === V.eid), C = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳', n = e ? e.its.length : 0, i = e ? e.its.findIndex(x => x.id === V.iid) : -1; return e ? String(e.h || '').trim() + (n ? ` ${C[i]} / ${C[n - 1]}` : '') : ''; })()"
 OLD_OPEN = """addEventListener('DOMContentLoaded', () => { if (typeof Book === 'undefined') return; Book.cfg.tg = 'pg'; const o0 = Book.open, page = () => { const v = Book.view; if (v && v.body && v.vw === 'list' && v.body.tpl !== 'quest') { v.vw = ''; v.eid = null; Book.zMode(false); } };
   Book.open = (w, o) => o0(w, o || (S.items[w] && S.items[w].tpl === 'quest' ? { view: 'list' } : {})); document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('.bk-fillsmp')) setTimeout(page, 0); }); });"""
 def install_routes(context, api_log=None):

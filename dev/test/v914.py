@@ -48,6 +48,7 @@ def newbook(page, W, z, tpl, nm, fill=True):
     if fill:
         page.click('.bk-fillsmp'); page.wait_for_timeout(500)   # v9.17 견본에 사람 둘(테오 · 헬렌)과 쏟아 적은 씨앗이 늘어남 — 그전 시험은 늘기 전의 견본(인물 둘 · 씨앗 둘)으로
         W("(() => { const v = Book.view, b = v.body, n = { people: 2, idea: 2 }[b.tpl]; if (!n || b.ents.length <= n) return; b.ents = b.ents.slice(0, n); if (b.tpl === 'idea') b.ents.forEach(e => { delete e.s; }); v.vw = ''; v.eid = null; Book.zMode(false); })()"); page.wait_for_timeout(150)
+    if tpl in ('people', 'dict') : W("(() => { const v = Book.view; if (!v || !v.body) return; v.body.xi = 'abc'; if (!v.vw) { v.eid = null; v.iid = null; Book.zMode(false); } else BView.redraw(); })()"); page.wait_for_timeout(200)   # v12 갈래가 있으면 그룹 탭이 처음 — v12 전의 시험은 ㄱ~ㅎ로 골라 두고
     W(CLR); return w
 
 with sync_playwright() as pw:
@@ -170,7 +171,7 @@ with sync_playwright() as pw:
     check('④ 알림 — 무엇이 어디까지 바뀌었는지', [m2, m3] == ['‘인물’을 ‘제품’으로 불러요 — ＋ 단추 · 목록 · 표지까지 이 책 전체에', '‘순간’을 ‘사진’으로 불러요 — ＋ 단추 · 목록 · 표지까지 이 책 전체에'], [m2, m3])
     SEE = """(() => { const r = document.querySelector('.dx'), t = s => (r.querySelector(s) || {}).textContent; return { add: t('.bk-add span'), sub: [...r.querySelectorAll('.dx-sub .nm')].map(x => x.textContent).join(' '), list: t('.dx-pg.l .bk-lcap .nm'), plus: t('.dx-pg.l .bk-addit span'), rh: t('.dx-pg.r .dx-rh i'), cap: t('.dx-pg.r .dx-cap2 b'), more: t('.dx-pg.r .bk-itmore span'), n: t('.dx-pg.l .dx-hw > em'), face: t('.bk-cv.face span'), kick: r.querySelector('.bk-kick').dataset.ph, rt: t('.dx-pg.r .cn') }; })()"""
     W("() => { Book.view.body.ents.forEach(e => { delete e.c; }); Book.zMode(false); }"); page.wait_for_timeout(200); c1 = W(SEE)   # v10 견본의 인물에는 얼굴 그림이 있음 — 빈 얼굴 자리를 보려고 뺌
-    check('④ 단추 · 윗줄 · 목록 · 쪽 머리 · 그림 아래 · 갈래 자리 · 얼굴 자리까지 · 처음 정해진 제목 속 이름도(‘이 사진에 보이는 것’)', c1 == {'add': '제품', 'sub': '제품 사진', 'list': '사진', 'plus': '사진', 'rh': '사진', 'cap': '사진 ①', 'more': '이 사진', 'n': '사진 1', 'face': '대표 그림', 'kick': '제품', 'rt': '이 사진에 보이는 것'}, c1)
+    check('④ 단추 · 윗줄 · 목록 · 쪽 머리 · 그림 아래 · 갈래 자리 · 얼굴 자리까지 · 처음 정해진 제목 속 이름도(‘이 사진에 보이는 것’)', c1 == {'add': '제품', 'sub': '제품 사진', 'list': '사진', 'plus': '사진', 'rh': '사진', 'cap': '사진 ①', 'more': '이 사진', 'n': '', 'face': '대표 그림', 'kick': '제품', 'rt': '이 사진에 보이는 것'}, c1)
     page.click('.bk-find'); page.wait_for_timeout(250); mh = W("[...document.querySelectorAll('body > .menu .mh')].map(x => x.textContent)"); page.keyboard.press('Escape'); page.wait_for_timeout(150)
     page.click('.bk-emore'); page.wait_for_timeout(250); mh += W("[...document.querySelectorAll('body > .menu button span')].map(x => x.textContent)"); page.keyboard.press('Escape'); page.wait_for_timeout(150)
     page.click('.bk-itmore'); page.wait_for_timeout(250); mh += W("[...document.querySelectorAll('body > .menu button span')].map(x => x.textContent)"); page.keyboard.press('Escape'); page.wait_for_timeout(150)

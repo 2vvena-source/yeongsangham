@@ -29,7 +29,8 @@ const BView = (() => {
   const MD = { state: '상태', due: '기한', pr: '우선도', im: '중요도', tg: '태그', k: '갈래', abc: '가나다', num: '적은 차례' }, LV0 = { row: 'word', md: ['num', 'k', 'tg'], sl: ['tg'] };
   const TT = T => T || (H && H.V ? H.T() : null) || {}, lv = T => TT(T).lv || LV0, has = (k, T) => lv(T).sl.includes(k), planOn = T => (TT(T).vw || []).includes('plan');
   const IMN = T => lv(T).im || { n: '중요도', tip: '얼마나 무거운 일인지', L: IM }, plW = T => Object.assign({ n: '예정', tip: '', one: '적었어요', many: '#줄을 적었어요' }, lv(T).pl), planName = T => plW(T).n.replace('%', TT(T).ent);
-  const modes = () => { const v = lv(); return v.md.map(k => [k, (v.mn && v.mn[k]) || (k === 'im' ? IMN().n : MD[k])]); };
+  const grp = () => H.T().ix !== 'state';   // v12 단계가 없는 책의 ‘갈래’ 묶음 = 목차의 그룹(오른쪽 탭과 같은 것)
+  const modes = () => { const v = lv(); return v.md.map(k => [k, (v.mn && v.mn[k]) || (k === 'im' ? IMN().n : k === 'k' && grp() ? '그룹' : MD[k])]); };
 
   /* ---------- 값 — 저장소에서 온 것은 여기서 걸러 읽음 ---------- */
   const lv3 = v => { const n = Math.round(+v); return n >= 1 && n <= 3 ? n : 0; };
@@ -180,7 +181,7 @@ const BView = (() => {
   }
 
   /* ---------- 목록 — 전부를 훑는 쪽 ---------- */
-  const mode0 = () => { const m = lv().md; return m[0] === 'k' && !H.body().ents.some(e => one(e.k)) ? m[1] : m[0]; };   // 처음 보이는 묶음 — 갈래를 아직 하나도 안 적은 책은 가나다로
+  const mode0 = () => { const m = lv().md; return m[0] === 'k' && !(grp() ? Toc.named() : H.body().ents.some(e => one(e.k))) ? m[1] : m[0]; };   // 처음 보이는 묶음 — 갈래를 아직 하나도 안 적은 책은 가나다로
   const mem = () => { const w = H.V.wid, a = UI.bv && typeof UI.bv === 'object' ? UI.bv : {}, o0 = a[w] && typeof a[w] === 'object' ? a[w] : {}, o = (o0.t || 'quest') === H.tpl() ? o0 : { f: o0.f }; return { t: H.tpl(), m: modes().some(x => x[0] === o.m) ? o.m : mode0(), f: Array.isArray(o.f) ? o.f.filter(t => typeof t === 'string') : [], x: Object.assign({}, lv().x, o.x && typeof o.x === 'object' ? o.x : {}) }; };   // t = 어느 틀에서 고른 것인지 — 틀을 바꾸면 묶는 법과 접은 묶음은 그 틀의 처음대로
   const mem1 = () => { const a = UI.bv && typeof UI.bv === 'object' ? UI.bv[H.V.wid] : null; return { rt: a && a.rt === 'pg' ? 'pg' : '', tg: a && (a.tg === 'pg' || a.tg === 'toc') ? a.tg : '' }; }, setMem1 = p => { const w = H.V.wid, a = UI.bv && UI.bv[w] && typeof UI.bv[w] === 'object' ? UI.bv[w] : {}; UI.bv = Object.assign({}, UI.bv, { [w]: Object.assign({}, a, p) }); saveUI(); };   // v11 rt 적어 둠의 오른쪽 · tg 단계의 귀를 누르면 목차부터인가
   const setMem = p => { const w = H.V.wid; UI.bv = Object.assign({}, UI.bv, { [w]: Object.assign(mem(), mem1(), p) }); saveUI(); };
@@ -191,20 +192,21 @@ const BView = (() => {
   const kindsOf = () => { const S = new Set(); H.body().ents.forEach(e => { const k = one(e.k); if (k) S.add(k); }); return [...S]; };   // 갈래 — 적은 차례대로(주인공을 먼저 적으므로)
   const INF = '9999', byDue = (a, z) => (dueOf(a) || INF).localeCompare(dueOf(z) || INF), byPr = (a, z) => (prOf(a) || 9) - (prOf(z) || 9), byIm = (a, z) => imOf(z) - imOf(a);
   function groups() {   // [묶음 열쇠, 이름, 줄들, 표] — 미룸 · 완료(구상 노트는 묵힘)는 어느 보기에서나 맨 뒤에 따로
-    const q = mem(), v = lv(), I = IMN(), tags = new Set(allTags(H.body()).map(x => x[0])), F = q.f.filter(t => tags.has(t)), all = H.order().filter(e => !F.length || tgOf(e).some(t => F.includes(t)));
+    const q = mem(), v = lv(), I = IMN(), tags = new Set(allTags(H.body()).map(x => x[0])), F = q.f.filter(t => tags.has(t)), all = (H.T().ix === 'num' ? H.seq() : H.order()).filter(e => !F.length || tgOf(e).some(t => F.includes(t)));
     const S = s => all.filter(e => H.stOf(e) === s), nmS = s => H.stName({ s }), go = v.go || [], live = go.length ? go.flatMap(S) : all, end = (v.end || []).map(s => [s, nmS(s), s === 'done' ? S(s).sort((a, z) => String(z.da || '').localeCompare(String(a.da || ''))) : S(s), sIc(s)]), due = has('due'), pr = has('pr'); let G = [];
     if (q.m === 'state') G = go.map(s => [s, nmS(s), S(s), sIc(s)]);
     else if (q.m === 'due') { const t = When.today(), d0 = When.parse(t), add = n => When.keyOf(new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + n)), sun = add(6 - ((d0.getDay() + 6) % 7)), s2 = add(13 - ((d0.getDay() + 6) % 7)), L = live.slice().sort((a, z) => byDue(a, z) || byPr(a, z)), at = f => L.filter(e => dueOf(e) && f(dueOf(e)));
       G = [['late', '지남', at(k => k < t)], ['today', '오늘', at(k => k === t)], ['week', '이번 주', at(k => k > t && k <= sun)], ['next', '다음 주', at(k => k > sun && k <= s2)], ['later', '그 뒤', at(k => k > s2)], ['none', '기한 없음', L.filter(e => !dueOf(e))]]; }
     else if (q.m === 'pr') { const L = live.slice().sort((a, z) => byDue(a, z) || byIm(a, z)); G = PR.map(([n, t]) => ['pr' + n, t, L.filter(e => prOf(e) === n), rib(n)]).concat([['pr0', '아직', L.filter(e => !prOf(e))]]); }
     else if (q.m === 'im') { const L = due ? live.slice().sort((a, z) => byPr(a, z) || byDue(a, z)) : live; G = I.L.map(([n, t]) => ['im' + n, t, L.filter(e => imOf(e) === n), dots(n)]).concat([['im0', '아직', L.filter(e => !imOf(e))]]); }
+    else if (q.m === 'k' && grp()) G = Toc.groups().map(g => ['gr:' + g.t, g.t, live.filter(e => g.L.includes(e))]);
     else if (q.m === 'k') G = kindsOf().map(k => ['k:' + k, k, live.filter(e => one(e.k) === k)]).concat([['k0', '갈래 없음', live.filter(e => !one(e.k))]]);
     else if (q.m === 'tg') { const L = pr ? live.slice().sort((a, z) => byPr(a, z) || byDue(a, z)) : live; G = allTags({ ents: live }).map(([t]) => ['tg:' + t, '#' + t, L.filter(e => tgOf(e).includes(t))]).concat([['tg0', '태그 없음', L.filter(e => !tgOf(e).length)]]); }
     else G = [['all', '', live]];   // 가나다 · 적은 차례 — 머리 없이 한 줄로
 
     return { q, F, all, G: G.concat(end).filter(g => g[2].length) };
   }
-  const nameOf = e => H.nm(e) || `이름 없는 ${H.T().ent}`, itsN = e => (e.its.length ? `<i class="bv-its">${esc(H.T().it)} ${fmt(e.its.length)}</i>` : ''), kick = e => (one(e.k) ? `<i class="bv-kk">「${esc(one(e.k))}」</i>` : '');
+  const nameOf = e => H.nm(e) || `이름 없는 ${H.T().ent}`, itsN = e => { const n = H.nPg(e); return n ? `<i class="bv-its">${esc(n)}</i>` : ''; }, kick = e => (one(e.k) ? `<i class="bv-kk">「${esc(one(e.k))}」</i>` : '');
   const tailed = (t, e) => { const k = Math.max(t.lastIndexOf(' ') + 1, t.length - 8); return e.st ? `${esc(t.slice(0, k))}<span class="nw">${esc(t.slice(k))}${star(e)}</span>` : esc(t); };   // 별표는 마지막 낱말에 붙여 — 줄이 꽉 차도 별만 아랫줄로 떨어지지 않게
   function rowH(e, o = {}) {   // o = { g 여백의 글자, any 그림 칸이 있는 줄들인지, k 갈래로 묶여 있나 }
     const v = lv(), s = H.stOf(e), l = leadOf(e), LI = (c, h) => `<li class="bv-row${c ? ' ' + c : ''}${s === 'plan' && brOf(e) && planOn() && mem().m === 'state' ? ' sp' : ''}${H.V.eid === e.id ? ' sel' : ''}" data-e="${esc(e.id)}" role="option" aria-selected="${H.V.eid === e.id}">${h}</li>`;
@@ -221,7 +223,7 @@ const BView = (() => {
   const newLn = T => `<div class="bv-nl"><div class="bv-ln new"><span class="bv-mk" aria-hidden="true">${ic('plus')}</span><textarea class="bv-t bv-nw" rows="1" spellcheck="false" placeholder="새 ${esc(T.ent)} — 쓰고 Enter" aria-label="새 ${esc(T.ent)}" enterkeyhint="next">${esc(H.V.draft || '')}</textarea><span class="bv-ps pv" aria-live="polite" hidden></span>${lgOk(T) ? lgB() : ''}</div></div>`;
   function listL() {
     const b = H.body(), T = H.T(), v = lv(), { q, F, all, G } = groups(), tags = allTags(b), flat0 = q.m === 'abc' || q.m === 'num', flat = () => flat0, open = k => flat(k) || !q.x[k], gp = gapOk(), rows = G.flatMap(g => (open(g[0]) ? g[2] : [])); if (!rows.some(e => e.id === H.V.eid)) { const x = rows[0] || G.flatMap(g => g[2])[0] || null; H.V.eid = x ? x.id : null; }   // 고른 것이 안 보이면 맨 위의 것으로
-    const no = v.gu === 'no' ? new Map(b.ents.map((e, i) => [e.id, i + 1])) : null, draw = L => { const any = v.row === 'word' && L.some(picOf); let was = null; return L.map(e => { const g0 = no ? no.get(e.id) : v.gu === 'cho' && one(e.h) ? H.cho(one(e.h)) : '', g = no || g0 !== was ? g0 : ''; was = g0; return (gp ? gapR(e.id, brOf(e)) : '') + rowH(e, { g, any, k: q.m === 'k' }); }).join(''); };
+    const no = v.gu === 'no' ? new Map((grp() ? H.seq() : b.ents).map((e, i) => [e.id, i + 1])) : null, draw = L => { const any = v.row === 'word' && L.some(picOf); let was = null; return L.map(e => { const g0 = no ? no.get(e.id) : v.gu === 'cho' && one(e.h) ? H.cho(one(e.h)) : '', g = no || g0 !== was ? g0 : ''; was = g0; return (gp ? gapR(e.id, brOf(e)) : '') + rowH(e, { g, any, k: q.m === 'k' }); }).join(''); };
     const secs = G.map(([k, n, L, ic0]) => { const f = !open(k); return `<section class="bv-g${f ? ' fold' : ''}${flat(k) ? ' flat' : ''}${v.row === 'face' && L.length === 1 ? ' solo' : ''}" data-g="${esc(k)}">${flat(k) ? '' : `<button type="button" class="bv-gh" aria-expanded="${!f}">${ic0 || ''}<b>${esc(n)}</b><em>${fmt(L.length)}</em>${ic('chevron')}</button>`}${f ? '' : `<ol class="bv-ol">${draw(L) + (gp ? gapR('', H.V.gap) : '')}</ol>`}</section>`; }).join('');
     const none = `<button type="button" class="ibtn bk-fillsmp" title="이 책을 어떻게 쓰는지 보여 주는 예시를 넣어요 — 지우고 쓰면 돼요">${ic('layers')}<span>견본 내용으로 채워 보기</span></button>`;
     return `<div class="dx-rh"><span>${esc(H.name())}</span><i>목록</i></div><div class="bv-hd"><h1 class="bv-h1">${esc(T.ent)} 목록</h1><em class="bv-n">${b.ents.length ? fmt(all.length) : ''}</em></div>`
@@ -295,13 +297,13 @@ const BView = (() => {
     const w = box.offsetWidth, h = box.offsetHeight; box.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + 'px'; box.style.top = (r.bottom + 6 + h > innerHeight - 8 ? Math.max(8, r.top - 6 - h) : r.bottom + 6) + 'px'; inp.focus({ preventScroll: true });
   }
   async function rowMenu(id, x, y) {   // 줄 · 쪽지 우클릭(손가락은 길게) — 그 틀에 있는 것만
-    const e = ent(id); if (!e) return; pick(id); const ln = pgN(e), T = H.T(), v0 = lv(), s = H.stOf(e), tg = tgOf(e), I = IMN(), du = has('due') ? dd(dueOf(e), s === 'done') : null, K = v0.md.includes('k') ? kindsOf().slice(0, 40) : [], k0 = one(e.k);
+    const e = ent(id); if (!e) return; pick(id); const ln = pgN(e), T = H.T(), v0 = lv(), s = H.stOf(e), tg = tgOf(e), I = IMN(), du = has('due') ? dd(dueOf(e), s === 'done') : null, GP = grp() ? Toc.groups() : [], K = grp() ? GP.map(g => g.t) : v0.md.includes('k') ? kindsOf().slice(0, 40) : [], k0 = grp() ? (GP.find(g => g.L.includes(e)) || { t: '' }).t : one(e.k);
     const M = [...(T.ix === 'state' ? [{ id: 'st', label: '상태', ihtml: sIc(s), hint: H.stName(e), kids: H.ST.map(([k, n]) => ({ id: 's:' + k, label: n, ihtml: sIc(k), on: k === s })) }] : []), ...(has('due') ? [{ id: 'due', label: '기한…', svg: 'calendar', hint: du ? du.txt : '' }] : []),
       ...(has('pr') ? [{ id: 'pr', label: '우선도', ihtml: rib(prOf(e)), hint: nameP(PR, prOf(e)), kids: lvItems(PR, prOf(e), rib).map(o => (o.id ? Object.assign({}, o, { id: 'p:' + o.id }) : o)) }] : []), ...(has('im') ? [{ id: 'im', label: I.n, ihtml: dots(imOf(e)), hint: nameP(I.L, imOf(e)), kids: lvItems(I.L, imOf(e), dots).map(o => (o.id ? Object.assign({}, o, { id: 'i:' + o.id }) : o)) }] : []),
-      ...(K.length ? [{ id: 'k', label: '갈래', icon: 'layers', hint: k0, kids: [...K.map((k, i) => ({ id: 'k:' + i, label: k, on: k === k0 })), ...(k0 ? ['sep', { id: 'k:-', label: '갈래 없음' }] : [])] }] : []), { id: 'tg', label: '태그…', svg: 'tag', hint: tg.length ? '#' + tg[0] + (tg.length > 1 ? ` +${tg.length - 1}` : '') : '' }, ...(gapOk() ? [{ id: 'br+', label: '위에 빈칸 넣기', icon: 'plus', dim: brOf(e) >= BRMAX }, ...(brOf(e) ? [{ id: 'br-', label: '위의 빈칸 없애기', icon: 'x' }] : [])] : []), { id: 'lg', label: '상세', icon: 'paper', hint: ln ? fmt(ln) + '자' : '' }];
+      ...(K.length > (grp() ? 1 : 0) ? [{ id: 'k', label: grp() ? '그룹' : '갈래', icon: 'layers', hint: k0, kids: [...K.map((k, i) => ({ id: 'k:' + i, label: k, on: k === k0 })), ...(k0 && !grp() ? ['sep', { id: 'k:-', label: '갈래 없음' }] : [])] }] : []), { id: 'tg', label: '태그…', svg: 'tag', hint: tg.length ? '#' + tg[0] + (tg.length > 1 ? ` +${tg.length - 1}` : '') : '' }, ...(gapOk() ? [{ id: 'br+', label: '위에 빈칸 넣기', icon: 'plus', dim: brOf(e) >= BRMAX }, ...(brOf(e) ? [{ id: 'br-', label: '위의 빈칸 없애기', icon: 'x' }] : [])] : []), { id: 'lg', label: '상세', icon: 'paper', hint: ln ? fmt(ln) + '자' : '' }];
     const v = await U.menu([{ header: (h => (h.length > 24 ? h.slice(0, 24).trim() + '…' : h))(nameOf(e)) }, ...M, 'sep', { id: 'open', label: '펼치기', icon: 'bookw' }, { id: 'star', label: e.st ? '별표 떼기' : '별표', icon: 'star' }, 'sep', { id: 'del', label: '지우기', icon: 'trash', danger: true }], x, y);
     if (!v || !H.V || !ent(id)) { rest(); return; } const an = k => anchorOf(e, k) || { getBoundingClientRect: () => ({ left: x, right: x + 40, top: y, bottom: y }) };
-    if (v.startsWith('s:')) H.setSt(id, v.slice(2)); else if (v.startsWith('p:')) setP(id, 'pr', +v.slice(2)); else if (v.startsWith('i:')) setP(id, 'im', +v.slice(2)); else if (v.startsWith('k:')) setP(id, 'k', K[v.slice(2)] || '');
+    if (v.startsWith('s:')) H.setSt(id, v.slice(2)); else if (v.startsWith('p:')) setP(id, 'pr', +v.slice(2)); else if (v.startsWith('i:')) setP(id, 'im', +v.slice(2)); else if (v.startsWith('k:') && grp()) { const g = GP[v.slice(2)]; if (g && !g.L.includes(e)) Toc.putE([e.id], g.i, g.j); } else if (v.startsWith('k:')) setP(id, 'k', K[v.slice(2)] || '');
     else if (v === 'due') { const a = anchorOf(e, 'due'); askDue(e, a, a ? null : { x, y }); } else if (v === 'tg') askTag(e, an('tg')); else if (v === 'open') H.open(id); else if (v === 'star') { if (e.st) delete e.st; else e.st = 1; H.touch(e); H.repaint(); } else if (v === 'del') H.del(id);
     else if (v === 'br+' || v === 'br-') { setBr(e, brOf(e) + (v === 'br+' ? 1 : -1)); H.touch(e); H.repaint(); } else if (v === 'lg') openPage(id, true);
   }
@@ -406,7 +408,7 @@ const BView = (() => {
     if (!keep) s.mark.remove(); over(o);
   }
   // 목록의 묶음에 놓으면 무엇이 바뀌나 — 상태 · 우선도 · 중요도 · 태그 · 기한(지남 · 오늘 · 이번 주처럼 날이 하나로 정해지지 않는 곳에는 놓지 않음 — ‘오늘’ · ‘기한 없음’만)
-  function gset(k, e) { if (H.ST.some(x => x[0] === k)) return { st: k }; const m = /^(pr|im)([0-3])$/.exec(k); if (m) return { [m[1]]: +m[2] }; if (k === 'today') return { due: When.today() }; if (k === 'none') return { due: '' }; if (k === 'tg0') return tgOf(e).length ? { tg: [] } : null; if (k.startsWith('tg:')) return { tg: [...new Set(tgOf(e).concat(k.slice(3)))] }; if (k === 'k0') return { k: '' }; if (k.startsWith('k:')) return { k: k.slice(2) }; return null; }
+  function gset(k, e) { if (H.ST.some(x => x[0] === k)) return { st: k }; const m = /^(pr|im)([0-3])$/.exec(k); if (m) return { [m[1]]: +m[2] }; if (k === 'today') return { due: When.today() }; if (k === 'none') return { due: '' }; if (k === 'tg0') return tgOf(e).length ? { tg: [] } : null; if (k.startsWith('tg:')) return { tg: [...new Set(tgOf(e).concat(k.slice(3)))] }; if (k.startsWith('gr:')) { const g = Toc.groups().find(x => x.t === k.slice(3)); return g ? { gr: g } : null; } if (k === 'k0') return { k: '' }; if (k.startsWith('k:')) return { k: k.slice(2) }; return null; }
   function moveRow(e, bf) {   // 줄 하나를 줄과 빈칸 사이의 한 자리로(bf = 그 앞에 놓을 줄이나 빈칸 · 없으면 맨 끝). 떠난 자리 위아래의 빈칸 둘은 하나로
     const b = H.body(), V = H.V, R = []; seq().forEach(x => { for (let i = 0; i < brOf(x); i++) R.push({ g: x.id, i }); R.push({ e: x }); }); for (let i = 0; i < (V.gap || 0); i++) R.push({ g: '', i });
     const from = R.findIndex(r => r.e === e); let to = !bf ? R.length : bf.e ? R.findIndex(r => r.e && r.e.id === bf.e) : R.findIndex(r => r.g === bf.g && r.i === bf.i); if (from < 0 || to < 0 || to === from || to === from + 1) return false;
@@ -415,7 +417,9 @@ const BView = (() => {
   }
   function end(s) {
     s.g.remove(); s.mark.remove(); if (s.over) s.over.classList.remove('over'); $$('.src', H.V ? H.V.root : document).forEach(x => x.classList.remove('src')); document.body.classList.remove('vb-dragging'); if (!H.V || !s.to || !ent(s.e.id)) { rest(); return; } const e = s.e, to = s.to, b = H.body();
-    if (to.st) { H.setSt(e.id, to.st); return; } if ('row' in to) { if (moveRow(e, to.row)) { H.touch(e); H.V.eid = e.id; H.repaint(); } return; }
+    if (to.st) { H.setSt(e.id, to.st); return; } if (to.gr) { H.V.eid = e.id; Toc.putE([e.id], to.gr.i, to.gr.j); return; }
+    if ('row' in to && grp()) { const G = Toc.groups(), g0 = G.find(g => g.L.includes(e)), F = G.flatMap(g => g.L), bf = to.row && to.row.e ? F.find(x => x.id === to.row.e) : null, g = bf ? G.find(x => x.L.includes(bf)) : to.row ? null : G[G.length - 1]; if (g && g !== g0) { H.V.eid = e.id; Toc.putE([e.id], g.i, g.j, bf ? bf.id : ''); return; } }   // v12 다른 그룹의 쪽 사이에 놓으면 그 그룹으로
+    if ('row' in to) { if (moveRow(e, to.row)) { H.touch(e); H.V.eid = e.id; H.repaint(); } return; }
     if ('before' in to) { const L = b.ents, i = L.indexOf(e); if (to.before === e.id) return; if (planOn() && H.stOf(e) === 'plan') hand(e); L.splice(i, 1); let j = to.before ? L.findIndex(x => x.id === to.before) : -1; if (j < 0) { const S = H.T().ix === 'state' ? L.filter(x => H.stOf(x) === H.stOf(e)) : L, z = S[S.length - 1]; j = z ? L.indexOf(z) + 1 : L.length; } L.splice(j, 0, e); if (j === i) return; H.touch(e); H.V.eid = e.id; H.repaint(); return; }
     ['pr', 'im', 'due', 'tg', 'k'].forEach(k => { if (!(k in to)) return; const v = to[k]; if (v && (!Array.isArray(v) || v.length)) e[k] = v; else delete e[k]; }); H.V.eid = e.id; H.touch(e); H.repaint(); const x = $(`.bv-slip[data-e="${CSS.escape(e.id)}"]`, H.V.root); if (x) x.classList.add('in');
   }
@@ -438,7 +442,7 @@ const BView = (() => {
     { const x = q('[data-tf]'); if (x) { const F = mem().f, k = x.dataset.tf; setMem({ f: F.includes(k) ? F.filter(y => y !== k) : F.concat(k) }); H.repaint(); return true; } }
     { const x = q('.bv-gh'); if (x) { const k = x.closest('.bv-g').dataset.g, X = mem().x; X[k] = X[k] ? 0 : 1; setMem({ x: X }); H.repaint(); return true; } }
     { const x = q('.bk-st button'); if (x) { H.setSt(V.eid, x.dataset.s, inD); return true; } }
-    if (q('[data-open]')) { H.open(V.eid); return true; }
+    if (q('[data-open]')) { H.open(V.eid, H.dr ? V.iid : null); return true; }   // 뒤쪽을 보던 중이면 그 쪽으로
 
 
     { const x = q('.bv-row'); if (x) { const e = ent(x.dataset.e); if (innerWidth > 760) pick(x.dataset.e); else if (e) openPage(e.id); return true; } } { const x = q('.bv-slip'); if (x) { pick(x.dataset.e, true); return true; } }

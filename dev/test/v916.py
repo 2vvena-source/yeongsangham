@@ -196,7 +196,7 @@ with sync_playwright() as pw:
     # ---------- ⑪ 사전 · 돌아보기 ----------
     W("(id) => { void Dict.open({ mode: 'dict', label: id }); }", lb); page.wait_for_timeout(900); seen, bad, sizes = [], [], []
     for i in range(7):
-        r = W("(() => { const p = document.querySelector('.dx-pg.r .dx-plate'), pg = document.querySelector('.dx-pg.r').getBoundingClientRect(); if (!p) return [document.querySelector('.dx-pos').textContent, null]; const q = p.getBoundingClientRect(), im = [...p.querySelectorAll('img')], ok = im.every(x => x.complete && x.naturalWidth > 0), n = im[0]; return [document.querySelector('.dx-pos').textContent, im.length, ok, Math.round(q.height), Math.round(n.naturalWidth / n.naturalHeight * 100) / 100, p.className, q.right <= pg.right + 1]; })()"); seen.append(r)
+        r = W("(() => { const p = document.querySelector('.dx-pg.r .dx-plate'), pg = document.querySelector('.dx-pg.r').getBoundingClientRect(); if (!p) return [" + BPOS + ", null]; const q = p.getBoundingClientRect(), im = [...p.querySelectorAll('img')], ok = im.every(x => x.complete && x.naturalWidth > 0), n = im[0]; return [" + BPOS + ", im.length, ok, Math.round(q.height), Math.round(n.naturalWidth / n.naturalHeight * 100) / 100, p.className, q.right <= pg.right + 1]; })()"); seen.append(r)
         if r[1]: bad += W(BARE, [[f'사전 {i}', '.dx-pg.r .dx-plate', 'img', 1 if 'run' in r[5] else 0]])
         page.keyboard.press('ArrowRight'); page.wait_for_timeout(450)
     check('⑪ 사전의 도판 — 긴 장 · 넓은 장 · 이어진 장면 · 위젯: 선도 띠도 없이 그림만', not bad and len([x for x in seen if x[1]]) == 7, [bad, seen]); W("Dict.close()"); page.wait_for_timeout(200)

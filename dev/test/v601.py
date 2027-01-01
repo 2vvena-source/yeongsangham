@@ -109,7 +109,7 @@ with sync_playwright() as pw:
     h0 = W("document.querySelector('.tl-calw').offsetHeight")
     page.click('.tl-fold'); page.wait_for_timeout(450)
     f = W("(() => { const c = document.querySelector('.tl-cal'), b = document.querySelector('.tl-fold'); return { fold: UI.tlfold, cls: c.classList.contains('fold'), h: document.querySelector('.tl-calw').offsetHeight, exp: b.getAttribute('aria-expanded'), title: b.title, pick: document.querySelector('.tl-pick').textContent, wHidden: getComputedStyle(document.querySelector('.tl-w')).display === 'none', today: getComputedStyle(document.querySelector('.tl-today')).display !== 'none' }; })()")
-    check('③ 접기 = 칸이 접히고 머리 줄만(고른 날 글 · 오늘 · 펼치기)', f['fold'] and f['cls'] and h0 > 80 and f['h'] < 4 and f['exp'] == 'false' and f['title'] == '달력 펼치기' and '12월' in f['pick'] and f['wHidden'] and f['today'], [h0, f])
+    check('③ 접기 = 칸이 접히고 머리 줄만(고른 날 글 · 오늘 · 펼치기)', f['fold'] and f['cls'] and h0 > 80 and f['h'] < 4 and f['exp'] == 'false' and f['title'] == '달력 펼치기' and '월 ' in f['pick'] and f['wHidden'] and f['today'], [h0, f])
     check('③ 접힌 머리 줄은 얇게(60px 아래)', W("document.querySelector('.tl-cal').offsetHeight") < 60, W("document.querySelector('.tl-cal').offsetHeight"))
     W("(() => { const h = document.getElementById('vbtl'), s = [...document.querySelectorAll('.tl-day')].pop(); h.scrollTop = h.scrollTop + s.getBoundingClientRect().top - h.getBoundingClientRect().top - 60; })()"); page.wait_for_timeout(500)
     lastk = W("[...document.querySelectorAll('.tl-day')].pop().dataset.k")

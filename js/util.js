@@ -46,14 +46,14 @@ const U = (() => {
   //   v0.79(작가 10/30 ‘메뉴 줄을 눌러도 아무 일 없음’): 바깥 누르기 · Esc 듣기는 한 박자 뒤에 붙는데, 그 전에 다른 메뉴가 열려 이 메뉴가 닫히면
   //   그 듣기가 거둬지지 않고 남아 그 뒤 모든 메뉴를 줄을 누르는 순간 닫았다(새로고침 전까지) — 붙이는 타이머를 닫을 때 함께 거두고(tWire),
   //   듣기는 제 메뉴만 닫고(own), 다른 메뉴에 밀려 닫혀도 약속은 null로 끝낸다(settle).
-  function menu(items, x, y) {
+  function menu(items, x, y, o = {}) {   // o.peek(id | null) — 줄이나 그림 칸에 손을 올린 동안 비쳐 보기(v12 — 떠나거나 닫으면 null)
     return new Promise(resolve => {
       closeMenu();
       const m = el('<div class="menu" role="menu"></div>');
       let sub = null, subOf = null, tOpen = 0, tClose = 0, drilled = null, settled = false, tWire = 0, closed = false, picked = null;
       const settle = v => { if (settled) return; settled = true; resolve(v); };
       const own = () => { if (openMenuEl === m) closeMenu(); else if (m._close) m._close(); };   // 제 메뉴만 닫기(다른 메뉴가 떠 있으면 그것은 그대로)
-      const pick = id => { picked = id; settle(id); own(); };
+      const pick = id => { picked = id; settle(id); own(); }; let pkd = null; const peek = id => { if (!o.peek || pkd === id) return; pkd = id; o.peek(id); }, eye = (b, id) => { if (!o.peek) return; b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') peek(id); }); b.addEventListener('focus', () => peek(id)); };
       const clear = () => { clearTimeout(tOpen); clearTimeout(tClose); };
       const closeSub = () => { clear(); if (sub) { sub.remove(); sub = null; } if (subOf) { subOf.classList.remove('open'); subOf.setAttribute('aria-expanded', 'false'); subOf = null; } };
       const row = (it, inner) => {
@@ -64,7 +64,7 @@ const U = (() => {
           b.addEventListener('click', e => { e.stopPropagation(); clear(); openSub(b, it, true); });
           b.addEventListener('pointerenter', e => { if (e.pointerType !== 'mouse') return; clear(); if (subOf !== b) tOpen = setTimeout(() => openSub(b, it, false, true), 90); });
         } else {
-          b.addEventListener('click', () => pick(it.id));
+          b.addEventListener('click', () => pick(it.id)); eye(b, null);
           if (!inner) b.addEventListener('pointerenter', e => { if (e.pointerType !== 'mouse' || !sub) return; clear(); tClose = setTimeout(closeSub, 180); });   // 다른 줄로 옮기면 옆 메뉴는 잠깐 뒤 닫힘(비스듬히 옮겨 가는 동안은 남게)
         }
         return b;
@@ -72,7 +72,7 @@ const U = (() => {
       const fill = (box, list, inner) => list.forEach(it => {
         if (it === 'sep') { box.appendChild(el('<hr>')); return; }
         if (it.header) { box.appendChild(el(`<div class="mh">${esc(it.header)}</div>`)); return; }
-        if (it.grid) { const g = el(`<div class="mgrid" style="--n:${+it.cols || 5}"></div>`); it.grid.forEach(q => { const b = el(`<button role="menuitem" title="${esc(q.title || q.label)}">${q.ihtml || ''}<span>${esc(q.label)}</span></button>`); b.addEventListener('click', () => pick(q.id)); if (!inner) b.addEventListener('pointerenter', e => { if (e.pointerType !== 'mouse' || !sub) return; clear(); tClose = setTimeout(closeSub, 180); }); g.appendChild(b); }); box.appendChild(g); return; }   // v10 그림 칸 — 책의 쪽에서 우클릭(넣을 것 열다섯)
+        if (it.grid) { const g = el(`<div class="mgrid${it.cls ? ' ' + it.cls : ''}" style="--n:${+it.cols || 5}"></div>`); it.grid.forEach(q => { const b = el(`<button role="menuitem"${q.on ? ' class="on" aria-current="true"' : ''} title="${esc(q.title || q.label)}">${q.ihtml || ''}<span>${esc(q.label)}</span></button>`); b.addEventListener('click', () => pick(q.id)); eye(b, q.id); if (!inner) b.addEventListener('pointerenter', e => { if (e.pointerType !== 'mouse' || !sub) return; clear(); tClose = setTimeout(closeSub, 180); }); g.appendChild(b); }); box.appendChild(g); return; }   // v10 그림 칸 — 책의 쪽에서 우클릭(넣을 것 열다섯)
         box.appendChild(row(it, inner));
       });
       const place = () => { const r = m.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(x, window.innerWidth - r.width - 8)) + 'px'; m.style.top = Math.max(8, Math.min(y, window.innerHeight - r.height - 8)) + 'px'; };
@@ -83,7 +83,7 @@ const U = (() => {
         const box = el('<div class="mdrill"></div>');
         const back = el(`<button role="menuitem" class="mback">${Icons.ui('back')}<span>${esc(it.label)}</span></button>`);
         back.addEventListener('click', e => { e.stopPropagation(); box.remove(); keep.forEach(c => { c.hidden = false; }); drilled = null; place(); });
-        box.appendChild(back); fill(box, it.kids, true); m.appendChild(box); drilled = box; place();
+        box.appendChild(back); fill(box, it.kids, true); m.appendChild(box); drilled = box; if (o.fill) o.fill(box); place();
         const f = box.querySelector('button:not(.mback)'); if (f) f.focus({ preventScroll: true });
       };
       const openSub = (b, it, focus, hover) => {   // hover: 손을 올려 연 것 — 옆에 자리가 없으면(좁은 화면) 그 자리에서 바꾸지 않음(v1.10 — 손이 지나가기만 해도 메뉴가 바뀌어 아래 줄을 못 누르던 것), 누르면 바뀜
@@ -95,12 +95,12 @@ const U = (() => {
         let left = mr.right - 3; if (left + sr.width > window.innerWidth - 8) left = mr.left - sr.width + 3;
         if (left < 8) { s.remove(); if (!hover) drill(it); return; }
         s.style.left = left + 'px'; s.style.top = Math.max(8, Math.min(br.top - 5, window.innerHeight - sr.height - 8)) + 'px';
-        s.addEventListener('pointerenter', clear);
+        s.addEventListener('pointerenter', clear); if (o.peek) s.addEventListener('pointerleave', () => peek(null)); if (o.fill) o.fill(s);
         sub = s; subOf = b; b.classList.add('open'); b.setAttribute('aria-expanded', 'true');
         if (focus && b.matches(':focus-visible')) { const f = s.querySelector('button'); if (f) f.focus({ preventScroll: true }); }
       };
       fill(m, items, false);
-      document.body.appendChild(m);
+      document.body.appendChild(m); if (o.fill) o.fill(m);
       place();
       // 바깥을 누르면 · Esc면 닫음. 옆 메뉴를 여느라 메뉴 안을 누르는 일이 있어 한 번만(once) 듣지 않고 닫을 때 뗀다(v0.41)
       const off = (e) => { if (!m.isConnected) { m._close(); return; } if (!m.contains(e.target)) { settle(null); own(); } };
@@ -113,7 +113,7 @@ const U = (() => {
         else if (e.key === 'ArrowLeft' && drilled) { e.preventDefault(); drilled.querySelector('.mback').click(); }
       };
       tWire = setTimeout(() => { if (closed) return; document.addEventListener('pointerdown', off); document.addEventListener('keydown', key); }, 0);
-      m._close = () => { if (closed) return; closed = true; clearTimeout(tWire); clear(); m.remove(); document.removeEventListener('pointerdown', off); document.removeEventListener('keydown', key); if (openMenuEl === m) openMenuEl = null; settle(null); document.dispatchEvent(new CustomEvent('u-menuclose', { detail: { el: m, id: picked } })); };   // v1.10 닫힐 때 알림(고른 줄 id 또는 null) — 갈 곳 창이 메뉴가 떠 있는 동안 남아 있다가 고르면 닫히게(tabs.js)
+      m._close = () => { if (closed) return; closed = true; peek(null); clearTimeout(tWire); clear(); m.remove(); document.removeEventListener('pointerdown', off); document.removeEventListener('keydown', key); if (openMenuEl === m) openMenuEl = null; settle(null); document.dispatchEvent(new CustomEvent('u-menuclose', { detail: { el: m, id: picked } })); };   // v1.10 닫힐 때 알림(고른 줄 id 또는 null) — 갈 곳 창이 메뉴가 떠 있는 동안 남아 있다가 고르면 닫히게(tabs.js)
       openMenuEl = m;
     });
   }
@@ -351,5 +351,7 @@ const U = (() => {
     if (pressOn) { lateT = setTimeout(runLate, 1500); return; }   // 누르는 중 — 떼면 0.36초 뒤(떼는 소식이 끝내 안 와도 1.5초 뒤엔 그림)
     const left = 360 - (performance.now() - pressT); if (left > 0) lateT = setTimeout(runLate, left); else runLate();
   }
-  return { $, $$, uid, esc, el, debounce, now, fmtDate, fmtTime, koSort, toast, menu, closeMenu, menuEl, dialog, confirm, prompt, longPress, local, drag, dragEnded, placeIn, fades, wtSort, moreDown, afterPress };
+  // v12 끄는 손을 따라오는 이름표 — 화면 오른쪽 끝(책의 탭)에서는 손의 왼쪽으로 넘어가 잘리지 않게
+  const trail = (g, e) => { const w = g.offsetWidth, x = e.clientX + 12 + w > innerWidth - 6 ? e.clientX - 14 - w : e.clientX + 12; g.style.transform = `translate(${Math.round(Math.max(4, x))}px,${Math.round(e.clientY - 14)}px)`; };
+  return { trail, $, $$, uid, esc, el, debounce, now, fmtDate, fmtTime, koSort, toast, menu, closeMenu, menuEl, dialog, confirm, prompt, longPress, local, drag, dragEnded, placeIn, fades, wtSort, moreDown, afterPress };
 })();

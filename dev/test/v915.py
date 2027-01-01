@@ -20,7 +20,7 @@ MAP = "[...document.querySelectorAll('.bv-slip')].map(x => [x.querySelector('spa
 ACT = "(() => { const a = document.activeElement; return [a.className, a.value == null ? '' : a.value, a.selectionStart == null ? -1 : a.selectionStart]; })()"
 IXT = "[...document.querySelectorAll('.dx-tabs button')].map(b => [b.querySelector('b').textContent, b.querySelector('i') ? b.querySelector('i').textContent : '', b.classList.contains('on')])"
 VW = "Book.view && Book.view.vw"
-PS = "document.querySelector('.dx-pos').textContent"
+PS = BPOS
 def rect(page, sel, nth=0): return page.evaluate("([s, n]) => { const e = document.querySelectorAll(s)[n]; if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }", [sel, nth])
 def mid(r, fx=.5, fy=.5): return (r[0] + r[2] * fx, r[1] + r[3] * fy)
 def ln(page, h): return page.evaluate("(h) => { const t = [...document.querySelectorAll('.bv-ln .bv-t')].find(x => x.value === h); return [...t.closest('.bv-lines').children].indexOf(t.closest('.bv-ln')) + 1; }", h)

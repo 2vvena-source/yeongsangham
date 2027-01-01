@@ -54,11 +54,13 @@ const Thread = (() => {
   function lead(b) { const L = blocksOf(b), o = []; for (let i = 0; i < L.length; i++) { if (i && ((L[i].kn && L[i].type !== 'hr') || L[i - 1].type === 'hr') && o.length) break; const t = txt(L[i]).replace(/\s+/g, ' ').trim(); if (t) o.push(t); if (o.join(' ').length > 120) break; } return o.join(' '); }
 
   /* ---------- 떠오른 때 ---------- */
-  const PT = h => (h < 6 ? '새벽' : h < 12 ? '오전' : h < 18 ? '오후' : h < 21 ? '저녁' : '밤');
+  // v12 1분 안은 ‘방금’, 그 뒤로는 적은 시각 그대로(3:18 AM) — 오늘이 아니면 날짜를 앞에. 화면을 펴 둔 채 1분이 지나면 그 자리에서 바뀜(ripen)
+  const HM = d => `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${d.getHours() < 12 ? 'AM' : 'PM'}`;
   function when(t, n0) {
-    t = +t; if (!(t > 0)) return ''; const n = n0 || now(), d = new Date(t), q = new Date(n), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), k = Math.round((day(q) - day(d)) / 864e5), h = `${PT(d.getHours())} ${d.getHours() % 12 || 12}시`; if (n - t < 180000 && n >= t) return '방금';
-    return k <= 0 ? h : k === 1 ? `어제 ${h}` : k === 2 ? '그제' : d.getFullYear() === q.getFullYear() ? `${d.getMonth() + 1}월 ${d.getDate()}일` : `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}`;
+    t = +t; if (!(t > 0)) return ''; const n = n0 || now(), d = new Date(t), q = new Date(n), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), k = Math.round((day(q) - day(d)) / 864e5), h = HM(d); if (n - t < 60000 && n >= t) return '방금';
+    return k <= 0 ? h : k === 1 ? `어제 ${h}` : d.getFullYear() === q.getFullYear() ? `${d.getMonth() + 1}월 ${d.getDate()}일 ${h}` : `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}. ${h}`;
   }
+  let tw = 0; const ripen = () => { if (tw) return; tw = setTimeout(() => { tw = 0; live.forEach(r => { if (!r.dead && r.h.isConnected && r.h.querySelector('[data-w="방금"]')) deco(r); }); if ([...live].some(r => !r.dead && r.h.isConnected && r.h.querySelector('[data-w="방금"]'))) ripen(); }, 5000); };
   // 토막 나누기 — 블록마다 { k 토막의 처음, z 끝, n 몇째 토막, w 떠오른 때(앞 토막과 같으면 비움) } · o = { n0 앞 조각에 이미 있던 토막 수 } — 그림이 토막 한가운데에 끼어 나뉘었으면 뒤쪽의 첫 블록은 앞 토막의 이어짐(kn 없음)
   function knots(L, lk, o = {}) {
     if (!lk) return L.map(() => ({ n: 0 })); let n = o.n0 || 0, was = o.w0 || ''; const K = L.map((b, i) => { const h = i > 0 && L[i - 1].type === 'hr' && b.type !== 'hr', k = (!i && !o.n0) || (!!b.kn && b.type !== 'hr') || h; let w = ''; if (k) { n++; const t = when(b.kn); if (t && t !== was) w = t; if (t) was = t; } return { k, n, w, h, f: !i }; }); K.forEach((x, i) => { x.z = i === K.length - 1 || K[i + 1].k || (lk === 'slip' && L[i + 1].type === 'hr'); }); return K;   // 쪽지에서는 구분선이 보이지 않으므로(종이가 갈리는 것이 곧 구분) 그 앞이 토막의 끝
@@ -122,7 +124,7 @@ const Thread = (() => {
   function deco(r) {
     if (r.dead || !r.ed) return; const L = r.ed.blocks, D = tops(r.h), n0 = +r.box.dataset.n0 || 0, K = knots(L, r.lk, { n0, w0: r.box.dataset.w0 || '' }); if (r.box.dataset.nt) K.forEach(k => { k.w = ''; }); D.forEach((d, i) => { const k = K[i]; if (!k) return; d.classList.remove('kn', 'kh', 'k0', 'ke', 'kb'); kc(k).trim().split(' ').filter(Boolean).forEach(c => d.classList.add(c)); if (k.w) d.dataset.w = k.w; else delete d.dataset.w; if (k.k && k.n) d.dataset.n = k.n; else delete d.dataset.n; });
     r.h.querySelectorAll('.blk.t-hr').forEach(d => { const b = byId(L, d.dataset.id), k = dvOf(b), o = d.querySelector(':scope > .hrl'); d.classList.toggle('dv', !!k); if (o && (!k || o.dataset.k !== k)) o.remove(); if (k && !(o && o.dataset.k === k)) { const x = el(`<span class="hrl" data-k="${k}">${Zine.ruleHtml(k)}</span>`); d.insertBefore(x, d.querySelector(':scope > .bt')); } });
-    const no = !has(L); r.box.classList.toggle('no', no); { const bt = D.length === 1 && D[0].querySelector(':scope > .bt'); if (bt && no) bt.dataset.ph = r.lk || !r.h.dataset.p0 ? PHT[r.lk] : r.h.dataset.p0; } const a = $(':scope > .th-add', r.box); if (a) a.dataset.n = n0 + (K.filter(x => x.k).length || 1) + 1; look1(r.box);
+    const no = !has(L); r.box.classList.toggle('no', no); { const bt = D.length === 1 && D[0].querySelector(':scope > .bt'); if (bt && no) bt.dataset.ph = r.lk || !r.h.dataset.p0 ? PHT[r.lk] : r.h.dataset.p0; } const a = $(':scope > .th-add', r.box); if (a) a.dataset.n = n0 + (K.filter(x => x.k).length || 1) + 1; look1(r.box); if (K.some(k => k.w === '방금')) ripen();
   }
   // 쪽지 — 토막마다 종이 한 장. 폭은 글에 맞추고 하나씩 엇갈려 놓음(종이는 편집기 뒤의 층에 그림)
   const seenB = d => !(d.classList.contains('t-hr') && d.closest('.k-slip'));   // 쪽지에서 숨는 구분선은 자리가 없음 — 자리를 잴 때 건너뜀
