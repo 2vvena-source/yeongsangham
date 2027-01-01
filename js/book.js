@@ -169,6 +169,12 @@ const Book = (() => {
   function checkOf(b, e) { const d = defs(b, 'L', e).find(x => x.k === 'check' && Array.isArray(e.f[x.id])); if (d) return { id: d.id, L: e.f[d.id].filter(c => c && c.id) }; const z = (e.z || []).find(x => x && x.t === 'check' && Array.isArray(x.items) && x.items.length); return z ? { id: z.id, z: 1, L: z.items.filter(x => x && typeof x === 'object').map((x, i) => ({ id: String(i), t: x.t, d: x.on ? 1 : 0 })) } : { id: '', L: [] }; }
   const picsOf = e => [e.c].concat(e.its.map(i => i.im), Zine.pics(e.z), e.its.flatMap(i => Zine.pics(i.z)));   // v9.11 조각(그림 조각)이 쓰는 그림도 — 판의 위젯에 적어 두어야 정리에서 지워지지 않음
   const picRef = im => (!im ? null : im.b ? { b: im.b } : im.sw && im.id ? { sw: im.sw, id: im.id, tk: im.tk || '' } : im.g ? Object.assign({ g: im.g }, im.a ? { a: im.a } : {}) : null);
+  // v12.0.2 표지의 색인 줄 — 사전 · 인물이 그룹으로 보이는 책이면 ㄱ~ㅎ 대신 그룹의 이름들. 책이 펴져 있지 않아도(자료만으로) 셈
+  function gpOf(wid, b) {
+    if ((TPL[b.tpl] || TPL.free).ix !== 'abc' || b.xi === 'abc' || !b.ents.length) return []; const real = V; V = Object.assign({}, real && real.body === b ? real : { wid, hist: [] }, { body: b, star: false }); const th = Toc.host(BH), vh = BView.host(BH);
+    try { return Toc.named() ? Toc.groups().map(g => g.t).slice(0, 16) : []; } catch (err) { return []; } finally { V = real; Toc.host(th); BView.host(vh); }
+  }
+  const syncGp = wid => { const w = S.items[wid], b = cache.get(wid); if (!isBook(w) || !b || !b.ents.length) return; const g = gpOf(wid, b); if (JSON.stringify(w.gp || []) === JSON.stringify(g)) return; const nw = Object.assign({}, w); if (g.length) nw.gp = g; else delete nw.gp; Store.write('items', wid, nw); };   // 펴는 순간 — v12 전에 저장한 표지도 따라오게
   // 판의 위젯에는 수 · 표지 줄 · 그림 목록만 — 바뀌었을 때만 씀(되돌리기 칸에는 넣지 않음)
   function syncDoc(wid) {
     const w = S.items[wid], b = cache.get(wid); if (!isBook(w) || !b) return;
@@ -177,8 +183,8 @@ const Book = (() => {
     const cv = (st ? coverSort(O.map(e => ({ e, s: stOf(e), d: T.st ? '' : BView.dueOf(e), r: BView.prOf(e), i: BView.imOf(e) })), T).map(x => x.e) : O).slice(0, 12).map(e => { const o = { id: e.id, h: nmOf(b, e).slice(0, 60), l: one(leadTx(b, e) || (e.its[0] && e.its[0].t) || '').slice(0, 90) }, p = picRef(faceOf(e)); if (p) o.p = p; if (st) { o.s = stOf(e); const d = T.st ? '' : BView.dueOf(e), r = T.st ? 0 : BView.prOf(e), i = T.st ? BView.imOf(e) : 0, tg = BView.tgOf(e); if (d) o.d = d; if (r) o.r = r; if (i) o.i = i; if (!o.l && tg.length) o.l = tg.map(t => '#' + t).join(' ').slice(0, 90); } return o; });
     const pics = b.ents.flatMap(picsOf).filter(Boolean);
     const bl = [...new Set(pics.map(p => p.b).filter(Boolean))].sort(), from = [...new Set(pics.map(p => p.sw).filter(Boolean))].sort();
-    const nw = Object.assign({}, w, { n, m, cv, tpl: b.tpl, bl, from }); if (!bl.length) delete nw.bl; if (!from.length) delete nw.from; if (b.nm) nw.nm = Object.assign({}, b.nm); else delete nw.nm; if (st) nw.ns = ST.map(s => b.ents.filter(e => stOf(e) === s[0]).length); else delete nw.ns;
-    const key = o => JSON.stringify([o.n || 0, o.m || 0, o.cv || [], o.tpl || '', o.bl || [], o.from || [], NK.map(k => (o.nm && o.nm[k]) || ''), o.ns || 0]);
+    const nw = Object.assign({}, w, { n, m, cv, tpl: b.tpl, bl, from }); if (!bl.length) delete nw.bl; if (!from.length) delete nw.from; if (b.nm) nw.nm = Object.assign({}, b.nm); else delete nw.nm; if (st) nw.ns = ST.map(s => b.ents.filter(e => stOf(e) === s[0]).length); else delete nw.ns; { const g = gpOf(wid, b); if (g.length) nw.gp = g; else delete nw.gp; }
+    const key = o => JSON.stringify([o.n || 0, o.m || 0, o.cv || [], o.tpl || '', o.bl || [], o.from || [], NK.map(k => (o.nm && o.nm[k]) || ''), o.ns || 0, o.gp || []]);
     if (key(w) !== key(nw)) Store.write('items', wid, nw);
   }
   // v9.15 퀘스트 표지의 차례 — 기한이 가까운 것(이레 안 · 지난 것) → 진행 중 → 예정(우선도) → 미룸 → 완료
@@ -273,11 +279,13 @@ const Book = (() => {
   function paint(e, w) {
     const b = $(':scope > .wbw-b', e) || $('.wbw-b', e); if (!b || !w) return; if (!$('.bk-cov', b)) { fill(e, w); return; }
     const T = tplOf(w), q = T.ix === 'state' && !T.st, cv0 = Array.isArray(w.cv) ? w.cv : [], cv = q ? coverSort(cv0) : cv0;   // 퀘스트는 날이 가면 차례가 바뀌므로 그릴 때마다 다시 — 구상 노트는 적어 둔 차례 그대로
-    const sig = JSON.stringify([w.tpl, w.n || 0, w.m || 0, cv, w.nm || 0, w.ns || 0, q ? today() : 0]); if (b._bsig === sig) return; b._bsig = sig;
+    const sig = JSON.stringify([w.tpl, w.n || 0, w.m || 0, cv, w.nm || 0, w.ns || 0, w.gp || 0, q ? today() : 0]); if (b._bsig === sig) return; b._bsig = sig;
     b.dataset.tpl = TPL[w.tpl] ? w.tpl : 'free';
     $('.bk-chip', b).textContent = T.n; $('.bk-cn', b).textContent = w.n ? subText(w) : '';
     const ix = $('.bk-cix', b); ix.hidden = T.ix !== 'abc' || !cv.length;
-    if (!ix.hidden) { const has = new Set(cv.map(c => choOf(c.h))); ix.innerHTML = TABS.slice(0, 14).map(c => `<i class="${has.has(c) ? 'on' : ''}">${c}</i>`).join(''); }
+    const gp = T.ix === 'abc' && Array.isArray(w.gp) ? w.gp.filter(x => typeof x === 'string' && x).slice(0, 16) : []; ix.classList.toggle('grp', gp.length > 0);
+    if (!ix.hidden && gp.length) ix.innerHTML = gp.map(n => `<i class="on">${esc(nip(n, 12))}</i>`).join('');
+    else if (!ix.hidden) { const has = new Set(cv.map(c => choOf(c.h))); ix.innerHTML = TABS.slice(0, 14).map(c => `<i class="${has.has(c) ? 'on' : ''}">${c}</i>`).join(''); }
     $('.bk-rows', b).innerHTML = cv.map(c => rowHtml(c, T)).join('') + ((w.n || 0) > cv.length ? `<li class="more">… ${T.ent} ${fmt(w.n - cv.length)} 더</li>` : '');
     const c0 = $('.bk-c0', b); c0.hidden = cv.length > 0; c0.innerHTML = `${ic('bookw')}<b>빈 책</b><span>눌러서 첫 ${T.ent}${eulOf(T.ent)} 써요</span>`;
     $('.bk-new span', b).textContent = T.ent; $('.bk-dump', b).hidden = !planOn(T);
@@ -996,7 +1004,7 @@ const Book = (() => {
     $('.dx', root).focus({ preventScroll: true });
     await renew(wid); const b = await load(wid); if (!V || V.wid !== wid || V.root !== root) return; V.body = b;
     { const T = tplB(b), en = o.ent ? b.ents.find(x => x.id === o.ent) : null; if (!o.add) V.vw = views(T).includes(o.view) && (b.ents.length || o.view === 'plan') ? o.view : en ? (planOn(T) && stOf(en) === 'plan' && !o.it && !o.restore ? 'plan' : '') : home(b); if (!o.add && !V.vw && !en) { const p = pagesOf(T, order(b, V.star))[0]; if (p) V.eid = p.id; } }   // v9.17 그냥 펴면 첫 쪽(적어만 둔 것은 건너뜀) · view로 목록이나 쏟아 적는 쪽부터
-    if (o.add) addEnt(); else paintAll(); const en0 = o.ent;
+    if (o.add) addEnt(); else paintAll(); syncGp(wid); const en0 = o.ent;
     if (V.vw === 'list' && en0) { const x = $('.dx-pg.l .bv-row.sel', root); if (x) x.scrollIntoView({ block: 'center' }); }
     if (V.vw === 'plan') { if (o.focus || !b.ents.length) BView.focusNew(); else if (V.eid) { const x = $(`.bv-ln[data-e="${CSS.escape(V.eid)}"]`, root); if (x) x.scrollIntoView({ block: 'center' }); } }
   }
