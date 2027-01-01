@@ -467,9 +467,9 @@ const BView = (() => {
     if (V.vw === 'plan' && ((String(ev.key).length === 1 && ev.key !== ' ') || ev.key === 'Process')) { const n = newBox(); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } return true; }   // 커서가 다른 데 있어도 아무 글자나 치면 바로 적힘
     return false;
   }
-  // 누르고 있는 동안에는 쪽을 고쳐 그리지 않음(v9.17) — 쓰던 줄에서 손을 떼는 순간(focusout) 다시 그리면 누르려던 단추 · 칸이 사라져 눌림이 없던 일이 됨(칸을 두 번 눌러야 했음). 손을 든 뒤, 눌림이 끝난 다음에 정리함
+  // 누르고 있는 동안에는 쪽을 고쳐 그리지 않음(v9.17 목록 · v12.0.1 책 전체 — 펼친 쪽의 탭과 번호, 목차의 책갈피도 BView.calm) — 쓰던 줄에서 손을 떼는 순간(focusout) 다시 그리면 누르려던 단추 · 칸이 사라져 눌림이 없던 일이 됨(칸을 두 번 눌러야 했음). 손을 든 뒤, 눌림이 끝난 다음에 정리함
   let pd = false, Q = []; const later = fn => { if (pd) Q.push(fn); else fn(); }, lift = () => { if (pd) setTimeout(() => { pd = false; const L = Q; Q = []; L.forEach(f => { if (H && H.V) f(); }); }, 0); };
-  ['pointerdown', 'mousedown'].forEach(k => addEventListener(k, () => { pd = !!(H && H.V && H.V.vw); }, true)); ['pointerup', 'pointercancel', 'mouseup'].forEach(k => addEventListener(k, lift, true)); addEventListener('blur', lift);
+  ['pointerdown', 'mousedown'].forEach(k => addEventListener(k, () => { pd = !!(H && H.V); }, true)); ['pointerup', 'pointercancel', 'mouseup'].forEach(k => addEventListener(k, lift, true)); addEventListener('blur', lift);
   function wire(root, host) {
     H = host; pd = false; Q = []; wireDrag(root);
     root.addEventListener('input', ev => { const t = ev.target; if (!t.matches) return; if (!t.matches('.bv-t')) return;
@@ -495,5 +495,5 @@ const BView = (() => {
   const focusNew = () => { const n = H && H.V ? newBox() : null; if (n) { n.focus({ preventScroll: true }); n.scrollIntoView({ block: 'nearest' }); } };
   // 판의 표지에서 바로 적기 — 책을 펴지 않고(book.js dump)
   const html = (vw, s) => (s === 'L' ? (vw === 'plan' ? planL() : listL()) : vw === 'plan' ? planR() : H.pageH());   // 작은 그림(book.js shot — 새 책 고르기)
-  return { html, host: h => { const was = H; H = h; return was; }, PR, IM, planName, plW, planOn, tagLine, cnt, pgN, bare: bare0, rtB, mem1, setMem1, mirror, redraw, openPage, focusPage, autoH, line1, hand, touchy, allTags, kinds: () => kindsOf(), tagAt, askTag: (id, a) => { const e = ent(id); if (e && a) askTag(e, a); }, wire, paint, side, click, key, commit, leave, strip, slots, sIc, rib, dots, dd, prOf, imOf, dueOf, tgOf, read, reread, dateIn, lines, fresh, focusNew, tagClose, fades, get pop() { return !!tp; } };
+  return { html, host: h => { const was = H; H = h; return was; }, PR, IM, planName, plW, planOn, tagLine, cnt, pgN, bare: bare0, rtB, mem1, setMem1, mirror, redraw, openPage, focusPage, autoH, line1, hand, touchy, allTags, kinds: () => kindsOf(), tagAt, askTag: (id, a) => { const e = ent(id); if (e && a) askTag(e, a); }, wire, paint, side, click, key, commit, leave, strip, slots, sIc, rib, dots, dd, prOf, imOf, dueOf, tgOf, read, reread, dateIn, lines, fresh, focusNew, tagClose, fades, calm: later, get pop() { return !!tp; } };
 })();
